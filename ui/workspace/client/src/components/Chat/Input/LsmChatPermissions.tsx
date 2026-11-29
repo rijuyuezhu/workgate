@@ -8,11 +8,9 @@ import useLocalize from '~/hooks/useLocalize';
 
 type Access = 'none' | 'read' | 'write';
 type Scope = 'global' | 'project' | 'chat';
-type Flags = { web: boolean; mcp: boolean; memory: boolean };
 type Policy = { machines: Record<string, Access>; effective: Record<string, Access> };
-type ChatPolicy = Policy & Flags & { projectId: string | null };
-type Machine = { name: string; status: string };
-type Project = { id: string; name: string };
+type ChatPolicy = Policy & { authorized: Record<string, Access>; projectId: string | null };
+type Project = { _id: string; name: string };
 
 const levels = [
   { value: 'none', label: 'com_lsm_permission_none' },
@@ -106,34 +104,46 @@ export default function LsmChatPermissions({
   const [position, setPosition] = useState({ right: 8, bottom: 80 });
 
   const chat = useQuery<ChatPolicy>({
-    queryKey: ['lsm', 'chat-permissions', chatId],
-    queryFn: () => request.get(`/api/lsm/preferences/${encodeURIComponent(chatId)}`),
+    queryKey: ['lsm', 'native-machine-policy', chatId],
+    queryFn: async () => {
+      const path = `/api/ui/chat/conversations/${encodeURIComponent(chatId)}`;
+      const [policy, conversation] = await Promise.all([
+        request.get<Policy & { authorized: Record<string, Access> }>(path + '/permissions'),
+        request.get<{ chatProjectId: string | null }>(path),
+      ]);
+      return { ...policy, projectId: conversation.chatProjectId };
+    },
     enabled: open && hasChat,
     retry: false,
   });
   const associatedProject = (hasChat ? chat.data?.projectId : projectId) ?? '';
   const currentProject = selectedProjectId || associatedProject;
-  const machines = useQuery<{ machines: Machine[] }>({
-    queryKey: ['lsm', 'permission-machines'],
-    queryFn: () => request.get('/api/lsm/permissions/machines'),
-    enabled: open,
-    retry: false,
-  });
   const global = useQuery<Policy>({
     queryKey: ['lsm', 'permission-defaults'],
-    queryFn: () => request.get('/api/lsm/permissions/defaults'),
+    queryFn: () => request.get('/api/ui/chat/settings/permissions'),
     enabled: open,
     retry: false,
   });
   const projects = useQuery<{ projects: Project[] }>({
     queryKey: ['lsm', 'permission-projects'],
-    queryFn: () => request.get('/api/projects'),
+    queryFn: async () => {
+      const projects: Project[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: { projects: Project[]; nextCursor: string | null } = await request.get(
+          '/api/ui/chat/projects?limit=200' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+        );
+        projects.push(...page.projects);
+        cursor = page.nextCursor;
+      } while (cursor);
+      return { projects };
+    },
     enabled: open && scope === 'project',
     retry: false,
   });
   const project = useQuery<Policy>({
     queryKey: ['lsm', 'permission-project', currentProject],
-    queryFn: () => request.get(`/api/lsm/permissions/projects/${encodeURIComponent(currentProject)}`),
+    queryFn: () => request.get(`/api/ui/chat/projects/${encodeURIComponent(currentProject)}/permissions`),
     enabled: open && !!currentProject,
     retry: false,
   });
@@ -186,30 +196,25 @@ export default function LsmChatPermissions({
       : associatedProject && currentProject === associatedProject
         ? project.data?.effective ?? global.data?.effective ?? {}
         : global.data?.effective ?? {};
+  // Native policy effective keys are registered Executor identities, not
+  // aliases or guessed local machines. Keep the server's authoritative map.
   const machineNames = useMemo(
-    () => [...new Set([
-      ...(machines.data?.machines ?? []).map((item) => item.name),
-      ...Object.keys(explicit),
-      ...Object.keys(inherited),
-    ])].sort((a, b) => a === 'local' ? -1 : b === 'local' ? 1 : a.localeCompare(b)),
-    [machines.data, explicit, inherited],
-  );
-  const machineStatuses = useMemo(
-    () => new Map((machines.data?.machines ?? []).map((item) => [item.name, item.status])),
-    [machines.data],
+    () => Object.keys(selected.data?.effective ?? {}).sort(),
+    [selected.data],
   );
 
   const mutation = useMutation<Policy | ChatPolicy, Error, { url: string; value: Record<string, unknown> }>({
     mutationFn: ({ url, value }) => request.put(url, value),
     onSuccess: () => {
       void client.invalidateQueries(['lsm', 'permission-defaults']);
+      void client.invalidateQueries(['lsm', 'permission-machines']);
       void client.invalidateQueries(['lsm', 'permission-project']);
-      void client.invalidateQueries(['lsm', 'chat-permissions']);
+      void client.invalidateQueries(['lsm', 'native-machine-policy']);
     },
   });
-  const url = active === 'global' ? '/api/lsm/permissions/defaults'
-    : active === 'project' ? `/api/lsm/permissions/projects/${encodeURIComponent(currentProject)}`
-      : `/api/lsm/preferences/${encodeURIComponent(chatId)}`;
+  const url = active === 'global' ? '/api/ui/chat/settings/permissions'
+    : active === 'project' ? `/api/ui/chat/projects/${encodeURIComponent(currentProject)}/permissions`
+      : `/api/ui/chat/conversations/${encodeURIComponent(chatId)}/permissions`;
   const disabled = mutation.isLoading || selected.isFetching || !selected.data ||
     (active === 'project' && !currentProject);
 
@@ -218,15 +223,12 @@ export default function LsmChatPermissions({
     const next = { ...explicit };
     if (access === 'inherit') delete next[machine];
     else next[machine] = access;
-    const value = active === 'chat'
-      ? { machines: next, web: chat.data?.web ?? true, mcp: chat.data?.mcp ?? true,
-          memory: chat.data?.memory ?? true }
-      : { machines: next };
+    const value = { machines: next };
     mutation.mutate({ url, value });
   };
 
-  const projectName = projects.data?.projects.find((item) => item.id === associatedProject)?.name;
-  const isUnavailable = selected.isError || machines.isError ||
+  const projectName = projects.data?.projects.find((item) => item._id === associatedProject)?.name;
+  const isUnavailable = selected.isError || global.isError ||
     (active === 'project' && (project.isError || projects.isError));
 
   return (
@@ -285,7 +287,7 @@ export default function LsmChatPermissions({
                     className="mt-1 w-full rounded-lg border border-border-medium bg-surface-primary px-3 py-2 text-sm text-text-primary">
                     <option value="">{localize('com_lsm_permission_select_project_placeholder')}</option>
                     {(projects.data?.projects ?? []).map((item) =>
-                      <option key={item.id} value={item.id}>{item.name}</option>)}
+                      <option key={item._id} value={item._id}>{item.name}</option>)}
                   </select>
                 </label>
               )
@@ -300,18 +302,23 @@ export default function LsmChatPermissions({
                     {active === 'global' ? localize('com_lsm_permission_default_write') : localize('com_lsm_permission_inherit_help')}
                   </span>
                 </div>
-                {machineNames.length === 0 && !machines.isFetching && (
+                {machineNames.length === 0 && !selected.isFetching && (
                   <p className="py-4 text-xs text-text-secondary">{localize('com_lsm_permission_empty')}</p>
                 )}
                 <div className="divide-y divide-border-light">
                   {machineNames.map((machine) => (
                     <MachineAccessRow key={machine} machine={machine}
-                      status={machineStatuses.get(machine)}
-                      explicit={explicit[machine]} inherited={inherited[machine] ?? 'none'}
+                      explicit={explicit[machine]} inherited={explicit[machine] === undefined ? selected.data?.effective[machine] ?? 'none' : inherited[machine] ?? 'none'}
                       canInherit={active !== 'global'} disabled={disabled}
                       onChange={(next) => saveMachines(machine, next)} />
                   ))}
                 </div>
+                {active === 'chat' && chat.data?.authorized &&
+                  Object.entries(chat.data.authorized).some(([id, level]) => level !== chat.data?.effective[id]) && (
+                    <p className="mt-2 text-xs text-text-secondary">
+                      {localize('com_lsm_permission_ceiling')}
+                    </p>
+                  )}
               </>
             )}
             {active === 'chat' && hasChat && <ApprovalModeSetting conversationId={chatId} />}

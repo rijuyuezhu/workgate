@@ -41,7 +41,7 @@ it('loads and saves the server default with no inherit option', async () => {
   expect(select).toHaveValue('automatic');
   expect(screen.queryByRole('option', { name: 'com_ui_tool_approval_inherit' })).not.toBeInTheDocument();
   fireEvent.change(select, { target: { value: 'dangerous' } });
-  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/lsm/approval', { mode: 'dangerous' }));
+  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/ui/chat/settings/approval', { mode: 'dangerous' }));
   await waitFor(() => expect(select).toHaveValue('dangerous'));
 });
 
@@ -56,7 +56,7 @@ it('supports explicit conversation overrides and restoring inheritance', async (
   const select = screen.getByRole('combobox');
   await waitFor(() => expect(select).toHaveValue('all'));
   fireEvent.change(select, { target: { value: 'inherit' } });
-  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/lsm/approval/chat-123', { mode: 'inherit' }));
+  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/ui/chat/conversations/chat-123/approval', { mode: 'inherit' }));
   await waitFor(() => expect(select).toHaveValue('inherit'));
   expect(screen.getByRole('option', { name: 'com_ui_tool_approval_inherit (com_ui_tool_approval_dangerous)' })).toBeInTheDocument();
 });

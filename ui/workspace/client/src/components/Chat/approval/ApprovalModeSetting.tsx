@@ -44,7 +44,7 @@ export default function ApprovalModeSetting({ conversationId }: { conversationId
   const client = useQueryClient();
   const localize = useLocalize();
   const queryKey = ['lsm', 'approval-mode', conversationId ?? 'global'];
-  const url = conversationId ? `/api/lsm/approval/${encodeURIComponent(conversationId)}` : '/api/lsm/approval';
+  const url = conversationId ? `/api/ui/chat/conversations/${encodeURIComponent(conversationId)}/approval` : '/api/ui/chat/settings/approval';
   const query = useQuery<Preference>({ queryKey, queryFn: () => request.get(url), retry: false });
   const mutation = useMutation({
     mutationFn: (mode: Mode): Promise<Preference> => request.put(url, { mode }),
