@@ -180,6 +180,15 @@ def hosted_chat_skill_routes(runtime: ControlRuntime) -> list[Route]:
                     items = repo.list(owner) + [
                         _deployment(row) for row in await _installed(runtime)
                     ]
+                    category = request.query_params.get("category")
+                    if category is not None:
+                        if len(category) > 200:
+                            raise ValueError("Invalid Skill category")
+                        items = [
+                            row
+                            for row in items
+                            if row.get("category") == category
+                        ]
                     query = request.query_params.get("q", "").casefold()
                     if query:
                         items = [

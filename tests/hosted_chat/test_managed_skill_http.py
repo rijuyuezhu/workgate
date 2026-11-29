@@ -99,6 +99,7 @@ async def test_skill_http_owner_tree_and_readonly_catalog(
             "name": "review",
             "description": "Review",
             "body": "# Review",
+            "category": "Research",
         }
         assert (
             await client.post(PREFIX, headers=reader, json=payload)
@@ -108,6 +109,15 @@ async def test_skill_http_owner_tree_and_readonly_catalog(
         sid = created.json()["_id"]
         url = PREFIX + "/" + sid
         assert (await client.get(url, headers=bob)).status_code == 404
+        filtered = await client.get(
+            PREFIX, headers=reader, params={"category": "Research"}
+        )
+        assert [item["_id"] for item in filtered.json()["skills"]] == [sid]
+        assert (
+            await client.get(
+                PREFIX, headers=reader, params={"category": "Other"}
+            )
+        ).json()["skills"] == []
         assert (await client.get(url, headers=reader)).json()[
             "body"
         ] == "# Review"

@@ -458,7 +458,7 @@ export const schedule = (id: string) => `${schedules()}/${encodeURIComponent(id)
 export const runSchedule = (id: string) => `${schedule(id)}/run`;
 
 /* Skills */
-export const skills = () => `${BASE_URL}/api/skills`;
+export const skills = () => '/api/ui/chat/skills';
 export const importSkill = () => `${skills()}/import`;
 
 export const getSkill = (id: string) => `${skills()}/${encodeURIComponent(id)}`;
@@ -480,7 +480,7 @@ export const listSkillsWithFilters = (
   return `${skills()}${query}`;
 };
 
-export const skillFiles = (id: string) => `${getSkill(id)}/files`;
+export const skillFiles = (id: string) => `${BASE_URL}/api/skills/${encodeURIComponent(id)}/files`;
 
 export const skillFile = (id: string, relativePath: string) =>
   `${skillFiles(id)}/${encodeURIComponent(relativePath)}`;
@@ -505,7 +505,7 @@ export const skillTree = ({ skillId, path = '' }: { skillId: string; path?: stri
 };
 
 /* Skill active states (per-user overrides) */
-export const skillStates = () => `${BASE_URL}/api/user/settings/skills/active`;
+export const skillStates = () => `${skills()}/states`;
 
 /* Combined Pinned-section display order: favorite and pinned-chat entry keys interleaved. */
 export const pinnedOrder = () => `${BASE_URL}/api/user/settings/pinned-order`;
