@@ -39,6 +39,7 @@ from ...ui.http.routes import UI_API_PREFIX
 from ..hosted_chat_cancellation import sweep_native_cancellations
 from ..hosted_chat_event_host import tick_event_generations
 from ..hosted_chat_generation_host import run_authenticated_generation
+from ..hosted_chat_installed_skills import installed_result
 from ..hosted_chat_native_creation import _registered
 from ..hosted_chat_native_dispatch import ROOT_NATIVE_TOOLS
 from ..hosted_chat_schedule_host import tick_scheduled_generations
@@ -150,7 +151,12 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
 
     def store() -> GenerationStore:
         # No database creation on disabled or unauthenticated requests.
-        return GenerationStore(SQLiteDatabase(runtime.config.state_dir))
+        return GenerationStore(
+            SQLiteDatabase(runtime.config.state_dir),
+            installed_skill=lambda db, owner, agent, name: installed_result(
+                runtime, db, owner, (agent,), name
+            ),
+        )
 
     def owned(request: Request, principal: _Principal, repo: GenerationStore):
         run_id = request.path_params["run_id"]

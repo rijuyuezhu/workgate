@@ -75,6 +75,7 @@ from ..hosted_chat.managed_skill_runtime import (
     skill_history_fragments,
     validate_skill_call,
 )
+from ..hosted_chat.manual_skills import manual_context
 from ..hosted_chat.mcp_projection import native_tool_history_message
 from ..hosted_chat.memory import MEMORY_TOOL_USAGE_GUARD, MemoryRepository
 from ..hosted_chat.memory_protection import MemoryContentBlocked
@@ -392,6 +393,46 @@ class NativeLoopToolNode:
         self.current_grant()
         return catalog
 
+    def _manual_skill_context(self) -> str:
+        lease = self.checkpoint.lease
+        # Manual selection is limited to the originating root, never a delegate.
+        scope = self.checkpoint.scope
+        if (
+            (
+                scope is not None
+                and not (
+                    isinstance(scope, GraphMemberScope)
+                    and scope.member_id == scope.root_id
+                )
+            )
+            or lease.detached_task_id is not None
+            or lease.wakeup_task_id is not None
+        ):
+            return ""
+        scopes, expires = self.current_grant()
+        with lease.database.read_snapshot() as db:
+            run = self.repository._run(db, lease)
+            ids = json.loads(run["state"]).get("manualSkills", [])
+            if not ids:
+                return ""
+            require_machine_scope(scopes, "read", expires=expires)
+            if not self.allowed_tools >= SKILL_TOOLS:
+                raise PermissionError(
+                    "Manual Skill capability is no longer admitted"
+                )
+            agent = self.repository._agents_for_run(db, run)[-1]
+            context = manual_context(
+                db,
+                lease.owner,
+                agent,
+                ids,
+                installed=lambda db, owner, agent, name: installed_result(
+                    self.runtime, db, owner, (agent,), name
+                ),
+            )
+        self.current_grant()
+        return context
+
     def _skill_result(self, call: ModelToolCall) -> dict:
         if not self.allowed_tools >= SKILL_TOOLS:
             raise PermissionError("Skill tools are not admitted")
@@ -612,6 +653,14 @@ class NativeLoopToolNode:
             *state.messages[index:],
         ]
 
+    def project_skill_messages(self, messages: list[dict]) -> list[dict]:
+        """Add live provider-only Skill context after history compaction."""
+        if catalog := self._skill_catalog():
+            messages = [{"role": "system", "content": catalog}, *messages]
+        if manual := self._manual_skill_context():
+            messages = [{"role": "system", "content": manual}, *messages]
+        return messages
+
     def project_messages(
         self, state: AgentLoopState, *, include_resources: bool = True
     ) -> list[dict]:
@@ -633,8 +682,8 @@ class NativeLoopToolNode:
             if memory is None
             else [{"role": "system", "content": memory}, *messages]
         )
-        if include_resources and (catalog := self._skill_catalog()):
-            messages = [{"role": "system", "content": catalog}, *messages]
+        if include_resources:
+            messages = self.project_skill_messages(messages)
         return (
             self.project_file_messages(
                 self.project_resource_messages(state, messages)

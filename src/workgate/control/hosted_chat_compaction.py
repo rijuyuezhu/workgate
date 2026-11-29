@@ -92,7 +92,9 @@ class ForegroundCompaction:
             or self.node.checkpoint.scope is not None
         ):
             return self.node.project_file_messages(
-                self.node.project_resource_messages(state, messages)
+                self.node.project_resource_messages(
+                    state, self.node.project_skill_messages(messages)
+                )
             )
         with self.lease.database.read_snapshot() as db:
             config = self._settings(db)
@@ -101,7 +103,9 @@ class ForegroundCompaction:
                 self.lease, messages, manual_only=not self._enabled(config)
             )
         return self.node.project_file_messages(
-            self.node.project_resource_messages(state, messages)
+            self.node.project_resource_messages(
+                state, self.node.project_skill_messages(messages)
+            )
         )
 
     def project_for_provider(self, state: AgentLoopState) -> list[dict]:
