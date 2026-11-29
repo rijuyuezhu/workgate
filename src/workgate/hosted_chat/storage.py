@@ -706,27 +706,59 @@ class WorkspaceRepository:
     def search_messages(
         self, owner: str, query: str, limit: int = 30
     ) -> list[dict]:
+        return self.search_message_page(owner, query, limit=limit)["messages"]
+
+    def search_message_page(
+        self,
+        owner: str,
+        query: str,
+        *,
+        limit: int = 30,
+        cursor: str | None = None,
+    ) -> dict:
+        limit = max(1, min(int(limit), 100))
+        previous = _cursor_decode(cursor)
         if not query.strip():
-            return []
+            return {"messages": [], "nextCursor": None}
         with self.database.read_snapshot() as db:
+            params: list[Any] = [owner]
             if len(query) < 3 or not getattr(
                 self.database, "fts_enabled", False
             ):
-                rows = db.execute(
-                    "SELECT m.* FROM messages m JOIN conversations c ON c.id=m.conversation_id "
-                    "WHERE c.owner=? AND m.text LIKE ? ESCAPE '\\' ORDER BY m.created_at DESC,m.id DESC LIMIT ?",
-                    (owner, _like_pattern(query), max(1, min(int(limit), 100))),
-                ).fetchall()
+                sql = (
+                    "SELECT m.*,c.title AS search_title FROM messages m JOIN conversations c ON c.id=m.conversation_id "
+                    r"WHERE c.owner=? AND m.text LIKE ? ESCAPE '\'"
+                )
+                params.append(_like_pattern(query))
             else:
-                # MATCH can interpret operators; quote the literal user search term.
-                escaped = '"' + query.replace('"', '""') + '"'
-                rows = db.execute(
-                    "SELECT m.* FROM message_search s JOIN messages m ON m.id=s.message_id "
+                # MATCH can interpret operators; quote the literal search term.
+                sql = (
+                    "SELECT m.*,c.title AS search_title FROM message_search s JOIN messages m ON m.id=s.message_id "
                     "JOIN conversations c ON c.id=m.conversation_id "
-                    "WHERE c.owner=? AND s.text MATCH ? ORDER BY m.created_at DESC,m.id DESC LIMIT ?",
-                    (owner, escaped, max(1, min(int(limit), 100))),
-                ).fetchall()
-            return self._project_messages(db, owner, rows)
+                    "WHERE c.owner=? AND s.text MATCH ?"
+                )
+                params.append('"' + query.replace('"', '""') + '"')
+            if previous is not None:
+                sql += (
+                    " AND (m.created_at < ? OR (m.created_at=? AND m.id < ?))"
+                )
+                params.extend([previous[0], previous[0], previous[1]])
+            rows = db.execute(
+                sql + " ORDER BY m.created_at DESC,m.id DESC LIMIT ?",
+                [*params, limit + 1],
+            ).fetchall()
+            page = rows[:limit]
+            messages = self._project_messages(db, owner, page)
+            for message, row in zip(messages, page, strict=True):
+                message["title"] = row["search_title"]
+            return {
+                "messages": messages,
+                "nextCursor": _cursor_encode(
+                    page[-1]["created_at"], page[-1]["id"]
+                )
+                if len(rows) > limit
+                else None,
+            }
 
     def create_project(
         self, owner: str, name: str, description: str = "", **metadata: Any

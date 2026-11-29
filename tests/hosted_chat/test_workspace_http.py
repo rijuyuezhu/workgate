@@ -301,6 +301,22 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
                 headers=bob,
             )
         ).json()["messages"] == []
+        results = (
+            await client.get(
+                PREFIX + "/messages/search",
+                params={"search": "secret workspace note", "limit": 1},
+                headers=alice,
+            )
+        ).json()
+        assert results["nextCursor"] is None
+        assert results["messages"][0]["title"] == "Research notes"
+        assert (
+            await client.get(
+                PREFIX + "/messages/search",
+                params={"search": "secret", "cursor": "bad"},
+                headers=alice,
+            )
+        ).status_code == 400
         marker = (
             await client.get(conversations + "/unread", headers=alice)
         ).json()["unread"][cid]

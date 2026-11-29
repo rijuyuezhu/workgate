@@ -5,7 +5,6 @@ import { request } from 'librechat-data-provider';
 import { useConversationReadReceipt, unreadMarker, notifyConversationCompletion } from './unread';
 
 jest.mock('librechat-data-provider', () => ({
-  apiBaseUrl: () => '',
   request: { get: jest.fn(), post: jest.fn() },
 }));
 
@@ -16,9 +15,11 @@ it('acknowledges the opened chat and new completions but not a manual unread mar
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let unread: Record<string, string> = { a: 'run:old', b: 'run:background' };
   get.mockImplementation(async () => ({ unread: { ...unread } }) as never);
-  post.mockImplementation(async (_url, body) => {
-    if (unread[body.conversationId] === body.expected) {
-      delete unread[body.conversationId];
+  post.mockImplementation(async (url, body) => {
+    const id = decodeURIComponent(url.split('/').at(-2)!);
+    expect(url).toBe('/api/ui/chat/conversations/' + encodeURIComponent(id) + '/unread');
+    if (unread[id] === body.expected) {
+      delete unread[id];
     }
     return {};
   });

@@ -277,13 +277,9 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
             owner, workspace, payload = await repo(request)
             query = _query(request)
             return response(
-                {
-                    "messages": workspace.search_messages(
-                        owner,
-                        query.get("search", ""),
-                        limit=query.get("limit", 30),
-                    )
-                }
+                workspace.search_message_page(
+                    owner, query.pop("search", ""), **query
+                )
             )
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)

@@ -131,6 +131,9 @@ export const conversationById = (id: string) =>
 export const conversationHistory = (id: string, cursor?: string) =>
   `${conversationById(id)}/messages${buildQuery({ limit: 200, cursor })}`;
 
+export const nativeMessageSearch = (search: string, cursor?: string | null, limit?: number) =>
+  `/api/ui/chat/messages/search${buildQuery({ search, cursor, limit })}`;
+
 export const conversationMessage = (id: string, messageId: string) =>
   `${conversationById(id)}/messages/${encodeURIComponent(messageId)}`;
 
