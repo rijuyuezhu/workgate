@@ -659,82 +659,70 @@ export const deleteAction = async ({
  * Agents
  */
 
-export const createAgent = ({ ...data }: ag.AgentCreateParams): Promise<ag.Agent> => {
-  return request.post(endpoints.agents({}), data);
-};
+// The native Agent resource is owner-scoped and returns the complete editable
+// configuration. There is no separate public/expanded Agent projection.
+const projectNativeAgent = (agent: ag.Agent): ag.Agent => ({
+  ...agent,
+  provider: agent.provider === 'openai' ? 'openAI' : agent.provider,
+});
 
-export const getAgentById = ({ agent_id }: { agent_id: string }): Promise<ag.Agent> => {
-  return request.get(
-    endpoints.agents({
-      path: agent_id,
-    }),
-  );
-};
+function nativeAgentChanges<T extends ag.AgentCreateParams | ag.AgentUpdateParams>(data: T): T {
+  return data.provider === 'openAI' ? { ...data, provider: 'openai' } : data;
+}
 
-export const getExpandedAgentById = ({ agent_id }: { agent_id: string }): Promise<ag.Agent> => {
-  return request.get(
-    endpoints.agents({
-      path: `${agent_id}/expanded`,
-    }),
-  );
-};
+export const createAgent = async (data: ag.AgentCreateParams): Promise<ag.Agent> =>
+  projectNativeAgent(await request.post(endpoints.nativeAgents(), nativeAgentChanges(data)));
 
-export const getAgentVersions = ({ agent_id }: { agent_id: string }): Promise<ag.Agent[]> => {
-  return request.get(
-    endpoints.agents({
-      path: `${agent_id}/versions`,
-    }),
-  );
-};
+export const getAgentById = async ({ agent_id }: { agent_id: string }): Promise<ag.Agent> =>
+  projectNativeAgent(await request.get(endpoints.nativeAgent(agent_id)));
 
-export const updateAgent = ({
+export const getExpandedAgentById = getAgentById;
+
+export const getAgentVersions = async ({ agent_id }: { agent_id: string }): Promise<ag.Agent[]> =>
+  (await request.get<ag.Agent[]>(endpoints.nativeAgent(agent_id, 'versions'))).map(projectNativeAgent);
+
+export const updateAgent = async ({
   agent_id,
   data,
 }: {
   agent_id: string;
   data: ag.AgentUpdateParams;
-}): Promise<ag.Agent> => {
-  return request.patch(
-    endpoints.agents({
-      path: agent_id,
-    }),
-    data,
-  );
-};
+}): Promise<ag.Agent> =>
+  projectNativeAgent(await request.patch(endpoints.nativeAgent(agent_id), nativeAgentChanges(data)));
 
-export const duplicateAgent = ({
+export const duplicateAgent = async ({
   agent_id,
 }: m.DuplicateAgentBody): Promise<{ agent: ag.Agent; actions: ag.Action[] }> => {
-  return request.post(
-    endpoints.agents({
-      path: `${agent_id}/duplicate`,
-    }),
+  const result: {agent: ag.Agent; actions: ag.Action[]} = await request.post(
+    endpoints.nativeAgent(agent_id, 'duplicate'),
   );
+  return { ...result, agent: projectNativeAgent(result.agent) };
 };
 
-export const deleteAgent = ({ agent_id }: m.DeleteAgentBody): Promise<void> => {
-  return request.delete(
-    endpoints.agents({
-      path: agent_id,
-    }),
-  );
+export const deleteAgent = async ({ agent_id }: m.DeleteAgentBody): Promise<void> => {
+  await request.delete(endpoints.nativeAgent(agent_id));
 };
 
-export const listAgents = (params: ag.AgentListParams): Promise<ag.AgentListResponse> => {
-  return request.get(
-    endpoints.agents({
-      options: params,
-    }),
+export const listAgents = async (params: ag.AgentListParams): Promise<ag.AgentListResponse> => {
+  const { requiredPermission, promoted, limit, search, category, cursor } = params;
+  const supported = permissions.PermissionBits.VIEW | permissions.PermissionBits.EDIT | permissions.PermissionBits.DELETE;
+  if ((requiredPermission & ~supported) !== 0 || promoted != null) {
+    throw new Error('Native Agent lists are owner-scoped; sharing and promotion are not supported');
+  }
+  const result = await request.get<ag.AgentListResponse>(
+    endpoints.nativeAgents({limit, search, category, cursor}),
   );
+  return {...result, data: result.data.map(projectNativeAgent)};
 };
 
-export const revertAgentVersion = ({
+export const revertAgentVersion = async ({
   agent_id,
   version_index,
 }: {
   agent_id: string;
   version_index: number;
-}): Promise<ag.Agent> => request.post(endpoints.revertAgentVersion(agent_id), { version_index });
+}): Promise<ag.Agent> =>
+  projectNativeAgent(await request.post(endpoints.nativeAgent(agent_id, 'revert'), { version_index }));
 
 /* Marketplace */
 

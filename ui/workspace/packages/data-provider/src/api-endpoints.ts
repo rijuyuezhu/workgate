@@ -317,6 +317,11 @@ export const assistants = ({
   return url;
 };
 
+export const nativeAgents = (options?: {limit?: number; search?: string; category?: string; cursor?: string}) =>
+  `/api/ui/chat/agents${buildQuery(options ?? {})}`;
+export const nativeAgent = (id: string, operation?: 'versions' | 'duplicate' | 'revert') =>
+  `${nativeAgents()}/${encodeURIComponent(id)}${operation ? '/' + operation : ''}`;
+
 export const agents = ({ path = '', options }: { path?: string; options?: object }) => {
   let url = `${BASE_URL}/api/agents`;
 
