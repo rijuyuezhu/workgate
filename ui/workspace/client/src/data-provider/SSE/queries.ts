@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
-import { apiBaseUrl, QueryKeys, request, dataService } from 'librechat-data-provider';
+import { QueryKeys, request, dataService } from 'librechat-data-provider';
 import type { Agents, TConversation, TPendingSteer } from 'librechat-data-provider';
 import { isNotFoundError, updateConvoInAllQueries, setDocumentTitle } from '~/utils';
-import { generationProtocolHeaders, withGenerationProtocolQuery } from './protocol';
 import { useGetStartupConfig } from '../Endpoints';
 
 export interface StreamStatusResponse {
@@ -14,7 +13,7 @@ export interface StreamStatusResponse {
    * stale generation attachment with the newer epoch occupying this stream. */
   generationHandoff?: boolean;
   streamId?: string;
-  status?: 'running' | 'complete' | 'error' | 'aborted' | 'requires_action';
+  status?: 'running' | 'complete' | 'error' | 'aborted' | 'requires_action' | 'interrupted';
   aggregatedContent?: Array<{ type: string; text?: string }>;
   createdAt?: number;
   /** Generation age computed on the server's clock, so a reattaching client
@@ -33,10 +32,7 @@ export interface StreamStatusResponse {
 export const streamStatusQueryKey = (conversationId: string) => ['streamStatus', conversationId];
 
 export const fetchStreamStatus = async (conversationId: string): Promise<StreamStatusResponse> => {
-  return request.get<StreamStatusResponse>(
-    withGenerationProtocolQuery(`${apiBaseUrl()}/api/agents/chat/status/${conversationId}`),
-    { headers: generationProtocolHeaders() },
-  );
+  return dataService.getConversationGeneration(conversationId);
 };
 
 export function useStreamStatus(conversationId: string | undefined, enabled = true) {

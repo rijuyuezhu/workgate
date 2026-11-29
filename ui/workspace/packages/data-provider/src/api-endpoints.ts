@@ -337,7 +337,9 @@ export const agents = ({ path = '', options }: { path?: string; options?: object
   return url;
 };
 
-export const activeJobs = () => `${BASE_URL}/api/agents/chat/active`;
+export const activeJobs = () => '/api/ui/chat/generations/active';
+export const conversationGeneration = (id: string) =>
+  `/api/ui/chat/generations/conversation/${encodeURIComponent(id)}`;
 
 const agentQueuedTurnsRoot = `${BASE_URL}/api/agents/chat/queued-turns`;
 export const agentQueuedTurns = (protocolVersion?: 2) =>

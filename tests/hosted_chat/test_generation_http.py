@@ -176,6 +176,29 @@ async def test_generation_http_oauth_owner_and_scope_ceiling(
             first = await client.post(PREFIX, json=body, headers=alice)
             assert first.status_code == 202, first.text
             run = first.json()["runId"]
+            cid = first.json()["conversationId"]
+            discovery = PREFIX + "/conversation/" + cid
+            assert (
+                await client.get(PREFIX + "/active", headers=alice)
+            ).json() == {"activeJobIds": [cid]}
+            assert (
+                await client.get(PREFIX + "/active", headers=bob)
+            ).json() == {"activeJobIds": []}
+            assert (
+                await client.get(PREFIX + "/active", headers=narrow)
+            ).status_code == 403
+            assert (await client.get(discovery, headers=bob)).status_code == 404
+            assert (
+                await client.get(discovery, headers=narrow)
+            ).status_code == 403
+            discovered = (await client.get(discovery, headers=alice)).json()[
+                "generation"
+            ]
+            assert discovered["runId"] == run
+            assert discovered["streamId"] == run
+            assert discovered["conversationId"] == cid
+            assert discovered["status"] == "running"
+            assert "nativeAdmission" not in discovered
             assert (
                 await client.get(PREFIX + "/" + run, headers=bob)
             ).status_code == 404
@@ -207,6 +230,12 @@ async def test_generation_http_oauth_owner_and_scope_ceiling(
                 and "test-secret" not in response.text
             )
             assert calls == ["private question"]
+            assert (
+                await client.get(PREFIX + "/active", headers=alice)
+            ).json() == {"activeJobIds": []}
+            assert (await client.get(discovery, headers=alice)).json()[
+                "generation"
+            ]["status"] == "complete"
 
 
 def test_generation_http_cookie_csrf_and_binding(tmp_path, monkeypatch):

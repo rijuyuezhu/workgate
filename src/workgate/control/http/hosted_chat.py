@@ -348,6 +348,35 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
+    async def discover(request: Request):
+        try:
+            principal = _principal(runtime, request)
+            principal.check()
+            require_machine_scope(
+                set(principal.scopes), "read", expires=principal.expires
+            )
+            repo = store()
+            conversation_id = request.path_params.get("conversation_id")
+            if conversation_id is None:
+                result = {
+                    "activeJobIds": repo.active_observable_conversations(
+                        principal.owner
+                    )
+                }
+            else:
+                generation = repo.latest_observable(
+                    principal.owner, conversation_id
+                )
+                result = {
+                    "generation": _body(generation)
+                    if generation is not None
+                    else None
+                }
+            principal.check()
+            return JSONResponse(result, headers=_HEADERS)
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     async def status(request: Request):
         try:
             principal = _principal(runtime, request)
@@ -592,6 +621,12 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
 
     return [
         Route(_PREFIX, start, methods=["POST"]),
+        Route(_PREFIX + "/active", discover, methods=["GET"]),
+        Route(
+            _PREFIX + "/conversation/{conversation_id}",
+            discover,
+            methods=["GET"],
+        ),
         Route(_PREFIX + "/{run_id}", status, methods=["GET"]),
         Route(_PREFIX + "/{run_id}/attach", attach, methods=["POST"]),
         Route(_PREFIX + "/{run_id}/events", events, methods=["GET"]),

@@ -1771,6 +1771,36 @@ export interface ActiveJobsResponse {
   activeJobIds: string[];
 }
 
+export interface NativeStreamStatus {
+  active: boolean;
+  streamId?: string;
+  createdAt?: number;
+  generationProtocolVersion?: number;
+  status?: 'running' | 'complete' | 'error' | 'aborted' | 'requires_action' | 'interrupted';
+}
+
+export async function getConversationGeneration(id: string): Promise<NativeStreamStatus> {
+  const result = await request.get<{
+    generation: {
+      runId: string;
+      conversationId: string;
+      generationCreatedAt: number;
+      generationProtocolVersion: number;
+      status: NonNullable<NativeStreamStatus['status']>;
+    } | null;
+  }>(endpoints.conversationGeneration(id));
+  const generation = result.generation;
+  if (!generation) return {active: false};
+  if (generation.conversationId !== id) throw new Error('Generation conversation identity mismatch');
+  return {
+    active: generation.status === 'running' || generation.status === 'requires_action',
+    streamId: generation.runId,
+    createdAt: generation.generationCreatedAt,
+    generationProtocolVersion: generation.generationProtocolVersion,
+    status: generation.status,
+  };
+}
+
 export const getActiveJobs = (): Promise<ActiveJobsResponse> => {
   return request.get(endpoints.activeJobs());
 };
