@@ -118,11 +118,21 @@ export const apiKeyById = (id: string) => `${apiKeysEndpoint}/${id}`;
 
 export const conversationsRoot = `${BASE_URL}/api/convos`;
 
+const workgateConversations = '/api/ui/chat/conversations';
+
 export const conversations = (params: q.ConversationListParams) => {
-  return `${conversationsRoot}${buildQuery(params)}`;
+  const { isArchived, tags, ...rest } = params;
+  return `${workgateConversations}${buildQuery({ ...rest, archived: isArchived, tag: tags })}`;
 };
 
-export const conversationById = (id: string) => `${conversationsRoot}/${id}`;
+export const conversationById = (id: string) =>
+  `${workgateConversations}/${encodeURIComponent(id)}`;
+
+export const conversationHistory = (id: string, cursor?: string) =>
+  `${conversationById(id)}/messages${buildQuery({ limit: 200, cursor })}`;
+
+export const conversationMessage = (id: string, messageId: string) =>
+  `${conversationById(id)}/messages/${encodeURIComponent(messageId)}`;
 
 export const parentSubagents = (parentConversationId: string) =>
   `${conversationsRoot}/${encodeURIComponent(parentConversationId)}/subagents`;
@@ -150,13 +160,7 @@ export const backgroundTasksCancel = (conversationId: string) =>
 export const genTitle = (conversationId: string) =>
   `${conversationsRoot}/gen_title/${encodeURIComponent(conversationId)}`;
 
-export const updateConversation = () => `${conversationsRoot}/update`;
-
-export const archiveConversation = () => `${conversationsRoot}/archive`;
 export const archiveAllConversations = () => `${conversationsRoot}/archive/all`;
-export const pinConversation = () => `${conversationsRoot}/pin`;
-
-export const deleteConversation = () => `${conversationsRoot}`;
 
 export const deleteAllConversation = () => `${conversationsRoot}/all`;
 

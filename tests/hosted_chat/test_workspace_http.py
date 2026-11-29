@@ -154,6 +154,27 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
             )
         ).json()
         assert len(result["messages"]) == 1 and result["nextCursor"]
+        mid = result["messages"][0]["messageId"]
+        message_path = path + "/messages/" + mid
+        assert (await client.get(message_path, headers=alice)).json() == result[
+            "messages"
+        ][0]
+        assert (await client.get(message_path, headers=bob)).status_code == 404
+        assert (
+            await client.get(path + "/messages/missing", headers=alice)
+        ).status_code == 404
+        assert (
+            await client.get(
+                conversations, params={"sortBy": "bad"}, headers=alice
+            )
+        ).status_code == 400
+        assert (
+            await client.get(
+                conversations,
+                params={"sortBy": "title", "sortDirection": "asc"},
+                headers=alice,
+            )
+        ).json()["conversations"][0]["conversationId"] == cid
         assert (
             await client.get(path + "/messages", headers=bob)
         ).status_code == 404

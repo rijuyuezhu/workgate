@@ -449,12 +449,7 @@ export type TDeleteConversationRequest = {
 };
 
 export type TDeleteConversationResponse = {
-  acknowledged: boolean;
-  deletedCount: number;
-  messages: {
-    acknowledged: boolean;
-    deletedCount: number;
-  };
+  success: true;
 };
 
 export type TArchiveConversationRequest = {

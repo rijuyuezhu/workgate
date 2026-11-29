@@ -901,10 +901,9 @@ export function forkSharedConversation(
   });
 }
 
-export function deleteConversation(payload: t.TDeleteConversationRequest) {
-  return request.deleteWithOptions(endpoints.deleteConversation(), {
-    data: { arg: payload },
-  });
+export function deleteConversation(payload: t.TDeleteConversationRequest): Promise<t.TDeleteConversationResponse> {
+  if (!payload.conversationId) throw new Error('conversationId is required');
+  return request.delete(endpoints.conversationById(payload.conversationId));
 }
 
 export function clearAllConversations(): Promise<unknown> {
@@ -917,8 +916,8 @@ export const listConversations = (
   return request.get(endpoints.conversations(params ?? {}));
 };
 
-export function getConversations(cursor: string): Promise<t.TGetConversationsResponse> {
-  return request.get(endpoints.conversations({ cursor }));
+export function getConversations(cursor: string): Promise<q.ConversationListResponse> {
+  return listConversations({ cursor });
 }
 
 export function getConversationById(id: string): Promise<s.TConversation> {
@@ -928,13 +927,34 @@ export function getConversationById(id: string): Promise<s.TConversation> {
 export function updateConversation(
   payload: t.TUpdateConversationRequest,
 ): Promise<t.TUpdateConversationResponse> {
-  return request.post(endpoints.updateConversation(), { arg: payload });
+  const {
+    conversationId,
+    chatProjectId,
+    assistant_id,
+    spec,
+    endpointType: _endpointType,
+    iconURL: _iconURL,
+    modelLabel: _modelLabel,
+    ...changes
+  } = payload;
+  // These presentation fields belong to the provider catalog, not conversation storage.
+  // Unsupported execution selections must not silently become ordinary model requests.
+  if (assistant_id || spec) {
+    throw new Error('Assistant and model-spec selection is not supported by Workgate');
+  }
+  return request.patch(endpoints.conversationById(conversationId), {
+    ...changes,
+    ...(changes.model === '' ? { model: null } : {}),
+    ...(chatProjectId !== undefined ? { projectId: chatProjectId } : {}),
+  });
 }
 
 export function archiveConversation(
   payload: t.TArchiveConversationRequest,
 ): Promise<t.TArchiveConversationResponse> {
-  return request.post(endpoints.archiveConversation(), { arg: payload });
+  return request.patch(endpoints.conversationById(payload.conversationId), {
+    isArchived: payload.isArchived,
+  });
 }
 
 export function archiveAllConversations(): Promise<t.TArchiveAllConversationsResponse> {
@@ -974,7 +994,9 @@ export function assignConversationToProject(
 export function pinConversation(
   payload: t.TPinConversationRequest,
 ): Promise<t.TPinConversationResponse> {
-  return request.post(endpoints.pinConversation(), { arg: payload });
+  return request.patch(endpoints.conversationById(payload.conversationId), {
+    pinned: payload.pinned,
+  });
 }
 
 export function genTitle(payload: m.TGenTitleRequest): Promise<m.TGenTitleResponse> {
@@ -1021,18 +1043,48 @@ export const branchMessage = async (
   return request.post(endpoints.messagesBranch(), payload);
 };
 
-export function getMessagesByConvoId(conversationId: string): Promise<s.TMessage[]> {
+type NativeMessage = Omit<s.TMessage, 'isCreatedByUser'> & {
+  role: string;
+  isCreatedByUser?: boolean;
+};
+
+function projectMessage(message: NativeMessage): s.TMessage {
+  return {
+    ...message,
+    parentMessageId: message.parentMessageId ?? config.Constants.NO_PARENT,
+    isCreatedByUser: message.isCreatedByUser ?? message.role === 'user',
+  };
+}
+
+export async function getMessagesByConvoId(conversationId: string): Promise<s.TMessage[]> {
   if (
     conversationId === config.Constants.NEW_CONVO ||
     conversationId === config.Constants.PENDING_CONVO
   ) {
-    return Promise.resolve([]);
+    return [];
   }
-  return request.get(endpoints.messages({ conversationId }));
+  // Native history is newest-page first, each page internally oldest first.
+  // Preserve the complete branch graph for the existing React message tree.
+  const pages: NativeMessage[][] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page: { messages: NativeMessage[]; nextCursor: string | null } =
+      await request.get(endpoints.conversationHistory(conversationId, cursor));
+    pages.push(page.messages);
+    cursor = page.nextCursor ?? undefined;
+    if (cursor !== undefined) {
+      if (seen.has(cursor)) throw new Error('Repeated conversation history cursor');
+      seen.add(cursor);
+    }
+  } while (cursor !== undefined);
+  return pages.reverse().flat().map(projectMessage);
 }
 
-export function getMessageById(conversationId: string, messageId: string): Promise<s.TMessage[]> {
-  return request.get(endpoints.messages({ conversationId, messageId }));
+export async function getMessageById(conversationId: string, messageId: string): Promise<s.TMessage[]> {
+  return [projectMessage(await request.get<NativeMessage>(
+    endpoints.conversationMessage(conversationId, messageId),
+  ))];
 }
 
 export function getParentSubagents(parentConversationId: string): Promise<t.ParentSubagentIndex> {

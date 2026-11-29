@@ -167,7 +167,14 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                 raise ValueError("Invalid workspace filter")
             return response(
                 workspace.conversations(
-                    owner, project_id=project, tags=tags, **filters
+                    owner,
+                    project_id=project,
+                    tags=tags,
+                    sort_by=request.query_params.get("sortBy", "updatedAt"),
+                    sort_direction=request.query_params.get(
+                        "sortDirection", "desc"
+                    ),
+                    **filters,
                 )
             )
         except (KeyError, ValueError, PermissionError) as error:
@@ -210,6 +217,19 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
             return response(
                 workspace.messages(
                     owner, request.path_params["conversation_id"], **query
+                )
+            )
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def message(request: Request):
+        try:
+            owner, workspace, _ = await repo(request)
+            return response(
+                workspace.message(
+                    owner,
+                    request.path_params["conversation_id"],
+                    request.path_params["message_id"],
                 )
             )
         except (KeyError, ValueError, PermissionError) as error:
@@ -350,6 +370,11 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         Route(
             _PREFIX + "/conversations/{conversation_id}/messages",
             messages,
+            methods=["GET"],
+        ),
+        Route(
+            _PREFIX + "/conversations/{conversation_id}/messages/{message_id}",
+            message,
             methods=["GET"],
         ),
         Route(

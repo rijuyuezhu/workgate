@@ -82,6 +82,65 @@ def _cursor_decode(cursor: str | None) -> tuple[int, str] | None:
         raise ValueError("Invalid pagination cursor") from exc
 
 
+_CONVERSATION_SORTS = {
+    "updatedAt": "updated_at",
+    "createdAt": "created_at",
+    "title": "title COLLATE NOCASE",
+    "archivedAt": "coalesce(json_extract(metadata,'$._archivedAtUs'),updated_at)",
+}
+
+
+def _conversation_cursor(cursor, sort_by, direction):
+    if cursor is None:
+        return None
+    if sort_by == "updatedAt" and direction == "desc":
+        return _cursor_decode(cursor)
+    try:
+        if len(cursor) > 4096:
+            raise ValueError("Invalid conversation cursor")
+        data = json.loads(
+            base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        )
+        key, identifier = data["key"], data["id"]
+        valid = (
+            isinstance(key, str) and len(key) <= 500
+            if sort_by == "title"
+            else type(key) is int and 0 <= key <= 2**63 - 1
+        )
+        if not (
+            valid
+            and data["sort"] == sort_by
+            and data["direction"] == direction
+            and isinstance(identifier, str)
+            and identifier
+        ):
+            raise ValueError("Invalid conversation cursor")
+        return key, identifier
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        UnicodeDecodeError,
+        OverflowError,
+    ) as exc:
+        raise ValueError("Invalid conversation cursor") from exc
+
+
+def _encode_conversation_cursor(row, sort_by, direction):
+    if sort_by == "updatedAt" and direction == "desc":
+        return _cursor_encode(row["updated_at"], row["id"])
+    return base64.urlsafe_b64encode(
+        _json(
+            {
+                "key": row["_sort_key"],
+                "id": row["id"],
+                "sort": sort_by,
+                "direction": direction,
+            }
+        ).encode()
+    ).decode()
+
+
 class WorkspaceRepository:
     def __init__(self, database: SQLiteDatabase):
         self.database = database
@@ -121,7 +180,11 @@ class WorkspaceRepository:
     @staticmethod
     def _convo(row: Any) -> dict:
         data = _decode(row["metadata"])
+        archived_at = data.pop("_archivedAtUs", row["updated_at"])
         data.update(
+            archivedAt=_stamp(archived_at / 1_000_000)
+            if row["archived"]
+            else None,
             conversationId=row["id"],
             title=row["title"],
             projectId=row["project_id"],
@@ -189,6 +252,9 @@ class WorkspaceRepository:
             }
         }
         now = _now()
+        metadata.pop("_archivedAtUs", None)
+        if payload.get("isArchived"):
+            metadata["_archivedAtUs"] = now
         with self.database.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute(
@@ -249,7 +315,19 @@ class WorkspaceRepository:
         tags: list[str] | None = None,
         cursor: str | None = None,
         limit: int = 25,
+        sort_by: str = "updatedAt",
+        sort_direction: str = "desc",
     ) -> dict:
+        if sort_by not in _CONVERSATION_SORTS or sort_direction not in {
+            "asc",
+            "desc",
+        }:
+            raise ValueError("Invalid conversation sort")
+        if sort_by == "archivedAt" and not archived:
+            raise ValueError("Archive sort requires archived conversations")
+        sort_key = _CONVERSATION_SORTS[sort_by]
+        direction = sort_direction.upper()
+        comparison = ">" if sort_direction == "asc" else "<"
         limit = max(1, min(int(limit), 100))
         filters = ["owner=?", "archived=?"]
         params: list[Any] = [owner, int(archived)]
@@ -282,14 +360,16 @@ class WorkspaceRepository:
                 "(SELECT conversation_id FROM messages WHERE text LIKE ? ESCAPE '\\'))"
             )
             params += [f"%{escaped}%", f"%{escaped}%"]
-        last = _cursor_decode(cursor)
+        last = _conversation_cursor(cursor, sort_by, sort_direction)
         if last:
-            filters.append("(updated_at < ? OR (updated_at = ? AND id < ?))")
+            filters.append(
+                f"({sort_key} {comparison} ? OR ({sort_key} = ? AND id {comparison} ?))"
+            )
             params.extend([last[0], last[0], last[1]])
         sql = (
-            "SELECT * FROM conversations WHERE "
+            f"SELECT *,{sort_key} AS _sort_key FROM conversations WHERE "
             + " AND ".join(filters)
-            + " ORDER BY updated_at DESC, id DESC LIMIT ?"
+            + f" ORDER BY {sort_key} {direction}, id {direction} LIMIT ?"
         )
         with self.database.connect() as db:
             rows = db.execute(sql, [*params, limit + 1]).fetchall()
@@ -297,8 +377,8 @@ class WorkspaceRepository:
         result = rows[:limit]
         return {
             "conversations": [self._convo(r) for r in result],
-            "nextCursor": _cursor_encode(
-                result[-1]["updated_at"], result[-1]["id"]
+            "nextCursor": _encode_conversation_cursor(
+                result[-1], sort_by, sort_direction
             )
             if has_next and result
             else None,
@@ -340,15 +420,27 @@ class WorkspaceRepository:
                 {
                     key: value
                     for key, value in changes.items()
-                    if key not in allowed and key != "conversationId"
+                    if key not in allowed
+                    and key not in {"conversationId", "_archivedAtUs"}
                 }
             )
             if "tags" in changes:
                 metadata["tags"] = self._validate_tags(
                     db, owner, changes["tags"]
                 )
+            now = _now()
+            if "isArchived" in changes:
+                if changes["isArchived"]:
+                    if not row["archived"]:
+                        metadata["_archivedAtUs"] = now
+                    else:
+                        metadata.setdefault("_archivedAtUs", row["updated_at"])
+                else:
+                    metadata.pop("_archivedAtUs", None)
+            elif row["archived"] and "_archivedAtUs" not in metadata:
+                metadata["_archivedAtUs"] = row["updated_at"]
             updates["metadata"] = _json(metadata)
-            updates["updated_at"] = _now()
+            updates["updated_at"] = now
             values = list(updates.values())
             db.execute(
                 "UPDATE conversations SET "
@@ -528,6 +620,19 @@ class WorkspaceRepository:
             if has_next
             else None,
         }
+
+    def message(
+        self, owner: str, conversation_id: str, message_id: str
+    ) -> dict:
+        with self.database.read_snapshot() as db:
+            row = db.execute(
+                "SELECT m.* FROM messages m JOIN conversations c ON c.id=m.conversation_id "
+                "WHERE c.owner=? AND c.id=? AND m.id=?",
+                (owner, conversation_id, message_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("Message not found")
+            return self._project_messages(db, owner, [row])[0]
 
     def _project_messages(self, db: Any, owner: str, rows: list) -> list[dict]:
         current = response_attachments(
