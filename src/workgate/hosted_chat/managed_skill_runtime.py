@@ -4,8 +4,12 @@ Adapted from final v6.0.3 skill_runtime.py. These reads use one authorized
 snapshot; no filesystem extraction, native grant, or installed catalog copy.
 """
 
+import json
+
+from .content_filters import ContentFragment
 from .managed_skill_files import skill_path
 from .managed_skills import enforce_policy
+from .provider_common import ModelToolCall
 from .skill_selection import managed_model_skills
 
 _PREFIX = "managed/"
@@ -127,3 +131,81 @@ def managed_result(
         enforce_policy(db, owner, body=content)
         result["path"] = path
     return {**result, "content": content, "bytes": len(content.encode("utf-8"))}
+
+
+SKILL_TOOLS = frozenset({"skill_load", "skill_read"})
+
+
+def skill_definitions() -> list[dict]:
+    result = []
+    for name in sorted(SKILL_TOOLS):
+        properties = {
+            "name": {
+                "type": "string",
+                "description": "Exact managed Skill identifier from the catalog",
+            }
+        }
+        if name == "skill_read":
+            properties["path"] = {
+                "type": "string",
+                "description": "Canonical relative supporting file path",
+            }
+        result.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": "Read selected user-managed Skill instructions"
+                    if name == "skill_load"
+                    else "Read a selected managed Skill supporting text file",
+                    "parameters": {
+                        "type": "object",
+                        "properties": properties,
+                        "required": list(properties),
+                        "additionalProperties": False,
+                    },
+                },
+            }
+        )
+    return result
+
+
+def validate_skill_call(call: ModelToolCall) -> None:
+    if call.name not in SKILL_TOOLS:
+        raise ValueError("Unknown managed Skill tool")
+    expected = {"name", "path"} if call.name == "skill_read" else {"name"}
+    if set(call.arguments) != expected or any(
+        not isinstance(v, str) for v in call.arguments.values()
+    ):
+        raise ValueError("Invalid managed Skill arguments")
+    name = call.arguments["name"]
+    if not name.startswith(_PREFIX) or not 1 <= len(name) <= 256:
+        raise ValueError("Invalid managed Skill identifier")
+    if call.name == "skill_read":
+        skill_path(call.arguments["path"])
+
+
+def skill_history_fragments(content: str) -> list[ContentFragment]:
+    """Reinspect persisted Skill results under the current source policy.
+
+    Model history may contain a truncated JSON result. In that case inspect
+    the whole available text for either protected field rather than silently
+    skipping it.
+    """
+    try:
+        value = json.loads(content)
+    except ValueError:
+        value = None
+    if (
+        isinstance(value, dict)
+        and isinstance(value.get("description"), str)
+        and isinstance(value.get("content"), str)
+    ):
+        return [
+            ContentFragment("skill", "description", value["description"]),
+            ContentFragment("skill", "body", value["content"]),
+        ]
+    return [
+        ContentFragment("skill", field, content)
+        for field in ("description", "body")
+    ]

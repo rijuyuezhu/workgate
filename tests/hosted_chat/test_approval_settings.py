@@ -81,6 +81,8 @@ def test_approval_modes_precedence_owner_and_agent_versions(tmp_path):
         ("send_persistent_shell_input", {}, True),
         ("web_search", {}, False),
         ("web_fetch", {}, False),
+        ("skill_load", {}, False),
+        ("skill_read", {}, False),
         ("browser_session", {"action": "list"}, False),
         ("browser_session", {"action": ["list"]}, True),
         ("session_start", {}, False),

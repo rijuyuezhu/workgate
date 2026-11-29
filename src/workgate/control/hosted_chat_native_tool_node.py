@@ -67,6 +67,14 @@ from ..hosted_chat.machine_permissions import (
     effective_machine_access,
     require_machine_scope,
 )
+from ..hosted_chat.managed_skill_runtime import (
+    SKILL_TOOLS,
+    managed_catalog,
+    managed_result,
+    skill_definitions,
+    skill_history_fragments,
+    validate_skill_call,
+)
 from ..hosted_chat.mcp_projection import native_tool_history_message
 from ..hosted_chat.memory import MEMORY_TOOL_USAGE_GUARD, MemoryRepository
 from ..hosted_chat.memory_protection import MemoryContentBlocked
@@ -358,6 +366,51 @@ class NativeLoopToolNode:
                 db, lease.owner, row["conversation_id"], default=enabled
             )
 
+    def _skill_catalog(self) -> str:
+        if not self.allowed_tools >= SKILL_TOOLS:
+            return ""
+        try:
+            scopes, expires = self.current_grant()
+            require_machine_scope(scopes, "read", expires=expires)
+        except PermissionError:
+            return ""
+        lease = self.checkpoint.lease
+        with lease.database.read_snapshot() as db:
+            agents = self.repository._agents_for_run(
+                db, self.repository._run(db, lease)
+            )
+            catalog = managed_catalog(
+                db, lease.owner, agents[-1], ancestors=agents[:-1]
+            )
+        self.current_grant()
+        return catalog
+
+    def _skill_result(self, call: ModelToolCall) -> dict:
+        if not self.allowed_tools >= SKILL_TOOLS:
+            raise PermissionError("Skill tools are not admitted")
+        validate_skill_call(call)
+        scopes, expires = self.current_grant()
+        require_machine_scope(scopes, "read", expires=expires)
+        lease = self.checkpoint.lease
+        with lease.database.read_snapshot() as db:
+            agents = self.repository._agents_for_run(
+                db, self.repository._run(db, lease)
+            )
+            result = managed_result(
+                db,
+                lease.owner,
+                agents[-1],
+                call.arguments["name"],
+                path=call.arguments.get("path"),
+                ancestors=agents[:-1],
+            )
+        self.current_grant()
+        return {
+            "content": [
+                {"type": "text", "text": json.dumps(result, ensure_ascii=False)}
+            ]
+        }
+
     def _memory_tools(self) -> list[dict]:
         if not self.allowed_tools >= MEMORY_TOOLS:
             return []
@@ -566,6 +619,8 @@ class NativeLoopToolNode:
             if memory is None
             else [{"role": "system", "content": memory}, *messages]
         )
+        if include_resources and (catalog := self._skill_catalog()):
+            messages = [{"role": "system", "content": catalog}, *messages]
         return (
             self.project_file_messages(
                 self.project_resource_messages(state, messages)
@@ -611,6 +666,12 @@ class NativeLoopToolNode:
                 history_fragments.extend(
                     tool_fragments(name, {}, output=output)
                 )
+                if name in SKILL_TOOLS and isinstance(
+                    output.get("content"), str
+                ):
+                    history_fragments.extend(
+                        skill_history_fragments(output["content"])
+                    )
         finding = inspect_content(history_fragments, filters)
         if finding is not None:
             raise finding
@@ -636,6 +697,8 @@ class NativeLoopToolNode:
                 self.actions.validate(call)
             elif call.name == ATTACHMENT_TOOL:
                 self._attachment_request(call)
+            elif call.name in SKILL_TOOLS:
+                self._skill_result(call)
             elif call.name in MEMORY_TOOLS:
                 if not self._memory_tools():
                     raise PermissionError(
@@ -663,6 +726,7 @@ class NativeLoopToolNode:
                     }
                     | _DELEGATION_TOOLS
                     | MEMORY_TOOLS
+                    | SKILL_TOOLS
                 )
             ],
             allowed_tools=self.allowed_tools,
@@ -685,6 +749,8 @@ class NativeLoopToolNode:
         if self._question_enabled(agent):
             state.context.tools.extend(copy.deepcopy(ASK_USER_TOOLS))
         state.context.tools.extend(self._memory_tools())
+        if self._skill_catalog():
+            state.context.tools.extend(skill_definitions())
         state.context.tools.extend(self._action_tools())
         if self._web_enabled():
             state.context.tools.extend(
@@ -808,6 +874,12 @@ class NativeLoopToolNode:
                 != receipt["result"]
             ):
                 raise PermissionError("Memory receipt changed")
+        if (
+            call.name in SKILL_TOOLS
+            and receipt["result"].get("isError") is not True
+            and self._skill_result(call) != receipt["result"]
+        ):
+            raise PermissionError("Skill receipt changed")
         if call.name in _WEB_TOOLS and not self._web_enabled():
             raise PermissionError("Web search is no longer enabled")
         if is_action_tool(call.name):
@@ -901,6 +973,8 @@ class NativeLoopToolNode:
             }
             if self._web_enabled():
                 enabled |= _WEB_TOOLS
+            if self._skill_catalog():
+                enabled |= SKILL_TOOLS
             if self._question_enabled(agents[-1]):
                 enabled = enabled | {ASK_USER_QUESTION_TOOL_NAME}
             enabled |= {
@@ -1008,6 +1082,8 @@ class NativeLoopToolNode:
                 return await publish_native_attachment(
                     self.runtime, binder, request, check_grant=authorize
                 )
+            if prepared.name in SKILL_TOOLS:
+                return self._skill_result(prepared)
             if prepared.name in MEMORY_TOOLS:
                 try:
                     return execute_memory_call(
@@ -1072,11 +1148,14 @@ class NativeLoopToolNode:
                     if resolution["type"] not in {"approve", "edit"}:
                         raise ValueError("Unsupported native approval decision")
                     if (
-                        call.name in MEMORY_TOOLS or is_action_tool(call.name)
+                        call.name in (MEMORY_TOOLS | SKILL_TOOLS)
+                        or is_action_tool(call.name)
                     ) and resolution["type"] != "approve":
                         blocked[call.call_id] = (
                             "Memory changes require exact approval"
                             if call.name in MEMORY_TOOLS
+                            else "Skill reads require exact approval"
+                            if call.name in SKILL_TOOLS
                             else "External Actions require exact approval"
                         )
                         continue
@@ -1125,7 +1204,9 @@ class NativeLoopToolNode:
                     self.checkpoint,
                     ask,
                     exact_tools={
-                        call.name for call in ask if is_action_tool(call.name)
+                        call.name
+                        for call in ask
+                        if is_action_tool(call.name) or call.name in SKILL_TOOLS
                     },
                     descriptions=action_descriptions,
                 )

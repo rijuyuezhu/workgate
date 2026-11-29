@@ -27,6 +27,7 @@ from ...hosted_chat.generations import (
     GenerationStore,
 )
 from ...hosted_chat.machine_permissions import require_machine_scope
+from ...hosted_chat.managed_skill_runtime import SKILL_TOOLS
 from ...hosted_chat.memory_tools import MEMORY_TOOLS
 from ...hosted_chat.steering import SteeringStore, SteerRejection
 from ...hosted_chat.web_research import WEB_SEARCH_CAPABILITY
@@ -202,10 +203,14 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
             return False
         scopes = require_admission(principal, admission)
         tools = (
-            ROOT_NATIVE_TOOLS | MEMORY_TOOLS | {ASK_USER_QUESTION_TOOL_NAME}
-            if admission.get("ask_user") is True
-            else ROOT_NATIVE_TOOLS | MEMORY_TOOLS
-        ) | {ACTION_CAPABILITY}
+            (
+                ROOT_NATIVE_TOOLS | MEMORY_TOOLS | {ASK_USER_QUESTION_TOOL_NAME}
+                if admission.get("ask_user") is True
+                else ROOT_NATIVE_TOOLS | MEMORY_TOOLS
+            )
+            | {ACTION_CAPABILITY}
+            | SKILL_TOOLS
+        )
         if type(admission.get("web_search")) is bool:
             tools |= {WEB_SEARCH_CAPABILITY}
 
