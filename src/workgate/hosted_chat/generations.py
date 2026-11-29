@@ -277,6 +277,49 @@ class GenerationStore:
             ).fetchone()
             return self._run(row) if row else None
 
+    @staticmethod
+    def _observable_roots() -> str:
+        """The browser observes root native, scheduled and event-delivery runs."""
+        return (
+            "(json_type(r.state,'$.nativeAdmission')='object' "
+            "OR json_type(r.state,'$.scheduleOccurrenceId')='text' "
+            "OR json_type(r.state,'$.eventDeliveryId')='text') "
+            "AND json_extract(r.state,'$.detachedTaskId') IS NULL "
+            "AND json_extract(r.state,'$.completionWakeupTaskId') IS NULL"
+        )
+
+    def latest_observable(
+        self, owner: str, conversation_id: str
+    ) -> Generation | None:
+        with self.database.read_snapshot() as db:
+            if not db.execute(
+                "SELECT 1 FROM conversations WHERE owner=? AND id=?",
+                (owner, conversation_id),
+            ).fetchone():
+                raise KeyError("Conversation not found")
+            row = db.execute(
+                "SELECT r.* FROM runs r JOIN conversations c ON c.id=r.conversation_id "
+                "WHERE c.owner=? AND r.conversation_id=? AND "
+                + self._observable_roots()
+                + " ORDER BY r.created_at DESC,r.id DESC LIMIT 1",
+                (owner, conversation_id),
+            ).fetchone()
+            return self._run(row) if row else None
+
+    def active_observable_conversations(self, owner: str) -> list[str]:
+        with self.database.read_snapshot() as db:
+            return [
+                row["conversation_id"]
+                for row in db.execute(
+                    "SELECT DISTINCT r.conversation_id FROM runs r "
+                    "JOIN conversations c ON c.id=r.conversation_id "
+                    "WHERE c.owner=? AND r.status IN ('running','requires_action') AND "
+                    + self._observable_roots()
+                    + " ORDER BY r.conversation_id",
+                    (owner,),
+                )
+            ]
+
     def get(self, owner: str, run_id: str) -> Generation | None:
         with self.database.connect() as db:
             row = db.execute(

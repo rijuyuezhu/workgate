@@ -350,3 +350,54 @@ def test_reserved_response_identity_and_failed_write_leave_no_partial_run(
     assert store.finish(
         "alice", job.run_id, status="complete", text="answer", actor_lease=lease
     )
+
+
+def test_browser_discovery_only_observes_owned_root_runs(database):
+    store = GenerationStore(database)
+    native, _ = store.begin(
+        "alice",
+        {"text": "native", "endpoint": "agents", "model": "test-model"},
+    )
+    scheduled, _ = store.begin(
+        "alice",
+        {"text": "scheduled", "endpoint": "agents", "model": "test-model"},
+    )
+    internal, _ = store.begin(
+        "alice",
+        {"text": "internal", "endpoint": "agents", "model": "test-model"},
+    )
+    event, _ = store.begin(
+        "bob",
+        {"text": "event", "endpoint": "agents", "model": "test-model"},
+    )
+    with database.connect() as db:
+        db.execute(
+            "UPDATE runs SET state=json_set(state,'$.nativeAdmission',json('{}')) WHERE id=?",
+            (native.run_id,),
+        )
+        db.execute(
+            "UPDATE runs SET state=json_set(state,'$.scheduleOccurrenceId','schedule-1') WHERE id=?",
+            (scheduled.run_id,),
+        )
+        db.execute(
+            "UPDATE runs SET state=json_set(state,'$.eventDeliveryId','event-1') WHERE id=?",
+            (event.run_id,),
+        )
+        for marker in ("detachedTaskId", "completionWakeupTaskId"):
+            db.execute(
+                "INSERT INTO runs(id,conversation_id,agent_id,status,state,created_at,updated_at) "
+                "SELECT ?,conversation_id,agent_id,status,json_set(state,?, 'child'),created_at+1,updated_at "
+                "FROM runs WHERE id=?",
+                ("test-child-" + marker, "$." + marker, native.run_id),
+            )
+    assert set(store.active_observable_conversations("alice")) == {
+        native.conversation_id,
+        scheduled.conversation_id,
+    }
+    assert store.active_observable_conversations("bob") == [
+        event.conversation_id
+    ]
+    assert store.latest_observable("alice", native.conversation_id) == native
+    assert store.latest_observable("alice", internal.conversation_id) is None
+    with pytest.raises(KeyError):
+        store.latest_observable("bob", native.conversation_id)
