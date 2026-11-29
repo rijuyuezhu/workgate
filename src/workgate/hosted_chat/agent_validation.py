@@ -306,6 +306,20 @@ def clean_agent_config(payload: Any, *, create: bool = False) -> dict:
             result[key] = _require(value, str, key)
         else:
             result[key] = _strings(value, key)
+    if "skills_enabled" in obj:
+        result["skills_enabled"] = _require(
+            obj["skills_enabled"], bool, "skills_enabled"
+        )
+    if "skills_scope" in obj:
+        scope = _require(obj["skills_scope"], str, "skills_scope")
+        if scope not in ("all", "selected", "none"):
+            raise ValueError("Invalid Skill scope")
+        result["skills_scope"] = scope
+    if "skills" in obj:
+        ids = _strings(obj["skills"], "skills")
+        if len(ids) > 256 or any(not item or len(item) > 256 for item in ids):
+            raise ValueError("Invalid Skill selection")
+        result["skills"] = list(dict.fromkeys(ids))
     if "tool_resources" in obj:
         resources = _require(obj["tool_resources"], dict, "tool_resources")
         if set(resources) - {"context"}:
