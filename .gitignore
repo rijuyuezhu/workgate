@@ -41,3 +41,5 @@ site/
 # Hosted Chat frontend build output (source-only import)
 /ui/workspace/frontend.tar.gz
 /ui/workspace/client/vite-output.log
+
+/ui/workspace/**/junit.xml
