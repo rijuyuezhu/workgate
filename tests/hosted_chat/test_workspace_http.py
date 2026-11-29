@@ -45,6 +45,61 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
 
             alice, bob = headers("alice"), headers("bob")
 
+        prefs = PREFIX + "/preferences"
+        assert (
+            await client.get(prefs, params={"owner": "alice"}, headers=alice)
+        ).json() == {}
+        assert (
+            await client.get(prefs, params={"owner": "alice"}, headers=bob)
+        ).status_code == 403
+        assert (await client.get(prefs, headers=alice)).status_code == 403
+        assert (
+            await client.patch(
+                prefs,
+                params={"owner": "alice"},
+                json={"theme": "dark"},
+                headers=alice,
+            )
+        ).json() == {"theme": "dark"}
+        assert (
+            await client.patch(
+                prefs,
+                params={"owner": "alice"},
+                json={"fontSize": 16},
+                headers=alice,
+            )
+        ).json() == {"theme": "dark", "fontSize": 16}
+        assert (
+            await client.patch(
+                prefs,
+                params={"owner": "alice"},
+                json={"theme": "light"},
+                headers=bob,
+            )
+        ).status_code == 403
+        assert (
+            await client.get(prefs, params={"owner": "bob"}, headers=bob)
+        ).json() == {}
+        for invalid in ([], {"__proto__": {}}, {"large": "x" * 65536}):
+            assert (
+                await client.patch(
+                    prefs,
+                    params={"owner": "alice"},
+                    json=invalid,
+                    headers=alice,
+                )
+            ).status_code == 400
+        assert (
+            await client.patch(
+                prefs,
+                params={"owner": "alice"},
+                content='{"fontSize":NaN}',
+                headers=alice,
+            )
+        ).status_code == 400
+        assert (
+            await client.get(prefs, params={"owner": "alice"}, headers=alice)
+        ).json() == {"theme": "dark", "fontSize": 16}
         projects = PREFIX + "/projects"
         conversations = PREFIX + "/conversations"
         assert (await client.get(projects)).status_code == 401

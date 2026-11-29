@@ -1,5 +1,6 @@
 """Owner-scoped native workspace transport; execution writes remain private."""
 
+import json
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -144,6 +145,36 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                 }
             )
         except (ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def preferences(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            # The expected owner is a race guard, never an identity selector.
+            if request.query_params.get("owner") != owner:
+                raise PermissionError("Preference owner changed")
+            key = "workspace.preferences"
+            if request.method == "GET":
+                return response(workspace.setting(owner, key, {}))
+            if (
+                not isinstance(payload, dict)
+                or len(payload) > 256
+                or any(
+                    not isinstance(name, str)
+                    or not 1 <= len(name) <= 160
+                    or name in {"__proto__", "constructor", "prototype"}
+                    for name in payload
+                )
+            ):
+                raise ValueError("Invalid workspace preferences")
+            # Reject non-JSON numeric values before persisting a patch.
+            json.dumps(payload, allow_nan=False)
+            return response(
+                workspace.merge_setting(
+                    owner, key, payload, max_bytes=64 * 1024
+                )
+            )
+        except (KeyError, ValueError, PermissionError, RecursionError) as error:
             return failure(error)
 
     async def conversations(request: Request):
@@ -378,6 +409,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
 
     return [
         Route(_PREFIX + "/session", session, methods=["GET"]),
+        Route(_PREFIX + "/preferences", preferences, methods=["GET", "PATCH"]),
         Route(_PREFIX + "/tags", tags, methods=["GET", "POST"]),
         Route(_PREFIX + "/tags/list", tags, methods=["GET"]),
         Route(

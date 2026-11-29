@@ -1,10 +1,10 @@
-import { apiBaseUrl, request } from 'librechat-data-provider';
+import { request } from 'librechat-data-provider';
 
 type Preferences = Record<string, unknown>;
 type Listener = (value: unknown) => void;
 
 const endpoint = (owner: string) =>
-  `${apiBaseUrl()}/api/user/preferences?owner=${encodeURIComponent(owner)}`;
+  `/api/ui/chat/preferences?owner=${encodeURIComponent(owner)}`;
 
 /** Account preferences are cached only in memory. A session change invalidates queued writes. */
 export class ServerPreferences {

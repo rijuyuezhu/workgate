@@ -310,27 +310,80 @@ export type StartupConfigOptions = {
   context?: config.StartupConfigContext;
 };
 
-export const getStartupConfig = (
-  options?: StartupConfigOptions,
-): Promise<
-  config.TStartupConfig & {
-    mcpCustomUserVars?: Record<string, { title: string; description: string }>;
-  }
-> => {
-  return request.get(endpoints.config(options?.context));
+/** The native UI has one authentication system. Unsupported upstream features
+ * stay disabled until their Workgate transport is connected. */
+export const getStartupConfig = async (
+  _options?: StartupConfigOptions,
+): Promise<config.TStartupConfig> => ({
+  appTitle: 'Workgate',
+  serverDomain: typeof window === 'undefined' ? '' : window.location.origin,
+  discordLoginEnabled: false,
+  facebookLoginEnabled: false,
+  githubLoginEnabled: false,
+  googleLoginEnabled: false,
+  openidLoginEnabled: false,
+  appleLoginEnabled: false,
+  samlLoginEnabled: false,
+  openidLabel: '',
+  openidImageUrl: '',
+  openidAutoRedirect: false,
+  samlLabel: '',
+  samlImageUrl: '',
+  emailLoginEnabled: false,
+  registrationEnabled: false,
+  socialLoginEnabled: false,
+  passwordResetEnabled: false,
+  emailEnabled: false,
+  showBirthdayIcon: false,
+  helpAndFaqURL: '',
+  sharedLinksEnabled: false,
+  publicSharedLinksEnabled: false,
+  allowAccountDeletion: false,
+});
+
+type NativeProvider = {
+  name?: string;
+  provider: string;
+  configured: boolean;
+  models: string[];
+  model_contexts?: Record<string, number>;
 };
 
-export const getAIEndpoints = (): Promise<t.TEndpointsConfig> => {
-  return request.get(endpoints.aiEndpoints());
-};
+async function nativeProviders(): Promise<NativeProvider[]> {
+  const result = await request.get<{ providers: NativeProvider[] }>('/api/ui/chat/providers');
+  return result.providers.filter((profile) => profile.configured && profile.models.length > 0);
+}
 
-export const getTokenConfig = (): Promise<t.TTokenConfigMap> => {
-  return request.get(endpoints.tokenConfig());
-};
+function nativeEndpoint(profile: NativeProvider): string {
+  return profile.name ?? (profile.provider === 'openai' ? 'openAI' : profile.provider);
+}
 
-export const getModels = async (): Promise<t.TModelsConfig> => {
-  return request.get(endpoints.models());
-};
+export const getAIEndpoints = async (): Promise<t.TEndpointsConfig> =>
+  Object.fromEntries((await nativeProviders()).map((profile, order) => {
+    const endpoint = nativeEndpoint(profile);
+    return [endpoint, {
+      order,
+      name: endpoint,
+      type: profile.name ? s.EModelEndpoint.custom : endpoint as s.EModelEndpoint,
+      userProvide: false,
+      userProvideURL: false,
+      disableBuilder: true,
+    }];
+  }));
+
+export const getTokenConfig = async (): Promise<t.TTokenConfigMap> =>
+  Object.fromEntries((await nativeProviders()).map((profile) => [
+    nativeEndpoint(profile),
+    Object.fromEntries(profile.models.flatMap((model) => {
+      const context = profile.model_contexts?.[model];
+      return typeof context === 'number' && context > 0 ? [[model, { context }]] : [];
+    })),
+  ]));
+
+export const getModels = async (): Promise<t.TModelsConfig> =>
+  Object.fromEntries((await nativeProviders()).map((profile) => [
+    nativeEndpoint(profile), profile.models,
+  ]));
 
 /* Assistants */
 
