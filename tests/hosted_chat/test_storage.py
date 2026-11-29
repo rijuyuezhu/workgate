@@ -416,3 +416,47 @@ def test_invalid_project_sort(repo):
     ):
         with pytest.raises(ValueError):
             repo.projects("owner", **kwargs)
+
+
+@pytest.mark.parametrize("fts", [True, False])
+def test_search_message_pages(repo, fts):
+    if fts and not repo.database.fts_enabled:
+        pytest.skip("SQLite FTS unavailable")
+    repo.database.fts_enabled = fts
+    cid = repo.create_conversation("owner", {"title": "Searchable title"})[
+        "conversationId"
+    ]
+    other = repo.create_conversation("other", {"title": "Private"})[
+        "conversationId"
+    ]
+    for index in range(7):
+        repo.add_message(
+            "owner", cid, {"messageId": f"s{index}", "text": "literal search"}
+        )
+    repo.add_message(
+        "other", other, {"messageId": "private", "text": "literal search"}
+    )
+    actual = []
+    cursor = None
+    while True:
+        page = repo.search_message_page(
+            "owner", "literal", limit=2, cursor=cursor
+        )
+        actual.extend(page["messages"])
+        cursor = page["nextCursor"]
+        if cursor is None:
+            break
+    assert len(actual) == 7
+    assert [m["messageId"] for m in actual] == [
+        f"s{i}" for i in range(6, -1, -1)
+    ]
+    assert all(
+        m["title"] == "Searchable title" and m["conversationId"] == cid
+        for m in actual
+    )
+    assert repo.search_message_page("owner", "") == {
+        "messages": [],
+        "nextCursor": None,
+    }
+    with pytest.raises(ValueError):
+        repo.search_message_page("owner", "literal", cursor="bad")

@@ -319,7 +319,7 @@ jobs:
           bun run frontend
           test -s client/dist/index.html
           (cd packages/data-provider && bun run jest --runInBand --runTestsByPath specs/workgate-*.spec.ts)
-          (cd client && bun run jest --runInBand --coverage=false --runTestsByPath src/hooks/AuthContext.spec.tsx)
+          (cd client && bun run jest --runInBand --coverage=false --runTestsByPath src/hooks/AuthContext.spec.tsx src/components/Conversations/unread.test.tsx)
           git diff --exit-code -- bun.lock
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
       - name: Package the pinned workspace and check assets

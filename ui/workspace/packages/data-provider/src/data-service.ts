@@ -202,7 +202,7 @@ export function deletePreset(arg: s.TPreset | undefined): Promise<m.PresetDelete
 }
 
 export function getSearchEnabled(): Promise<boolean> {
-  return request.get(endpoints.searchEnabled());
+  return Promise.resolve(true); // Native Hosted Chat always provides owner-scoped search.
 }
 
 export function getUser(): Promise<t.TUser> {
@@ -1056,8 +1056,12 @@ export function genTitle(payload: m.TGenTitleRequest): Promise<m.TGenTitleRespon
   return request.get(endpoints.genTitle(payload.conversationId));
 }
 
-export const listMessages = (params?: q.MessagesListParams): Promise<q.MessagesListResponse> => {
-  return request.get(endpoints.messages(params ?? {}));
+export const listMessages = async (params: q.MessagesListParams = {}): Promise<q.MessagesListResponse> => {
+  if (!params.search) return { messages: [], nextCursor: null };
+  const page = await request.get<{ messages: NativeMessage[]; nextCursor: string | null }>(
+    endpoints.nativeMessageSearch(params.search, params.cursor, params.pageSize),
+  );
+  return { messages: page.messages.map(projectMessage), nextCursor: page.nextCursor };
 };
 
 export function updateMessage(payload: t.TUpdateMessageRequest): Promise<unknown> {

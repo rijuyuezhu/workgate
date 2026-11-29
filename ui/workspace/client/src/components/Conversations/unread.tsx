@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiBaseUrl, request } from 'librechat-data-provider';
+import { request } from 'librechat-data-provider';
 
 type UnreadSnapshot = { unread: Record<string, string> };
 const key = ['lsm-conversation-unread'];
-const endpoint = () => apiBaseUrl() + '/api/convos/unread';
+const endpoint = () => '/api/ui/chat/conversations/unread';
 const fetchUnread = () => request.get<UnreadSnapshot>(endpoint());
 
 export function unreadMarker(snapshot: UnreadSnapshot | undefined, id: string | null) {
@@ -29,7 +29,10 @@ export function useSetUnread() {
   const client = useQueryClient();
   return useCallback(
     async (conversationId: string, unread: boolean, expected?: string) => {
-      await request.post(endpoint(), { conversationId, unread, expected });
+      await request.post(
+        `/api/ui/chat/conversations/${encodeURIComponent(conversationId)}/unread`,
+        { unread, expected },
+      );
       await client.invalidateQueries(key);
     },
     [client],
