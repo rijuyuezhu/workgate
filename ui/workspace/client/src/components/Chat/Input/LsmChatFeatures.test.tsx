@@ -9,97 +9,73 @@ jest.mock('librechat-data-provider', () => ({
 
 const get = request.get as jest.Mock;
 const put = request.put as jest.Mock;
+const root = '/api/ui/chat';
 
 beforeEach(() => {
   jest.clearAllMocks();
-  const preferences = { web: true, mcp: true, memory: true, mcpServers: null };
-  get.mockImplementation((url: string) => {
-    if (url === '/api/lsm/mcp/servers') {
-      return Promise.resolve({
-        servers: [
-          { name: 'allowed', enabled: true, tool_count: 3 },
-          { name: 'blocked', enabled: true, tool_count: 1 },
-        ],
-      });
-    }
-    if (url === '/api/lsm/feature-defaults' || url === '/api/lsm/preferences/chat-123') {
-      return Promise.resolve({ ...preferences });
-    }
-    return Promise.reject(new Error(`Unexpected request: ${url}`));
-  });
-  put.mockImplementation((_url, change) => {
-    Object.assign(preferences, change);
-    return Promise.resolve({ ...preferences });
+  let web = true;
+  get.mockImplementation(async () => ({ web }));
+  put.mockImplementation(async (_url, payload) => {
+    web = payload.web;
+    return { web };
   });
 });
 
 function FeatureControls({ conversationId }: { conversationId: string }) {
-  const { current, registered, canEdit, toggle, toggleServer } = useLsmChatFeatures(conversationId);
+  const { current, canEdit, toggle, isError } = useLsmChatFeatures(conversationId);
   return (
     <>
-      <button disabled={!canEdit} onClick={() => toggle('mcp', !current?.mcp)}>
-        External MCP
-      </button>
-      <button disabled={!canEdit} onClick={() => toggle('web', !current?.web)}>
+      <button
+        disabled={!canEdit}
+        aria-pressed={current?.web ?? false}
+        onClick={() => toggle('web', !current?.web)}
+      >
         Web search
       </button>
-      <button disabled={!canEdit} onClick={() => toggle('memory', !current?.memory)}>
-        Memory
-      </button>
-      {registered.map((server) => (
-        <button
-          key={server.name}
-          disabled={!canEdit || !current?.mcp}
-          onClick={() => toggleServer(server.name, false)}
-        >
-          MCP server {server.name}
-        </button>
-      ))}
+      {isError && <p role="alert">Could not update preference</p>}
     </>
   );
 }
 
 function mount(conversationId: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <FeatureControls conversationId={conversationId} />
     </QueryClientProvider>,
   );
 }
 
-test('selects one MCP server without globally disabling registered services', async () => {
-  mount('chat-123');
-  const blocked = await screen.findByRole('button', { name: 'MCP server blocked' });
-  await waitFor(() => expect(blocked).not.toBeDisabled());
-  fireEvent.click(blocked);
-  await waitFor(() =>
-    expect(put).toHaveBeenCalledWith('/api/lsm/preferences/chat-123', { mcpServers: ['allowed'] }),
-  );
-});
-
-test('offers new-chat defaults without trying to save a nonexistent conversation', async () => {
-  mount('new');
-  const toggle = await screen.findByRole('button', { name: 'External MCP' });
-  await waitFor(() => expect(toggle).not.toBeDisabled());
-  fireEvent.click(toggle);
-  await waitFor(() =>
-    expect(put).toHaveBeenCalledWith('/api/lsm/feature-defaults', { mcp: false }),
-  );
-});
-
-test.each(['new', 'new_conversation'])('saves web and memory defaults for %s', async (id) => {
+test.each(['new', 'new_conversation'])('writes only the native default for %s', async (id) => {
   mount(id);
-  const web = screen.getByRole('button', { name: 'Web search' });
-  await waitFor(() => expect(web).not.toBeDisabled());
-  fireEvent.click(web);
+  const button = screen.getByRole('button', { name: 'Web search' });
+  await waitFor(() => expect(button).not.toBeDisabled());
+  expect(get).toHaveBeenCalledWith(root + '/settings/features');
+  fireEvent.click(button);
   await waitFor(() =>
-    expect(put).toHaveBeenCalledWith('/api/lsm/feature-defaults', { web: false }),
+    expect(put).toHaveBeenCalledWith(root + '/settings/features', { web: false }),
   );
-  const memory = screen.getByRole('button', { name: 'Memory' });
-  await waitFor(() => expect(memory).not.toBeDisabled());
-  fireEvent.click(memory);
-  await waitFor(() =>
-    expect(put).toHaveBeenCalledWith('/api/lsm/feature-defaults', { memory: false }),
-  );
+  await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
+  expect(get.mock.calls.every(([url]) => url === root + '/settings/features')).toBe(true);
+});
+
+test('writes only a native conversation override', async () => {
+  mount('chat-123');
+  const button = screen.getByRole('button', { name: 'Web search' });
+  await waitFor(() => expect(button).not.toBeDisabled());
+  const url = root + '/conversations/chat-123/features';
+  expect(get).toHaveBeenCalledWith(url);
+  fireEvent.click(button);
+  await waitFor(() => expect(put).toHaveBeenCalledWith(url, { web: false }));
+  expect(get.mock.calls.every(([path]) => path === url)).toBe(true);
+});
+
+test('does not report an unpersisted preference on failure', async () => {
+  put.mockRejectedValueOnce(new Error('Network failed'));
+  mount('chat-123');
+  const button = screen.getByRole('button', { name: 'Web search' });
+  await waitFor(() => expect(button).not.toBeDisabled());
+  fireEvent.click(button);
+  await screen.findByRole('alert');
+  expect(button).toHaveAttribute('aria-pressed', 'true');
 });
