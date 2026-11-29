@@ -7,6 +7,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from ...hosted_chat.bookmarks import BookmarkConflict, Bookmarks
 from ...hosted_chat.database import SQLiteDatabase
 from ...hosted_chat.sampling import validate_sampling
 from ...hosted_chat.storage import WorkspaceRepository
@@ -76,7 +77,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
     async def repo(request: Request):
         payload = (
             await request.json()
-            if request.method in {"POST", "PATCH"}
+            if request.method in {"POST", "PATCH", "PUT"}
             else None
         )
         principal = _principal(runtime, request)
@@ -104,6 +105,8 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         status = (
             404
             if isinstance(error, KeyError)
+            else 409
+            if isinstance(error, BookmarkConflict)
             else 403
             if isinstance(error, PermissionError)
             else 400
@@ -114,6 +117,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                     400: "Invalid workspace request",
                     403: "Workspace operation denied",
                     404: "Workspace resource not found",
+                    409: "Bookmark already exists",
                 }[status]
             },
             status_code=status,
@@ -268,7 +272,55 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
+    async def tags(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            bookmarks = Bookmarks(workspace.database)
+            if request.method == "GET":
+                return response(bookmarks.list(owner))
+            if not isinstance(payload, dict):
+                raise ValueError("Invalid bookmark")
+            return response(bookmarks.create(owner, payload), created=True)
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def tag(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            bookmarks = Bookmarks(workspace.database)
+            name = request.path_params["tag"]
+            if request.method == "DELETE":
+                return response(bookmarks.delete(owner, name))
+            if not isinstance(payload, dict):
+                raise ValueError("Invalid bookmark")
+            return response(bookmarks.update(owner, name, payload))
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def conversation_tags(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            if not isinstance(payload, dict):
+                raise ValueError("Invalid bookmark assignment")
+            return response(
+                Bookmarks(workspace.database).assign(
+                    owner,
+                    request.path_params["conversation_id"],
+                    payload.get("tags"),
+                )
+            )
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     return [
+        Route(_PREFIX + "/tags", tags, methods=["GET", "POST"]),
+        Route(_PREFIX + "/tags/list", tags, methods=["GET"]),
+        Route(
+            _PREFIX + "/tags/convo/{conversation_id}",
+            conversation_tags,
+            methods=["PUT"],
+        ),
+        Route(_PREFIX + "/tags/{tag:path}", tag, methods=["PUT", "DELETE"]),
         Route(
             _PREFIX + "/conversations", conversations, methods=["GET", "POST"]
         ),

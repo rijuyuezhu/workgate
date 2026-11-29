@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from workgate.hosted_chat.bookmarks import Bookmarks
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.storage import WorkspaceRepository
 
@@ -151,6 +152,7 @@ def test_owner_scoped_references(repo: WorkspaceRepository) -> None:
 
 def test_literal_search_and_bookmarks(repo: WorkspaceRepository) -> None:
     for text, tags in (("100%_done", ["a%b"]), ("100xxdone", ["axb"])):
+        Bookmarks(repo.database).create("owner", {"tag": tags[0]})
         convo = repo.create_conversation(
             "owner", {"title": text, "tags": tags, "pinned": True}
         )

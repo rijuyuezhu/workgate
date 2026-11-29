@@ -66,6 +66,11 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
                 headers=bob,
             )
         ).status_code == 404
+        assert (
+            await client.post(
+                PREFIX + "/tags", json={"tag": "experiment"}, headers=alice
+            )
+        ).status_code == 201
         created = await client.post(
             conversations,
             json={
