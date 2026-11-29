@@ -1,11 +1,9 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { ApiErrorWatcher } from '~/components/Auth';
-import LsmLogin from '~/components/LSM/Login';
 import { MarketplaceProvider } from '~/components/Agents/MarketplaceContext';
 import AgentMarketplace from '~/components/Agents/Marketplace';
 import { AuthContextProvider } from '~/hooks/AuthContext';
 import RouteErrorBoundary from './RouteErrorBoundary';
-import LoginLayout from './Layouts/Login';
 import ChatRoute from './ChatRoute';
 import LsmControl from '~/components/LSM/Control';
 import Search from './Search';
@@ -52,16 +50,7 @@ export const router = createBrowserRouter(
       element: <AuthLayout />,
       errorElement: <RouteErrorBoundary />,
       children: [
-        {
-          path: '/',
-          element: <LoginLayout />,
-          children: [
-            {
-              path: 'login',
-              element: <LsmLogin />,
-            },
-          ],
-        },
+        { path: 'login', element: <Navigate to="/c/new" replace={true} /> },
         {
           path: '/',
           element: <Root />,

@@ -44,12 +44,13 @@ function cookie(name: string): string | undefined {
 }
 
 /** Return identity and public cookie metadata only; never mint or expose a token. */
-export async function getWorkgateSession(): Promise<WorkgateSession> {
+export async function getWorkgateSession(signal?: AbortSignal): Promise<WorkgateSession> {
   const response = await fetch(new URL(SESSION, window.location.origin).href, {
     headers: { Accept: 'application/json', ...bindingHeaders() },
     credentials: 'same-origin',
     cache: 'no-store',
     redirect: 'error',
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw new Error('Workgate session unavailable (' + response.status + ')');
   const session = (await response.json()) as WorkgateSession;
