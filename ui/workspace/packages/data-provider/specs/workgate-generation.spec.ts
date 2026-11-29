@@ -14,6 +14,8 @@ const state = {
   runId: 'run_a',
   streamId: 'run_a',
   conversationId: 'chat',
+  userMessageId: 'user-1',
+  responseMessageId: 'response-1',
   generationCreatedAt: 123,
   generationProtocolVersion: 2,
   status: 'running',

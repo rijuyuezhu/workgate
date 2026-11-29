@@ -197,6 +197,14 @@ async def test_generation_http_oauth_owner_and_scope_ceiling(
             assert discovered["runId"] == run
             assert discovered["streamId"] == run
             assert discovered["conversationId"] == cid
+            assert discovered["userMessageId"] == first.json()["userMessageId"]
+            assert (
+                discovered["responseMessageId"]
+                == first.json()["responseMessageId"]
+            )
+            assert (
+                discovered["userMessageId"] != discovered["responseMessageId"]
+            )
             assert discovered["status"] == "running"
             assert "nativeAdmission" not in discovered
             assert (
