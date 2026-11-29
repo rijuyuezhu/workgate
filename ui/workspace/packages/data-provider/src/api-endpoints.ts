@@ -360,26 +360,26 @@ export const mcpServer = (serverName: string) => `${BASE_URL}/api/mcp/servers/${
 
 export const revertAgentVersion = (agent_id: string) => `${agents({ path: `${agent_id}/revert` })}`;
 
-export const files = () => `${BASE_URL}/api/files`;
-export const fileUpload = () => `${BASE_URL}/api/files`;
-export const fileDelete = () => `${BASE_URL}/api/files`;
-export const fileDownload = (userId: string, fileId: string) =>
-  `${BASE_URL}/api/files/download/${userId}/${fileId}`;
+export const files = () => '/api/ui/chat/files';
+export const fileUpload = files;
+export const fileDelete = files;
+export const fileDownload = (_userId: string, fileId: string) =>
+  `${files()}/download/${encodeURIComponent(fileId)}`;
 /* Deferred-preview lifecycle endpoint. Returns
  * `{ status, text?, textFormat?, previewError? }` so the frontend can
  * poll while background HTML extraction is in flight. See PR #12957. */
 export const filePreview = (fileId: string) =>
   `${BASE_URL}/api/files/${encodeURIComponent(fileId)}/preview`;
-export const fileConfig = () => `${BASE_URL}/api/files/config`;
+export const fileConfig = () => `${files()}/config`;
 /** Owner-scoped usage touch so queued attachments outlive the upload-window TTL. */
 export const fileUsage = () => `${BASE_URL}/api/files/usage`;
-export const agentFiles = (agentId: string) => `${BASE_URL}/api/files/agent/${agentId}`;
+export const agentFiles = (agentId: string) => `${files()}/agent/${encodeURIComponent(agentId)}`;
 
-export const images = () => `${files()}/images`;
+export const images = () => `${BASE_URL}/api/files/images`;
 
 export const avatar = () => `${images()}/avatar`;
 
-export const speech = () => `${files()}/speech`;
+export const speech = () => `${BASE_URL}/api/files/speech`;
 
 export const speechToText = () => `${speech()}/stt`;
 
