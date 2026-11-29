@@ -1,0 +1,197 @@
+import { workgateFetch } from './workgate-session';
+
+const ROOT = '/api/ui/chat/generations';
+const PROTOCOL_HEADER = 'X-LibreChat-Generation-Protocol';
+const MAX_FRAME = 1024 * 1024;
+
+export type NativeGeneration = {
+  runId: string;
+  streamId: string;
+  conversationId: string;
+  generationCreatedAt: number;
+  generationProtocolVersion: 1 | 2;
+  status: 'running' | 'requires_action' | 'complete' | 'error' | 'aborted' | 'interrupted';
+  resumed?: boolean;
+};
+
+export type NativeTurn = {
+  text: string;
+  clientRequestId: string;
+  messageId?: string;
+  conversationId?: string | null;
+  parentMessageId?: string | null;
+  projectId?: string | null;
+  agent_id?: string | null;
+  endpoint?: string;
+  model?: string;
+  files?: { file_id: string }[];
+  manualSkills?: string[];
+  lsmSampling?: { temperature?: number; top_p?: number; max_tokens?: number };
+  taskMachine?: string;
+};
+
+export type NativeGenerationEvent = {
+  id: string;
+  data: Record<string, unknown>;
+};
+
+export class NativeGenerationError extends Error {
+  readonly response: { status: number; data: unknown };
+  constructor(status: number, data: unknown) {
+    super('Native generation request failed (' + status + ')');
+    this.response = { status, data };
+  }
+}
+
+const runPath = (runId: string) => ROOT + '/' + encodeURIComponent(runId);
+
+async function jsonRequest<T>(
+  url: string,
+  method: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await workgateFetch(url, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      [PROTOCOL_HEADER]: '2',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal,
+  });
+  const text = await response.text();
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = text;
+  }
+  if (!response.ok) throw new NativeGenerationError(response.status, data);
+  return data as T;
+}
+
+/** Admission is idempotent only with a stable request id; callers own retries. */
+export function startNativeGeneration(
+  turn: NativeTurn,
+  signal?: AbortSignal,
+): Promise<NativeGeneration> {
+  if (!turn.clientRequestId) throw new Error('A stable generation request id is required');
+  return jsonRequest(ROOT, 'POST', turn, signal);
+}
+
+export function getNativeGeneration(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<NativeGeneration> {
+  return jsonRequest(runPath(runId), 'GET', undefined, signal);
+}
+
+export function attachNativeGeneration(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<NativeGeneration> {
+  return jsonRequest(runPath(runId) + '/attach', 'POST', {}, signal);
+}
+
+export function abortNativeGeneration(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<NativeGeneration & { success: true }> {
+  return jsonRequest(runPath(runId) + '/abort', 'POST', {}, signal);
+}
+
+// SQLite sequence IDs can exceed JavaScript's safe integer range. Preserve the
+// decimal cursor exactly, including across reconnects, rather than coercing it.
+function validCursor(value: string): boolean {
+  return (
+    /^(0|[1-9][0-9]{0,18})$/.test(value) && (value.length < 19 || value <= '9223372036854775807')
+  );
+}
+
+function later(a: string, b: string): boolean {
+  return a.length > b.length || (a.length === b.length && a > b);
+}
+
+/** Replay the durable native journal. EOF is not proof of completion: callers
+ * must observe a final frame or reconcile through getNativeGeneration. */
+export async function* nativeGenerationEvents(
+  runId: string,
+  after = '0',
+  signal?: AbortSignal,
+): AsyncGenerator<NativeGenerationEvent> {
+  if (!validCursor(after)) throw new Error('Invalid native generation cursor');
+  const url = runPath(runId) + '/events?after=' + encodeURIComponent(after);
+  const response = await workgateFetch(url, {
+    method: 'GET',
+    headers: { Accept: 'text/event-stream', [PROTOCOL_HEADER]: '2' },
+    signal,
+  });
+  if (!response.ok) throw new NativeGenerationError(response.status, await response.text());
+  if (
+    !response.body ||
+    !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')
+  ) {
+    throw new Error('Invalid native generation event stream');
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let buffer = '';
+  let id: string | undefined;
+  let parts: string[] = [];
+  let size = 0;
+  let cursor = after;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      let end: number;
+      while ((end = buffer.indexOf('\n')) !== -1) {
+        const raw = buffer.slice(0, end);
+        buffer = buffer.slice(end + 1);
+        const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+        if (line.length > MAX_FRAME) throw new Error('Native generation frame too large');
+        if (!line) {
+          if (parts.length > 0) {
+            if (!id || !validCursor(id) || !later(id, cursor))
+              throw new Error('Invalid native generation event id');
+            const data: unknown = JSON.parse(parts.join('\n'));
+            if (!data || typeof data !== 'object' || Array.isArray(data))
+              throw new Error('Invalid native generation event');
+            cursor = id;
+            yield { id, data: data as Record<string, unknown> };
+          }
+          id = undefined;
+          parts = [];
+          size = 0;
+          continue;
+        }
+        if (line.startsWith(':')) continue;
+        const separator = line.indexOf(':');
+        const field = separator < 0 ? line : line.slice(0, separator);
+        let fieldValue = separator < 0 ? '' : line.slice(separator + 1);
+        if (fieldValue.startsWith(' ')) fieldValue = fieldValue.slice(1);
+        if (field === 'id') id = fieldValue;
+        if (field === 'data') {
+          size += fieldValue.length + 1;
+          if (size > MAX_FRAME) throw new Error('Native generation frame too large');
+          parts.push(fieldValue);
+        }
+      }
+      if (buffer.length > MAX_FRAME) throw new Error('Native generation frame too large');
+      if (done) {
+        if (buffer || parts.length > 0 || id !== undefined)
+          throw new Error('Truncated native generation event');
+        return;
+      }
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      /* connection already failed or closed */
+    }
+    reader.releaseLock();
+  }
+}

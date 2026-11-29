@@ -83,3 +83,5 @@ export * from './code/workspace';
 export * from './lsm';
 
 export * from './workgate-session';
+
+export * from './workgate-generation';
