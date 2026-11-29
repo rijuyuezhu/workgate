@@ -137,6 +137,11 @@ async def test_skill_http_owner_tree_and_readonly_catalog(
             "body"
         ] == "Installed text"
         assert (
+            await client.get(deployment + "/files", headers=reader)
+        ).json() == {
+            "files": [{"relativePath": "refs.txt", "filename": "refs.txt"}]
+        }
+        assert (
             await client.get(deployment + "/files/refs.txt", headers=reader)
         ).json()["content"] == "Reference"
         assert (
@@ -204,15 +209,38 @@ async def test_skill_http_owner_tree_and_readonly_catalog(
             )
         ).status_code == 409
         file = url + "/files/refs/a.txt"
-        assert (await client.get(file, headers=reader)).json()[
-            "content"
-        ] == "first"
+        viewed = (await client.get(file, headers=reader)).json()
+        assert viewed["content"] == "first"
+        assert viewed["id"] == item["id"]
+        assert viewed["skillVersion"] == 3
+        assert viewed["relativePath"] == "refs/a.txt"
+        assert viewed["bytes"] == 5
+        listing = (await client.get(url + "/files", headers=reader)).json()[
+            "files"
+        ]
+        assert len(listing) == 1 and listing[0]["id"] == item["id"]
+        assert listing[0]["author"] == "alice"
+        assert (
+            await client.get(url + "/files", headers=bob)
+        ).status_code == 404
         updated = await client.put(
             file,
             headers=alice,
             json={"content": "second", "expectedVersion": 3},
         )
         assert updated.status_code == 200
+        assert updated.json()["author"] == "alice"
+        assert updated.json()["skillVersion"] == 4
+        assert (
+            await client.put(
+                file,
+                headers=alice,
+                json={
+                    "content": "stale",
+                    "expectedVersion": viewed["skillVersion"],
+                },
+            )
+        ).status_code == 409
         raw = await client.get(file, headers=reader, params={"raw": "true"})
         assert (
             raw.content == b"second"

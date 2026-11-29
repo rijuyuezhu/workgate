@@ -1347,18 +1347,70 @@ export function deleteSkill(id: string): Promise<sk.TDeleteSkillResponse> {
   return request.delete(endpoints.getSkill(id));
 }
 
-export function listSkillFiles(skillId: string): Promise<sk.TListSkillFilesResponse> {
-  return request.get(endpoints.skillFiles(skillId));
+type NativeSkillFile = {
+  id: string;
+  relativePath: string;
+  name: string;
+  mimeType: string;
+  bytes: number;
+  author: string;
+  createdAt: string;
+  updatedAt: string;
+  skillVersion: number;
+  order: number;
+};
+
+function projectSkillFile(skillId: string, file: NativeSkillFile): sk.TSkillFile {
+  const prefix = file.relativePath.split('/')[0];
+  const category = prefix === 'scripts' ? 'script' : prefix === 'references' ? 'reference' :
+    prefix === 'assets' ? 'asset' : 'other';
+  return {
+    _id: file.id, file_id: file.id, skillId,
+    relativePath: file.relativePath, filename: file.name,
+    filepath: endpoints.skillFile(skillId, file.relativePath) + '?raw=true',
+    source: f.FileSources.local, category, isExecutable: false,
+    mimeType: file.mimeType, bytes: file.bytes, author: file.author,
+    createdAt: file.createdAt, updatedAt: file.updatedAt,
+    skillVersion: file.skillVersion, order: file.order,
+  };
 }
 
-export function uploadSkillFile(skillId: string, formData: FormData): Promise<sk.TSkillFile> {
-  const relativePath = formData.get('relativePath');
-  // Conditional edits use a new route: older servers must reject the request,
-  // not silently ignore expectedFileId and perform an unconditional replacement.
-  if (formData.has('expectedFileId') && typeof relativePath === 'string') {
-    return request.postMultiPart(endpoints.skillFile(skillId, relativePath), formData);
+export async function listSkillFiles(skillId: string): Promise<sk.TListSkillFilesResponse> {
+  const result = await request.get<{files: Array<NativeSkillFile | Pick<sk.TSkillFile, 'relativePath' | 'filename'>>}>(endpoints.skillFiles(skillId));
+  return { files: result.files.map(file => 'id' in file ? projectSkillFile(skillId, file) : file) };
+}
+
+/** The editor must supply the version of the file it actually displayed.
+ * Never refresh a stale version automatically before overwriting. */
+export async function uploadSkillFile(skillId: string, formData: FormData): Promise<sk.TSkillFile> {
+  const path = formData.get('relativePath');
+  const version = formData.get('expectedVersion');
+  const order = formData.get('order');
+  const file = formData.get('file');
+  if (typeof path !== 'string' || !path || typeof version !== 'string' ||
+      !/^[1-9][0-9]*$/.test(version) || !Number.isSafeInteger(Number(version)) ||
+      typeof order !== 'string' || !/^[0-9]+$/.test(order) ||
+      !Number.isSafeInteger(Number(order)) ||
+      !(file instanceof File) || formData.getAll('file').length !== 1 ||
+      !formData.get('expectedFileId')) {
+    throw new Error('A viewed native Skill revision and file identity are required');
   }
-  return request.postMultiPart(endpoints.skillFiles(skillId), formData);
+  const base64 = await skillFileBase64(file);
+  const updated: NativeSkillFile = await request.put(endpoints.skillFile(skillId, path), {
+    expectedVersion: Number(version), order: Number(order), base64,
+    mimeType: file.type || 'application/octet-stream',
+  });
+  return projectSkillFile(skillId, updated);
+}
+
+async function skillFileBase64(file: File): Promise<string> {
+  if (file.size > 10 * 1024 * 1024) throw new Error('Skill file exceeds 10 MiB');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const chunks: string[] = [];
+  for (let start = 0; start < bytes.length; start += 8192) {
+    chunks.push(String.fromCharCode(...Array.from(bytes.subarray(start, start + 8192))));
+  }
+  return btoa(chunks.join(''));
 }
 
 /**
@@ -1372,19 +1424,24 @@ export async function importSkill(formData: FormData): Promise<sk.TSkill> {
       file.size === 0 || file.size > 10 * 1024 * 1024) {
     throw new Error('Exactly one non-empty Skill bundle up to 10 MiB is required');
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const chunks: string[] = [];
-  for (let start = 0; start < bytes.length; start += 8192) {
-    chunks.push(String.fromCharCode(...Array.from(bytes.subarray(start, start + 8192))));
-  }
-  return request.post(endpoints.importSkill(), { filename: file.name, base64: btoa(chunks.join('')) });
+  return request.post(endpoints.importSkill(), { filename: file.name, base64: await skillFileBase64(file) });
 }
 
-export function getSkillFileContent(
+export async function getSkillFileContent(
   skillId: string,
   relativePath: string,
 ): Promise<sk.TSkillFileContentResponse> {
-  return request.get(endpoints.skillFile(skillId, relativePath));
+  const result = await request.get<sk.TSkillFileContentResponse & {id?: string}>(
+    endpoints.skillFile(skillId, relativePath),
+  );
+  return { ...result, fileId: result.id, isBinary: result.isBinary === true };
+}
+
+export async function getSkillFileBlob(skillId: string, relativePath: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await request.getResponse<Blob>(
+    endpoints.skillFile(skillId, relativePath) + '?raw=true', { responseType: 'blob', signal },
+  );
+  return response.data;
 }
 
 export function deleteSkillFile(
