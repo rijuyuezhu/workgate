@@ -87,6 +87,25 @@ class WorkspaceRepository:
         self.database = database
 
     @staticmethod
+    def _validate_tags(db: Any, owner: str, tags: object) -> list[str]:
+        if (
+            not isinstance(tags, list)
+            or len(tags) > 100
+            or any(
+                not isinstance(tag, str) or not 1 <= len(tag) <= 128
+                for tag in tags
+            )
+        ):
+            raise ValueError("Invalid conversation tags")
+        unique = list(dict.fromkeys(tags))
+        for tag in unique:
+            if not db.execute(
+                "SELECT 1 FROM webui_tags WHERE owner=? AND tag=?", (owner, tag)
+            ).fetchone():
+                raise ValueError("Unknown bookmark")
+        return unique
+
+    @staticmethod
     def _validate_references(db: Any, owner: str, values: dict) -> None:
         for key, table in (("projectId", "projects"), ("agent_id", "agents")):
             ident = values.get(key)
@@ -178,6 +197,10 @@ class WorkspaceRepository:
             ).fetchone():
                 raise PermissionError("Child conversation is read-only")
             self._validate_references(db, owner, payload)
+            if "tags" in payload:
+                metadata["tags"] = self._validate_tags(
+                    db, owner, payload["tags"]
+                )
             existing = db.execute(
                 "SELECT 1 FROM conversations WHERE id=?", (conversation_id,)
             ).fetchone()
@@ -320,6 +343,10 @@ class WorkspaceRepository:
                     if key not in allowed and key != "conversationId"
                 }
             )
+            if "tags" in changes:
+                metadata["tags"] = self._validate_tags(
+                    db, owner, changes["tags"]
+                )
             updates["metadata"] = _json(metadata)
             updates["updated_at"] = _now()
             values = list(updates.values())
