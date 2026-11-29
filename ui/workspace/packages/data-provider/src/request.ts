@@ -4,6 +4,7 @@ import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import type * as t from './types';
 import { setTokenHeader } from './headers-helpers';
 import * as endpoints from './api-endpoints';
+import { isWorkgateApi, workgateFetch, workgateSessionHeaders } from './workgate-session';
 
 async function _get<T>(url: string, options?: AxiosRequestConfig): Promise<T> {
   const response = await axios.get(url, { ...options });
@@ -306,6 +307,7 @@ const withAuthorization = (options: RequestInit | undefined, token: string | nul
 };
 
 async function _authenticatedFetch(url: string, options?: RequestInit): Promise<Response> {
+  if (isWorkgateApi(url)) return workgateFetch(url, options);
   if (typeof window === 'undefined') {
     return fetch(url, options);
   }
@@ -340,6 +342,17 @@ async function _authenticatedFetch(url: string, options?: RequestInit): Promise<
 
 if (typeof window !== 'undefined') {
   axios.interceptors.request.use(async (config) => {
+    if (isWorkgateApi(axios.getUri(config))) {
+      config.headers.delete('Authorization');
+      config.headers.delete('x-workgate-ui-binding');
+      config.headers.delete('x-workgate-ui-csrf');
+      config.headers.set(await workgateSessionHeaders(axios.getUri(config), config.method));
+      // The XHR adapter follows redirects, potentially forwarding companion headers.
+      config.adapter = 'fetch';
+      config.fetchOptions = { ...config.fetchOptions, redirect: 'error' };
+      config.withCredentials = undefined; // fetch adapter defaults to same-origin
+      return config;
+    }
     const token = await refreshBeforeRequest(config.url);
     if (token) {
       setRequestAuthorizationHeader(config, token);
@@ -354,7 +367,7 @@ if (typeof window !== 'undefined') {
       if (!error.response) {
         return Promise.reject(error);
       }
-      if (!originalRequest) {
+      if (!originalRequest || isWorkgateApi(axios.getUri(originalRequest))) {
         return Promise.reject(error);
       }
 

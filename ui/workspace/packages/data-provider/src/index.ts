@@ -81,3 +81,5 @@ export * from './code/approval';
 export * from './code/workspace';
 
 export * from './lsm';
+
+export * from './workgate-session';

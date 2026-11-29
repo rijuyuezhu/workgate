@@ -70,6 +70,11 @@ from .terminals import api_terminal_action, api_terminal_read, api_terminals
 from .todos import api_todos
 
 
+def ui_csrf_cookie_for_request(request: Request) -> str:
+    """Return the origin-scoped browser CSRF cookie name for a UI request."""
+    return ui_csrf_cookie_name(ui_request_origin(request))
+
+
 def _assets_dir() -> Path:
     """Return the packaged browser asset directory."""
     return Path(__file__).resolve().parents[1] / "static"
