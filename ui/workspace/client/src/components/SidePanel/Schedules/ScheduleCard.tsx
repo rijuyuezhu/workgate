@@ -141,7 +141,7 @@ export default function ScheduleCard({ schedule, projectName }: ScheduleCardProp
     setImmediateMCPFailure(null);
     runSchedule.mutate(schedule.id, {
       onSuccess: () => {
-        showToast({ message: localize('com_ui_schedule_run_now_started'), status: 'success' });
+        showToast({ message: localize('com_ui_schedule_run_now_accepted'), status: 'success' });
         setMenuOpen(false);
       },
       onError: (error) => {

@@ -453,7 +453,7 @@ export const getCategories = () => `${BASE_URL}/api/categories`;
 export const getAllPromptGroups = () => `${prompts()}/all`;
 
 /* Scheduled chats */
-export const schedules = () => `${BASE_URL}/api/schedules`;
+export const schedules = () => '/api/ui/chat/schedules';
 export const schedule = (id: string) => `${schedules()}/${encodeURIComponent(id)}`;
 export const runSchedule = (id: string) => `${schedule(id)}/run`;
 
@@ -557,7 +557,7 @@ export const regenerateBackupCodes = () => `${BASE_URL}/api/auth/2fa/backup/rege
 export const verifyTwoFactorTemp = () => `${BASE_URL}/api/auth/2fa/verify-temp`;
 
 /* Memories */
-export const memories = () => `${BASE_URL}/api/memories`;
+export const memories = () => '/api/ui/chat/memories';
 export const memory = (key: string, agentId?: string) =>
   `${memories()}/${encodeURIComponent(key)}${agentId ? `?agentId=${encodeURIComponent(agentId)}` : ''}`;
 export const memoryById = (id: string, agentId?: string) =>

@@ -1700,10 +1700,13 @@ export const updateMemoryById = (
   });
 };
 
-export const updateMemoryPreferences = (preferences: {
+export const updateMemoryPreferences = async (preferences: {
   memories: boolean;
 }): Promise<{ updated: boolean; preferences: { memories: boolean } }> => {
-  return request.patch(endpoints.memoryPreferences(), preferences);
+  const result: {available: boolean; memories: boolean} = await request.patch(
+    endpoints.memoryPreferences(), preferences,
+  );
+  return { updated: result.available, preferences: { memories: result.memories } };
 };
 
 export const createMemory = (data: {

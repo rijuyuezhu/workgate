@@ -190,7 +190,8 @@ export type TSchedulesResponse = {
 export type TScheduleRunNowResponse = {
   scheduleId: string;
   conversationId: string;
-  status: 'started';
+  runId: string;
+  status: 'claimed';
 };
 
 /** Only structured schedule preflight failures may request immediate suspension. */
