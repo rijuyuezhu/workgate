@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import * as Ariakit from '@ariakit/react';
-import { TooltipAnchor, DropdownPopup, PinIcon, VectorIcon, MCPIcon } from '@librechat/client';
+import { TooltipAnchor, DropdownPopup, PinIcon, VectorIcon } from '@librechat/client';
 import { Check, Globe, Settings2, TerminalSquareIcon } from 'lucide-react';
 import {
   Permissions,
@@ -45,10 +45,7 @@ const ToolsDropdown = ({ disabled, showEphemeralTools = true }: ToolsDropdownPro
     permission: Permissions.USE,
   });
 
-  const canUseMcp = useHasAccess({
-    permissionType: PermissionTypes.MCP_SERVERS,
-    permission: Permissions.USE,
-  });
+
 
   const [isPopoverActive, setIsPopoverActive] = useState(false);
   const isDisabled = disabled ?? false;
@@ -223,43 +220,6 @@ const ToolsDropdown = ({ disabled, showEphemeralTools = true }: ToolsDropdownPro
     });
   }
 
-  if (canUseMcp && features) {
-    const { current, registered, canEdit, toggle, toggleServer } = features;
-    dropdownItems.push({
-      label: localize('com_lsm_external_mcp_title'),
-      icon: <MCPIcon className="icon-md" aria-hidden="true" />,
-      subItems: [
-        {
-          label: localize('com_ui_enabled'),
-          ariaChecked: current?.mcp ?? false,
-          icon: current?.mcp ? <Check className="icon-md" /> : <span className="icon-md" />,
-          disabled: !canEdit,
-          hideOnClick: false,
-          onClick: () => toggle('mcp', !current?.mcp),
-        },
-        ...registered.map((server) => ({
-          label: `${server.name} (${server.tool_count})`,
-          ariaChecked:
-            server.enabled &&
-            (current?.mcpServers == null || current.mcpServers.includes(server.name)),
-          icon:
-            server.enabled &&
-            (current?.mcpServers == null || current.mcpServers.includes(server.name)) ? (
-              <Check className="icon-md" />
-            ) : (
-              <span className="icon-md" />
-            ),
-          disabled: !canEdit || !current?.mcp || !server.enabled,
-          hideOnClick: false,
-          onClick: () =>
-            toggleServer(
-              server.name,
-              !(current?.mcpServers == null || current.mcpServers.includes(server.name)),
-            ),
-        })),
-      ],
-    });
-  }
   if (features?.isError) {
     dropdownItems.push({ label: localize('com_ui_error_updating_preferences'), disabled: true });
   }
