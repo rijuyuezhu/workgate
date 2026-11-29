@@ -1,3 +1,5 @@
+import type { TSubmission } from './types';
+import { isAssistantsEndpoint } from './schemas';
 import { workgateFetch } from './workgate-session';
 
 const ROOT = '/api/ui/chat/generations';
@@ -28,7 +30,68 @@ export type NativeTurn = {
   manualSkills?: string[];
   lsmSampling?: { temperature?: number; top_p?: number; max_tokens?: number };
   taskMachine?: string;
+  ephemeralAgent?: { ask_user_question: boolean };
 };
+
+/** Project an ordinary upstream submission onto the native admission contract.
+ * Optimistic assistant IDs, conversation history, and execution grants are
+ * never sent. Unsupported turn modes must not turn into ordinary messages. */
+export function nativeTurnFromSubmission(submission: TSubmission): NativeTurn {
+  const { conversation, endpointOption, userMessage, ephemeralAgent } = submission;
+  const endpoint = endpointOption.endpoint ?? conversation.endpoint;
+  if (
+    submission.isEdited ||
+    submission.isContinued ||
+    submission.isRegenerate ||
+    submission.compact ||
+    submission.isTemporary ||
+    submission.editedContent ||
+    submission.recoverySteerId ||
+    submission.expectedPredecessorCreatedAt != null ||
+    submission.queuedMessageOrigin ||
+    submission.addedConvo ||
+    endpointOption.assistant_id ||
+    isAssistantsEndpoint(endpoint) ||
+    submission.codeEnvironmentMode === 'attached' ||
+    submission.codeWorkspaces?.length
+  ) {
+    throw new Error('Unsupported native turn mode');
+  }
+  if (!submission.clientRequestId) throw new Error('A stable generation request id is required');
+  if (!userMessage.text?.trim()) throw new Error('Native turn requires text');
+  if (
+    ephemeralAgent?.mcp?.length ||
+    ephemeralAgent?.file_search ||
+    ephemeralAgent?.execute_code ||
+    ephemeralAgent?.artifacts ||
+    ephemeralAgent?.run_in_background ||
+    ephemeralAgent?.describe_intent
+  ) {
+    throw new Error('Unsupported native ephemeral tools');
+  }
+  const files = userMessage.files?.map(({ file_id }) => {
+    if (!file_id) throw new Error('Native attachment requires a file ID');
+    return { file_id };
+  });
+  const model = endpointOption.model ?? conversation.model;
+  return {
+    text: userMessage.text,
+    clientRequestId: submission.clientRequestId,
+    messageId: userMessage.messageId,
+    conversationId: conversation.conversationId,
+    parentMessageId: userMessage.parentMessageId,
+    projectId: conversation.chatProjectId,
+    agent_id: endpointOption.agent_id ?? conversation.agent_id,
+    ...(endpoint ? { endpoint } : {}),
+    ...(model ? { model } : {}),
+    ...(files?.length ? { files } : {}),
+    ...(submission.manualSkills?.length ? { manualSkills: submission.manualSkills } : {}),
+    ...(conversation.lsmSampling ? { lsmSampling: conversation.lsmSampling } : {}),
+    ...(ephemeralAgent?.ask_user_question === true
+      ? { ephemeralAgent: { ask_user_question: true } }
+      : {}),
+  };
+}
 
 export type NativeGenerationEvent = {
   id: string;
