@@ -30,12 +30,16 @@ Runtime integration:
 ```python
 saver = SQLiteCheckpointSaver(database, owner)
 base = saver.config(conversation_id, generation_id, event_actor=True)
-current = saver.put(base, {
-    "id": checkpoint_id,
-    "channel_values": {"messages": assistant_and_prior_messages},
-    "channel_versions": channel_versions,
-    "versions_seen": versions_seen,
-}, {"source": "loop", "step": step})
+current = saver.put(
+    base,
+    {
+        "id": checkpoint_id,
+        "channel_values": {"messages": assistant_and_prior_messages},
+        "channel_versions": channel_versions,
+        "versions_seen": versions_seen,
+    },
+    {"source": "loop", "step": step},
+)
 saver.put_writes(current, [("messages", completed_tool_message)], call_id)
 # Reopen after disconnect/restart; source pending writes identify completed work.
 restored = saver.get_tuple(current)
