@@ -37,15 +37,27 @@ def skill_selected(agent: dict | None, identity: str, states: dict) -> bool:
     return scope == "all" or (scope == "selected" and identity in selected)
 
 
-def managed_model_skills(db, owner: str, agent: dict | None) -> list[dict]:
+def managed_model_skills(
+    db,
+    owner: str,
+    agent: dict | None,
+    *,
+    ancestors: tuple[dict | None, ...] = (),
+    identity: str | None = None,
+) -> list[dict]:
     """Resolve owner, selection, disable state and policy from one snapshot."""
     states = skill_states(db, owner)
     result = []
-    for row in db.execute(
-        "SELECT * FROM webui_skills WHERE owner=? ORDER BY updated_at DESC,id",
-        (owner,),
-    ):
-        if not skill_selected(agent, row["id"], states):
+    query = "SELECT * FROM webui_skills WHERE owner=?"
+    params = (owner,)
+    if identity is not None:
+        query += " AND id=?"
+        params += (identity,)
+    for row in db.execute(query + " ORDER BY updated_at DESC,id", params):
+        if not all(
+            skill_selected(item, row["id"], states)
+            for item in (*ancestors, agent)
+        ):
             continue
         skill = present_skill(row, detail=True)
         if skill["disableModelInvocation"]:
