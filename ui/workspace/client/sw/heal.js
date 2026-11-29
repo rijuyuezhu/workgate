@@ -39,7 +39,10 @@ async function reloadUnresponsiveClients() {
     type: 'window',
     includeUncontrolled: true,
   });
-  const topLevelClients = windowClients.filter((client) => client.frameType !== 'nested');
+  const topLevelClients = windowClients.filter(
+    (client) =>
+      client.frameType !== 'nested' && client.url.startsWith(self.registration.scope),
+  );
   await Promise.all(
     topLevelClients.map(async (client) => {
       const responsive = await pingClient(client);

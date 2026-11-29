@@ -318,6 +318,7 @@ jobs:
           bun install --frozen-lockfile
           bun run frontend
           test -s client/dist/index.html
+          node --test client/sw/heal.test.cjs
           (cd packages/data-provider && bun run jest --runInBand --runTestsByPath specs/workgate-*.spec.ts)
           (cd client && bun run jest --runInBand --coverage=false --runTestsByPath src/hooks/AuthContext.spec.tsx src/components/Conversations/unread.test.tsx)
           git diff --exit-code -- bun.lock
