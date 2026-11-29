@@ -15,9 +15,13 @@ bun install --frozen-lockfile
 bun run frontend
 ```
 
-The build-only CI job checks the frozen lockfile and compiled entry point.
-The imported workspace is not served or packaged by Workgate yet. Subsequent
-integration must align its HTTP, authentication, navigation and settings
-contracts with Workgate, retain the existing native UI, and validate runtime
-assets and browser acceptance before enabling the optional Hosted Chat UI.
-No Node.js or Bun runtime requirement is introduced by this source import.
+The frontend CI job checks the frozen lockfile, compiled entry point, focused
+frontend tests and Python package contents. Release builds stage the compiled
+workspace under `workgate/hosted_chat/workspace_assets`, alongside its licenses
+and provenance. The wheel and sdist contain identical staged assets; the
+sdist also retains the pinned frontend source inputs. Generated assets are
+not committed. A development build can omit them.
+
+The workspace is not served by Workgate yet. Navigation, generation streaming
+and browser acceptance must be completed before enabling the optional UI.
+Node.js and Bun are build-time requirements only, not runtime requirements.

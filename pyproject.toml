@@ -103,6 +103,8 @@ explicit = true
 [tool.uv.build-backend]
 source-include = [
     "ui-terminal/**",
+    "ui/workspace/**",
+    "scripts/release/stage-hosted-chat-assets.py",
     "deploy/cloudflared/README.md",
     "deploy/cloudflared/workgate-cloudflared.service",
     "scripts/README.md",
@@ -117,6 +119,15 @@ source-include = [
 source-exclude = [
     "/ui-terminal/node_modules",
     "/ui-terminal/.build-check",
+    "/ui/workspace/**/node_modules",
+    "/ui/workspace/**/dist",
+    "/ui/workspace/**/coverage",
+    "/ui/workspace/**/.turbo",
+    "/ui/workspace/**/junit.xml",
+    "/ui/workspace/**/vite-output.log",
+    "/ui/workspace/**/frontend.tar.gz",
+    "/ui/workspace/**/*.tsbuildinfo",
+
 ]
 
 [project.urls]
