@@ -2060,6 +2060,7 @@
   "com_ui_schedule_prompt_placeholder": "Summarize the top AI news from the last 24 hours and highlight anything worth acting on.",
   "com_ui_schedule_run_now": "Run now",
   "com_ui_schedule_run_now_started": "Run started",
+  "com_ui_schedule_run_now_accepted": "Run requested",
   "com_ui_schedule_run_skipped": "Skipped",
   "com_ui_schedule_run_started": "Running",
   "com_ui_schedule_runs_cron": "Runs on cron {{expression}}",
