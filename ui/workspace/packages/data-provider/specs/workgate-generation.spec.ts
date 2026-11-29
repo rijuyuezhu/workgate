@@ -149,3 +149,70 @@ test('rejects oversized unfinished and complete frames', async () => {
   fetchMock.mockResolvedValueOnce(eventStream(['id: 1\ndata: ' + large + '\n\n']));
   await expect(collect()).rejects.toThrow('frame too large');
 });
+
+test('resumes a disconnected journal at the exact last delivered cursor', async () => {
+  const { followNativeGeneration } = await import('../src/workgate-generation');
+  fetchMock
+    .mockResolvedValueOnce(eventStream(['id: 9007199254740993\ndata: {"text":"a"}\n\n']))
+    .mockResolvedValueOnce(
+      eventStream([
+        'id: 9007199254740994\ndata: {"text":"b"}\n\nid: 9007199254740995\ndata: {"final":true}\n\n',
+      ]),
+    );
+  const events = [];
+  for await (const event of followNativeGeneration('run_a', new AbortController().signal, {
+    retryDelays: [0],
+  }))
+    events.push(event);
+  expect(events.map((event) => event.id)).toEqual([
+    '9007199254740993',
+    '9007199254740994',
+    '9007199254740995',
+  ]);
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    root + '/run_a/events?after=0',
+    root + '/run_a/events?after=9007199254740993',
+  ]);
+});
+
+test('replays a truncated frame without delivering a partial event', async () => {
+  const { followNativeGeneration } = await import('../src/workgate-generation');
+  fetchMock
+    .mockResolvedValueOnce(eventStream(['id: 1\ndata: {"text":"a"}\n\nid: 2\ndata: {"final":']))
+    .mockResolvedValueOnce(eventStream(['id: 2\ndata: {"final":true}\n\n']));
+  const events = [];
+  for await (const event of followNativeGeneration('run_a', new AbortController().signal, {
+    retryDelays: [0],
+  }))
+    events.push(event);
+  expect(events.map((event) => event.id)).toEqual(['1', '2']);
+  expect(fetchMock.mock.calls[1][0]).toBe(root + '/run_a/events?after=1');
+});
+
+test('fails closed on a forbidden read, and does not mistake EOF for completion', async () => {
+  const { followNativeGeneration } = await import('../src/workgate-generation');
+  const collect = async () => {
+    for await (const _event of followNativeGeneration('run_a', new AbortController().signal, {
+      retryDelays: [0],
+    })) {
+      /* drain */
+    }
+  };
+  fetchMock.mockResolvedValueOnce(json({ error: 'Forbidden' }, 403));
+  await expect(collect()).rejects.toMatchObject({ response: { status: 403 } });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  fetchMock.mockReset().mockImplementation(async () => eventStream([]));
+  await expect(collect()).rejects.toThrow('without a final event');
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test('aborting the follower stops retrying without a final event or mutation', async () => {
+  const { followNativeGeneration } = await import('../src/workgate-generation');
+  const controller = new AbortController();
+  fetchMock.mockResolvedValueOnce(eventStream(['id: 1\ndata: {"text":"a"}\n\n']));
+  const stream = followNativeGeneration('run_a', controller.signal, { retryDelays: [10000] });
+  expect((await stream.next()).value).toEqual({ id: '1', data: { text: 'a' } });
+  controller.abort();
+  expect((await stream.next()).done).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
