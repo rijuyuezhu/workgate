@@ -212,6 +212,9 @@ export type TSkillFile = {
   author: string;
   tenantId?: string;
   sourceMetadata?: Record<string, string | number | boolean>;
+  /** Native whole-Skill revision fence, present for managed files. */
+  skillVersion?: number;
+  order?: number;
   /** Lazily cached text content (≤ 512 KB). Excluded from list responses. */
   content?: string;
   /** Set on first read. `true` prevents repeated storage reads for non-text files. */
@@ -404,8 +407,12 @@ export type TDeleteSkillResponse = {
 };
 
 /** Response from GET `/api/skills/:id/files`. */
+// Installed Skill inventories expose only known paths, not made-up storage metadata.
+export type TSkillFileListEntry = Pick<TSkillFile, 'relativePath' | 'filename'> &
+  Partial<Omit<TSkillFile, 'relativePath' | 'filename'>>;
+
 export type TListSkillFilesResponse = {
-  files: TSkillFile[];
+  files: TSkillFileListEntry[];
 };
 
 /**
@@ -426,6 +433,8 @@ export type TDeleteSkillFileResponse = {
 
 /** Response from GET `/api/skills/:id/files/:relativePath` (JSON mode). */
 export type TSkillFileContentResponse = {
+  skillVersion?: number;
+  order?: number;
   /** Opaque storage revision for conditional sub-file replacement. Absent on older servers. */
   fileId?: string;
   content?: string;

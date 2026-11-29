@@ -480,7 +480,7 @@ export const listSkillsWithFilters = (
   return `${skills()}${query}`;
 };
 
-export const skillFiles = (id: string) => `${BASE_URL}/api/skills/${encodeURIComponent(id)}/files`;
+export const skillFiles = (id: string) => `${getSkill(id)}/files`;
 
 export const skillFile = (id: string, relativePath: string) =>
   `${skillFiles(id)}/${encodeURIComponent(relativePath)}`;

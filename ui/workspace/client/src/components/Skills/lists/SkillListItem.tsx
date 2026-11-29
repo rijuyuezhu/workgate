@@ -3,7 +3,7 @@ import { FixedSizeTree } from 'react-vtree';
 import { useNavigate } from 'react-router-dom';
 import { ScrollText, ChevronDown, ChevronRight, Folder, Pin } from 'lucide-react';
 import type { FixedSizeNodeData, TreeWalkerValue, TreeWalker } from 'react-vtree';
-import type { TSkillSummary, TSkillFile } from 'librechat-data-provider';
+import type { TSkillSummary, TSkillFileListEntry } from 'librechat-data-provider';
 import { useListSkillFilesQuery } from '~/data-provider';
 import { Collapse } from '~/components/ui';
 import { useLocalize } from '~/hooks';
@@ -51,7 +51,7 @@ const ITEM_SIZE = 28;
 const MAX_HEIGHT = 350;
 
 /** Build a nested tree from flat TSkillFile paths. Always includes SKILL.md. */
-function buildFileTree(files: TSkillFile[]): TreeEntry[] {
+function buildFileTree(files: TSkillFileListEntry[]): TreeEntry[] {
   const root: TreeEntry[] = [];
   const folderMap = new Map<string, TreeEntry>();
 
@@ -189,7 +189,7 @@ function InlineFileTree({
   activeFile,
   onFileClick,
 }: {
-  files: TSkillFile[];
+  files: TSkillFileListEntry[];
   activeFile: string | null;
   onFileClick: (path: string) => void;
 }) {

@@ -1,7 +1,7 @@
-import React, { memo, useMemo, useState, useCallback, useRef } from 'react';
+import React, { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { Copy, Check } from 'lucide';
 import { useNavigate } from 'react-router-dom';
-import { apiBaseUrl } from 'librechat-data-provider';
+import { dataService } from 'librechat-data-provider';
 import { ArrowLeft, FileText, FileQuestion, Pencil } from 'lucide-react';
 import { Button, Spinner, MorphIcon, TooltipAnchor, useToastContext } from '@librechat/client';
 import type { TSkill, TSkillFileContentResponse } from 'librechat-data-provider';
@@ -37,19 +37,41 @@ function SkillFileViewer({ skillId, relativePath, skill }: SkillFileViewerProps)
   const copyTimeout = useRef<NodeJS.Timeout | null>(null);
 
   const isMarkdown = relativePath.endsWith('.md');
-  const isImage = data?.mimeType?.startsWith('image/') ?? false;
+  const isImage = /^(image\/(png|jpeg|gif|webp|bmp|avif))$/i.test(data?.mimeType ?? '');
   const isSkillMd = relativePath === 'SKILL.md';
   const isText = data != null && !data.isBinary && data.content != null;
   const isEditing = editingFile != null;
   const canEdit = skill?.source === 'inline' && !permissions.isLoading && permissions.canEdit;
   // Older servers do not support conditional writes. Keep their sub-files read-only.
-  const canEditFile = canEdit && data != null && (isSkillMd || !!data.fileId);
+  const canEditFile =
+    canEdit &&
+    data != null &&
+    (isSkillMd || (!!data.fileId && data.skillVersion != null && data.order != null));
 
-  const rawUrl = useMemo(
-    () =>
-      `${apiBaseUrl()}/api/skills/${skillId}/files/${encodeURIComponent(relativePath)}?raw=true`,
-    [skillId, relativePath],
-  );
+  const [raw, setRaw] = useState<{ key: string; url?: string; failed?: boolean }>();
+  const rawKey = JSON.stringify([skillId, relativePath, data?.skillVersion]);
+  const rawUrl = raw?.key === rawKey ? raw.url : undefined;
+  useEffect(() => {
+    if (!data || (!data.isBinary && data.content != null)) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    void dataService
+      .getSkillFileBlob(skillId, relativePath, controller.signal)
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        // Only recognized image MIME types are used for image display; other
+        // files remain download-only rather than an executable blob document.
+        url = URL.createObjectURL(isImage ? new Blob([blob], { type: data.mimeType }) : blob);
+        setRaw({ key: rawKey, url });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRaw({ key: rawKey, failed: true });
+      });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [skillId, relativePath, rawKey, data, isImage]);
 
   const parsed = useMemo(() => {
     if (!isMarkdown || !data?.content) {
@@ -174,6 +196,11 @@ function SkillFileViewer({ skillId, relativePath, skill }: SkillFileViewerProps)
 
             {data && !isLoading && (
               <>
+                {raw?.key === rawKey && raw.failed && (
+                  <p role="alert" className="text-sm text-text-destructive">
+                    {localize('com_ui_error')}
+                  </p>
+                )}
                 {data.isBinary && isImage && (
                   <img
                     src={rawUrl}
@@ -188,7 +215,7 @@ function SkillFileViewer({ skillId, relativePath, skill }: SkillFileViewerProps)
                     <p className="text-sm">{localize('com_ui_skill_file_binary')}</p>
                     <a
                       href={rawUrl}
-                      download
+                      download={data.filename}
                       className="text-sm text-text-primary underline hover:no-underline"
                     >
                       {localize('com_ui_skill_file_download')}
@@ -237,7 +264,7 @@ function SkillFileViewer({ skillId, relativePath, skill }: SkillFileViewerProps)
                     <p className="text-sm">{localize('com_ui_skill_file_download')}</p>
                     <a
                       href={rawUrl}
-                      download
+                      download={data.filename}
                       className="text-sm text-text-primary underline hover:no-underline"
                     >
                       {localize('com_ui_skill_file_download')}

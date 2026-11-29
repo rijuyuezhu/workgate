@@ -352,6 +352,51 @@ def hosted_chat_skill_routes(runtime: ControlRuntime) -> list[Route]:
         ) as error:
             return _failure(error)
 
+    async def file_list(request: Request):
+        try:
+            owner, db, check = context(request)
+            sid = request.path_params["skill_id"]
+            if sid.startswith("deployment:"):
+                name = sid.removeprefix("deployment:")
+                installed = next(
+                    (
+                        row
+                        for row in await _installed(runtime)
+                        if row["name"] == name
+                    ),
+                    None,
+                )
+                if installed is None:
+                    raise KeyError("Skill not found")
+                # Installed inventory contains paths, not fabricated sizes or file IDs.
+                paths = sorted(
+                    {
+                        skill_path(path)
+                        for path in (installed.get("related_files") or [])
+                    }
+                )
+                files = [
+                    {"relativePath": path, "filename": path.rsplit("/", 1)[-1]}
+                    for path in paths
+                ]
+            else:
+                tree = ManagedSkillFiles(db).tree(owner, sid)
+                files = [
+                    {**node, "filename": node["name"], "author": owner}
+                    for node in tree["nodes"]
+                    if node["type"] == "file"
+                ]
+            check()
+            return JSONResponse({"files": files}, headers=_HEADERS)
+        except (
+            KeyError,
+            PermissionError,
+            ValueError,
+            TypeError,
+            OSError,
+        ) as error:
+            return _failure(error)
+
     async def file(request: Request):
         try:
             owner, db, check = context(request)
@@ -372,7 +417,9 @@ def hosted_chat_skill_routes(runtime: ControlRuntime) -> list[Route]:
                     position=payload.get("order", 0),
                     replace=True,
                 )
-                return JSONResponse(result, headers=_HEADERS)
+                return JSONResponse(
+                    {**result, "author": owner}, headers=_HEADERS
+                )
             if sid.startswith("deployment:"):
                 name = sid.removeprefix("deployment:")
                 if not runtime.config.agent_bridge_enabled:
@@ -402,6 +449,12 @@ def hosted_chat_skill_routes(runtime: ControlRuntime) -> list[Route]:
                     media_type="application/octet-stream",
                     headers=_RAW_HEADERS,
                 )
+            meta = {
+                **meta,
+                "relativePath": path,
+                "filename": path.rsplit("/", 1)[-1],
+                "bytes": len(data),
+            }
             try:
                 result = {**meta, "content": data.decode("utf-8")}
             except UnicodeError:
@@ -431,6 +484,7 @@ def hosted_chat_skill_routes(runtime: ControlRuntime) -> list[Route]:
             tree,
             methods=["PATCH", "DELETE"],
         ),
+        Route(_PREFIX + "/{skill_id}/files", file_list, methods=["GET"]),
         Route(
             _PREFIX + "/{skill_id}/files/{path:path}",
             file,

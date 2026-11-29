@@ -35,6 +35,8 @@ export default function SkillTextEditor({
           ...file,
           content,
           fileId: saved.file_id,
+          skillVersion: saved.skillVersion,
+          order: saved.order,
           bytes: new Blob([content]).size,
           filename: saved.filename,
           mimeType: saved.mimeType,
@@ -63,12 +65,22 @@ export default function SkillTextEditor({
   });
 
   const save = () => {
-    if (!canEdit || !file.fileId || conflict || upload.isLoading || content === file.content) {
+    if (
+      !canEdit ||
+      !file.fileId ||
+      file.skillVersion == null ||
+      file.order == null ||
+      conflict ||
+      upload.isLoading ||
+      content === file.content
+    ) {
       return;
     }
     const formData = new FormData();
     formData.append('relativePath', relativePath);
     formData.append('expectedFileId', file.fileId);
+    formData.append('expectedVersion', String(file.skillVersion));
+    formData.append('order', String(file.order));
     formData.append('file', new File([content], file.filename, { type: file.mimeType }));
     upload.mutate({ skillId, formData });
   };
@@ -107,7 +119,13 @@ export default function SkillTextEditor({
           type="button"
           onClick={save}
           disabled={
-            !canEdit || !file.fileId || conflict || upload.isLoading || content === file.content
+            !canEdit ||
+            !file.fileId ||
+            file.skillVersion == null ||
+            file.order == null ||
+            conflict ||
+            upload.isLoading ||
+            content === file.content
           }
         >
           {upload.isLoading ? localize('com_ui_saving') : localize('com_ui_save')}
