@@ -35,7 +35,7 @@ OWNER = "local-user"
     "name,args",
     [
         ("unknown", {"name": "managed/id"}),
-        ("skill_load", {"name": "review"}),
+        ("skill_load", {"name": "bad/name"}),
         ("skill_load", {"name": 1}),
         ("skill_load", {"name": "managed/id", "path": "extra"}),
         ("skill_read", {"name": "managed/id"}),

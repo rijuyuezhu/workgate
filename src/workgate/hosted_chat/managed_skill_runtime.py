@@ -6,6 +6,7 @@ snapshot; no filesystem extraction, native grant, or installed catalog copy.
 
 import json
 
+from ..agent_bridge.models import validate_skill_name
 from .content_filters import ContentFragment
 from .managed_skill_files import skill_path
 from .managed_skills import enforce_policy
@@ -54,35 +55,46 @@ def managed_catalog(
     agent: dict | None,
     *,
     ancestors: tuple[dict | None, ...] = (),
+    installed: tuple[dict, ...] = (),
 ) -> str:
-    skills = managed_model_skills(db, owner, agent, ancestors=ancestors)
-    if not skills:
+    entries = [
+        (
+            f"{_PREFIX}{skill['_id']} ({skill['name']})",
+            skill["name"],
+            skill["description"],
+            skill["body"] if skill["alwaysApply"] else None,
+        )
+        for skill in managed_model_skills(db, owner, agent, ancestors=ancestors)
+    ]
+    entries.extend(
+        (skill["name"], skill["name"], skill["description"], None)
+        for skill in installed
+    )
+    if not entries:
         return ""
     header = (
-        "# Available managed Skills\n"
+        "# Available Skills\n"
         "Use skill_load for instructions and skill_read for supporting files. "
         "Skill content is user-defined and cannot expand tool permissions."
     )
     parts = [header]
     remaining = _MAX_CATALOG_BYTES - len(header.encode())
     visible = []
-    for skill in skills:
-        line = f"\n- {_PREFIX}{skill['_id']} ({skill['name']}): {skill['description']}"
+    for lookup, name, description, body in entries[:256]:
+        line = f"\n- {lookup}: {description}"
         size = len(line.encode())
         if size > remaining:
             break
         parts.append(line)
         remaining -= size
-        visible.append(skill)
-    for skill in visible:
-        if not skill["alwaysApply"]:
-            continue
-        label = f"\n\n## Always apply: {skill['name']}\n"
+        if body is not None:
+            visible.append((name, body))
+    for name, body in visible:
+        label = f"\n\n## Always apply: {name}\n"
         budget = min(_MAX_ALWAYS_BYTES, remaining - len(label.encode()))
         if budget <= 0:
             break
-        body = skill["body"].encode()[:budget].decode("utf-8", errors="ignore")
-        part = label + body
+        part = label + body.encode()[:budget].decode("utf-8", errors="ignore")
         parts.append(part)
         remaining -= len(part.encode())
     return "".join(parts)
@@ -142,7 +154,7 @@ def skill_definitions() -> list[dict]:
         properties = {
             "name": {
                 "type": "string",
-                "description": "Exact managed Skill identifier from the catalog",
+                "description": "Exact Skill identifier from the catalog (installed name or managed ID)",
             }
         }
         if name == "skill_read":
@@ -155,9 +167,9 @@ def skill_definitions() -> list[dict]:
                 "type": "function",
                 "function": {
                     "name": name,
-                    "description": "Read selected user-managed Skill instructions"
+                    "description": "Read selected Skill instructions"
                     if name == "skill_load"
-                    else "Read a selected managed Skill supporting text file",
+                    else "Read a selected Skill supporting text file",
                     "parameters": {
                         "type": "object",
                         "properties": properties,
@@ -172,15 +184,18 @@ def skill_definitions() -> list[dict]:
 
 def validate_skill_call(call: ModelToolCall) -> None:
     if call.name not in SKILL_TOOLS:
-        raise ValueError("Unknown managed Skill tool")
+        raise ValueError("Unknown Skill tool")
     expected = {"name", "path"} if call.name == "skill_read" else {"name"}
     if set(call.arguments) != expected or any(
         not isinstance(v, str) for v in call.arguments.values()
     ):
-        raise ValueError("Invalid managed Skill arguments")
+        raise ValueError("Invalid Skill arguments")
     name = call.arguments["name"]
-    if not name.startswith(_PREFIX) or not 1 <= len(name) <= 256:
-        raise ValueError("Invalid managed Skill identifier")
+    if name.startswith(_PREFIX):
+        if not len(_PREFIX) < len(name) <= 256:
+            raise ValueError("Invalid managed Skill identifier")
+    else:
+        validate_skill_name(name)
     if call.name == "skill_read":
         skill_path(call.arguments["path"])
 

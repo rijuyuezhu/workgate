@@ -50,7 +50,7 @@ class ControlAgentBridgeService:
         self._sessions = sessions
         self._discovery = McpDiscovery(self._discovery_rows)
 
-    def _control_skills(self) -> tuple[SkillSource, SkillScanResult]:
+    def control_skill_snapshot(self) -> tuple[SkillSource, SkillScanResult]:
         """Read only the Control-owned root, never an Executor's filesystem."""
         manifest = load_agent_manifest(
             self._settings.agent_config_dir, read_only=True
@@ -99,7 +99,7 @@ class ControlAgentBridgeService:
             if session_id is not None
             else ListAgentSkillsOutput(sources=[], skills=[], warnings=[])
         )
-        source, scan = await asyncio.to_thread(self._control_skills)
+        source, scan = await asyncio.to_thread(self.control_skill_snapshot)
         skills = list(executor.skills)
         names = {row["name"] for row in skills}
         warnings = list(executor.warnings)
@@ -132,7 +132,7 @@ class ControlAgentBridgeService:
             )
             if any(row["name"] == name for row in executor.skills):
                 return None
-        source, scan = await asyncio.to_thread(self._control_skills)
+        source, scan = await asyncio.to_thread(self.control_skill_snapshot)
         record = scan.skills.get(name)
         if record is None:
             raise ValueError(f"Unknown agent skill: {name}")

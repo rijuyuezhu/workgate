@@ -105,6 +105,7 @@ from ..hosted_chat.web_research import (
     validate_search,
     web_search,
 )
+from .hosted_chat_installed_skills import installed_catalog, installed_result
 from .hosted_chat_native_creation import _grant, _registered
 from .hosted_chat_native_dispatch import NativeToolDispatcher, _selected_tools
 from .hosted_chat_tool_attachments import (
@@ -380,7 +381,13 @@ class NativeLoopToolNode:
                 db, self.repository._run(db, lease)
             )
             catalog = managed_catalog(
-                db, lease.owner, agents[-1], ancestors=agents[:-1]
+                db,
+                lease.owner,
+                agents[-1],
+                ancestors=agents[:-1],
+                installed=installed_catalog(
+                    self.runtime, db, lease.owner, agents
+                ),
             )
         self.current_grant()
         return catalog
@@ -396,14 +403,21 @@ class NativeLoopToolNode:
             agents = self.repository._agents_for_run(
                 db, self.repository._run(db, lease)
             )
-            result = managed_result(
-                db,
-                lease.owner,
-                agents[-1],
-                call.arguments["name"],
-                path=call.arguments.get("path"),
-                ancestors=agents[:-1],
-            )
+            name = call.arguments["name"]
+            path = call.arguments.get("path")
+            if name.startswith("managed/"):
+                result = managed_result(
+                    db,
+                    lease.owner,
+                    agents[-1],
+                    name,
+                    path=path,
+                    ancestors=agents[:-1],
+                )
+            else:
+                result = installed_result(
+                    self.runtime, db, lease.owner, agents, name, path=path
+                )
         self.current_grant()
         return {
             "content": [
@@ -973,7 +987,10 @@ class NativeLoopToolNode:
             }
             if self._web_enabled():
                 enabled |= _WEB_TOOLS
-            if self._skill_catalog():
+            if (
+                any(call.name in SKILL_TOOLS for call in calls)
+                and self._skill_catalog()
+            ):
                 enabled |= SKILL_TOOLS
             if self._question_enabled(agents[-1]):
                 enabled = enabled | {ASK_USER_QUESTION_TOOL_NAME}
