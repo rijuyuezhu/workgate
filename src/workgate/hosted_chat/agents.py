@@ -17,6 +17,7 @@ from .agent_validation import (
 from .content_filters import filters_from_snapshot, validate_agent_submission
 from .database import SQLiteDatabase
 from .graph_topology import build_graph_topology, graph_members
+from .skill_selection import validate_skill_selection
 from .storage import _cursor_decode, _cursor_encode, _like_pattern, _now
 
 
@@ -80,6 +81,7 @@ class AgentRepository:
 
     @staticmethod
     def _validate_resources(db, owner: str, config: dict) -> None:
+        validate_skill_selection(db, owner, config)
         # Validate live references in the same write transaction as every
         # revision, including clones and restores. A prepared deletion owns
         # the file until its journal is reconciled.
