@@ -43,3 +43,5 @@ site/
 /ui/workspace/client/vite-output.log
 
 /ui/workspace/**/junit.xml
+
+/src/workgate/hosted_chat/workspace_assets/
