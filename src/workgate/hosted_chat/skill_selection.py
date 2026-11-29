@@ -44,6 +44,7 @@ def managed_model_skills(
     *,
     ancestors: tuple[dict | None, ...] = (),
     identity: str | None = None,
+    manual: bool = False,
 ) -> list[dict]:
     """Resolve owner, selection, disable state and policy from one snapshot."""
     states = skill_states(db, owner)
@@ -60,7 +61,9 @@ def managed_model_skills(
         ):
             continue
         skill = present_skill(row, detail=True)
-        if skill["disableModelInvocation"]:
+        if (manual and not skill["userInvocable"]) or (
+            not manual and skill["disableModelInvocation"]
+        ):
             continue
         try:
             enforce_policy(

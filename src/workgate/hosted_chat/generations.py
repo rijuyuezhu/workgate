@@ -29,6 +29,7 @@ from .generation_protocol import (
     job_generation_protocol,
     public_content,
 )
+from .manual_skills import InstalledResolver, manual_context, manual_skill_ids
 from .model_history import (
     completed_model_steps,
     recover_interrupted_model_steps,
@@ -240,8 +241,14 @@ class GenerationConflict(Exception):
 
 
 class GenerationStore:
-    def __init__(self, database: SQLiteDatabase):
+    def __init__(
+        self,
+        database: SQLiteDatabase,
+        *,
+        installed_skill: InstalledResolver | None = None,
+    ):
         self.database = database
+        self.installed_skill = installed_skill
 
     @staticmethod
     def _run(row: Any) -> Generation:
@@ -429,11 +436,22 @@ class GenerationStore:
                 "isRegenerate",
                 "editedContent",
                 "responseMessageId",
-                "manualSkills",
                 "content",
             )
         ):
             raise ValueError("Unsupported generation request")
+        skill_ids = manual_skill_ids(payload.get("manualSkills"))
+        if skill_ids and (
+            manual
+            or wakeup_task_id is not None
+            or schedule_occurrence_id is not None
+            or event_delivery_id is not None
+            or native_admission is None
+            or "shell:read" not in native_admission["scopes"]
+        ):
+            raise PermissionError(
+                "Manual Skills require an interactive read grant"
+            )
         file_ids = message_file_ids(payload.get("files"))
         if file_ids and (
             manual
@@ -497,6 +515,10 @@ class GenerationStore:
                     raise ValueError(
                         "Request id belongs to different attachments"
                     )
+                if previous.get("manualSkills", []) != skill_ids:
+                    raise ValueError(
+                        "Request id belongs to different manual Skills"
+                    )
                 return self._run(prior), False
         now = _now()
         convo = None
@@ -534,6 +556,9 @@ class GenerationStore:
                     (agent_id, owner),
                 ).fetchone()[0]
             )
+        manual_context(
+            db, owner, agent, skill_ids, installed=self.installed_skill
+        )
         filters = filters_from_snapshot(db, owner)
         if not manual:
             validate_message_submission(prompt, filters)
@@ -599,6 +624,8 @@ class GenerationStore:
         }
         if file_ids:
             state["messageFileIds"] = file_ids
+        if skill_ids:
+            state["manualSkills"] = skill_ids
         if manual:
             state["manualCompaction"] = True
         if native_admission is not None:
@@ -682,6 +709,8 @@ class GenerationStore:
             "endpoint": provider,
             "files": resolve_message_files(db, owner, file_ids),
         }
+        if skill_ids:
+            user_metadata["manualSkills"] = skill_ids
         if not manual:
             db.execute(
                 "INSERT INTO messages(id,conversation_id,parent_id,role,text,content,metadata,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
