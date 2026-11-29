@@ -1261,7 +1261,8 @@ export function getRandomPrompts(
 /* Skills */
 
 export function listSkills(params?: sk.TSkillListRequest): Promise<sk.TSkillListResponse> {
-  return request.get(endpoints.listSkillsWithFilters(params ?? {}));
+  const { search, cursor, limit, category } = params ?? {};
+  return request.get(endpoints.listSkillsWithFilters({ q: search, after: cursor, limit, category }));
 }
 
 export function getSchedules(): Promise<sch.TSchedulesResponse> {
@@ -1365,8 +1366,18 @@ export function uploadSkillFile(skillId: string, formData: FormData): Promise<sk
  * archive, creates the skill from SKILL.md, and persists all additional files.
  * Single HTTP request — no client-side zip processing needed.
  */
-export function importSkill(formData: FormData): Promise<sk.TSkill> {
-  return request.postMultiPart(endpoints.importSkill(), formData);
+export async function importSkill(formData: FormData): Promise<sk.TSkill> {
+  const file = formData.get('file');
+  if (!(file instanceof File) || formData.getAll('file').length !== 1 ||
+      file.size === 0 || file.size > 10 * 1024 * 1024) {
+    throw new Error('Exactly one non-empty Skill bundle up to 10 MiB is required');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const chunks: string[] = [];
+  for (let start = 0; start < bytes.length; start += 8192) {
+    chunks.push(String.fromCharCode(...Array.from(bytes.subarray(start, start + 8192))));
+  }
+  return request.post(endpoints.importSkill(), { filename: file.name, base64: btoa(chunks.join('')) });
 }
 
 export function getSkillFileContent(
