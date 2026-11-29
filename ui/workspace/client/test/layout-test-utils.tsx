@@ -2,7 +2,7 @@ import './matchMedia.mock';
 import React from 'react';
 import { render as rtlRender } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthContextProvider } from '~/hooks/AuthContext';
+import { AuthContext } from '~/hooks/AuthContext';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { RecoilRoot } from 'recoil';
 
@@ -14,14 +14,20 @@ function renderWithProvidersWrapper(ui, { ...options } = {}) {
       <QueryClientProvider client={client}>
         <RecoilRoot>
           <Router>
-            <AuthContextProvider
-              authConfig={{
-                loginRedirect: '',
-                test: true,
+            <AuthContext.Provider
+              value={{
+                user: undefined,
+                token: undefined,
+                isAuthenticated: false,
+                isAuthReady: true,
+                error: undefined,
+                login: () => {},
+                logout: () => {},
+                setError: () => {},
               }}
             >
               {children}
-            </AuthContextProvider>
+            </AuthContext.Provider>
           </Router>
         </RecoilRoot>
       </QueryClientProvider>
