@@ -37,3 +37,7 @@ site/
 # Generated platform helpers (release builds only)
 /src/workgate/helpers/linux-x86_64/tmux
 /src/workgate/helpers/linux-aarch64/tmux
+
+# Hosted Chat frontend build output (source-only import)
+/ui/workspace/frontend.tar.gz
+/ui/workspace/client/vite-output.log
