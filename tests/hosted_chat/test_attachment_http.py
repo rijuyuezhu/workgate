@@ -1,5 +1,8 @@
 """Native attachment routes retain owner and scope fences."""
 
+import json
+from urllib.parse import unquote
+
 import httpx
 import pytest
 
@@ -47,6 +50,13 @@ async def test_attachment_http_owner_and_write_scope(tmp_path):
             )
             files = {"file": ("hello.txt", b"hello", "text/plain")}
             assert (await client.get(PREFIX)).status_code == 401
+            assert (await client.get(PREFIX + "/config")).status_code == 401
+            config = await client.get(PREFIX + "/config", headers=read)
+            assert config.status_code == 200
+            assert config.json() == {
+                "serverFileSizeLimit": 32,
+                "endpoints": {"default": {"fileSizeLimit": 32}},
+            }
             assert (
                 await client.post(PREFIX, files=files, headers=read)
             ).status_code == 403
@@ -55,6 +65,9 @@ async def test_attachment_http_owner_and_write_scope(tmp_path):
             record = created.json()
             ident, path = record["file_id"], record["filepath"]
             assert record["bytes"] == 5
+            assert record["user"] == "alice"
+            assert record["object"] == "file"
+            assert record["embedded"] is False
             assert "owner" not in record and "path" not in record
             assert path == PREFIX + "/download/" + ident
             assert (await client.get(PREFIX, headers=bob)).json() == []
@@ -68,6 +81,10 @@ async def test_attachment_http_owner_and_write_scope(tmp_path):
             assert downloaded.headers["x-content-type-options"] == "nosniff"
             assert downloaded.headers["cache-control"] == "no-store"
             assert "attachment;" in downloaded.headers["content-disposition"]
+            assert (
+                json.loads(unquote(downloaded.headers["x-file-metadata"]))
+                == record
+            )
             body = {"file_ids": [ident]}
             assert (
                 await client.request("DELETE", PREFIX, json=body, headers=read)

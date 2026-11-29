@@ -111,7 +111,7 @@ async def _office_preview(
 
 def _record(row):
     record = file_record(row)
-    return {
+    public = {
         key: record[key]
         for key in (
             "file_id",
@@ -126,6 +126,13 @@ def _record(row):
             "extraction",
         )
         if key in record
+    }
+    return {
+        **public,
+        "user": row["owner"],
+        "object": "file",
+        "embedded": False,
+        "usage": 0,
     }
 
 
@@ -267,6 +274,15 @@ def hosted_chat_attachment_routes(runtime: ControlRuntime) -> list[Route]:
             check()
             database = SQLiteDatabase(runtime.config.state_dir)
             owner = principal.owner
+            if request.url.path == _PREFIX + "/config":
+                size_mb = MAX_ATTACHMENT_BYTES // (1024 * 1024)
+                return JSONResponse(
+                    {
+                        "serverFileSizeLimit": size_mb,
+                        "endpoints": {"default": {"fileSizeLimit": size_mb}},
+                    },
+                    headers=_FILE_HEADERS,
+                )
             ident = request.path_params.get("file_id")
             agent_id = request.path_params.get("agent_id")
             if request.method == "POST":
@@ -345,6 +361,9 @@ def hosted_chat_attachment_routes(runtime: ControlRuntime) -> list[Route]:
                     **_FILE_HEADERS,
                     "Content-Disposition": "attachment; filename*=UTF-8''"
                     + quote(row["name"], safe=""),
+                    "X-File-Metadata": quote(
+                        json.dumps(_record(row), ensure_ascii=False), safe=""
+                    ),
                 },
             )
         except PermissionError:
@@ -420,6 +439,7 @@ def hosted_chat_attachment_routes(runtime: ControlRuntime) -> list[Route]:
 
     return [
         Route(_PREFIX, handle, methods=["GET", "POST", "DELETE"]),
+        Route(_PREFIX + "/config", handle, methods=["GET"]),
         Route(_PREFIX + "/download/{file_id}", handle, methods=["GET"]),
         Route(_PREFIX + "/preview/{file_id}", preview, methods=["GET"]),
         Route(

@@ -4,7 +4,6 @@ import type * as tl from './types/tools';
 import type * as t from './types';
 import * as permissions from './accessPermissions';
 import * as endpoints from './api-endpoints';
-import { uploadEventStream } from './upload';
 import * as mcp from './types/mcpServers';
 import * as qt from './types/queuedTurns';
 import * as sch from './types/schedules';
@@ -572,40 +571,52 @@ export const getAgentFiles = (agentId: string): Promise<f.TFile[]> => {
 };
 
 export const getFileConfig = (): Promise<TFileConfig> => {
-  return request.get(`${endpoints.files()}/config`);
+  return request.get(endpoints.fileConfig());
 };
 
-export const uploadImage = (
+/** The native route owns file identity, paths, validation and publication.
+ * Only the original file is sent; the temporary draft id stays client-side. */
+export const uploadFile = async (
   data: FormData,
   signal?: AbortSignal | null,
-  sseEnabled = false,
+  _sseEnabled = false,
 ): Promise<f.TFileUpload> => {
-  const requestConfig = signal ? { signal } : undefined;
-  if (sseEnabled) {
-    return uploadEventStream(endpoints.images(), data, signal);
+  const file = data.get('file');
+  const temporary = data.get('file_id');
+  if (!(file instanceof File) || data.getAll('file').length !== 1 ||
+      typeof temporary !== 'string' || !temporary) {
+    throw new Error('Exactly one attachment and a temporary draft id are required');
   }
-  return request.postMultiPart(endpoints.images(), data, requestConfig);
+  if (data.get('assistant_id')) throw new Error('Assistant attachments are not supported');
+  const resource = data.get('tool_resource');
+  const agentId = data.get('agent_id');
+  const agentContext = typeof agentId === 'string' && agentId.length > 0 &&
+    data.get('message_file') !== 'true';
+  if (agentContext && resource !== 'context') {
+    throw new Error('Only native agent context files are supported');
+  }
+  let filename: string;
+  try { filename = decodeURIComponent(file.name); } catch { filename = file.name; }
+  const form = new FormData();
+  form.append('file', file, filename);
+  const record: f.TFile = await request.postMultiPart(
+    agentContext ? endpoints.agentFiles(agentId) : endpoints.fileUpload(),
+    form,
+    signal ? { signal } : undefined,
+  );
+  return { ...record, temp_file_id: temporary };
 };
 
-export const uploadFile = (
-  data: FormData,
-  signal?: AbortSignal | null,
-  sseEnabled = false,
-): Promise<f.TFileUpload> => {
-  const requestConfig = signal ? { signal } : undefined;
-  if (sseEnabled) {
-    return uploadEventStream(endpoints.files(), data, signal);
-  }
-  return request.postMultiPart(endpoints.files(), data, requestConfig);
-};
+export const uploadImage = uploadFile;
 
 /**
  * Marks uploaded files as used (owner-scoped TTL touch) so the upload-window
  * TTL cannot reap attachments held in a client-side queue during a long run.
  * Best-effort: callers fire-and-forget — send-time marking is the backstop.
  */
-export const markFilesUsage = (body: f.TFilesUsageBody): Promise<f.TFilesUsageResponse> => {
-  return request.post(endpoints.fileUsage(), body);
+export const markFilesUsage = (_body: f.TFilesUsageBody): Promise<f.TFilesUsageResponse> => {
+  // Native attachments have no upload-window TTL to extend.
+  return Promise.resolve({ held: 0 });
 };
 
 /* actions */
@@ -866,7 +877,7 @@ export const uploadAgentAvatar = (data: m.AgentAvatarVariables): Promise<ag.Agen
 };
 
 export const getFileDownload = async (userId: string, file_id: string): Promise<AxiosResponse> => {
-  return request.getResponse(`${endpoints.files()}/download/${userId}/${file_id}`, {
+  return request.getResponse(endpoints.fileDownload(userId, file_id), {
     responseType: 'blob',
     headers: {
       Accept: 'application/octet-stream',
@@ -875,10 +886,10 @@ export const getFileDownload = async (userId: string, file_id: string): Promise<
 };
 
 export const getFileDownloadURL = async (
-  userId: string,
-  file_id: string,
+  _userId: string,
+  _file_id: string,
 ): Promise<f.FileDownloadURLResponse> => {
-  return request.get(`${endpoints.files()}/download-url/${userId}/${file_id}`);
+  throw new Error('Native attachments require an authenticated blob download');
 };
 
 /** Blob download for a snapshotted file served through a shared link. */
@@ -908,10 +919,22 @@ export const deleteFiles = async (payload: {
   agent_id?: string;
   assistant_id?: string;
   tool_resource?: tl.EToolResources;
-}): Promise<f.DeleteFilesResponse> =>
-  request.deleteWithOptions(endpoints.files(), {
-    data: payload,
-  });
+}): Promise<f.DeleteFilesResponse> => {
+  if (payload.assistant_id) throw new Error('Assistant attachments are not supported');
+  if (payload.agent_id && payload.tool_resource !== 'context') {
+    throw new Error('Only native agent context files are supported');
+  }
+  const file_ids = Array.from(new Set(payload.files.map((file) => file.file_id)));
+  const result = await request.deleteWithOptions(
+    payload.agent_id ? endpoints.agentFiles(payload.agent_id) : endpoints.fileDelete(),
+    { data: { file_ids } },
+  ) as { deletedFileIds?: string[]; failedFileIds?: string[]; success?: boolean };
+  return {
+    message: 'Native attachment deletion',
+    deletedFileIds: result.success === true ? file_ids : result.deletedFileIds ?? [],
+    failedFileIds: result.failedFileIds ?? [],
+  };
+};
 
 /* Speech */
 
