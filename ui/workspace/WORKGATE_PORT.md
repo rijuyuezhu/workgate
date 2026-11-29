@@ -22,6 +22,9 @@ and provenance. The wheel and sdist contain identical staged assets; the
 sdist also retains the pinned frontend source inputs. Generated assets are
 not committed. A development build can omit them.
 
-The workspace is not served by Workgate yet. Navigation, generation streaming
+The isolated shell route factory prepares the workspace beneath the native UI
+path at `<ui_path>/chat/`, with a scoped PWA and hashed inline-script CSP.
+It is not registered in the application yet; the workspace is not served by
+Workgate. Navigation, generation streaming
 and browser acceptance must be completed before enabling the optional UI.
 Node.js and Bun are build-time requirements only, not runtime requirements.
