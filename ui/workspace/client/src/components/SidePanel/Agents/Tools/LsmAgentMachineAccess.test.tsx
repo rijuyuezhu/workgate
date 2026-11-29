@@ -30,39 +30,39 @@ function mount(legacy: boolean) {
 }
 
 beforeEach(() => {
-  (request.get as jest.Mock).mockResolvedValue({ machines: [{ name: 'local', status: 'online' }] });
+  (request.get as jest.Mock).mockResolvedValue({ effective: { 'executor-a': 'write' } });
 });
 
 test('legacy tool grants are visible and cannot silently become machine grants', async () => {
   mount(true);
   expect(await screen.findByText('com_lsm_agent_machine_legacy')).toBeInTheDocument();
-  expect(screen.getByLabelText('local machine access')).toBeDisabled();
+  expect(await screen.findByLabelText('executor-a machine access')).toBeDisabled();
   fireEvent.click(screen.getByText('com_lsm_agent_machine_revoke'));
   await waitFor(() => expect(screen.getByTestId('policy')).toHaveTextContent('{}'));
-  expect(screen.getByLabelText('local machine access')).not.toBeDisabled();
+  expect(screen.getByLabelText('executor-a machine access')).not.toBeDisabled();
 });
 
 test('new agents deny by default and inherit without losing explicit overrides', async () => {
   mount(false);
-  const picker = await screen.findByLabelText('local machine access');
+  const picker = await screen.findByLabelText('executor-a machine access');
   expect(picker).toHaveValue('inherit');
   const defaultPicker = screen.getByLabelText('com_lsm_agent_machine_default');
   expect(defaultPicker).toHaveValue('none');
   fireEvent.change(picker, { target: { value: 'write' } });
   fireEvent.change(defaultPicker, { target: { value: 'read' } });
   expect(picker).toHaveValue('write');
-  expect(screen.getByTestId('policy')).toHaveTextContent('{"local":"write"}');
+  expect(screen.getByTestId('policy')).toHaveTextContent('{"executor-a":"write"}');
   fireEvent.change(picker, { target: { value: 'inherit' } });
   expect(screen.getByTestId('policy')).toHaveTextContent('{}');
   expect(screen.queryByText('com_lsm_agent_machine_legacy')).not.toBeInTheDocument();
 });
 
-test('local is present and first even if an older server omits it', async () => {
-  (request.get as jest.Mock).mockResolvedValue({ machines: [{ name: 'aia1', status: 'online' }] });
+test('uses registered Executor identities without synthesizing a local machine', async () => {
+  (request.get as jest.Mock).mockResolvedValue({ effective: { 'executor-b': 'write' } });
   mount(false);
-  await screen.findByLabelText('aia1 machine access');
-  const pickers = screen.getAllByRole('combobox').filter((picker) => picker !== screen.getByLabelText('com_lsm_agent_machine_default'));
-  expect(pickers[0]).toHaveAccessibleName('local machine access');
-  fireEvent.change(pickers[0], { target: { value: 'none' } });
-  expect(screen.getByTestId('policy')).toHaveTextContent('{"local":"none"}');
+  const picker = await screen.findByLabelText('executor-b machine access');
+  expect(screen.queryByLabelText('local machine access')).not.toBeInTheDocument();
+  expect(request.get).toHaveBeenCalledWith('/api/ui/chat/settings/permissions');
+  fireEvent.change(picker, { target: { value: 'none' } });
+  expect(screen.getByTestId('policy')).toHaveTextContent('{"executor-b":"none"}');
 });

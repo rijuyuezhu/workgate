@@ -6,13 +6,16 @@ import type { AgentForm } from '~/common';
 import { useLocalize } from '~/hooks';
 
 type Access = 'none' | 'read' | 'write';
-type Machine = { name: string; status: string };
+type Machine = { name: string; status?: string };
 type MachineResponse = { machines: Machine[] };
 
 export function useLsmMachines() {
   return useQuery<MachineResponse>({
     queryKey: ['lsm', 'permission-machines'],
-    queryFn: () => request.get('/api/lsm/permissions/machines'),
+    queryFn: async () => {
+      const policy = await request.get<{ effective: Record<string, Access> }>('/api/ui/chat/settings/permissions');
+      return { machines: Object.keys(policy.effective).map(name => ({ name })) };
+    },
     retry: false,
   });
 }
@@ -33,7 +36,6 @@ export default function LsmAgentMachineAccess() {
   const { data, isLoading, isError } = useLsmMachines();
   const names = useMemo(
     () => [...new Set([
-      ...((data || !isLoading) ? ['local'] : []),
       ...(data?.machines ?? []).map((machine) => machine.name),
       ...Object.keys(selected ?? {}),
     ])].sort((a, b) => a === b ? 0 : a === 'local' ? -1 : b === 'local' ? 1 : a.localeCompare(b)),

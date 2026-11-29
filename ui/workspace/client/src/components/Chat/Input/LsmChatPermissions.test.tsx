@@ -26,31 +26,27 @@ beforeEach(async () => {
   put.mockReset();
   put.mockImplementation((_url: string, payload: unknown) => Promise.resolve(payload));
   get.mockImplementation((url: string) => {
-    if (url === '/api/lsm/approval/chat-1') {
+    if (url === '/api/ui/chat/conversations/chat-1/approval') {
       return Promise.resolve({ mode: 'inherit', effective: 'automatic' });
     }
-    if (url === '/api/lsm/permissions/machines') {
-      return Promise.resolve({ machines: [
-        { name: 'local', status: 'online' }, { name: 'worker1', status: 'offline' },
-      ] });
-    }
-    if (url === '/api/lsm/permissions/defaults') {
+    if (url === '/api/ui/chat/settings/permissions') {
       return Promise.resolve({
         machines: {},
         effective: { local: 'write', worker1: 'write' },
       });
     }
-    if (url === '/api/lsm/permissions/projects/project-1') {
+    if (url === '/api/ui/chat/projects/project-1/permissions') {
       return Promise.resolve({
         machines: { worker1: 'write' },
         effective: { local: 'write', worker1: 'write' },
       });
     }
-    if (url === '/api/projects') return Promise.resolve({ projects: [{ id: 'project-1', name: 'Project A' }] });
-    if (url === '/api/lsm/preferences/chat-1') {
+    if (url === '/api/ui/chat/projects?limit=200') return Promise.resolve({ projects: [{ _id: 'project-1', name: 'Project A' }], nextCursor: null });
+    if (url === '/api/ui/chat/conversations/chat-1') return Promise.resolve({ chatProjectId: 'project-1' });
+    if (url === '/api/ui/chat/conversations/chat-1/permissions') {
       return Promise.resolve({
         machines: { local: 'write' }, effective: { local: 'write', worker1: 'write' },
-        projectId: 'project-1', web: true, mcp: false, memory: true, lsm: true,
+        authorized: { local: 'read', worker1: 'write' },
       });
     }
     return Promise.reject(new Error(`Unexpected request: ${url}`));
@@ -80,7 +76,7 @@ describe.each(['light', 'dark'])('%s theme', (theme) => {
     expect(write).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('本机')).toHaveClass('text-text-secondary');
     fireEvent.click(screen.getByRole('button', { name: 'local 只读' }));
-    await waitFor(() => expect(put).toHaveBeenCalledWith('/api/lsm/permissions/defaults', {
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/api/ui/chat/settings/permissions', {
       machines: { local: 'read' },
     }));
 
@@ -100,7 +96,7 @@ it('opens on the current project defaults when starting a project chat', async (
   expect(screen.getByText('继承 · 读写')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'worker1 恢复继承' }));
   await waitFor(() => expect(put).toHaveBeenCalledWith(
-    '/api/lsm/permissions/projects/project-1', { machines: {} },
+    '/api/ui/chat/projects/project-1/permissions', { machines: {} },
   ));
 });
 
@@ -113,8 +109,8 @@ it('shows inherited machine access in a saved chat and leaves token scopes untou
   expect(screen.getByText('继承 · 读写')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'local 恢复继承' }));
-  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/lsm/preferences/chat-1', {
-    machines: {}, web: true, mcp: false, memory: true,
+  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/ui/chat/conversations/chat-1/permissions', {
+    machines: {},
   }));
   expect(put.mock.calls[0][1]).not.toHaveProperty('scopes');
   expect(put.mock.calls[0][1]).not.toHaveProperty('token');

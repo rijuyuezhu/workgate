@@ -2941,6 +2941,7 @@
   "com_lsm_permission_tool_permissions": "Tool permissions",
   "com_lsm_permission_permissions": "Permissions",
   "com_lsm_permission_description": "Control which machine tools the AI can use",
+  "com_lsm_permission_ceiling": "Actual access is further restricted by Agent policy and your current authorization.",
   "com_lsm_permission_close": "Close permission settings",
   "com_lsm_permission_scope": "Permission scope",
   "com_lsm_permission_chat": "Current chat",
