@@ -321,3 +321,98 @@ def test_archive_timestamp_is_stable_and_legacy_fallback(repo, monkeypatch):
 def test_invalid_conversation_sort(repo, options):
     with pytest.raises(ValueError):
         repo.conversations("owner", **options)
+
+
+@pytest.mark.parametrize(
+    "sort_by", ["name", "createdAt", "updatedAt", "lastConversationAt"]
+)
+@pytest.mark.parametrize("direction", ["asc", "desc"])
+def test_project_sort_keyset(repo, monkeypatch, sort_by, direction):
+    from workgate.hosted_chat import storage
+
+    ticks = iter(range(1000000, 20000000, 1000000))
+    monkeypatch.setattr(storage, "_now", lambda: next(ticks))
+    projects = [
+        repo.create_project("owner", name)
+        for name in ["zeta", "alpha", "Alpha", "beta"]
+    ]
+    repo.create_project("other", "foreign")
+    for project in projects[:2][::-1]:
+        repo.create_conversation("owner", {"projectId": project["id"]})
+    opts = {"sort_by": sort_by, "sort_direction": direction}
+    full = repo.projects("owner", **opts)["projects"]
+    actual = []
+    cursor = None
+    while True:
+        page = repo.projects("owner", limit=1, cursor=cursor, **opts)
+        actual.extend(page["projects"])
+        cursor = page["nextCursor"]
+        if cursor is None:
+            break
+    assert actual == full and len(actual) == 4
+    keys = [((v[sort_by] or v["updatedAt"]).lower(), v["id"]) for v in actual]
+    assert keys == sorted(keys, reverse=direction == "desc")
+    first = repo.projects("owner", limit=1, **opts)["nextCursor"]
+    with pytest.raises(ValueError):
+        repo.projects(
+            "owner",
+            cursor=first,
+            sort_by=sort_by,
+            sort_direction="desc" if direction == "asc" else "asc",
+        )
+
+
+def test_project_counts_and_atomic_assignment(repo, monkeypatch):
+    from workgate.hosted_chat import storage
+
+    ticks = iter(range(1000000, 30000000, 1000000))
+    monkeypatch.setattr(storage, "_now", lambda: next(ticks))
+    first = repo.create_project("owner", "First")
+    second = repo.create_project("owner", "Second")
+    foreign = repo.create_project("other", "Private")
+    p1, p2 = first["id"], second["id"]
+    assert first["conversationCount"] == 0
+    assert first["lastConversationAt"] is None
+    assert first["lastConversationId"] is None
+    a = repo.create_conversation("owner", {"projectId": p1})
+    b = repo.create_conversation("owner", {"projectId": p1, "isArchived": True})
+    cid, bid = a["conversationId"], b["conversationId"]
+    current = repo.project("owner", p1)
+    assert current is not None
+    assert current["conversationCount"] == 2
+    assert current["lastConversationId"] == bid
+    assert current["lastConversationAt"] == b["updatedAt"]
+    with pytest.raises(KeyError):
+        repo.assign_project("owner", cid, foreign["id"])
+    with pytest.raises(KeyError):
+        repo.assign_project("other", cid, foreign["id"])
+    moved = repo.assign_project("owner", cid, p2)
+    assert moved["previousProjectId"] == p1
+    assert moved["projectId"] == p2
+    assert moved["conversation"]["chatProjectId"] == p2
+    current = repo.project("owner", p1)
+    assert current is not None and current["conversationCount"] == 1
+    current = repo.update_project("owner", p2, {"name": "Renamed"})
+    assert current is not None and current["conversationCount"] == 1
+    assert current["lastConversationId"] == cid
+    assert current["lastConversationAt"] == moved["conversation"]["updatedAt"]
+    assert repo.assign_project("owner", cid, None)["previousProjectId"] == p2
+    current = repo.project("owner", p2)
+    assert current is not None and current["conversationCount"] == 0
+    assert repo.delete_project("owner", p1)
+    archived = repo.conversation("owner", bid)
+    assert (
+        archived is not None
+        and archived["projectId"] is None
+        and archived["isArchived"]
+    )
+
+
+def test_invalid_project_sort(repo):
+    for kwargs in (
+        {"sort_by": "unknown"},
+        {"sort_direction": "up"},
+        {"sort_by": "name", "cursor": "malformed"},
+    ):
+        with pytest.raises(ValueError):
+            repo.projects("owner", **kwargs)

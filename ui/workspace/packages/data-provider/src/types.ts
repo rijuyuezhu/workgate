@@ -426,8 +426,7 @@ export type TUpdateChatProjectRequest = Partial<TCreateChatProjectRequest> & {
 };
 
 export type TDeleteChatProjectResponse = {
-  deletedCount: number;
-  modifiedCount: number;
+  success: true;
 };
 
 export type TAssignConversationToProjectRequest = {

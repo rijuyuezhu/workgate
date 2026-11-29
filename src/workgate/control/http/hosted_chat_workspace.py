@@ -42,6 +42,12 @@ class _ProjectChanges(BaseModel):
     color: Annotated[str, Field(max_length=80)] | None = None
 
 
+class _ProjectAssignment(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    projectId: Identifier | None
+
+
 class _UnreadChange(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -263,9 +269,16 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                 return response(
                     workspace.create_project(owner, **changes), created=True
                 )
-            query = _query(request)
-            query.pop("cursor", None)
-            return response(workspace.projects(owner, **query))
+            return response(
+                workspace.projects(
+                    owner,
+                    sort_by=request.query_params.get("sortBy", "updatedAt"),
+                    sort_direction=request.query_params.get(
+                        "sortDirection", "desc"
+                    ),
+                    **_query(request),
+                )
+            )
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
@@ -284,6 +297,21 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                 exclude_unset=True
             )
             return response(workspace.update_project(owner, pid, changes))
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def assign_project(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            change = _ProjectAssignment.model_validate(payload)
+            result = workspace.assign_project(
+                owner,
+                request.path_params["conversation_id"],
+                change.projectId,
+            )
+            if result["previousProjectId"] != result["projectId"]:
+                runtime.generation_supervisor.wake_cleanup()
+            return response(result)
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
@@ -384,6 +412,11 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         ),
         Route(_PREFIX + "/messages/search", search, methods=["GET"]),
         Route(_PREFIX + "/projects", projects, methods=["GET", "POST"]),
+        Route(
+            _PREFIX + "/projects/conversations/{conversation_id}",
+            assign_project,
+            methods=["PUT"],
+        ),
         Route(
             _PREFIX + "/projects/{project_id}",
             project,

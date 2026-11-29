@@ -90,21 +90,40 @@ _CONVERSATION_SORTS = {
 }
 
 
-def _conversation_cursor(cursor, sort_by, direction):
+_PROJECT_SORTS = {
+    "updatedAt": "updated_at",
+    "createdAt": "created_at",
+    "name": "name COLLATE NOCASE",
+    "lastConversationAt": "coalesce(last_conversation_at,updated_at)",
+}
+
+# Every project projection shares these owner-scoped aggregates. The last id
+# and timestamp use the same deterministic ordering, including ties.
+_PROJECT_ROWS = (
+    "SELECT p.*, "
+    "(SELECT COUNT(*) FROM conversations c WHERE c.owner=p.owner AND c.project_id=p.id) AS conversation_count, "
+    "(SELECT c.updated_at FROM conversations c WHERE c.owner=p.owner AND c.project_id=p.id "
+    "ORDER BY c.updated_at DESC,c.id DESC LIMIT 1) AS last_conversation_at, "
+    "(SELECT c.id FROM conversations c WHERE c.owner=p.owner AND c.project_id=p.id "
+    "ORDER BY c.updated_at DESC,c.id DESC LIMIT 1) AS last_conversation_id FROM projects p"
+)
+
+
+def _workspace_cursor(cursor, sort_by, direction):
     if cursor is None:
         return None
     if sort_by == "updatedAt" and direction == "desc":
         return _cursor_decode(cursor)
     try:
         if len(cursor) > 4096:
-            raise ValueError("Invalid conversation cursor")
+            raise ValueError("Invalid workspace cursor")
         data = json.loads(
             base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
         )
         key, identifier = data["key"], data["id"]
         valid = (
             isinstance(key, str) and len(key) <= 500
-            if sort_by == "title"
+            if sort_by in {"title", "name"}
             else type(key) is int and 0 <= key <= 2**63 - 1
         )
         if not (
@@ -114,7 +133,7 @@ def _conversation_cursor(cursor, sort_by, direction):
             and isinstance(identifier, str)
             and identifier
         ):
-            raise ValueError("Invalid conversation cursor")
+            raise ValueError("Invalid workspace cursor")
         return key, identifier
     except (
         ValueError,
@@ -123,10 +142,10 @@ def _conversation_cursor(cursor, sort_by, direction):
         UnicodeDecodeError,
         OverflowError,
     ) as exc:
-        raise ValueError("Invalid conversation cursor") from exc
+        raise ValueError("Invalid workspace cursor") from exc
 
 
-def _encode_conversation_cursor(row, sort_by, direction):
+def _encode_workspace_cursor(row, sort_by, direction):
     if sort_by == "updatedAt" and direction == "desc":
         return _cursor_encode(row["updated_at"], row["id"])
     return base64.urlsafe_b64encode(
@@ -211,6 +230,13 @@ class WorkspaceRepository:
             user=row["owner"],
             name=row["name"],
             description=row["description"],
+            conversationCount=row["conversation_count"],
+            lastConversationAt=(
+                _stamp(row["last_conversation_at"] / 1_000_000)
+                if row["last_conversation_at"] is not None
+                else None
+            ),
+            lastConversationId=row["last_conversation_id"],
             createdAt=_stamp(row["created_at"] / 1_000_000),
             updatedAt=_stamp(row["updated_at"] / 1_000_000),
         )
@@ -360,7 +386,7 @@ class WorkspaceRepository:
                 "(SELECT conversation_id FROM messages WHERE text LIKE ? ESCAPE '\\'))"
             )
             params += [f"%{escaped}%", f"%{escaped}%"]
-        last = _conversation_cursor(cursor, sort_by, sort_direction)
+        last = _workspace_cursor(cursor, sort_by, sort_direction)
         if last:
             filters.append(
                 f"({sort_key} {comparison} ? OR ({sort_key} = ? AND id {comparison} ?))"
@@ -377,7 +403,7 @@ class WorkspaceRepository:
         result = rows[:limit]
         return {
             "conversations": [self._convo(r) for r in result],
-            "nextCursor": _encode_conversation_cursor(
+            "nextCursor": _encode_workspace_cursor(
                 result[-1], sort_by, sort_direction
             )
             if has_next and result
@@ -386,6 +412,15 @@ class WorkspaceRepository:
 
     def update_conversation(
         self, owner: str, conversation_id: str, changes: dict
+    ) -> dict | None:
+        with self.database.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self._update_conversation(
+                db, owner, conversation_id, changes
+            )
+
+    def _update_conversation(
+        self, db: Any, owner: str, conversation_id: str, changes: dict
     ) -> dict | None:
         allowed = {
             "title": "title",
@@ -396,64 +431,82 @@ class WorkspaceRepository:
             "isArchived": "archived",
             "pinned": "pinned",
         }
-        with self.database.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            if db.execute(
-                "SELECT 1 FROM active_subagent_threads WHERE thread_id=? AND owner=?",
-                (conversation_id, owner),
-            ).fetchone():
-                raise PermissionError("Child conversation is read-only")
-            row = db.execute(
+        if db.execute(
+            "SELECT 1 FROM active_subagent_threads WHERE thread_id=? AND owner=?",
+            (conversation_id, owner),
+        ).fetchone():
+            raise PermissionError("Child conversation is read-only")
+        row = db.execute(
+            "SELECT * FROM conversations WHERE id=? AND owner=?",
+            (conversation_id, owner),
+        ).fetchone()
+        if row is None:
+            return None
+        self._validate_references(db, owner, changes)
+        updates = {
+            allowed[k]: int(bool(v)) if k in {"isArchived", "pinned"} else v
+            for k, v in changes.items()
+            if k in allowed
+        }
+        metadata = _decode(row["metadata"])
+        metadata.update(
+            {
+                key: value
+                for key, value in changes.items()
+                if key not in allowed
+                and key not in {"conversationId", "_archivedAtUs"}
+            }
+        )
+        if "tags" in changes:
+            metadata["tags"] = self._validate_tags(db, owner, changes["tags"])
+        now = _now()
+        if "isArchived" in changes:
+            if changes["isArchived"]:
+                if not row["archived"]:
+                    metadata["_archivedAtUs"] = now
+                else:
+                    metadata.setdefault("_archivedAtUs", row["updated_at"])
+            else:
+                metadata.pop("_archivedAtUs", None)
+        elif row["archived"] and "_archivedAtUs" not in metadata:
+            metadata["_archivedAtUs"] = row["updated_at"]
+        updates["metadata"] = _json(metadata)
+        updates["updated_at"] = now
+        values = list(updates.values())
+        db.execute(
+            "UPDATE conversations SET "
+            + ",".join(f"{name}=?" for name in updates)
+            + " WHERE id=? AND owner=?",
+            [*values, conversation_id, owner],
+        )
+        return self._convo(
+            db.execute(
                 "SELECT * FROM conversations WHERE id=? AND owner=?",
                 (conversation_id, owner),
             ).fetchone()
-            if row is None:
-                return None
-            self._validate_references(db, owner, changes)
-            updates = {
-                allowed[k]: int(bool(v)) if k in {"isArchived", "pinned"} else v
-                for k, v in changes.items()
-                if k in allowed
+        )
+
+    def assign_project(
+        self, owner: str, conversation_id: str, project_id: str | None
+    ) -> dict:
+        with self.database.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = db.execute(
+                "SELECT project_id FROM conversations WHERE owner=? AND id=?",
+                (owner, conversation_id),
+            ).fetchone()
+            if previous is None:
+                raise KeyError("Conversation not found")
+            updated = self._update_conversation(
+                db, owner, conversation_id, {"projectId": project_id}
+            )
+            if updated is None:
+                raise KeyError("Conversation not found")
+            return {
+                "conversation": updated,
+                "previousProjectId": previous["project_id"],
+                "projectId": updated["projectId"],
             }
-            metadata = _decode(row["metadata"])
-            metadata.update(
-                {
-                    key: value
-                    for key, value in changes.items()
-                    if key not in allowed
-                    and key not in {"conversationId", "_archivedAtUs"}
-                }
-            )
-            if "tags" in changes:
-                metadata["tags"] = self._validate_tags(
-                    db, owner, changes["tags"]
-                )
-            now = _now()
-            if "isArchived" in changes:
-                if changes["isArchived"]:
-                    if not row["archived"]:
-                        metadata["_archivedAtUs"] = now
-                    else:
-                        metadata.setdefault("_archivedAtUs", row["updated_at"])
-                else:
-                    metadata.pop("_archivedAtUs", None)
-            elif row["archived"] and "_archivedAtUs" not in metadata:
-                metadata["_archivedAtUs"] = row["updated_at"]
-            updates["metadata"] = _json(metadata)
-            updates["updated_at"] = now
-            values = list(updates.values())
-            db.execute(
-                "UPDATE conversations SET "
-                + ",".join(f"{name}=?" for name in updates)
-                + " WHERE id=? AND owner=?",
-                [*values, conversation_id, owner],
-            )
-            return self._convo(
-                db.execute(
-                    "SELECT * FROM conversations WHERE id=? AND owner=?",
-                    (conversation_id, owner),
-                ).fetchone()
-            )
 
     def delete_conversation(
         self, owner: str, conversation_id: str, *, require_idle: bool = False
@@ -698,41 +751,68 @@ class WorkspaceRepository:
             )
             return self._project(
                 db.execute(
-                    "SELECT * FROM projects WHERE id=?", (project_id,)
+                    _PROJECT_ROWS + " WHERE p.owner=? AND p.id=?",
+                    (owner, project_id),
                 ).fetchone()
             )
 
     def project(self, owner: str, project_id: str) -> dict | None:
         with self.database.connect() as db:
             row = db.execute(
-                "SELECT * FROM projects WHERE owner=? AND id=?",
+                _PROJECT_ROWS + " WHERE p.owner=? AND p.id=?",
                 (owner, project_id),
             ).fetchone()
             return self._project(row) if row else None
 
     def projects(
-        self, owner: str, *, limit: int = 30, search: str | None = None
+        self,
+        owner: str,
+        *,
+        limit: int = 30,
+        search: str | None = None,
+        cursor: str | None = None,
+        sort_by: str = "updatedAt",
+        sort_direction: str = "desc",
     ) -> dict:
-        with self.database.connect() as db:
-            if search:
-                rows = db.execute(
-                    "SELECT * FROM projects WHERE owner=? AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') "
-                    "ORDER BY updated_at DESC LIMIT ?",
-                    (
-                        owner,
-                        _like_pattern(search),
-                        _like_pattern(search),
-                        max(1, min(int(limit), 100)),
-                    ),
-                ).fetchall()
-            else:
-                rows = db.execute(
-                    "SELECT * FROM projects WHERE owner=? ORDER BY updated_at DESC LIMIT ?",
-                    (owner, max(1, min(int(limit), 100))),
-                ).fetchall()
+        if sort_by not in _PROJECT_SORTS or sort_direction not in {
+            "asc",
+            "desc",
+        }:
+            raise ValueError("Invalid project sort")
+        sort_key = _PROJECT_SORTS[sort_by]
+        direction = sort_direction.upper()
+        comparison = ">" if sort_direction == "asc" else "<"
+        limit = max(1, min(int(limit), 100))
+        filters = ["p.owner=?"]
+        params: list[Any] = [owner]
+        if search:
+            filters.append(
+                r"(p.name LIKE ? ESCAPE '\' OR p.description LIKE ? ESCAPE '\')"
+            )
+            params.extend([_like_pattern(search)] * 2)
+        last = _workspace_cursor(cursor, sort_by, sort_direction)
+        where = ""
+        if last is not None:
+            where = f" WHERE ({sort_key} {comparison} ? OR ({sort_key} = ? AND id {comparison} ?))"
+            params.extend([last[0], last[0], last[1]])
+        sql = (
+            f"WITH projected AS ({_PROJECT_ROWS} WHERE "
+            + " AND ".join(filters)
+            + ") "
+            f"SELECT *,{sort_key} AS _sort_key FROM projected"
+            + where
+            + f" ORDER BY {sort_key} {direction}, id {direction} LIMIT ?"
+        )
+        with self.database.read_snapshot() as db:
+            rows = db.execute(sql, [*params, limit + 1]).fetchall()
+        page = rows[:limit]
         return {
-            "projects": [self._project(row) for row in rows],
-            "nextCursor": None,
+            "projects": [self._project(row) for row in page],
+            "nextCursor": _encode_workspace_cursor(
+                page[-1], sort_by, sort_direction
+            )
+            if len(rows) > limit
+            else None,
         }
 
     def update_project(
@@ -770,7 +850,8 @@ class WorkspaceRepository:
             )
             return self._project(
                 db.execute(
-                    "SELECT * FROM projects WHERE id=?", (project_id,)
+                    _PROJECT_ROWS + " WHERE p.owner=? AND p.id=?",
+                    (owner, project_id),
                 ).fetchone()
             )
 

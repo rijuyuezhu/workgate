@@ -85,6 +85,48 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
         cid = created.json()["conversationId"]
         path = conversations + "/" + cid
         assert (await client.get(path, headers=bob)).status_code == 404
+        assigned = projects + "/conversations/" + cid
+        assert (
+            await client.put(assigned, json={"projectId": pid}, headers=bob)
+        ).status_code == 404
+        assert (
+            await client.put(assigned, json={}, headers=alice)
+        ).status_code == 400
+        assert (
+            await client.put(
+                assigned, json={"projectId": "missing"}, headers=alice
+            )
+        ).status_code == 404
+        detached = (
+            await client.put(assigned, json={"projectId": None}, headers=alice)
+        ).json()
+        assert (
+            detached["previousProjectId"] == pid
+            and detached["projectId"] is None
+        )
+        attached = (
+            await client.put(assigned, json={"projectId": pid}, headers=alice)
+        ).json()
+        assert (
+            attached["previousProjectId"] is None
+            and attached["projectId"] == pid
+        )
+        assert attached["conversation"]["chatProjectId"] == pid
+        current = (await client.get(projects + "/" + pid, headers=alice)).json()
+        assert (
+            current["conversationCount"] == 1
+            and current["lastConversationId"] == cid
+        )
+        assert (
+            await client.get(projects, params={"sortBy": "bad"}, headers=alice)
+        ).status_code == 400
+        assert (
+            await client.get(
+                projects,
+                params={"sortBy": "name", "sortDirection": "asc"},
+                headers=alice,
+            )
+        ).json()["projects"][0]["id"] == pid
         assert (
             await client.patch(path, json={"title": "other"}, headers=bob)
         ).status_code == 404
