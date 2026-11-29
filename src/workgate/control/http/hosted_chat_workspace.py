@@ -11,9 +11,7 @@ from ...hosted_chat.bookmarks import BookmarkConflict, Bookmarks
 from ...hosted_chat.database import SQLiteDatabase
 from ...hosted_chat.sampling import validate_sampling
 from ...hosted_chat.storage import WorkspaceRepository
-from ...ui.http.routes import UI_API_PREFIX
-from ...ui.http.session import ui_request_origin
-from ...ui.session import ui_csrf_cookie_name
+from ...ui.http.routes import UI_API_PREFIX, ui_csrf_cookie_for_request
 from ..runtime import ControlRuntime
 from .hosted_chat import _HEADERS, _principal
 
@@ -136,9 +134,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                     "scopes": sorted(principal.scopes),
                     "authMode": runtime.config.auth_mode,
                     "nativeUiPath": runtime.config.ui_path,
-                    "csrfCookieName": ui_csrf_cookie_name(
-                        ui_request_origin(request)
-                    ),
+                    "csrfCookieName": ui_csrf_cookie_for_request(request),
                 }
             )
         except (ValueError, PermissionError) as error:
