@@ -318,7 +318,7 @@ jobs:
           bun install --frozen-lockfile
           bun run frontend
           test -s client/dist/index.html
-          (cd packages/data-provider && bun run jest --runInBand --runTestsByPath specs/workgate-session.spec.ts)
+          (cd packages/data-provider && bun run jest --runInBand --runTestsByPath specs/workgate-session.spec.ts specs/workgate-conversations.spec.ts)
           git diff --exit-code -- bun.lock
 
   ci-gate:

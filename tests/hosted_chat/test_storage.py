@@ -228,3 +228,96 @@ def test_concurrent_metadata_updates_are_serialized(
     current = repo.conversation("owner", cid)
     assert current is not None
     assert [current[f"key-{index}"] for index in range(4)] == list(range(4))
+
+
+@pytest.mark.parametrize(
+    "sort_by", ["title", "createdAt", "updatedAt", "archivedAt"]
+)
+@pytest.mark.parametrize("direction", ["asc", "desc"])
+def test_conversation_sort_keyset(repo, monkeypatch, sort_by, direction):
+    from workgate.hosted_chat import storage
+
+    timestamps = iter(range(1000000, 8000000, 1000000))
+    monkeypatch.setattr(storage, "_now", lambda: next(timestamps))
+    ids = []
+    for title in ["zeta", "alpha", "Alpha", "beta"]:
+        ids.append(
+            repo.create_conversation(
+                "owner", {"title": title, "isArchived": sort_by == "archivedAt"}
+            )["conversationId"]
+        )
+    repo.create_conversation("other", {"title": "alpha"})
+    filters = dict(
+        archived=sort_by == "archivedAt",
+        sort_by=sort_by,
+        sort_direction=direction,
+    )
+    full = repo.conversations("owner", **filters)["conversations"]
+    actual = []
+    cursor = None
+    while True:
+        page = repo.conversations("owner", limit=1, cursor=cursor, **filters)
+        actual.extend(page["conversations"])
+        cursor = page["nextCursor"]
+        if cursor is None:
+            break
+    assert actual == full and len(actual) == 4
+    keys = [(v[sort_by].lower(), v["conversationId"]) for v in actual]
+    assert keys == sorted(keys, reverse=direction == "desc")
+    if sort_by != "title":
+        assert [v["conversationId"] for v in actual] == (
+            ids if direction == "asc" else ids[::-1]
+        )
+    first = repo.conversations("owner", limit=1, **filters)["nextCursor"]
+    with pytest.raises(ValueError):
+        repo.conversations(
+            "owner",
+            cursor=first,
+            sort_by=sort_by,
+            archived=filters["archived"],
+            sort_direction="asc" if direction == "desc" else "desc",
+        )
+
+
+def test_archive_timestamp_is_stable_and_legacy_fallback(repo, monkeypatch):
+    from workgate.hosted_chat import storage
+
+    now = 1000000
+    monkeypatch.setattr(storage, "_now", lambda: now)
+    cid = repo.create_conversation("owner", {})["conversationId"]
+    now += 1000000
+    archived = repo.update_conversation("owner", cid, {"isArchived": True})
+    assert archived is not None
+    stamp = archived["archivedAt"]
+    assert stamp == "1970-01-01T00:00:02.000Z"
+    now += 1000000
+    renamed = repo.update_conversation("owner", cid, {"title": "renamed"})
+    assert renamed is not None and renamed["archivedAt"] == stamp
+    now += 1000000
+    restored = repo.update_conversation("owner", cid, {"isArchived": False})
+    assert restored is not None and restored["archivedAt"] is None
+    now += 1000000
+    archived = repo.update_conversation("owner", cid, {"isArchived": True})
+    assert archived is not None and archived["archivedAt"] != stamp
+    with repo.database.connect() as db:
+        db.execute("UPDATE conversations SET metadata='{}' WHERE id=?", (cid,))
+    legacy = repo.conversation("owner", cid)
+    assert legacy is not None and legacy["archivedAt"] == archived["archivedAt"]
+    now += 1000000
+    updated = repo.update_conversation("owner", cid, {"isArchived": True})
+    assert updated is not None and updated["archivedAt"] == legacy["archivedAt"]
+    assert "_archivedAtUs" not in updated
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"sort_by": "unknown"},
+        {"sort_direction": "up"},
+        {"sort_by": "archivedAt"},
+        {"sort_by": "title", "cursor": "not-a-cursor"},
+    ],
+)
+def test_invalid_conversation_sort(repo, options):
+    with pytest.raises(ValueError):
+        repo.conversations("owner", **options)
