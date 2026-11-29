@@ -258,3 +258,58 @@ export async function* nativeGenerationEvents(
     reader.releaseLock();
   }
 }
+
+/** A dropped connection is not a completed generation. Resume at the last
+ * delivered journal cursor without posting another turn or acquiring a grant. */
+export async function* followNativeGeneration(
+  runId: string,
+  signal: AbortSignal,
+  {
+    after = '0',
+    retryDelays = [250, 1000, 2500, 5000],
+  }: {
+    after?: string;
+    retryDelays?: readonly number[];
+  } = {},
+): AsyncGenerator<NativeGenerationEvent> {
+  if (!validCursor(after)) throw new Error('Invalid native generation cursor');
+  let cursor = after;
+  let failures = 0;
+  while (!signal.aborted) {
+    let retry = false;
+    try {
+      for await (const event of nativeGenerationEvents(runId, cursor, signal)) {
+        if (signal.aborted) return;
+        cursor = event.id;
+        failures = 0;
+        yield event;
+        if (event.data.final === true) return;
+      }
+      retry = true;
+    } catch (error) {
+      if (signal.aborted) return;
+      // Do not retry authorization, invalid protocol, or malformed journal
+      // frames. A truncated frame can be replayed from the previous cursor.
+      retry =
+        error instanceof TypeError ||
+        (error instanceof NativeGenerationError && error.response.status >= 500) ||
+        (error instanceof Error && error.message === 'Truncated native generation event');
+      if (!retry) throw error;
+    }
+    if (signal.aborted) return;
+    if (!retry || failures >= retryDelays.length) {
+      throw new Error('Native generation stream ended without a final event');
+    }
+    const delay = retryDelays[failures++];
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, delay);
+      signal.addEventListener('abort', finish, { once: true });
+      if (signal.aborted) finish();
+    });
+  }
+}
