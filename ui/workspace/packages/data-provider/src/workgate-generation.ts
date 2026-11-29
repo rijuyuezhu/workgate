@@ -1,4 +1,5 @@
 import type { TSubmission } from './types';
+import type { Agents } from './types/agents';
 import { isAssistantsEndpoint } from './schemas';
 import { workgateFetch } from './workgate-session';
 
@@ -165,6 +166,31 @@ export function abortNativeGeneration(
   signal?: AbortSignal,
 ): Promise<NativeGeneration & { success: true }> {
   return jsonRequest(runPath(runId) + '/abort', 'POST', {}, signal);
+}
+
+export function getNativePendingAction(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<{ pendingAction: Agents.PendingAction | null }> {
+  return jsonRequest(runPath(runId) + '/action', 'GET', undefined, signal);
+}
+
+export type NativeActionResolution =
+  | { actionId: string; type: 'tool_approval'; resolutions: Agents.ToolApprovalResolution[] }
+  | {
+      actionId: string;
+      type: 'ask_user_question';
+      answer?: string;
+      answers?: Record<string, string>;
+    };
+
+/** The action ID is a one-shot native claim, not a new model turn. */
+export function resolveNativeAction(
+  runId: string,
+  resolution: NativeActionResolution,
+  signal?: AbortSignal,
+): Promise<NativeGeneration & { resolved: true }> {
+  return jsonRequest(runPath(runId) + '/action', 'POST', resolution, signal);
 }
 
 // SQLite sequence IDs can exceed JavaScript's safe integer range. Preserve the

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { apiBaseUrl, EModelEndpoint } from 'librechat-data-provider';
+import { apiBaseUrl, EModelEndpoint, dataService, getNativePendingAction, resolveNativeAction } from 'librechat-data-provider';
 import type { Agents, TMessage, TEphemeralAgent, TPendingSteer } from 'librechat-data-provider';
 import { postGenerationRequest } from './protocol';
 
@@ -87,15 +87,33 @@ export interface ResumeResponse {
   status: 'resuming';
 }
 
-/**
- * Shared base for both resume payloads: the agent selection fields, plus the
- * `endpoint` defaulted to `agents` (the resume route lives under the agents
- * router and `buildEndpointOption` keys off it).
- */
-const buildResumeBase = (fields: ResumeAgentFields) => ({
-  ...fields,
-  endpoint: fields.endpoint ?? EModelEndpoint.agents,
-});
+async function resolveExactAction(
+  fields: ResumeAgentFields,
+  actionId: string,
+  resolution: Parameters<typeof resolveNativeAction>[1],
+): Promise<ResumeResponse> {
+  const current = await dataService.getConversationGeneration(fields.conversationId);
+  if (!current.active || current.status !== 'requires_action' ||
+      current.createdAt !== fields.generationCreatedAt || !current.streamId) {
+    throw new Error('Native action generation changed');
+  }
+  const { pendingAction } = await getNativePendingAction(current.streamId);
+  if (pendingAction?.actionId !== actionId ||
+      pendingAction.runId !== current.streamId ||
+      pendingAction.conversationId !== fields.conversationId ||
+      pendingAction.payload.type !== resolution.type) {
+    throw new Error('Native pending action changed');
+  }
+  const result = await resolveNativeAction(current.streamId, resolution);
+  if (!result.resolved || result.runId !== current.streamId ||
+      result.conversationId !== fields.conversationId) {
+    throw new Error('Native action response identity mismatch');
+  }
+  return {
+    streamId: result.runId, conversationId: result.conversationId,
+    generationProtocolVersion: result.generationProtocolVersion, status: 'resuming',
+  };
+}
 
 export interface SubmitToolApprovalParams extends ResumeAgentFields {
   /** Identifies the paused action; the server 409s a stale/mismatched id. */
@@ -113,10 +131,8 @@ export const submitToolApproval = async (
   params: SubmitToolApprovalParams,
 ): Promise<ResumeResponse> => {
   const { actionId, decisions, ...fields } = params;
-  return postGenerationRequest<ResumeResponse>(`${apiBaseUrl()}/api/agents/chat/resume`, {
-    ...buildResumeBase(fields),
-    actionId,
-    decisions,
+  return resolveExactAction(fields, actionId, {
+    type: 'tool_approval', actionId, resolutions: decisions,
   });
 };
 
@@ -144,9 +160,8 @@ export interface SubmitAskAnswerParams extends ResumeAgentFields {
  */
 export const submitAskAnswer = async (params: SubmitAskAnswerParams): Promise<ResumeResponse> => {
   const { actionId, answer, answers, ...fields } = params;
-  return postGenerationRequest<ResumeResponse>(`${apiBaseUrl()}/api/agents/chat/resume`, {
-    ...buildResumeBase(fields),
-    actionId,
+  return resolveExactAction(fields, actionId, {
+    type: 'ask_user_question', actionId,
     ...(answer != null && { answer }),
     ...(answers != null && { answers }),
   });
