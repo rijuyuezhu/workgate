@@ -25,7 +25,7 @@ def publish_checkpoint_tools(
         return
     before = previous["pending_calls"] if previous else []
     prior_turn = previous["model_turn"] if previous else None
-    results: set[str] = set()
+    results: dict[str, bool] = {}
     after = current["pending_calls"]
     turn = current["model_turn"]
     if after and (not before or prior_turn != turn):
@@ -36,8 +36,12 @@ def publish_checkpoint_tools(
         for message in reversed(current["messages"]):
             if message.get("role") == "assistant":
                 break
-            if message.get("role") == "tool":
-                results.add(message.get("tool_call_id"))
+            if message.get("role") == "tool" and isinstance(
+                message.get("tool_call_id"), str
+            ):
+                results[message["tool_call_id"]] = (
+                    message.get("is_error") is True
+                )
         calls, settled = before, True
     else:
         return
@@ -58,6 +62,7 @@ def publish_checkpoint_tools(
                 "toolCallId": call["call_id"],
                 "name": call["name"],
                 "settled": settled,
+                **({"failed": results[call["call_id"]]} if settled else {}),
             },
         }
         db.execute(

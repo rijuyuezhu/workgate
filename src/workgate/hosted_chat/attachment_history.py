@@ -46,8 +46,10 @@ def file_record(row):
     }
 
 
-def _attachment(row, message_id, tool_call_id, conversation_id):
+def _attachment(row, message_id, tool_call_id, conversation_id, step_id=None):
     record = file_record(row)
+    # Step ownership comes from the publication proof, never file metadata.
+    record.pop("stepId", None)
     # Only a verified native publication exposes the preview locator. Do not
     # embed generated HTML in a bounded SSE event or in provider tool receipts.
     if office_html_bucket(row["name"], row["content_type"]) is not None:
@@ -57,6 +59,7 @@ def _attachment(row, message_id, tool_call_id, conversation_id):
         "messageId": message_id,
         "toolCallId": tool_call_id,
         "conversationId": conversation_id,
+        **({"stepId": step_id} if isinstance(step_id, str) and step_id else {}),
     }
 
 
@@ -70,10 +73,12 @@ def replay_tool_attachment(
     if data.get("type") == "memory":
         return event
     row = db.execute(
-        "SELECT f.*,r.conversation_id AS run_conversation,l.response_message_id,l.tool_call_id "
+        "SELECT f.*,r.conversation_id AS run_conversation,l.response_message_id,l.tool_call_id,"
+        "json_extract(p.value,'$.stepId') AS tool_step_id "
         "FROM tool_attachment_links l JOIN runs r ON r.id=l.run_id "
         "JOIN conversations c ON c.id=r.conversation_id "
         "JOIN attachments f ON f.id=l.file_id AND f.owner=c.owner "
+        "LEFT JOIN json_each(r.state,'$.toolAttachmentPublications') p ON p.key=l.tool_call_id AND json_extract(p.value,'$.fileId')=f.id "
         "WHERE c.owner=? AND r.id=? AND l.file_id=? AND l.tool_call_id=? "
         "AND l.response_message_id=? AND l.response_message_id=json_extract(r.state,'$.responseMessageId') "
         "AND NOT EXISTS (SELECT 1 FROM attachment_deletions d WHERE d.file_id=f.id)",
@@ -94,6 +99,7 @@ def replay_tool_attachment(
             row["response_message_id"],
             row["tool_call_id"],
             row["run_conversation"],
+            row["tool_step_id"],
         ),
     }
 
@@ -104,11 +110,13 @@ def response_attachments(db, owner: str, message_ids):
     if not ids:
         return {}
     rows = db.execute(
-        "SELECT l.response_message_id,l.tool_call_id,r.conversation_id,f.* "
+        "SELECT l.response_message_id,l.tool_call_id,r.conversation_id,f.*,"
+        "json_extract(p.value,'$.stepId') AS tool_step_id "
         "FROM tool_attachment_links l JOIN runs r ON r.id=l.run_id "
         "JOIN conversations c ON c.id=r.conversation_id "
         "JOIN messages m ON m.id=l.response_message_id AND m.conversation_id=r.conversation_id "
         "JOIN attachments f ON f.id=l.file_id AND f.owner=c.owner "
+        "LEFT JOIN json_each(r.state,'$.toolAttachmentPublications') p ON p.key=l.tool_call_id AND json_extract(p.value,'$.fileId')=f.id "
         "WHERE c.owner=? AND l.response_message_id=json_extract(r.state,'$.responseMessageId') "
         "AND NOT EXISTS (SELECT 1 FROM attachment_deletions d WHERE d.file_id=f.id) "
         "AND l.response_message_id IN (" + ",".join("?" for _ in ids) + ") "
@@ -123,6 +131,7 @@ def response_attachments(db, owner: str, message_ids):
                 row["response_message_id"],
                 row["tool_call_id"],
                 row["conversation_id"],
+                row["tool_step_id"],
             )
         )
     # Automatic Memory artifacts have no physical file and no visible tool

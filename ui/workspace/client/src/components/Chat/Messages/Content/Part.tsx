@@ -210,6 +210,26 @@ const Part = memo(function Part({
       return null;
     }
 
+    // Native lifecycle cards intentionally contain metadata, not specialized
+    // upstream tool arguments. Keep the authoritative terminal verdict.
+    if (toolCall.nativeStepId && toolCall.type === ToolCallTypes.FUNCTION && ToolCallTypes.FUNCTION in toolCall) {
+      return (
+        <ToolCall
+          initialProgress={toolCall.progress ?? 0.1}
+          isSubmitting={isSubmitting}
+          toolCallId={toolCall.id}
+          name={toolCall.function.name}
+          args=""
+          output={null}
+          runStepStatus={toolCall.runStepStatus}
+          isLast={isLast}
+          attachments={attachments}
+          hideAttachments={hideAttachments}
+          onExpand={onToolExpand}
+        />
+      );
+    }
+
     const isToolCall =
       'args' in toolCall && (!toolCall.type || toolCall.type === ToolCallTypes.TOOL_CALL);
     if (isToolCall) {

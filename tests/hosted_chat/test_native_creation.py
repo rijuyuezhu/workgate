@@ -4025,6 +4025,7 @@ async def test_foreground_loop_suspends_then_resumes_exact_native_tool_edge(
             "toolCallId": "create-task",
             "name": "task",
             "settled": settled,
+            **({"failed": False} if settled else {}),
         }
         for settled in (False, True)
     ]
@@ -4041,6 +4042,7 @@ async def test_foreground_loop_suspends_then_resumes_exact_native_tool_edge(
         "nativeStepId": "native:1:0",
         "function": {"name": "task", "arguments": "", "output": None},
         "progress": 1,
+        "runStepStatus": "completed",
     }
     assert (
         WorkspaceRepository(repo.database).messages(
