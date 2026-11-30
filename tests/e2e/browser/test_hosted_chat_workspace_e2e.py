@@ -13,20 +13,48 @@ from playwright.sync_api import expect, sync_playwright
 
 from tests.hosted_chat.test_generation_http import fake_stream
 from tests.support.hosted_chat_http import provider, runtime_for
+from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat.memory import MemoryRepository
+from workgate.hosted_chat.provider_common import ModelToolCall
 from workgate.ui.http.workspace_assets import workspace_asset_routes
 
 
 @pytest.mark.browser
 @pytest.mark.timeout(90)
-def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch):
+@pytest.mark.parametrize("approval", [False, True])
+def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, approval):
     if os.environ.get("WORKGATE_HOSTED_CHAT_E2E") != "1":
         pytest.skip("requires the built workspace and Chromium")
     assets = Path(__file__).resolve().parents[3] / "ui/workspace/client/dist"
     assert (assets / "index.html").is_file()
     runtime = runtime_for(tmp_path)
-    provider(runtime)
-    calls = fake_stream(monkeypatch)
+    db = provider(runtime)
+    if approval:
+        calls = []
+        original = hosted_chat.run_authenticated_generation
+
+        async def stream(profile, messages, **kwargs):
+            calls.append(messages[-1]["role"])
+            if not any(message["role"] == "tool" for message in messages):
+                yield ModelToolCall(
+                    "remember",
+                    "set_memory",
+                    {"key": "style", "value": "Use concise answers."},
+                )
+            else:
+                yield "test answer"
+
+        async def execute(*args, **kwargs):
+            return await original(
+                *args, **kwargs, stream_tools=stream, stream_text=stream
+            )
+
+        monkeypatch.setattr(
+            hosted_chat, "run_authenticated_generation", execute
+        )
+    else:
+        calls = fake_stream(monkeypatch)
     app = build_http_app(runtime=runtime)
     # The production mount is separately gated by integration acceptance.
     app.router.routes.extend(workspace_asset_routes("/ui", asset_dir=assets))
@@ -70,6 +98,19 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch):
                     expect(composer).to_be_visible(timeout=15000)
                     composer.fill("browser smoke prompt")
                     page.get_by_test_id("send-button").click()
+                    if approval:
+                        review = page.locator("#pending-tool-approval-panel")
+                        expect(review).to_be_visible(timeout=15000)
+                        assert MemoryRepository(db).list("local-user") == []
+                        page.reload()
+                        expect(review).to_be_visible(timeout=15000)
+                        assert MemoryRepository(db).list("local-user") == []
+                        review.get_by_role(
+                            "button", name="Approve", exact=True
+                        ).click()
+                        review.get_by_role(
+                            "button", name="Continue", exact=True
+                        ).click()
                     expect(
                         page.get_by_text("test answer", exact=True)
                     ).to_be_visible(timeout=15000)
@@ -86,7 +127,14 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    assert calls == ["browser smoke prompt"]
+                    if approval:
+                        assert calls == ["user", "tool"]
+                        assert [
+                            item["value"]
+                            for item in MemoryRepository(db).list("local-user")
+                        ] == ["Use concise answers."]
+                    else:
+                        assert calls == ["browser smoke prompt"]
                     assert not errors
                     assert not failures
                 finally:
