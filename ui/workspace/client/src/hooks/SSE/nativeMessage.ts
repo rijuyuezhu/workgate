@@ -1,0 +1,87 @@
+import { Constants, ContentTypes } from 'librechat-data-provider';
+import type { NativeGeneration, TMessage } from 'librechat-data-provider';
+
+/** Build a live projection using the server's identities, never a guessed
+ * assistant ID. Replaying a journal starts with empty assistant content. */
+export function nativeMessages(
+  generation: NativeGeneration,
+  history: TMessage[],
+  optimistic?: TMessage,
+): TMessage[] {
+  const { conversationId, userMessageId, responseMessageId } = generation;
+  const user = history.find((message) => message.messageId === userMessageId) ?? optimistic;
+  if (!user) throw new Error('Native generation user message is missing');
+  if (user.messageId !== userMessageId) throw new Error('Native user message identity mismatch');
+  const canonicalUser = {
+    ...user,
+    conversationId,
+    parentMessageId: user.parentMessageId ?? Constants.NO_PARENT,
+    isCreatedByUser: true,
+  };
+  const response: TMessage = {
+    conversationId,
+    messageId: responseMessageId,
+    parentMessageId: userMessageId,
+    isCreatedByUser: false,
+    sender: 'Assistant',
+    text: '',
+    content: [],
+  };
+  return [
+    ...history.filter(
+      (message) =>
+        message.messageId !== userMessageId &&
+        message.messageId !== responseMessageId &&
+        message.messageId !== userMessageId + '_',
+    ),
+    canonicalUser,
+    response,
+  ];
+}
+
+/** Apply only foreground deltas belonging to this exact response. Native
+ * journal frames use response IDs directly, not upstream run-step indexes. */
+export function nativeDelta(
+  generation: NativeGeneration,
+  messages: TMessage[],
+  frame: Record<string, unknown>,
+): TMessage[] {
+  const type =
+    frame.event === 'on_message_delta'
+      ? ContentTypes.TEXT
+      : frame.event === 'on_reasoning_delta'
+        ? ContentTypes.THINK
+        : null;
+  if (type == null) return messages;
+  const data = frame.data as
+    | { id?: unknown; delta?: { content?: Record<string, unknown> } }
+    | undefined;
+  const part = data?.delta?.content;
+  const chunk = part?.[type];
+  if (
+    data?.id !== generation.responseMessageId ||
+    part?.type !== type ||
+    typeof chunk !== 'string' ||
+    !chunk
+  )
+    return messages;
+  return messages.map((message) => {
+    if (message.messageId !== generation.responseMessageId) return message;
+    const content = [...(message.content ?? [])];
+    const last = content[content.length - 1];
+    if (type === ContentTypes.TEXT) {
+      if (last?.type === ContentTypes.TEXT && typeof last.text === 'string') {
+        content[content.length - 1] = { ...last, text: last.text + chunk };
+      } else {
+        content.push({ type, text: chunk, phase: 'final_answer' });
+      }
+      return { ...message, text: message.text + chunk, content };
+    }
+    if (last?.type === ContentTypes.THINK && typeof last.think === 'string') {
+      content[content.length - 1] = { ...last, think: last.think + chunk };
+    } else {
+      content.push({ type, think: chunk });
+    }
+    return { ...message, content };
+  });
+}

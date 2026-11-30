@@ -1,0 +1,55 @@
+import type { NativeGeneration, TMessage } from 'librechat-data-provider';
+import { nativeMessages, nativeDelta } from './nativeMessage';
+
+const generation: NativeGeneration = {
+  runId: 'run',
+  streamId: 'run',
+  conversationId: 'chat',
+  userMessageId: 'user',
+  responseMessageId: 'response',
+  generationCreatedAt: 123,
+  generationProtocolVersion: 2,
+  status: 'running',
+};
+const user: TMessage = {
+  conversationId: 'chat',
+  messageId: 'user',
+  parentMessageId: null,
+  isCreatedByUser: true,
+  text: 'Hello',
+};
+const delta = (id: string, type: 'text' | 'think', value: string) => ({
+  event: type === 'text' ? 'on_message_delta' : 'on_reasoning_delta',
+  data: { id, delta: { content: { type, [type]: value } } },
+});
+
+test('uses durable message identities and resets only this response on replay', () => {
+  const prior = { ...user, messageId: 'prior' };
+  const optimistic = { ...user, messageId: 'user_', isCreatedByUser: false };
+  const initial = nativeMessages(generation, [prior, user, optimistic]);
+  expect(initial.map((message) => message.messageId)).toEqual(['prior', 'user', 'response']);
+  expect(initial[2]).toMatchObject({ parentMessageId: 'user', content: [], text: '' });
+  const live = nativeDelta(generation, initial, delta('response', 'text', 'a'));
+  expect(nativeMessages(generation, live)).toEqual(initial);
+});
+
+test('merges ordered native text and reasoning without accepting another run response', () => {
+  let messages = nativeMessages(generation, [user]);
+  for (const frame of [
+    delta('response', 'think', 'a'),
+    delta('response', 'think', 'b'),
+    delta('other', 'text', 'wrong'),
+    delta('response', 'text', 'c'),
+    delta('response', 'text', 'd'),
+    delta('response', 'think', 'e'),
+  ])
+    messages = nativeDelta(generation, messages, frame);
+  expect(messages[1]).toMatchObject({
+    text: 'cd',
+    content: [
+      { type: 'think', think: 'ab' },
+      { type: 'text', text: 'cd', phase: 'final_answer' },
+      { type: 'think', think: 'e' },
+    ],
+  });
+});
