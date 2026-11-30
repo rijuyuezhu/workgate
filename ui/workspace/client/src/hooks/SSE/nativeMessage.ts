@@ -1,5 +1,5 @@
 import { Constants, ContentTypes } from 'librechat-data-provider';
-import type { NativeGeneration, TMessage } from 'librechat-data-provider';
+import type { NativeGeneration, TMessage, TSteerAppliedEvent } from 'librechat-data-provider';
 
 /** Build a live projection using the server's identities, never a guessed
  * assistant ID. Replaying a journal starts with empty assistant content. */
@@ -46,6 +46,31 @@ export function nativeDelta(
   messages: TMessage[],
   frame: Record<string, unknown>,
 ): TMessage[] {
+  if (frame.event === 'on_steer_applied') {
+    const event = frame.data as TSteerAppliedEvent | undefined;
+    if (
+      !event ||
+      event.conversationId !== generation.conversationId ||
+      event.responseMessageId !== generation.responseMessageId ||
+      typeof event.steerId !== 'string' ||
+      event.part?.type !== ContentTypes.STEER ||
+      typeof event.part.steer !== 'string'
+    )
+      return messages;
+    return messages.map((message) => {
+      if (
+        message.messageId !== generation.responseMessageId ||
+        message.content?.some(
+          (part) => part.type === ContentTypes.STEER && part.steerId === event.steerId,
+        )
+      )
+        return message;
+      return {
+        ...message,
+        content: [...(message.content ?? []), { ...event.part, steerId: event.steerId }],
+      };
+    });
+  }
   const type =
     frame.event === 'on_message_delta'
       ? ContentTypes.TEXT

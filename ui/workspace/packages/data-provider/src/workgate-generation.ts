@@ -1,5 +1,6 @@
 import type { TSubmission } from './types';
 import type { Agents } from './types/agents';
+import type { TPendingSteer } from './types/runs';
 import { isAssistantsEndpoint } from './schemas';
 import { workgateFetch } from './workgate-session';
 
@@ -191,6 +192,24 @@ export function resolveNativeAction(
   signal?: AbortSignal,
 ): Promise<NativeGeneration & { resolved: true }> {
   return jsonRequest(runPath(runId) + '/action', 'POST', resolution, signal);
+}
+
+export function getNativePendingSteers(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<{ pendingSteers: TPendingSteer[] }> {
+  return jsonRequest(runPath(runId) + '/steering', 'GET', undefined, signal);
+}
+
+/** Mutation target is a durable run, not the reusable conversation stream ID. */
+export function mutateNativeSteering<T>(
+  runId: string,
+  operation: 'enqueue' | 'arm' | 'cancel',
+  body: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const path = runPath(runId) + '/steering' + (operation === 'enqueue' ? '' : '/' + operation);
+  return jsonRequest(path, 'POST', body, signal);
 }
 
 // SQLite sequence IDs can exceed JavaScript's safe integer range. Preserve the
