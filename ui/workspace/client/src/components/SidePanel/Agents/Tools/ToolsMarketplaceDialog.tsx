@@ -24,7 +24,6 @@ import {
 import { useAgentFileEntries, useAgentItems, useUninstallToolCredentials } from './hooks';
 import MarketplaceSidebar, { MarketplaceFilterBar } from './MarketplaceSidebar';
 import { requiresFileManagerRemoval } from './items/capabilities';
-import AddMcpServerDialog from './ItemDialog/AddMcpServerDialog';
 import { computeToggleAction } from './items/mutations';
 import { useLocalize, useToolFavorites } from '~/hooks';
 import MarketplaceCatalog from './MarketplaceCatalog';
@@ -32,7 +31,8 @@ import ItemDialog from './ItemDialog/ItemDialog';
 import { applyFilter } from './items/filtering';
 import { NEW_ACTION_ID } from './items/types';
 import { isEphemeralAgent } from '~/common';
-import LsmExternalMcpServers, { useLsmExternalMcpServers } from './LsmExternalMcpServers';
+import LsmExternalMcpServers from './LsmExternalMcpServers';
+import { nativeControlUrl } from '~/components/LSM/nativeControl';
 import LsmAgentMachineAccess, { useLsmMachines } from './LsmAgentMachineAccess';
 
 interface ToolsMarketplaceDialogProps {
@@ -56,7 +56,6 @@ export default function ToolsMarketplaceDialog({
 
   /** Skills are excluded here — they have their own picker (`SkillsDialog`). */
   const { catalog, selected: selectedItems } = useAgentItems({ agentId });
-  const externalMcpServers = useLsmExternalMcpServers();
   const lsmMachines = useLsmMachines();
 
   const { favoriteKeys, toggle: toggleFavorite } = useToolFavorites();
@@ -65,7 +64,6 @@ export default function ToolsMarketplaceDialog({
   const [kind, setKind] = useState<Kind>('all');
   const [search, setSearch] = useState('');
   const [detailItem, setDetailItem] = useState<AgentItem | null>(null);
-  const [addMcpOpen, setAddMcpOpen] = useState(false);
 
   /** The rail is md+; below it the same navigation renders as a chip row. */
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -73,7 +71,7 @@ export default function ToolsMarketplaceDialog({
   const handleCreateNew = useCallback(
     (createKind: 'mcp' | 'action') => {
       if (createKind === 'mcp') {
-        setAddMcpOpen(true);
+        window.open(nativeControlUrl('settings'), '_blank', 'noopener,noreferrer');
         return;
       }
       /** Actions are persisted against the agent id, so an unsaved agent has
@@ -107,11 +105,11 @@ export default function ToolsMarketplaceDialog({
       builtin: catalog.filter((i) => i.kind === 'builtin').length,
       tool: catalog.filter((i) => i.kind === 'tool').length +
         (lsmMachines.data?.machines.length ?? 0),
-      mcp: catalog.filter((i) => i.kind === 'mcp').length + (externalMcpServers.data?.servers.length ?? 0),
+      mcp: catalog.filter((i) => i.kind === 'mcp').length,
       skill: 0,
       action: catalog.filter((i) => i.kind === 'action').length,
     }),
-    [catalog, externalMcpServers.data, lsmMachines.data],
+    [catalog, lsmMachines.data],
   );
 
   const filtered = useMemo(
@@ -248,7 +246,7 @@ export default function ToolsMarketplaceDialog({
               onSelectView={setView}
               onSelectKind={setKind}
               counts={counts}
-              totalCount={catalog.length + (externalMcpServers.data?.servers.length ?? 0) +
+              totalCount={catalog.length +
                 (lsmMachines.data?.machines.length ?? 0)}
               onCreateNew={handleCreateNew}
             />
@@ -280,7 +278,7 @@ export default function ToolsMarketplaceDialog({
                 onSelectView={setView}
                 onSelectKind={setKind}
                 counts={counts}
-                totalCount={catalog.length + (externalMcpServers.data?.servers.length ?? 0) +
+                totalCount={catalog.length +
                   (lsmMachines.data?.machines.length ?? 0)}
                 onCreateNew={handleCreateNew}
               />
@@ -297,10 +295,7 @@ export default function ToolsMarketplaceDialog({
                 </div>
               )}
               {(filtered.length > 0 || view !== 'marketplace' ||
-                !((kind === 'tool' && (lsmMachines.data?.machines.length ?? 0) > 0) ||
-                  (kind === 'mcp' && (externalMcpServers.data?.servers.length ?? 0) > 0) ||
-                  (kind === 'all' && ((lsmMachines.data?.machines.length ?? 0) > 0 ||
-                    (externalMcpServers.data?.servers.length ?? 0) > 0)))) && (
+                !((kind === 'tool' || kind === 'all') && (lsmMachines.data?.machines.length ?? 0) > 0)) && (
                 <MarketplaceCatalog
                   items={filtered}
                   selectedIds={selectedIds}
@@ -315,7 +310,6 @@ export default function ToolsMarketplaceDialog({
           </div>
         </div>
         <ItemDialog item={detailItem} agentId={agentId} onClose={() => setDetailItem(null)} />
-        <AddMcpServerDialog open={addMcpOpen} onOpenChange={setAddMcpOpen} />
       </OGDialogContent>
     </OGDialog>
   );
