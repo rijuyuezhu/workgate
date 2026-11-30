@@ -197,7 +197,7 @@ export function resolveNativeAction(
 export function getNativePendingSteers(
   runId: string,
   signal?: AbortSignal,
-): Promise<{ pendingSteers: TPendingSteer[] }> {
+): Promise<{ pendingSteers: TPendingSteer[]; leftoverSteers?: TPendingSteer[] }> {
   return jsonRequest(runPath(runId) + '/steering', 'GET', undefined, signal);
 }
 

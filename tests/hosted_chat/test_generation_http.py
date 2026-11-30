@@ -769,6 +769,20 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
         await asyncio.wait_for(cleaned(), timeout=5)
         final = (await client.get(path + "/events")).text
         assert '"aborted":true' in final and '"pendingSteers"' in final
+        queue = (await client.get(path + "/steering")).json()
+        assert queue["pendingSteers"] == []
+        [leftover] = queue["leftoverSteers"]
+        assert leftover["steerId"] == queued.json()["steerId"]
+        assert leftover["text"] == "later"
+        cancelled = await client.post(
+            path + "/steering/cancel",
+            json={"steerId": leftover["steerId"], "clientSteerId": "queued"},
+        )
+        assert cancelled.json()["removed"] is True
+        assert (await client.get(path + "/steering")).json() == {
+            "pendingSteers": [],
+            "leftoverSteers": [],
+        }
         with db.read_snapshot() as conn:
             state = json.loads(
                 conn.execute(

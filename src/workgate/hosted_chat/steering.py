@@ -600,22 +600,25 @@ class SteeringStore:
             ]
 
     def pending(self, owner, run_id):
+        return self.public_queue(owner, run_id)["pendingSteers"]
+
+    def public_queue(self, owner, run_id):
+        """Current queue and unreclaimed terminal receipts from one snapshot."""
         with self.database.connect() as db:
             row = db.execute(
                 "SELECT r.state FROM runs r JOIN conversations c ON c.id=r.conversation_id "
                 "WHERE r.id=? AND c.owner=?",
                 (run_id, owner),
             ).fetchone()
-            return (
-                [
-                    _public(item)
-                    for item in (self._state(row).get("steering") or {}).get(
-                        "queue", []
-                    )
-                ]
-                if row
-                else []
-            )
+            steer = (self._state(row).get("steering") or {}) if row else {}
+            return {
+                "pendingSteers": [
+                    _public(item) for item in steer.get("queue", [])
+                ],
+                "leftoverSteers": [
+                    _public(item) for item in steer.get("leftovers", [])
+                ],
+            }
 
     @staticmethod
     def settle_leftovers(state):
