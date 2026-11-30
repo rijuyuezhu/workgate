@@ -63,13 +63,16 @@ test('memory reads and mutations preserve Agent partition and stable record iden
   expect(request.delete).toHaveBeenLastCalledWith(root + '/renamed');
 });
 
-test('memory preference result reflects the native returned value', async () => {
+test('memory preference result reflects the native returned value and exact owner', async () => {
+  const owner = 'alice+lab';
+  const url = '/api/ui/chat/memories/preferences?owner=alice%2Blab';
+  (request.get as jest.Mock).mockResolvedValueOnce({ available: true, memories: true });
+  expect(await service.getMemoryPreferences(owner)).toEqual({ available: true, memories: true });
+  expect(request.get).toHaveBeenLastCalledWith(url);
   (request.patch as jest.Mock).mockResolvedValue({ available: true, memories: false });
-  expect(await service.updateMemoryPreferences({ memories: false })).toEqual({
-    updated: true,
-    preferences: { memories: false },
-  });
-  expect(request.patch).toHaveBeenLastCalledWith('/api/ui/chat/memories/preferences', {
+  expect(await service.updateMemoryPreferences(owner, { memories: false })).toEqual({
+    available: true,
     memories: false,
   });
+  expect(request.patch).toHaveBeenLastCalledWith(url, { memories: false });
 });
