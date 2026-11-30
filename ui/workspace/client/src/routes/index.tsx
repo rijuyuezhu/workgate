@@ -57,7 +57,7 @@ export const router = createBrowserRouter(
           children: [
             {
               index: true,
-              element: <Navigate to="/control/overview" replace={true} />,
+              element: <Navigate to="/c/new" replace={true} />,
             },
             {
               path: 'control/:section?',
