@@ -106,6 +106,28 @@ async def test_agent_http_authoring_and_revision_fence(tmp_path):
         assert reverted.json()["version"] == 3
         versions = (await client.get(path + "/versions", headers=alice)).json()
         assert [item["version"] for item in versions] == [3, 2, 1]
+        assert (
+            await client.post(
+                path + "/revert", json={"version": True}, headers=alice
+            )
+        ).status_code == 400
+        assert (
+            await client.post(
+                path + "/revert",
+                json={"version": 2, "version_index": 1},
+                headers=alice,
+            )
+        ).status_code == 400
+        assert (
+            await client.post(
+                path + "/revert", json={"version": 2}, headers=bob
+            )
+        ).status_code == 404
+        exact = await client.post(
+            path + "/revert", json={"version": 2}, headers=alice
+        )
+        assert exact.json()["instructions"] == "Revised"
+        assert exact.json()["version"] == 4
         cloned = await client.post(path + "/duplicate", headers=alice)
         assert cloned.status_code == 201
         assert cloned.json()["agent"]["id"] != data["id"]

@@ -52,13 +52,12 @@ def hosted_chat_agent_routes(runtime: ControlRuntime) -> list[Route]:
                 result = repository.duplicate(owner, agent_id)
                 created = True
             elif operation == "revert" and request.method == "POST":
-                if not isinstance(payload, dict) or set(payload) != {
-                    "version_index"
-                }:
+                if not isinstance(payload, dict) or set(payload) not in (
+                    {"version_index"},
+                    {"version"},
+                ):
                     raise ValueError("Invalid revision")
-                result = repository.revert(
-                    owner, agent_id, payload["version_index"]
-                )
+                result = repository.revert(owner, agent_id, **payload)
                 changed = True
             elif operation is not None:
                 return JSONResponse(

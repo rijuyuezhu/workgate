@@ -741,14 +741,10 @@ export const listAgents = async (params: ag.AgentListParams): Promise<ag.AgentLi
   return {...result, data: result.data.map(projectNativeAgent)};
 };
 
-export const revertAgentVersion = async ({
-  agent_id,
-  version_index,
-}: {
-  agent_id: string;
-  version_index: number;
-}): Promise<ag.Agent> =>
-  projectNativeAgent(await request.post(endpoints.nativeAgent(agent_id, 'revert'), { version_index }));
+export const revertAgentVersion = async ({ agent_id, version_index, version }: m.RevertAgentVersionVariables): Promise<ag.Agent> => {
+  if ((version == null) === (version_index == null)) throw new Error('Exactly one Agent revision selector is required');
+  return projectNativeAgent(await request.post(endpoints.nativeAgent(agent_id, 'revert'), version == null ? { version_index } : { version }));
+};
 
 /* Marketplace */
 

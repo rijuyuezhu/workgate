@@ -176,7 +176,8 @@ export type DeleteAgentActionOptions = MutationOptions<void, DeleteAgentActionVa
 
 export type RevertAgentVersionVariables = {
   agent_id: string;
-  version_index: number;
+  version_index?: number;
+  version?: number;
 };
 
 export type RevertAgentVersionOptions = MutationOptions<Agent, RevertAgentVersionVariables>;

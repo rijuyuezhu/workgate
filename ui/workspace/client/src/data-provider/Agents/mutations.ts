@@ -444,15 +444,10 @@ export const useDeleteAgentAction = (
  */
 export const useRevertAgentVersionMutation = (
   options?: t.RevertAgentVersionOptions,
-): UseMutationResult<t.Agent, Error, { agent_id: string; version_index: number }> => {
+): UseMutationResult<t.Agent, Error, t.RevertAgentVersionVariables> => {
   const queryClient = useQueryClient();
   return useMutation(
-    ({ agent_id, version_index }: { agent_id: string; version_index: number }) => {
-      return dataService.revertAgentVersion({
-        agent_id,
-        version_index,
-      });
-    },
+    (variables: t.RevertAgentVersionVariables) => dataService.revertAgentVersion(variables),
     {
       onMutate: (variables) => options?.onMutate?.(variables),
       onError: (error, variables, context) => options?.onError?.(error, variables, context),
