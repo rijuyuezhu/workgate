@@ -19,7 +19,12 @@ from .attachment_history import message_file_ids, resolve_message_files
 from .content_filters import filters_from_snapshot, validate_message_submission
 from .database import SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost
-from .generation_protocol import EVENT_LIMIT, MAX_EVENT_BYTES, public_content
+from .generation_protocol import (
+    EVENT_LIMIT,
+    MAX_EVENT_BYTES,
+    job_generation_protocol,
+    public_content,
+)
 from .graph_member_scope import GraphMemberScope
 from .storage import _json, _now
 
@@ -375,8 +380,11 @@ class SteeringStore:
                 # after a successor run has taken the conversation stream.
                 prior = db.execute(
                     "SELECT r.* FROM runs r JOIN conversations c ON c.id=r.conversation_id "
-                    "WHERE c.owner=? AND c.id=? ORDER BY r.created_at DESC,r.id DESC LIMIT 200",
-                    (owner, cid),
+                    "WHERE c.owner=? AND c.id=? AND EXISTS ("
+                    "SELECT 1 FROM json_each(r.state,'$.steering.receipts') receipt "
+                    "WHERE receipt.key=? AND json_extract(receipt.value,'$.item.steerId')=?) "
+                    "ORDER BY r.created_at DESC,r.id DESC LIMIT 1",
+                    (owner, cid, client_id, sid),
                 ).fetchall()
                 for previous in prior:
                     previous_state = self._state(previous)
@@ -619,6 +627,44 @@ class SteeringStore:
                     _public(item) for item in steer.get("leftovers", [])
                 ],
             }
+
+    def recoverable(
+        self, owner: str, conversation_id: str, scopes: set[str]
+    ) -> list[dict]:
+        """Oldest live terminal receipts; only interactive, currently admitted runs."""
+        result = []
+        with self.database.read_snapshot() as db:
+            rows = db.execute(
+                "SELECT r.id,r.state FROM runs r JOIN conversations c ON c.id=r.conversation_id "
+                "WHERE c.owner=? AND c.id=? AND r.status NOT IN ('running','requires_action') "
+                "AND json_type(r.state,'$.nativeAdmission')='object' "
+                "AND json_extract(r.state,'$.detachedTaskId') IS NULL "
+                "AND json_extract(r.state,'$.completionWakeupTaskId') IS NULL "
+                "AND json_array_length(r.state,'$.steering.leftovers')>0 "
+                "ORDER BY r.created_at,r.id",
+                (owner, conversation_id),
+            )
+            for row in rows:
+                state = self._state(row)
+                admitted = state["nativeAdmission"].get("scopes")
+                if not isinstance(admitted, list) or not set(admitted).issubset(
+                    scopes
+                ):
+                    continue
+                for item in state["steering"]["leftovers"]:
+                    result.append(
+                        {
+                            **_public(item),
+                            "runId": row["id"],
+                            "generationCreatedAt": state["generationCreatedAt"],
+                            "generationProtocolVersion": job_generation_protocol(
+                                state
+                            ),
+                        }
+                    )
+                    if len(result) >= QUEUE_LIMIT * 2:
+                        return result
+        return result
 
     @staticmethod
     def settle_leftovers(state):

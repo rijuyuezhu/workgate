@@ -98,6 +98,53 @@ def test_queue_receipt_and_terminal_replay(context):
     )
 
 
+def test_recovery_discovery_keeps_origin_after_successor(tmp_path):
+    database = SQLiteDatabase(tmp_path)
+    generations = GenerationStore(database)
+    steering = SteeringStore(database)
+    scopes = {"shell:read", "shell:write"}
+    admission = {"scopes": sorted(scopes), "task_machine": None}
+    first, _ = generations.begin(
+        "alice", {"text": "First"}, native_admission=admission
+    )
+    receipt = enqueue(steering, first, "one")
+    lease = ActorLease.claim(database, "alice", first.run_id)
+    assert lease is not None
+    assert generations.finish(
+        "alice", first.run_id, status="complete", actor_lease=lease
+    )
+    successor, _ = generations.begin(
+        "alice",
+        {"conversationId": first.conversation_id, "text": "Second"},
+        native_admission=admission,
+    )
+    enqueue(steering, successor, "two")
+    [record] = steering.recoverable("alice", first.conversation_id, scopes)
+    assert record["runId"] == first.run_id
+    assert record["steerId"] == receipt["steerId"]
+    assert record["generationCreatedAt"] == first.generation_created_at
+    assert steering.recoverable("bob", first.conversation_id, scopes) == []
+    assert (
+        steering.recoverable("alice", first.conversation_id, {"shell:read"})
+        == []
+    )
+    body = {
+        "conversationId": first.conversation_id,
+        "generationCreatedAt": first.generation_created_at,
+        "steerId": receipt["steerId"],
+        "clientSteerId": "one",
+    }
+    assert steering.mutate(
+        "alice",
+        body,
+        arm=False,
+        preempt_capable=True,
+        expected_run_id=first.run_id,
+    )["removed"]
+    assert steering.recoverable("alice", first.conversation_id, scopes) == []
+    assert len(steering.pending("alice", successor.run_id)) == 1
+
+
 def test_arm_cancel_and_owner_epoch(context):
     _, steering, job = context
     one = enqueue(steering, job, "one")
