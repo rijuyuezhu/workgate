@@ -379,6 +379,23 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
+    async def steering_recovery(request: Request):
+        try:
+            principal = _principal(runtime, request)
+            principal.check()
+            scopes = set(principal.scopes)
+            require_machine_scope(scopes, "read", expires=principal.expires)
+            repo = store()
+            conversation_id = request.path_params["conversation_id"]
+            repo.latest_observable(principal.owner, conversation_id)
+            receipts = SteeringStore(repo.database).recoverable(
+                principal.owner, conversation_id, scopes
+            )
+            principal.check()
+            return JSONResponse({"leftoverSteers": receipts}, headers=_HEADERS)
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     async def status(request: Request):
         try:
             principal = _principal(runtime, request)
@@ -623,6 +640,11 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
         Route(
             _PREFIX + "/conversation/{conversation_id}",
             discover,
+            methods=["GET"],
+        ),
+        Route(
+            _PREFIX + "/conversation/{conversation_id}/steering-recovery",
+            steering_recovery,
             methods=["GET"],
         ),
         Route(_PREFIX + "/{run_id}", status, methods=["GET"]),

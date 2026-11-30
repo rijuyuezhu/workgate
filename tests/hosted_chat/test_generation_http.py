@@ -774,11 +774,23 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
         [leftover] = queue["leftoverSteers"]
         assert leftover["steerId"] == queued.json()["steerId"]
         assert leftover["text"] == "later"
+        recovery_path = (
+            PREFIX
+            + "/conversation/"
+            + response.json()["conversationId"]
+            + "/steering-recovery"
+        )
+        [recovered] = (await client.get(recovery_path)).json()["leftoverSteers"]
+        assert recovered["runId"] == run
+        assert recovered["steerId"] == leftover["steerId"]
         cancelled = await client.post(
             path + "/steering/cancel",
             json={"steerId": leftover["steerId"], "clientSteerId": "queued"},
         )
         assert cancelled.json()["removed"] is True
+        assert (await client.get(recovery_path)).json() == {
+            "leftoverSteers": []
+        }
         assert (await client.get(path + "/steering")).json() == {
             "pendingSteers": [],
             "leftoverSteers": [],

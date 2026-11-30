@@ -201,6 +201,19 @@ export function getNativePendingSteers(
   return jsonRequest(runPath(runId) + '/steering', 'GET', undefined, signal);
 }
 
+export type NativeLeftoverSteer = TPendingSteer & {
+  runId: string;
+  generationCreatedAt: number;
+  generationProtocolVersion: 1 | 2;
+};
+
+export function getNativeSteeringRecovery(
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<{ leftoverSteers: NativeLeftoverSteer[] }> {
+  return jsonRequest(ROOT + '/conversation/' + encodeURIComponent(conversationId) + '/steering-recovery', 'GET', undefined, signal);
+}
+
 /** Mutation target is a durable run, not the reusable conversation stream ID. */
 export function mutateNativeSteering<T>(
   runId: string,
