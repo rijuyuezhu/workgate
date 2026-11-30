@@ -120,6 +120,7 @@ function AgentSelect({
       // default ({}) would otherwise silently broaden access on every edit.
       formValues.machine_permissions = fullAgent.machine_permissions;
       formValues.machine_default_permission = fullAgent.machine_default_permission;
+      formValues.mcp_servers = fullAgent.mcp_servers;
 
       Object.entries(fullAgent).forEach(([name, value]) => {
         if (name === 'model_parameters') {

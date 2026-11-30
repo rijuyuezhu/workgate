@@ -1,11 +1,13 @@
 """Built Hosted Chat workspace against isolated native Control transport."""
 
 import asyncio
+import json
 import os
 import re
 import socket
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -57,6 +59,31 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     assets = Path(__file__).resolve().parents[3] / "ui/workspace/client/dist"
     assert (assets / "index.html").is_file()
     runtime = runtime_for(tmp_path)
+    if scenario == "agent-builder":
+        root = tmp_path / "agent-fixture"
+        root.mkdir()
+        (root / "config.json").write_text(
+            json.dumps(
+                {
+                    "mcpServers": {
+                        "研究": {
+                            "type": "http",
+                            "url": "https://fixture.invalid/mcp",
+                        },
+                        "disabled": {
+                            "type": "http",
+                            "enabled": False,
+                            "url": "https://disabled.invalid/mcp",
+                        },
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        runtime.config = replace(
+            runtime.config, agent_bridge_enabled=True, agent_config_dir=root
+        )
+        runtime.agent_bridge._settings = runtime.config
     db = provider(runtime)
     released = threading.Event()
     if scenario in {"approval", "approval-batch"}:
@@ -532,6 +559,23 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         )
                         expect(access).to_have_value("none")
                         access.select_option("read")
+                        all_servers = library.get_by_role(
+                            "checkbox",
+                            name="Allow all registered servers",
+                            exact=True,
+                        )
+                        expect(all_servers).to_be_checked()
+                        all_servers.uncheck()
+                        mcp_server_checkbox = library.get_by_role(
+                            "checkbox", name="研究", exact=True
+                        )
+                        expect(mcp_server_checkbox).to_be_enabled(timeout=15000)
+                        mcp_server_checkbox.check()
+                        expect(
+                            library.get_by_role(
+                                "checkbox", name="disabled", exact=True
+                            )
+                        ).to_be_disabled()
                         library.get_by_role(
                             "button", name="Close", exact=True
                         ).click()
@@ -546,6 +590,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         assert agent["instructions"] == "Answer concisely."
                         assert agent["machine_default_permission"] == "read"
                         assert agent["machine_permissions"] == {}
+                        assert agent["mcp_servers"] == ["研究"]
                         assert (
                             agent["provider"] == "test-provider"
                             and agent["model"] == "test-model"
@@ -573,6 +618,16 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             == "Updated browser agent fixture"
                         )
                         assert updated["version"] > agent["version"]
+                        assert updated["mcp_servers"] == ["研究"]
+                        panel.get_by_role(
+                            "button", name="Add tools", exact=True
+                        ).click()
+                        expect(all_servers).not_to_be_checked()
+                        expect(mcp_server_checkbox).to_be_checked()
+                        mcp_server_checkbox.uncheck()
+                        library.get_by_role(
+                            "button", name="Close", exact=True
+                        ).click()
                         # Two snapshots with the same name and no timestamps must remain distinct.
                         panel.get_by_placeholder(
                             "The system instructions that the agent uses"
@@ -591,6 +646,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             page.wait_for_timeout(50)
                         third = repo.get("local-user", agent["id"])
                         assert third and third["version"] == 3
+                        assert third["mcp_servers"] == []
                         panel.get_by_role(
                             "button", name="Version", exact=True
                         ).click()
@@ -636,6 +692,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         ).to_have_attribute("aria-current", "true")
                         assert restored["machine_default_permission"] == "read"
                         assert restored["machine_permissions"] == {}
+                        assert restored["mcp_servers"] == ["研究"]
                         assert calls == ["browser smoke prompt"]
                     elif scenario == "memory-optout":
                         repo = WorkspaceRepository(db)
