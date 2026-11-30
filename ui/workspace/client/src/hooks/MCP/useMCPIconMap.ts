@@ -1,17 +1,19 @@
 import { useMemo } from 'react';
-import { normalizeServerName } from 'librechat-data-provider';
+import { normalizeServerName, PermissionTypes, Permissions } from 'librechat-data-provider';
 import { useCatalogReady } from '../useCatalogWarmup';
+import useHasAccess from '../Roles/useHasAccess';
 import { useMCPServersQuery } from '~/data-provider';
 
 /** These observers mount from rendered messages, so they must not pull the
  * server catalog onto the first-render path ahead of the warmup schedule. */
 export function useMCPIconMap(): Map<string, string> {
+  const canUseMcp = useHasAccess({ permissionType: PermissionTypes.MCP_SERVERS, permission: Permissions.USE });
   const mcpServersReady = useCatalogReady('mcpServers');
-  const { data: servers } = useMCPServersQuery({ enabled: mcpServersReady });
+  const { data: servers } = useMCPServersQuery({ enabled: canUseMcp && mcpServersReady });
 
   return useMemo(() => {
     const map = new Map<string, string>();
-    if (!servers) {
+    if (!canUseMcp || !servers) {
       return map;
     }
     for (const [serverName, config] of Object.entries(servers)) {
@@ -22,7 +24,7 @@ export function useMCPIconMap(): Map<string, string> {
       }
     }
     return map;
-  }, [servers]);
+  }, [servers, canUseMcp]);
 }
 
 /**
@@ -30,7 +32,8 @@ export function useMCPIconMap(): Map<string, string> {
  * so they can be matched against a key. The config is keyed by the raw name.
  */
 export function useMCPServerNames(): string[] {
+  const canUseMcp = useHasAccess({ permissionType: PermissionTypes.MCP_SERVERS, permission: Permissions.USE });
   const mcpServersReady = useCatalogReady('mcpServers');
-  const { data: servers } = useMCPServersQuery({ enabled: mcpServersReady });
-  return useMemo(() => (servers ? Object.keys(servers).map(normalizeServerName) : []), [servers]);
+  const { data: servers } = useMCPServersQuery({ enabled: canUseMcp && mcpServersReady });
+  return useMemo(() => (canUseMcp && servers ? Object.keys(servers).map(normalizeServerName) : []), [servers, canUseMcp]);
 }
