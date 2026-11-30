@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { request } from 'librechat-data-provider';
-import ModelProviders, { isLoopback } from './ModelProviders';
+import ModelProviders from './ModelProviders';
 
 jest.mock('~/hooks/useLocalize', () => ({
   __esModule: true,
@@ -16,7 +16,7 @@ jest.mock('~/hooks/useLocalize', () => ({
 jest.mock('librechat-data-provider', () => ({
   apiBaseUrl: () => '',
   QueryKeys: { models: 'models', endpoints: 'endpoints', tokenConfig: 'tokenConfig' },
-  request: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn() },
+  request: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn(), deleteWithOptions: jest.fn() },
 }));
 jest.mock('~/components/Endpoints/SamplingFields', () => ({
   __esModule: true,
@@ -28,7 +28,7 @@ jest.mock('~/components/Endpoints/SamplingFields', () => ({
 const get = jest.mocked(request.get);
 const post = jest.mocked(request.post);
 const put = jest.mocked(request.put);
-const path = '/api/lsm/providers';
+const path = '/api/ui/chat/providers';
 const catalog = { models: ['flash', 'pro'], model_contexts: { flash: 1048576 } };
 const toggle = () => screen.getByRole('switch', { name: 'Automatically discover model information' });
 const existing = {
@@ -53,7 +53,7 @@ async function addChannel() {
 }
 
 beforeEach(() => {
-  get.mockResolvedValue({ providers: [] });
+  get.mockResolvedValue({ providers: [], canManage: true });
   put.mockResolvedValue({});
   post.mockResolvedValue(catalog);
 });
@@ -103,7 +103,7 @@ it('does not turn off the toggle on preview failure; manual fallback is explicit
 });
 
 it('replaces removed models and preserves explicit overrides in auto mode', async () => {
-  get.mockResolvedValue({ providers: [existing] });
+  get.mockResolvedValue({ providers: [existing], canManage: true });
   mount();
   fireEvent.click(await screen.findByRole('button', { name: 'Edit DeepSeek' }));
   await screen.findByText('Discovered 2 models');
@@ -119,7 +119,7 @@ it('replaces removed models and preserves explicit overrides in auto mode', asyn
 });
 
 it('freezes current effective metadata when disabling auto mode', async () => {
-  get.mockResolvedValue({ providers: [existing] });
+  get.mockResolvedValue({ providers: [existing], canManage: true });
   mount();
   fireEvent.click(await screen.findByRole('button', { name: 'Edit DeepSeek' }));
   await screen.findByText('Discovered 2 models');
@@ -145,8 +145,8 @@ it('ignores late discovery replies after switching to manual mode', async () => 
 });
 
 it('refreshes saved automatic channels immediately without editing', async () => {
-  get.mockResolvedValue({ providers: [existing] });
-  post.mockResolvedValueOnce({ providers: [existing] });
+  get.mockResolvedValue({ providers: [existing], canManage: true });
+  post.mockResolvedValueOnce({ providers: [existing], canManage: true });
   mount();
   fireEvent.click(await screen.findByRole('button', { name: 'Refresh DeepSeek' }));
   await screen.findByText('Model information refreshed.');
@@ -172,69 +172,24 @@ it('uses the existing channel form for the fourth, Responses protocol', async ()
   }));
 });
 
-it('recognizes loopback hosts without relying on the API address', () => {
-  for (const host of ['localhost', '127.0.0.1', '127.1.2.3', '[::1]', '::1']) {
-    expect(isLoopback(host)).toBe(true);
-  }
-  for (const host of ['192.168.1.1', 'localhost.example.org', '127.0.0.1.example.org', 'lsm.invalid']) {
-    expect(isLoopback(host)).toBe(false);
-  }
+
+it('does not offer unconnected account onboarding and makes non-admin channels read-only', async () => {
+  get.mockResolvedValueOnce({ providers: [existing], canManage: false });
+  mount();
+  await screen.findByText('DeepSeek');
+  expect(screen.getByRole('button', { name: 'Add channel' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Edit DeepSeek' })).toBeDisabled();
+  expect(screen.queryByText('Continue with ChatGPT')).not.toBeInTheDocument();
 });
 
-it('shows the remote callback instructions before opening the official authorization page', async () => {
-  const popup = jest.spyOn(window, 'open').mockReturnValue(null);
-  try {
-    post.mockResolvedValueOnce({ flow: 'mock-flow', authorization_url: 'https://auth.openai.com/example', manual: true });
-    get.mockImplementation(async (target) => target.includes('/oauth/status') ?
-      { status: 'pending' } : { providers: [] });
-    mount();
-    await screen.findByText(/No channels added yet/);
-    fireEvent.click(screen.getByRole('button', { name: 'Add channel' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Continue with ChatGPT' }));
-    expect(screen.getByRole('dialog', { name: 'Connect account' })).toBeInTheDocument();
-    expect(popup).not.toHaveBeenCalled();
-    expect(post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Start authorization' }));
-    const field = await screen.findByLabelText('Full callback URL');
-    expect(popup).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith(path + '/oauth/start', {
-      method: 'chatgpt', name: 'Codex', reauthorize: false, manual: true,
-    });
-    expect(screen.getByRole('button', { name: 'Complete authorization' })).toBeDisabled();
-    fireEvent.change(field, { target: { value: 'http://127.0.0.1:1455/auth/callback?code=mock' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Complete authorization' }));
-    await waitFor(() => expect(post).toHaveBeenCalledWith(path + '/oauth/status?flow=mock-flow', {
-      callback_url: 'http://127.0.0.1:1455/auth/callback?code=mock',
-    }));
-    expect(await screen.findByRole('button', { name: 'Completing authorization…' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  } finally {
-    popup.mockRestore();
-  }
-});
-
-it('allows pasting the same callback when the local listener is unreachable', async () => {
-  const popup = jest.spyOn(window, 'open').mockReturnValue(null);
-  try {
-    post.mockResolvedValueOnce({ flow: 'container-flow', authorization_url: 'https://auth.openai.com/example', manual: false });
-    get.mockImplementation(async (target) => target.includes('/oauth/status') ?
-      { status: 'pending' } : { providers: [] });
-    mount();
-    await screen.findByText(/No channels added yet/);
-    fireEvent.click(screen.getByRole('button', { name: 'Add channel' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Continue with ChatGPT' }));
-    const start = screen.queryByRole('button', { name: 'Start authorization' });
-    if (start) fireEvent.click(start);
-    fireEvent.click(await screen.findByText('Callback not received?'));
-    const field = await screen.findByLabelText('Full callback URL');
-    fireEvent.change(field, { target: { value: 'http://127.0.0.1:1455/auth/callback?code=mock&state=mock' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Complete authorization' }));
-    await waitFor(() => expect(post).toHaveBeenCalledWith(path + '/oauth/status?flow=container-flow', {
-      callback_url: 'http://127.0.0.1:1455/auth/callback?code=mock&state=mock',
-    }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  } finally {
-    popup.mockRestore();
-  }
+it('deletes a named channel with the native JSON contract', async () => {
+  get.mockResolvedValue({ providers: [existing], canManage: true });
+  jest.mocked(request.deleteWithOptions).mockResolvedValue({});
+  mount();
+  await screen.findByText('DeepSeek');
+  fireEvent.click(screen.getByRole('button', { name: 'Delete DeepSeek' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete: DeepSeek' }));
+  await waitFor(() => expect(request.deleteWithOptions).toHaveBeenCalledWith(path, {
+    data: { name: 'DeepSeek', force: false }, headers: { 'Content-Type': 'application/json' },
+  }));
 });

@@ -63,6 +63,13 @@ async def test_provider_http_management_and_reference_guard(
         assert (await client.get(PREFIX)).status_code == 401
         listing = await client.get(PREFIX, headers=narrow)
         assert listing.status_code == 200
+        assert listing.json()["canManage"] is False
+        assert (await client.get(PREFIX, headers=other)).json()[
+            "canManage"
+        ] is False
+        assert (await client.get(PREFIX, headers=admin)).json()[
+            "canManage"
+        ] is True
         assert (
             "test-secret" not in listing.text and "api_key" not in listing.text
         )

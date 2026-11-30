@@ -29,15 +29,19 @@ def hosted_chat_provider_routes(runtime: ControlRuntime) -> list[Route]:
             principal.check()
             database = SQLiteDatabase(runtime.config.state_dir)
             repo = ProviderRepository(database, CredentialCipher(database))
+            can_manage = (
+                principal.owner == "local-user"
+                and SCOPE_SHELL_WRITE in principal.scopes
+            )
             if request.method == "GET":
-                return JSONResponse(repo.public_profiles(), headers=_HEADERS)
+                return JSONResponse(
+                    {**repo.public_profiles(), "canManage": can_manage},
+                    headers=_HEADERS,
+                )
 
             def check():
                 principal.check()
-                if (
-                    principal.owner != "local-user"
-                    or SCOPE_SHELL_WRITE not in principal.scopes
-                ):
+                if not can_manage:
                     raise PermissionError("Controller administration required")
 
             check()
