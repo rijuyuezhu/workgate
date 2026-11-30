@@ -282,6 +282,28 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             item["value"]
                             for item in MemoryRepository(db).list("local-user")
                         ] == ["Use concise answers."]
+                        messages = WorkspaceRepository(db).messages(
+                            "local-user", conversation_url.rsplit("/", 1)[-1]
+                        )["messages"]
+                        [tool] = [
+                            part["tool_call"]
+                            for part in messages[-1]["content"]
+                            if part["type"] == "tool_call"
+                        ]
+                        assert tool["nativeStepId"].startswith("native:")
+                        assert tool["runStepStatus"] == "completed"
+                        assert tool["progress"] == 1
+                        assert tool["function"] == {
+                            "name": "set_memory",
+                            "arguments": "",
+                            "output": None,
+                        }
+                        tool_row = page.get_by_test_id("tool-call")
+                        expect(tool_row).to_have_count(1)
+                        expect(tool_row).to_have_attribute(
+                            "data-tool-call-id", "remember"
+                        )
+                        expect(tool_row).to_contain_text("Ran Save Memory")
                     elif scenario == "upload":
                         assert record is not None
                         expect(
