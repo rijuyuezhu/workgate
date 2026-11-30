@@ -1,4 +1,4 @@
-import type { NativeGeneration, TPendingSteer } from 'librechat-data-provider';
+import type { NativeGeneration, NativeLeftoverSteer, TPendingSteer } from 'librechat-data-provider';
 import type { PendingSteer } from '~/store/families';
 
 const ids = (steer: { steerId: string; clientSteerId?: string }) => [
@@ -27,6 +27,9 @@ export function reconcileNativeSteers(
       ...local,
       ...receipt,
       status: terminal ? 'failed' : 'pending',
+      nativeRunId: generation.runId,
+      nativeLeftover: terminal,
+      nativeRecoveryVerified: false,
       deliveryUncertain: false,
       generationCreatedAt: generation.generationCreatedAt,
       generationProtocolVersion: generation.generationProtocolVersion,
@@ -54,6 +57,38 @@ export function reconcileNativeSteers(
     }
   }
   return next;
+}
+
+/** Only a fresh recovery read makes a terminal receipt actionable. The list
+ * is bounded server-side; absent receipts stay durable on the server until
+ * their turn in the recovery window. Never overwrite unrelated local failures. */
+export function reconcileNativeRecoveredSteers(
+  previous: PendingSteer[],
+  receipts: NativeLeftoverSteer[],
+  settled: string[],
+): PendingSteer[] {
+  const seen = new Set(settled);
+  const next: PendingSteer[] = [];
+  for (const receipt of receipts) {
+    if (ids(receipt).some((id) => seen.has(id))) continue;
+    ids(receipt).forEach((id) => seen.add(id));
+    const local = previous.find((chip) => ids(chip).some((id) => ids(receipt).includes(id)));
+    next.push({
+      ...local,
+      ...receipt,
+      files: receipt.files as PendingSteer['files'],
+      createdAt: receipt.createdAt ?? local?.createdAt ?? Date.now(),
+      status: 'failed',
+      deliveryUncertain: false,
+      nativeRunId: receipt.runId,
+      nativeLeftover: true,
+      nativeRecoveryVerified: true,
+    });
+  }
+  return [
+    ...next,
+    ...previous.filter((chip) => !chip.nativeLeftover && !ids(chip).some((id) => seen.has(id))),
+  ];
 }
 
 export function nativeAppliedSteerIds(

@@ -1,6 +1,8 @@
 import { memo, useMemo, useRef, useState, useCallback } from 'react';
 import { useAtomValue } from 'jotai';
-import { useRecoilValue } from 'recoil';
+import { useRecoilCallback, useRecoilValue } from 'recoil';
+import { useQueryClient } from '@tanstack/react-query';
+import { v4 } from 'uuid';
 import { createPortal } from 'react-dom';
 import { TooltipAnchor, useToastContext } from '@librechat/client';
 import {
@@ -16,6 +18,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import type { TMessage } from 'librechat-data-provider';
+import { mutateNativeSteering } from 'librechat-data-provider';
 import type { ReactNode } from 'react';
 import type { SteeringControls, QueuedMessageContext } from '~/hooks/Chat/useSteering';
 import type { PendingSteer, QueuedMessage } from '~/store/families';
@@ -31,6 +34,7 @@ import { escalatingSteerFamily, revealedQueuedTurnFamily } from '~/store/steer';
 import { QUEUE_ICON, STEER_ICON } from '~/components/Chat/Steering/identity';
 import { useLocalize } from '~/hooks';
 import { cn } from '~/utils';
+import { getSessionPrincipal } from '~/utils/session';
 import store from '~/store';
 
 const ROW_CLASS =
@@ -373,17 +377,126 @@ function QueuedRow({
 function FailedSteerRow({
   steer,
   steering,
+  conversationId,
   onEditToComposer,
+  onRestoreToComposer,
 }: {
   steer: PendingSteer;
   steering: SteeringControls;
+  conversationId: string;
   onEditToComposer: (
     text: string,
     files?: TMessage['files'],
     context?: QueuedMessageContext,
   ) => void;
+  onRestoreToComposer: RestoreToComposer;
 }) {
   const localize = useLocalize();
+  const { showToast } = useToastContext();
+  const queryClient = useQueryClient();
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const settleReceipt = useRecoilCallback(
+    ({ set }) =>
+      (restored: boolean) => {
+        const ids = [steer.steerId, steer.clientSteerId].filter((id): id is string => !!id);
+        set(store.appliedSteerIdsByConvoId(conversationId), (previous) => [
+          ...new Set([...previous, ...ids]),
+        ]);
+        set(store.pendingSteersByConvoId(conversationId), (previous) => {
+          const next = previous.filter(
+            (chip) =>
+              !ids.includes(chip.steerId) &&
+              !(chip.clientSteerId && ids.includes(chip.clientSteerId)),
+          );
+          if (!restored)
+            next.push({
+              ...steer,
+              steerId: v4(),
+              clientSteerId: undefined,
+              nativeRunId: undefined,
+              generationCreatedAt: undefined,
+              nativeLeftover: false,
+              nativeRecoveryVerified: false,
+            });
+          return next;
+        });
+      },
+    [conversationId, steer],
+  );
+  const recover = async (restore: boolean) => {
+    if (
+      busyRef.current ||
+      !steer.nativeRecoveryVerified ||
+      !steer.nativeRunId ||
+      !steer.clientSteerId ||
+      steer.generationCreatedAt == null
+    )
+      return;
+    const owner = getSessionPrincipal();
+    if (!owner) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const result = await mutateNativeSteering<{ removed?: boolean }>(
+        steer.nativeRunId,
+        'cancel',
+        {
+          conversationId,
+          steerId: steer.steerId,
+          clientSteerId: steer.clientSteerId,
+          generationCreatedAt: steer.generationCreatedAt,
+        },
+      );
+      if (getSessionPrincipal() !== owner) return;
+      if (result.removed !== true) throw new Error('Native steering receipt not reclaimed');
+      const restored =
+        !restore ||
+        onRestoreToComposer(
+          steer.text,
+          steer.files,
+          { quotes: steer.quotes, manualSkills: steer.manualSkills },
+          conversationId,
+        );
+      settleReceipt(restored);
+      if (!restored) showToast({ message: localize('com_ui_steer_recovery_held'), status: 'info' });
+    } catch {
+      if (getSessionPrincipal() === owner)
+        showToast({ message: localize('com_ui_steer_cancel_failed'), status: 'error' });
+    } finally {
+      if (getSessionPrincipal() === owner)
+        void queryClient.invalidateQueries(['nativeSteeringRecovery', conversationId]);
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+  if (steer.nativeLeftover) {
+    return (
+      <div role="listitem" className={ROW_CLASS} data-testid="native-recovery-row">
+        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate" title={steer.text}>
+          {steer.text}
+        </span>
+        <button
+          type="button"
+          className={PRIMARY_BTN_CLASS}
+          disabled={busy || !steer.nativeRecoveryVerified}
+          onClick={() => void recover(true)}
+        >
+          {localize('com_ui_edit_message')}
+        </button>
+        <button
+          type="button"
+          className={ICON_BTN_CLASS}
+          disabled={busy || !steer.nativeRecoveryVerified}
+          aria-label={localize('com_ui_remove_queued')}
+          onClick={() => void recover(false)}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
   const canRetry = !steer.deliveryUncertain || steer.generationProtocolVersion === 2;
 
   const entries: MenuEntry[] = steer.deliveryUncertain
@@ -595,7 +708,9 @@ function PendingSteerChips({
                 key={steer.steerId}
                 steer={steer}
                 steering={steering}
+                conversationId={conversationId}
                 onEditToComposer={onEditToComposer}
+                onRestoreToComposer={onRestoreToComposer}
               />
             ))}
             {queuedRows}
