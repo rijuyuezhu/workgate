@@ -221,6 +221,12 @@ def test_manual_compaction_anchored_http(tmp_path, monkeypatch, mode):
         response = client.post(prefix, json=body)
         assert response.status_code == 202, response.text
         run_id = response.json()["runId"]
+        assert response.json()["manualCompaction"] is True
+        assert response.json()["userMessageId"] == anchor
+        status = client.get(f"{prefix}/{run_id}").json()
+        assert status["manualCompaction"] is True
+        assert status["userMessageId"] == anchor
+        assert status["responseMessageId"] != anchor
         events = [
             json.loads(line[6:])
             for line in client.get(

@@ -65,6 +65,7 @@ class Generation:
     provider: str = ""
     model: str = ""
     artifacts_mode: str | None = None
+    manual_compaction: bool = False
 
 
 def _saved_model_steps(
@@ -266,6 +267,7 @@ class GenerationStore:
             model=state["model"],
             sampling=state.get("sampling", {}),
             artifacts_mode=state.get("artifactsMode"),
+            manual_compaction=state.get("manualCompaction") is True,
         )
 
     def latest(self, owner: str, conversation_id: str) -> Generation | None:
