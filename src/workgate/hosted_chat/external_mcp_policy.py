@@ -7,8 +7,11 @@ None represents all registered servers; an empty set represents no servers.
 
 import json
 from collections.abc import Sequence
+from pathlib import Path
 from sqlite3 import Connection
 from typing import Any
+
+from ..agent_bridge.state import load_agent_manifest
 
 _GLOBAL_KEY = "conversation.features.global"
 _CHAT_PREFIX = "conversation.permissions."
@@ -96,3 +99,24 @@ def effective_mcp_servers(
                 else selected.intersection(ceiling)
             )
     return selected
+
+
+def control_mcp_catalog(config_dir: Path, *, enabled: bool) -> dict:
+    """Project configured Control HTTP identities, without probing or granting access."""
+    if not enabled:
+        return {"enabled": False, "servers": []}
+    manifest = load_agent_manifest(config_dir, read_only=True)
+    if manifest.status != "loaded":
+        return {"enabled": True, "servers": []}
+    servers = []
+    for name, config in sorted(manifest.data.mcp_servers.items()):
+        if config.type != "http":
+            continue
+        try:
+            validate_mcp_servers([name])
+        except ValueError:
+            continue
+        servers.append(
+            {"name": name, "plane": "control", "enabled": config.enabled}
+        )
+    return {"enabled": True, "servers": servers}
