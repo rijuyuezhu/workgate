@@ -26,7 +26,15 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
 @pytest.mark.timeout(90)
 @pytest.mark.parametrize(
     "scenario",
-    ["plain", "approval", "upload", "steer-recovery", "fifo", "fifo-abort"],
+    [
+        "plain",
+        "approval",
+        "approval-batch",
+        "upload",
+        "steer-recovery",
+        "fifo",
+        "fifo-abort",
+    ],
 )
 def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     if os.environ.get("WORKGATE_HOSTED_CHAT_E2E") != "1":
@@ -36,7 +44,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     runtime = runtime_for(tmp_path)
     db = provider(runtime)
     released = threading.Event()
-    if scenario == "approval":
+    if scenario in {"approval", "approval-batch"}:
         calls = []
         original = hosted_chat.run_authenticated_generation
 
@@ -48,6 +56,12 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     "set_memory",
                     {"key": "style", "value": "Use concise answers."},
                 )
+                if scenario == "approval-batch":
+                    yield ModelToolCall(
+                        "remember-two",
+                        "set_memory",
+                        {"key": "format", "value": "Prefer plain text."},
+                    )
             else:
                 yield "test answer"
 
@@ -301,16 +315,21 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         assert not failures
                         return
                     page.get_by_test_id("send-button").click()
-                    if scenario == "approval":
+                    if scenario in {"approval", "approval-batch"}:
                         review = page.locator("#pending-tool-approval-panel")
                         expect(review).to_be_visible(timeout=15000)
                         assert MemoryRepository(db).list("local-user") == []
                         page.reload()
                         expect(review).to_be_visible(timeout=15000)
                         assert MemoryRepository(db).list("local-user") == []
-                        review.get_by_role(
+                        approve = review.get_by_role(
                             "button", name="Approve", exact=True
-                        ).click()
+                        )
+                        expect(approve).to_have_count(
+                            2 if scenario == "approval-batch" else 1
+                        )
+                        for button in approve.all():
+                            button.click()
                         review.get_by_role(
                             "button", name="Continue", exact=True
                         ).click()
@@ -330,34 +349,59 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "approval":
+                    if scenario in {"approval", "approval-batch"}:
                         assert calls == ["user", "tool"]
-                        assert [
+                        expected_values = {"Use concise answers."}
+                        expected_ids = ["remember"]
+                        if scenario == "approval-batch":
+                            expected_values.add("Prefer plain text.")
+                            expected_ids.append("remember-two")
+                        assert {
                             item["value"]
                             for item in MemoryRepository(db).list("local-user")
-                        ] == ["Use concise answers."]
+                        } == expected_values
                         messages = WorkspaceRepository(db).messages(
                             "local-user", conversation_url.rsplit("/", 1)[-1]
                         )["messages"]
-                        [tool] = [
+                        tools = [
                             part["tool_call"]
                             for part in messages[-1]["content"]
                             if part["type"] == "tool_call"
                         ]
-                        assert tool["nativeStepId"].startswith("native:")
-                        assert tool["runStepStatus"] == "completed"
-                        assert tool["progress"] == 1
-                        assert tool["function"] == {
-                            "name": "set_memory",
-                            "arguments": "",
-                            "output": None,
-                        }
-                        tool_row = page.get_by_test_id("tool-call")
-                        expect(tool_row).to_have_count(1)
-                        expect(tool_row).to_have_attribute(
-                            "data-tool-call-id", "remember"
-                        )
-                        expect(tool_row).to_contain_text("Ran Save Memory")
+                        assert [tool["id"] for tool in tools] == expected_ids
+                        assert len(
+                            {tool["nativeStepId"] for tool in tools}
+                        ) == len(expected_ids)
+                        for tool in tools:
+                            assert tool["nativeStepId"].startswith("native:")
+                            assert tool["runStepStatus"] == "completed"
+                            assert tool["progress"] == 1
+                            assert tool["function"] == {
+                                "name": "set_memory",
+                                "arguments": "",
+                                "output": None,
+                            }
+                        if scenario == "approval-batch":
+                            group = page.get_by_test_id("tool-call-group-panel")
+                            expect(group).to_have_count(1)
+                            expect(group).to_have_attribute(
+                                "aria-hidden", "true"
+                            )
+                            group.locator("..").locator(
+                                "button[aria-expanded]"
+                            ).first.click()
+                            expect(group).to_have_attribute(
+                                "aria-hidden", "false"
+                            )
+                        tool_rows = page.get_by_test_id("tool-call")
+                        expect(tool_rows).to_have_count(len(expected_ids))
+                        for row, expected_id in zip(
+                            tool_rows.all(), expected_ids, strict=True
+                        ):
+                            expect(row).to_have_attribute(
+                                "data-tool-call-id", expected_id
+                            )
+                            expect(row).to_contain_text("Ran Save Memory")
                     elif scenario == "upload":
                         assert record is not None
                         expect(
