@@ -30,10 +30,10 @@ const toFavorite = (item: FavoritableItem): TToolFavorite => ({
  * (`kind:id`), so it plugs directly into the catalog filter context. Actions
  * are per-agent and not favoritable — `isFavorite`/`toggle` guard them.
  */
-export default function useToolFavorites() {
+export default function useToolFavorites(enabled = true) {
   const localize = useLocalize();
   const { showToast } = useToastContext();
-  const getQuery = useGetToolFavoritesQuery();
+  const getQuery = useGetToolFavoritesQuery({ enabled });
   const addMutation = useAddToolFavoriteMutation();
   const removeMutation = useRemoveToolFavoriteMutation();
 
@@ -55,7 +55,7 @@ export default function useToolFavorites() {
 
   const toggle = useCallback(
     async (item: FavoritableItem) => {
-      if (item.kind === 'action') {
+      if (!enabled || item.kind === 'action') {
         return;
       }
       const favorite = toFavorite(item);
@@ -75,7 +75,7 @@ export default function useToolFavorites() {
         });
       }
     },
-    [favoriteKeys, addMutation, removeMutation, showToast, localize],
+    [enabled, favoriteKeys, addMutation, removeMutation, showToast, localize],
   );
 
   return {

@@ -520,6 +520,22 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             "button", name="Back to builder", exact=True
                         ).click()
                         panel.get_by_role(
+                            "button", name="Add tools", exact=True
+                        ).click()
+                        library = page.get_by_role(
+                            "dialog", name="Tool Library"
+                        )
+                        access = library.get_by_role(
+                            "combobox",
+                            name="Default machine access",
+                            exact=True,
+                        )
+                        expect(access).to_have_value("none")
+                        access.select_option("read")
+                        library.get_by_role(
+                            "button", name="Close", exact=True
+                        ).click()
+                        panel.get_by_role(
                             "button", name="Create", exact=True
                         ).click()
                         expect(
@@ -528,6 +544,8 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         [agent] = repo.list("local-user")["data"]
                         assert agent["name"] == "Browser agent fixture"
                         assert agent["instructions"] == "Answer concisely."
+                        assert agent["machine_default_permission"] == "read"
+                        assert agent["machine_permissions"] == {}
                         assert (
                             agent["provider"] == "test-provider"
                             and agent["model"] == "test-model"
@@ -616,6 +634,8 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                                 has_text="Version 4"
                             )
                         ).to_have_attribute("aria-current", "true")
+                        assert restored["machine_default_permission"] == "read"
+                        assert restored["machine_permissions"] == {}
                         assert calls == ["browser smoke prompt"]
                     elif scenario == "memory-optout":
                         repo = WorkspaceRepository(db)
