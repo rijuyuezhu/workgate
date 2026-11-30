@@ -17,6 +17,7 @@ from tests.hosted_chat.test_generation_http import fake_stream
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat.bookmarks import Bookmarks
 from workgate.hosted_chat.memory import MemoryRepository
 from workgate.hosted_chat.provider_common import ModelFinish, ModelToolCall
 from workgate.hosted_chat.storage import WorkspaceRepository
@@ -31,6 +32,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "plain",
         "organization",
         "unread",
+        "bookmark",
         "project",
         "approval",
         "approval-batch",
@@ -445,7 +447,46 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "unread":
+                    if scenario == "bookmark":
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+                        bookmarks = Bookmarks(db)
+                        menu = page.get_by_test_id("bookmark-menu")
+                        expect(menu).to_be_visible(timeout=15000)
+                        menu.click()
+                        page.get_by_role(
+                            "menuitem", name="New Bookmark", exact=True
+                        ).click()
+                        dialog = page.get_by_role("dialog", name="New Bookmark")
+                        dialog.get_by_role(
+                            "textbox", name="Title", exact=True
+                        ).fill("Browser bookmark fixture")
+                        dialog.get_by_role(
+                            "button", name="Save", exact=True
+                        ).click()
+                        expect(dialog).to_have_count(0)
+                        [bookmark] = bookmarks.list("local-user")
+                        assert bookmark["tag"] == "Browser bookmark fixture"
+                        saved = repo.conversation("local-user", cid)
+                        assert saved is not None and saved["tags"] == [
+                            "Browser bookmark fixture"
+                        ]
+                        page.reload()
+                        expect(menu).to_have_attribute(
+                            "aria-pressed", "true", timeout=15000
+                        )
+                        menu.click()
+                        selected = page.get_by_text(
+                            "Browser bookmark fixture", exact=True
+                        )
+                        expect(selected).to_be_visible()
+                        selected.click()
+                        expect(menu).to_have_attribute("aria-pressed", "false")
+                        saved = repo.conversation("local-user", cid)
+                        assert saved is not None and saved["tags"] == []
+                        assert len(bookmarks.list("local-user")) == 1
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "unread":
                         cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
                         page.get_by_test_id("new-chat-button").click()
