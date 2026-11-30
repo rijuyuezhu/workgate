@@ -47,9 +47,11 @@ export default function useExportShare({
     conversation.conversationId !== 'new' &&
     conversation.conversationId !== 'search';
 
+  const sharingEnabled = isSharedButtonEnabled && canCreateSharedLinks;
+
   /** Declared before the `exportable` gate so hook order stays stable. */
   const { data: share } = useGetSharedLinkQuery(conversation?.conversationId ?? '', {
-    enabled: exportable && isSharedButtonEnabled,
+    enabled: exportable && sharingEnabled,
   });
 
   const items: t.MenuItemProps[] = [
@@ -57,7 +59,7 @@ export default function useExportShare({
       label: localize('com_ui_share'),
       onClick: () => setShowShareDialog(true),
       icon: <Share2 className="size-4 text-text-secondary" />,
-      show: isSharedButtonEnabled && canCreateSharedLinks,
+      show: sharingEnabled,
       /** NOTE: THE FOLLOWING PROPS ARE REQUIRED FOR MENU ITEMS THAT OPEN DIALOGS */
       hideOnClick: false,
       ref: shareButtonRef,
@@ -87,12 +89,14 @@ export default function useExportShare({
           triggerRef={exportButtonRef}
           aria-label={localize('com_ui_export_convo_modal')}
         />
-        <ShareButton
-          triggerRef={shareButtonRef}
-          conversationId={conversation.conversationId ?? ''}
-          open={showShareDialog}
-          onOpenChange={setShowShareDialog}
-        />
+        {sharingEnabled && (
+          <ShareButton
+            triggerRef={shareButtonRef}
+            conversationId={conversation.conversationId ?? ''}
+            open={showShareDialog}
+            onOpenChange={setShowShareDialog}
+          />
+        )}
       </>
     ) : null,
   };
