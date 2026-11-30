@@ -1,12 +1,18 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RecoilRoot } from 'recoil';
+import { RecoilRoot, useRecoilValue } from 'recoil';
 import { getDefaultStore } from 'jotai';
 import { MemoryRouter } from 'react-router-dom';
-import { dataService, QueryKeys, getNativePendingAction } from 'librechat-data-provider';
+import {
+  dataService,
+  QueryKeys,
+  getNativePendingAction,
+  getNativePendingSteers,
+} from 'librechat-data-provider';
 import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
 import useNativeSSE from './useNativeSSE';
+import store from '~/store';
 import { pendingApprovalActionFamily } from '~/components/Chat/approval/state';
 import { subscribeNativeRun } from './nativeSubscription';
 import type { NativeSubscriptionCallbacks } from './nativeSubscription';
@@ -22,6 +28,9 @@ jest.mock('~/store', () => {
       submissionByIndex: atomFamily({ key: 'nativeTestSubmission', default: null }),
       showStopButtonByIndex: atomFamily({ key: 'nativeTestStop', default: false }),
       activeRunFamily: atomFamily({ key: 'nativeTestRun', default: null }),
+      appliedSteerIdsByConvoId: atomFamily({ key: 'nativeTestAppliedSteers', default: [] }),
+      acceptedSteerClientIdsByConvoId: atomFamily({ key: 'nativeTestAcceptedSteers', default: [] }),
+      pendingSteersByConvoId: atomFamily({ key: 'nativeTestPendingSteers', default: [] }),
       activeGenerationCreatedAtByConvoId: atomFamily({ key: 'nativeTestEpoch', default: null }),
       activeGenerationProtocolVersionByConvoId: atomFamily({
         key: 'nativeTestProtocol',
@@ -35,6 +44,7 @@ jest.mock('librechat-data-provider', () => ({
   ...jest.requireActual('librechat-data-provider'),
   dataService: { getConversationGeneration: jest.fn() },
   getNativePendingAction: jest.fn(),
+  getNativePendingSteers: jest.fn(),
 }));
 
 const generation: NativeGeneration = {
@@ -76,10 +86,16 @@ function setup(initial: TSubmission | null, route = 'chat') {
       </QueryClientProvider>
     </RecoilRoot>
   );
-  const hook = renderHook(({ turn, routeId }) => useNativeSSE(turn, routeId, helpers, 0, true), {
-    wrapper,
-    initialProps: { turn: initial, routeId: route },
-  });
+  const hook = renderHook(
+    ({ turn, routeId }) => {
+      useNativeSSE(turn, routeId, helpers, 0, true);
+      return useRecoilValue(store.pendingSteersByConvoId('chat'));
+    },
+    {
+      wrapper,
+      initialProps: { turn: initial, routeId: route },
+    },
+  );
   return { ...hook, helpers, queryClient };
 }
 
@@ -87,6 +103,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   getDefaultStore().set(pendingApprovalActionFamily('chat'), null);
   jest.mocked(getNativePendingAction).mockResolvedValue({ pendingAction: null });
+  jest.mocked(getNativePendingSteers).mockResolvedValue({ pendingSteers: [] });
   jest.mocked(dataService.getConversationGeneration).mockResolvedValue({ active: false });
 });
 
@@ -198,5 +215,43 @@ test('never exposes a historical or mismatched journal action as actionable', as
   await waitFor(() => expect(getNativePendingAction).toHaveBeenCalledTimes(1));
   expect(getDefaultStore().get(pendingApprovalActionFamily('chat'))).toBeNull();
   expect(queryClient.getQueryData([QueryKeys.messages, 'chat'])).toEqual([user, response]);
+  unmount();
+});
+
+test('applied native steer settles its chip even when the next receipt read fails', async () => {
+  const steer = { steerId: 'server', clientSteerId: 'client', text: 'next', createdAt: 10 };
+  jest
+    .mocked(getNativePendingSteers)
+    .mockResolvedValueOnce({ pendingSteers: [steer] })
+    .mockRejectedValue(new Error('offline'));
+  let callbacks: NativeSubscriptionCallbacks | undefined;
+  jest.mocked(subscribeNativeRun).mockImplementation(async (_source, signal, cb) => {
+    callbacks = cb;
+    cb.onAdmitted(generation, [user, response]);
+    return new Promise((resolve) =>
+      signal.addEventListener('abort', () => resolve(undefined), { once: true }),
+    );
+  });
+  const { result, unmount } = setup(submission);
+  await waitFor(() =>
+    expect(result.current).toEqual([
+      expect.objectContaining({ steerId: 'server', status: 'pending' }),
+    ]),
+  );
+  act(() =>
+    callbacks?.onEvent?.(
+      {
+        event: 'on_steer_applied',
+        data: {
+          conversationId: 'chat',
+          responseMessageId: 'response',
+          steerId: 'server',
+          clientSteerId: 'client',
+        },
+      },
+      generation,
+    ),
+  );
+  await waitFor(() => expect(result.current).toEqual([]));
   unmount();
 });

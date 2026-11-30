@@ -9,11 +9,19 @@ import {
   QueryKeys,
   dataService,
   getNativePendingAction,
+  getNativePendingSteers,
   NativeGenerationError,
 } from 'librechat-data-provider';
-import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
+import type {
+  Agents,
+  NativeGeneration,
+  TMessage,
+  TPendingSteer,
+  TSubmission,
+} from 'librechat-data-provider';
 import type { EventHandlerParams } from './useEventHandlers';
 import { subscribeNativeRun } from './nativeSubscription';
+import { reconcileNativeSteers, nativeAppliedSteerIds } from './nativeSteerState';
 import { useAuthContext } from '~/hooks/AuthContext';
 import useLocalize from '~/hooks/useLocalize';
 import store from '~/store';
@@ -57,6 +65,52 @@ export default function useNativeSSE(
       },
     [],
   );
+  const reconcileSteers = useRecoilCallback(
+    ({ snapshot, set }) =>
+      (
+        generation: NativeGeneration,
+        receipts: TPendingSteer[],
+        applied: string[],
+        terminal: boolean = false,
+      ) => {
+        const cid = generation.conversationId;
+        const appliedAtom = store.appliedSteerIdsByConvoId(cid);
+        const settled = [...new Set([...snapshot.getLoadable(appliedAtom).getValue(), ...applied])];
+        set(appliedAtom, settled);
+        set(store.acceptedSteerClientIdsByConvoId(cid), (previous) => [
+          ...new Set([
+            ...previous,
+            ...receipts.flatMap((receipt) =>
+              receipt.clientSteerId ? [receipt.clientSteerId] : [],
+            ),
+            ...applied,
+          ]),
+        ]);
+        set(store.pendingSteersByConvoId(cid), (previous) =>
+          reconcileNativeSteers(generation, previous, receipts, settled, terminal),
+        );
+      },
+    [],
+  );
+  const settleSteers = useRecoilCallback(
+    ({ set }) =>
+      (conversationId: string, ids: string[]) => {
+        set(store.appliedSteerIdsByConvoId(conversationId), (previous) => [
+          ...new Set([...previous, ...ids]),
+        ]);
+        set(store.acceptedSteerClientIdsByConvoId(conversationId), (previous) => [
+          ...new Set([...previous, ...ids]),
+        ]);
+        set(store.pendingSteersByConvoId(conversationId), (previous) =>
+          previous.filter(
+            (chip) =>
+              !ids.includes(chip.steerId) &&
+              (!chip.clientSteerId || !ids.includes(chip.clientSteerId)),
+          ),
+        );
+      },
+    [],
+  );
   const latest = useRef({ helpers, navigate, showToast, localize });
   latest.current = { helpers, navigate, showToast, localize };
   const settled = useRef<string | null>(null);
@@ -96,6 +150,35 @@ export default function useNativeSSE(
     let actionPoll: ReturnType<typeof setInterval> | undefined;
     let actionReadInFlight = false;
     let finalSeen = false;
+    let steerReadRevision = 0;
+    let steerReadInFlight = false;
+    const appliedSteers = new Set<string>();
+    let steeringTimer: ReturnType<typeof setInterval> | undefined;
+    const stopSteering = () => {
+      if (steeringTimer != null) clearInterval(steeringTimer);
+      steeringTimer = undefined;
+    };
+    const refreshSteers = async () => {
+      if (!generation || finalSeen || signal.aborted || steerReadInFlight) return;
+      steerReadInFlight = true;
+      const revision = steerReadRevision;
+      try {
+        const result = await getNativePendingSteers(generation.runId, signal);
+        if (!signal.aborted && !finalSeen && revision === steerReadRevision) {
+          reconcileSteers(generation, result.pendingSteers, [...appliedSteers]);
+        }
+      } catch (error) {
+        if (
+          error instanceof NativeGenerationError &&
+          [401, 403, 404].includes(error.response.status)
+        )
+          stopSteering();
+      } finally {
+        steerReadInFlight = false;
+        if (!signal.aborted && !finalSeen && revision !== steerReadRevision) void refreshSteers();
+      }
+    };
+
     const actionKeys = () =>
       generation
         ? [
@@ -189,6 +272,10 @@ export default function useNativeSSE(
             setActiveRun(active ? admitted.runId : null);
             setEpoch(admitted, active);
             setShowStop(active);
+            if (active) {
+              steeringTimer = setInterval(() => void refreshSteers(), 2500);
+              void refreshSteers();
+            }
             if (admitted.status === 'requires_action') observeAction();
             latest.current.helpers.setConversation?.((previous) =>
               previous ? { ...previous, conversationId: admitted.conversationId } : previous,
@@ -211,11 +298,31 @@ export default function useNativeSSE(
             if (frame.final === true) {
               finalSeen = true;
               stopActionPoll();
+              stopSteering();
+              if (generation)
+                reconcileSteers(
+                  generation,
+                  Array.isArray(frame.pendingSteers)
+                    ? (frame.pendingSteers as TPendingSteer[])
+                    : [],
+                  [...appliedSteers],
+                  true,
+                );
+
               setPending(null);
               writeMessages(rawMessages);
             } else if (frame.event === 'on_pending_action') {
               // Historical journal actions are never directly actionable.
               observeAction();
+            } else if (
+              generation &&
+              (frame.event === 'on_steer_updated' || frame.event === 'on_steer_applied')
+            ) {
+              const ids = nativeAppliedSteerIds(generation, frame);
+              for (const id of ids) appliedSteers.add(id);
+              if (ids.length) settleSteers(generation.conversationId, ids);
+              steerReadRevision += 1;
+              void refreshSteers();
             }
           },
         });
@@ -241,6 +348,7 @@ export default function useNativeSSE(
       } finally {
         if (!signal.aborted) {
           stopActionPoll();
+          stopSteering();
           setPending(null);
           if (generation) setEpoch(generation, false);
           setActiveRun(null);
@@ -270,6 +378,7 @@ export default function useNativeSSE(
     return () => {
       controller.abort();
       stopActionPoll();
+      stopSteering();
       setPending(null);
       if (generation) setEpoch(generation, false);
       setActiveRun(null);
@@ -285,6 +394,8 @@ export default function useNativeSSE(
     queryClient,
     jotaiStore,
     setEpoch,
+    reconcileSteers,
+    settleSteers,
     setActiveRun,
     setShowStop,
     setSubmission,
