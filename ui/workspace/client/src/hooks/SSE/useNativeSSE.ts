@@ -115,7 +115,7 @@ export default function useNativeSSE(
   latest.current = { helpers, navigate, showToast, localize };
   const settled = useRef<string | null>(null);
   const submissionMatchesRoute =
-    submission != null &&
+    submission?.conversation != null &&
     (isSaved(routeId)
       ? submission.conversation.conversationId === routeId
       : !isSaved(submission.conversation.conversationId));
