@@ -27,7 +27,7 @@ export const useGetUserBalance = (
     refetchOnReconnect: true,
     refetchOnMount: true,
     ...config,
-    enabled: (config?.enabled ?? true) === true && queriesEnabled,
+    enabled: config?.enabled === true && queriesEnabled,
   });
 };
 

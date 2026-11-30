@@ -351,6 +351,7 @@ export const getStartupConfig = async (
   sharedLinksEnabled: false,
   publicSharedLinksEnabled: false,
   allowAccountDeletion: false,
+  interface: { ...config.getConfigDefaults().interface, presets: false },
 });
 
 type NativeProvider = {
@@ -952,7 +953,8 @@ export const getVoices = (): Promise<f.VoiceResponse> => {
 };
 
 export const getCustomConfigSpeech = (): Promise<t.TCustomConfigSpeechResponse> => {
-  return request.get(endpoints.getCustomConfigSpeech());
+  // Browser speech is local; WorkGate has no configured remote speech service.
+  return Promise.resolve({ message: 'not_found', sttExternal: '', ttsExternal: '' });
 };
 
 /* conversations */
@@ -1631,8 +1633,10 @@ export function rebuildConversationTags(): Promise<t.TConversationTagsResponse> 
   return request.post(endpoints.conversationTags('rebuild'));
 }
 
-export function healthCheck(): Promise<string> {
-  return request.get(endpoints.health());
+export async function healthCheck(): Promise<string> {
+  const result = await request.get<{ ok: boolean }>('/healthz');
+  if (result?.ok !== true) throw new Error('WorkGate health check failed');
+  return 'ok';
 }
 
 export function getUserTerms(): Promise<t.TUserTermsResponse> {
@@ -1644,7 +1648,8 @@ export function acceptTerms(): Promise<t.TAcceptTermsResponse> {
 }
 
 export function getBanner(): Promise<t.TBannerResponse> {
-  return request.get(endpoints.banner());
+  // There is no upstream-style administrative banner configured by WorkGate.
+  return Promise.resolve(null);
 }
 
 // 2FA

@@ -36,7 +36,25 @@ describe('native startup and model discovery', () => {
     expect(config.emailLoginEnabled).toBe(false);
     expect(config.registrationEnabled).toBe(false);
     expect(config.sharedLinksEnabled).toBe(false);
+    expect(config.interface?.presets).toBe(false);
+    expect(config.interface?.modelSelect).toBe(true);
     expect(request.get).not.toHaveBeenCalled();
+  });
+
+  it('does not request unconfigured remote speech or banner services', async () => {
+    expect(await service.getBanner()).toBeNull();
+    expect(await service.getCustomConfigSpeech()).toEqual({
+      message: 'not_found', sttExternal: '', ttsExternal: '',
+    });
+    expect(request.get).not.toHaveBeenCalled();
+  });
+
+  it('checks actual native process health without a workspace-relative request', async () => {
+    (request.get as jest.Mock).mockResolvedValueOnce({ ok: true });
+    expect(await service.healthCheck()).toBe('ok');
+    expect(request.get).toHaveBeenCalledWith('/healthz');
+    (request.get as jest.Mock).mockResolvedValueOnce({ ok: false });
+    await expect(service.healthCheck()).rejects.toThrow('health check failed');
   });
 
   it('projects only configured channels and preserves exact named-channel identity', async () => {

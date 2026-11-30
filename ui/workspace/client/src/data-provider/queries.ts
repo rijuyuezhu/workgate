@@ -32,16 +32,19 @@ import type {
 import type t from 'librechat-data-provider';
 import type { ConversationCursorData } from '~/utils/convos';
 import { findConversationInInfinite, isNotFoundError } from '~/utils';
+import { useGetStartupConfig } from './Endpoints/queries';
 
 export const useGetPresetsQuery = (
   config?: UseQueryOptions<TPreset[]>,
 ): QueryObserverResult<TPreset[], unknown> => {
+  const { data: startupConfig } = useGetStartupConfig();
   return useQuery<TPreset[]>([QueryKeys.presets], () => dataService.getPresets(), {
     staleTime: 1000 * 10,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: false,
     ...config,
+    enabled: config?.enabled !== false && startupConfig?.interface?.presets === true,
   });
 };
 

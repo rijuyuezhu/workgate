@@ -32,7 +32,9 @@ export default function useUnifiedSidebarLinks() {
     [endpointsConfig, endpoint],
   );
 
-  const { data: keyExpiry = { expiresAt: undefined } } = useUserKeyQuery(endpoint ?? '');
+  const { data: keyExpiry = { expiresAt: undefined } } = useUserKeyQuery(endpoint ?? '', {
+    enabled: userProvidesKey,
+  });
 
   const keyProvided = useMemo(
     () => (userProvidesKey ? !!(keyExpiry.expiresAt ?? '') : true),
