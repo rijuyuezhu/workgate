@@ -18,8 +18,10 @@ from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.bookmarks import Bookmarks
+from workgate.hosted_chat.credential_cipher import CredentialCipher
 from workgate.hosted_chat.memory import MemoryRepository
 from workgate.hosted_chat.provider_common import ModelFinish, ModelToolCall
+from workgate.hosted_chat.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.ui.http.workspace_assets import workspace_asset_routes
 
@@ -33,6 +35,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "organization",
         "unread",
         "bookmark",
+        "model-selection",
         "project",
         "approval",
         "approval-batch",
@@ -79,6 +82,31 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
 
         monkeypatch.setattr(
             hosted_chat, "run_authenticated_generation", execute
+        )
+    elif scenario == "model-selection":
+        calls = []
+        original = hosted_chat.run_authenticated_generation
+
+        async def model_stream(profile, messages, **kwargs):
+            calls.append(
+                (profile.channel, profile.model, messages[-1]["content"])
+            )
+            yield (
+                "test answer"
+                if profile.model == "test-model"
+                else "second model answer"
+            )
+
+        async def model_execute(*args, **kwargs):
+            return await original(
+                *args,
+                **kwargs,
+                stream_tools=model_stream,
+                stream_text=model_stream,
+            )
+
+        monkeypatch.setattr(
+            hosted_chat, "run_authenticated_generation", model_execute
         )
     elif scenario == "compact":
         calls = []
@@ -434,6 +462,16 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     )
                     # Model-selection query parameters may disappear on reload.
                     conversation_url = origin + urlsplit(page.url).path
+                    if scenario == "model-selection":
+                        ProviderRepository(db, CredentialCipher(db)).save(
+                            {
+                                "name": "测试通道",
+                                "provider": "openai",
+                                "models": ["second-model"],
+                                "base_url": "https://models.invalid/v1",
+                                "api_key": "test-secret",
+                            }
+                        )
                     page.reload()
                     expect(
                         page.get_by_text("test answer", exact=True)
@@ -447,7 +485,54 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "bookmark":
+                    if scenario == "model-selection":
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+                        selector = page.get_by_test_id("model-selector-button")
+                        selector.click()
+                        page.locator("#model-search").fill("second-model")
+                        page.get_by_text("second-model", exact=True).click()
+                        expect(selector).to_contain_text("second-model")
+                        deadline = time.monotonic() + 10
+                        while time.monotonic() < deadline:
+                            saved = repo.conversation("local-user", cid)
+                            if (
+                                saved is not None
+                                and saved["model"] == "second-model"
+                            ):
+                                break
+                            page.wait_for_timeout(50)
+                        saved = repo.conversation("local-user", cid)
+                        assert (
+                            saved is not None
+                            and saved["endpoint"] == "测试通道"
+                            and saved["model"] == "second-model"
+                        )
+                        page.reload()
+                        expect(selector).to_contain_text(
+                            "second-model", timeout=15000
+                        )
+                        expect(
+                            page.get_by_text("test answer", exact=True)
+                        ).to_be_visible()
+                        composer.fill("follow-up after model change")
+                        page.get_by_test_id("send-button").click()
+                        expect(
+                            page.get_by_text("second model answer", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        assert calls == [
+                            (
+                                "test-provider",
+                                "test-model",
+                                "browser smoke prompt",
+                            ),
+                            (
+                                "测试通道",
+                                "second-model",
+                                "follow-up after model change",
+                            ),
+                        ]
+                    elif scenario == "bookmark":
                         cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
                         bookmarks = Bookmarks(db)
