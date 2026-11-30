@@ -32,6 +32,9 @@ def hosted_chat_memory_routes(runtime: ControlRuntime) -> list[Route]:
             store = MemoryRepository(database)
             config = memory_config(repo, owner)
             if preferences:
+                expected_owner = request.query_params.get("owner")
+                if expected_owner is not None and expected_owner != owner:
+                    raise PermissionError("Memory preference owner changed")
                 if request.method == "PATCH":
                     if config is None:
                         raise PermissionError("Memory is disabled")

@@ -66,9 +66,7 @@ function workspaceRoles(memoryAvailable: boolean) {
           Object.keys(permissions).map((permission) => [
             permission,
             (feature === PermissionTypes.BOOKMARKS && permission === Permissions.USE) ||
-              (feature === PermissionTypes.MEMORIES &&
-                memoryAvailable &&
-                permission !== Permissions.OPT_OUT),
+              (feature === PermissionTypes.MEMORIES && memoryAvailable),
           ]),
         ),
       ]),
