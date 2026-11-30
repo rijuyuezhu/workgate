@@ -36,6 +36,84 @@ def delta(text, kind="text"):
     }
 
 
+def test_queued_predecessor_is_checked_atomically(database):
+    store = GenerationStore(database)
+    admission = {"scopes": ["shell:read", "shell:write"], "task_machine": None}
+    first, _ = store.begin(
+        "alice", {"text": "first"}, native_admission=admission
+    )
+    request = {
+        "conversationId": first.conversation_id,
+        "text": "queued",
+        "parentMessageId": first.response_message_id,
+        "expectedPredecessorCreatedAt": first.generation_created_at,
+        "clientRequestId": "queued-one",
+    }
+    with pytest.raises(GenerationConflict):
+        store.begin("alice", request, native_admission=admission)
+    assert store.finish(
+        "alice",
+        first.run_id,
+        status="complete",
+        text="done",
+        actor_lease=claim(database, first),
+    )
+    with pytest.raises(GenerationConflict):
+        store.begin(
+            "alice",
+            {**request, "parentMessageId": first.user_message_id},
+            native_admission=admission,
+        )
+    with pytest.raises(GenerationConflict):
+        store.begin(
+            "alice",
+            {
+                **request,
+                "expectedPredecessorCreatedAt": first.generation_created_at + 1,
+            },
+            native_admission=admission,
+        )
+    with pytest.raises(KeyError):
+        store.begin("bob", request, native_admission=admission)
+    second, fresh = store.begin("alice", request, native_admission=admission)
+    assert fresh
+    assert store.begin("alice", request, native_admission=admission) == (
+        second,
+        False,
+    )
+    with pytest.raises(ValueError, match="different queued parent"):
+        store.begin(
+            "alice",
+            {**request, "parentMessageId": first.user_message_id},
+            native_admission=admission,
+        )
+    assert store.finish(
+        "alice",
+        second.run_id,
+        status="complete",
+        text="done again",
+        actor_lease=claim(database, second),
+    )
+    with pytest.raises(GenerationConflict):
+        store.begin(
+            "alice",
+            {**request, "clientRequestId": "queued-two"},
+            native_admission=admission,
+        )
+    assert (
+        store.begin("alice", request, native_admission=admission)[0].run_id
+        == second.run_id
+    )
+    assert (
+        len(
+            WorkspaceRepository(database).messages(
+                "alice", first.conversation_id
+            )["messages"]
+        )
+        == 4
+    )
+
+
 def test_generation_transaction_and_event_replay(database):
     store = GenerationStore(database)
     job, fresh = store.begin(

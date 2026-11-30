@@ -451,6 +451,20 @@ class GenerationStore:
         conversation_id = str(uuid.uuid4()) if new_conversation else raw_id
         assert conversation_id is not None
         manual = payload.get("compact") is True
+        predecessor = payload.get("expectedPredecessorCreatedAt")
+        if "expectedPredecessorCreatedAt" in payload and (
+            type(predecessor) is not int
+            or predecessor < 0
+            or new_conversation
+            or manual
+            or native_admission is None
+            or wakeup_task_id is not None
+            or schedule_occurrence_id is not None
+            or event_delivery_id is not None
+            or not client_request_id
+            or not isinstance(payload.get("parentMessageId"), str)
+        ):
+            raise ValueError("Invalid queued turn predecessor")
         if "compact" in payload and type(payload["compact"]) is not bool:
             raise ValueError("Invalid compaction flag")
         if manual and (
@@ -562,6 +576,16 @@ class GenerationStore:
                     raise ValueError(
                         "Request id belongs to different manual Skills"
                     )
+                if previous.get("expectedPredecessorCreatedAt") != predecessor:
+                    raise ValueError(
+                        "Request id belongs to a different predecessor"
+                    )
+                if predecessor is not None and previous.get(
+                    "queuedParentMessageId"
+                ) != payload.get("parentMessageId"):
+                    raise ValueError(
+                        "Request id belongs to a different queued parent"
+                    )
                 return self._run(prior), False
         now = _now()
         convo = None
@@ -578,6 +602,28 @@ class GenerationStore:
             ).fetchone()
             if active:
                 raise GenerationConflict(self._run(active))
+            if predecessor is not None:
+                latest = db.execute(
+                    "SELECT * FROM runs r WHERE r.conversation_id=? AND "
+                    + self._observable_roots()
+                    + " ORDER BY r.created_at DESC,r.id DESC LIMIT 1",
+                    (conversation_id,),
+                ).fetchone()
+                if latest is None:
+                    raise ValueError("Queued turn predecessor not found")
+                boundary = self._run(latest)
+                parent = boundary.response_message_id
+                if not db.execute(
+                    "SELECT 1 FROM messages WHERE id=? AND conversation_id=?",
+                    (parent, conversation_id),
+                ).fetchone():
+                    parent = boundary.user_message_id
+                if (
+                    boundary.status not in {"complete", "aborted"}
+                    or boundary.generation_created_at != predecessor
+                    or payload["parentMessageId"] != parent
+                ):
+                    raise GenerationConflict(boundary)
         project_id = (
             payload.get("projectId", payload.get("chatProjectId"))
             if convo is None
@@ -669,6 +715,9 @@ class GenerationStore:
             state["messageFileIds"] = file_ids
         if skill_ids:
             state["manualSkills"] = skill_ids
+        if predecessor is not None:
+            state["expectedPredecessorCreatedAt"] = predecessor
+            state["queuedParentMessageId"] = payload["parentMessageId"]
         if manual:
             state["manualCompaction"] = True
         if native_admission is not None:
