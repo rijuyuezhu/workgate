@@ -1207,7 +1207,10 @@ def _chat_wheel(module, path, *, extra=()):
         for name in sorted(module._CHAT_REQUIRED | {"assets/index.js"}):
             archive.writestr(module._CHAT_PREFIX + name, "fixture")
         for name, data in extra:
-            archive.writestr(module._CHAT_PREFIX + name, data)
+            # Keep malformed archive names verbatim even on Windows.
+            member = zipfile.ZipInfo(module._CHAT_PREFIX + name)
+            member.filename = module._CHAT_PREFIX + name
+            archive.writestr(member, data)
     return path
 
 

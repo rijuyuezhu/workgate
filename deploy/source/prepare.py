@@ -290,9 +290,11 @@ def _extract_chat_assets(wheel: Path, destination: Path) -> None:
     total = 0
     with zipfile.ZipFile(wheel) as archive:
         for item in archive.infolist():
-            if not item.filename.startswith(_CHAT_PREFIX):
+            # ZipInfo.filename normalizes native separators on Windows and
+            # truncates NULs. Validate the original archive member name.
+            if not item.orig_filename.startswith(_CHAT_PREFIX):
                 continue
-            name = item.filename.removeprefix(_CHAT_PREFIX)
+            name = item.orig_filename.removeprefix(_CHAT_PREFIX)
             if item.is_dir():
                 continue
             parts = name.split("/")
