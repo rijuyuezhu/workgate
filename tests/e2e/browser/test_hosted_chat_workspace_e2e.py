@@ -30,6 +30,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
     [
         "plain",
         "organization",
+        "project",
         "approval",
         "approval-batch",
         "upload",
@@ -443,7 +444,92 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "organization":
+                    if scenario == "project":
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+                        projects = page.get_by_role(
+                            "button", name="Projects", exact=True
+                        )
+                        if projects.get_attribute("aria-expanded") == "false":
+                            projects.click()
+                        page.get_by_role(
+                            "button", name="New project", exact=True
+                        ).click()
+                        dialog = page.get_by_role(
+                            "dialog", name="Create project"
+                        )
+                        dialog.get_by_role("textbox", name="Project name").fill(
+                            "Browser project fixture"
+                        )
+                        dialog.get_by_role(
+                            "button", name="Create project", exact=True
+                        ).click()
+                        expect(dialog).to_have_count(0)
+                        [project] = repo.projects("local-user")["projects"]
+                        assert project["name"] == "Browser project fixture"
+                        pid = project["id"]
+                        page.goto(conversation_url)
+                        menu = page.locator(f"#conversation-menu-{cid}")
+                        menu.click()
+                        page.get_by_role(
+                            "menuitem", name="Change project", exact=True
+                        ).click()
+                        assignment = page.locator(
+                            "#project-conversation-dialog"
+                        )
+                        assignment.locator("#change-project-select").click()
+                        assignment.get_by_text(
+                            "Browser project fixture", exact=True
+                        ).click()
+                        assignment.get_by_role(
+                            "button", name="Save", exact=True
+                        ).click()
+                        expect(assignment).to_have_count(0)
+                        saved = repo.conversation("local-user", cid)
+                        assert saved is not None and saved["projectId"] == pid
+                        page.reload()
+                        expect(
+                            page.get_by_text("test answer", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        saved = repo.conversation("local-user", cid)
+                        assert saved is not None and saved["projectId"] == pid
+                        # Explicitly reveal lazy row actions after reload. The
+                        # project may initialize before the current chat loads.
+                        project_row = page.get_by_role(
+                            "button", name="Browser project fixture", exact=True
+                        )
+                        expect(project_row).to_be_visible(timeout=15000)
+                        if (
+                            project_row.get_attribute("aria-expanded")
+                            == "false"
+                        ):
+                            project_row.click()
+                        project_chats = page.get_by_test_id(
+                            f"project-chats-{pid}"
+                        )
+                        expect(
+                            project_chats.get_by_test_id("convo-item")
+                        ).to_have_count(1)
+                        page.get_by_role(
+                            "grid", name="Conversations"
+                        ).get_by_test_id("convo-item").hover()
+                        project_chats.get_by_test_id("convo-item").hover()
+                        project_menu = project_chats.get_by_role(
+                            "button", name="Conversation Menu Options"
+                        )
+                        project_menu.click()
+                        page.get_by_role(
+                            "menuitem", name="Remove from project", exact=True
+                        ).click()
+                        expect(
+                            page.get_by_text(
+                                "Project assignment updated", exact=True
+                            )
+                        ).to_be_visible()
+                        saved = repo.conversation("local-user", cid)
+                        assert saved is not None and saved["projectId"] is None
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "organization":
                         cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
 
