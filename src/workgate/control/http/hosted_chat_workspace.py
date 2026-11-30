@@ -172,6 +172,28 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         except (ValueError, PermissionError) as error:
             return failure(error)
 
+    async def capabilities(request: Request):
+        try:
+            owner, workspace, _ = await repo(request)
+            if request.query_params.get("owner") != owner:
+                raise PermissionError("Capability owner changed")
+            settings = workspace.setting(owner, "endpoints", {})
+            options = (
+                settings.get("summarization")
+                if isinstance(settings, dict)
+                else None
+            )
+            return response(
+                {
+                    "compactionEnabled": not (
+                        isinstance(options, dict)
+                        and options.get("enabled") is False
+                    )
+                }
+            )
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     async def preferences(request: Request):
         try:
             owner, workspace, payload = await repo(request)
@@ -431,6 +453,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
 
     return [
         Route(_PREFIX + "/session", session, methods=["GET"]),
+        Route(_PREFIX + "/capabilities", capabilities, methods=["GET"]),
         Route(_PREFIX + "/preferences", preferences, methods=["GET", "PATCH"]),
         Route(_PREFIX + "/tags", tags, methods=["GET", "POST"]),
         Route(_PREFIX + "/tags/list", tags, methods=["GET"]),

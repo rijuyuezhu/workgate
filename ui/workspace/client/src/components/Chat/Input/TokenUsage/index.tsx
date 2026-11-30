@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import * as Ariakit from '@ariakit/react';
 import { Spinner } from '@librechat/client';
+import { useQuery } from '@tanstack/react-query';
+import { getNativeChatCapabilities } from 'librechat-data-provider';
+import { getSessionPrincipal } from '~/utils/session';
 import type { TConversation } from 'librechat-data-provider';
 import type { CurrencyConfig } from '~/utils';
 import useCompactConversation, { supportsCompaction } from '~/hooks/Chat/useCompactConversation';
@@ -251,6 +254,18 @@ function TokenUsageIndicator({
 /** Config gate kept outside the indicator so disabled deployments mount nothing */
 const TokenUsage = memo(function TokenUsage(props: TokenUsageProps) {
   const { data: startupConfig } = useGetStartupConfig();
+  const owner = getSessionPrincipal();
+  const capability = useQuery(
+    ['nativeChatCapabilities', owner],
+    ({ signal }) => getNativeChatCapabilities(owner!, signal),
+    {
+      enabled: !!owner,
+      retry: false,
+      refetchOnWindowFocus: true,
+      refetchOnMount: 'always',
+      refetchInterval: 60000,
+    },
+  );
   /** Wait for config before mounting: until it loads `contextUsage === false`
    *  reads as undefined, so a disabled deployment would briefly mount the
    *  indicator and fire the token-config query on first load */
@@ -266,7 +281,7 @@ const TokenUsage = memo(function TokenUsage(props: TokenUsageProps) {
        *  advertised positively: a server that does not know the capability
        *  (a cached config from an older release) must not receive the request,
        *  which it would run as an empty, billed ordinary turn. */
-      compactionEnabled={startupConfig.compactionEnabled === true}
+      compactionEnabled={capability.isSuccess && capability.data.compactionEnabled === true}
     />
   );
 });

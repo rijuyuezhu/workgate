@@ -23,6 +23,7 @@ export type NativeGeneration = {
 
 export type NativeTurn = {
   text: string;
+  compact?: true;
   clientRequestId: string;
   messageId?: string;
   conversationId?: string | null;
@@ -48,8 +49,7 @@ export function nativeTurnFromSubmission(submission: TSubmission): NativeTurn {
   if (
     submission.isEdited ||
     submission.isContinued ||
-    submission.isRegenerate ||
-    submission.compact ||
+    (submission.isRegenerate && !submission.compact) ||
     submission.isTemporary ||
     submission.editedContent ||
     submission.recoverySteerId ||
@@ -62,6 +62,30 @@ export function nativeTurnFromSubmission(submission: TSubmission): NativeTurn {
     throw new Error('Unsupported native turn mode');
   }
   if (!submission.clientRequestId) throw new Error('A stable generation request id is required');
+  if (submission.compact) {
+    const cid = conversation.conversationId;
+    const anchor = userMessage.parentMessageId;
+    if (
+      !cid ||
+      ['new', 'new_conversation', 'pending', 'search'].includes(cid) ||
+      !anchor ||
+      anchor === '00000000-0000-0000-0000-000000000000' ||
+      userMessage.text?.trim() ||
+      userMessage.files?.length ||
+      submission.manualSkills?.length ||
+      submission.expectedPredecessorCreatedAt != null ||
+      submission.queuedMessageOrigin
+    ) {
+      throw new Error('Unsupported native compact submission');
+    }
+    return {
+      text: '',
+      compact: true,
+      clientRequestId: submission.clientRequestId,
+      conversationId: cid,
+      parentMessageId: anchor,
+    };
+  }
   if (!userMessage.text?.trim()) throw new Error('Native turn requires text');
   if (
     ephemeralAgent?.mcp?.length ||
@@ -140,6 +164,18 @@ async function jsonRequest<T>(
   }
   if (!response.ok) throw new NativeGenerationError(response.status, data);
   return data as T;
+}
+
+export function getNativeChatCapabilities(
+  owner: string,
+  signal?: AbortSignal,
+): Promise<{ compactionEnabled: boolean }> {
+  return jsonRequest(
+    '/api/ui/chat/capabilities?owner=' + encodeURIComponent(owner),
+    'GET',
+    undefined,
+    signal,
+  );
 }
 
 /** Admission is idempotent only with a stable request id; callers own retries. */

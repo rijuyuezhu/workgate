@@ -105,9 +105,13 @@ test('upserts an exact native publication without accepting foreign or non-nativ
   const ready = { ...data, status: 'ready', text: 'Report' };
   messages = nativeDelta(generation, messages, { ...frame, data: ready });
   expect(messages[1].attachments).toEqual([ready]);
-  expect(filterAttachmentsForPart(messages[1].attachments, undefined, 'native:1:0')).toEqual([ready]);
+  expect(filterAttachmentsForPart(messages[1].attachments, undefined, 'native:1:0')).toEqual([
+    ready,
+  ]);
   expect(filterAttachmentsForPart(messages[1].attachments, undefined, 'native:2:0')).toEqual([]);
-  expect(nativeDelta(generation, messages, { ...frame, data: { ...data, stepId: 42 } })).toBe(messages);
+  expect(nativeDelta(generation, messages, { ...frame, data: { ...data, stepId: 42 } })).toBe(
+    messages,
+  );
   expect(
     nativeDelta(generation, messages, { ...frame, data: { ...data, messageId: 'other' } }),
   ).toBe(messages);
@@ -160,7 +164,9 @@ test('native tool lifecycle preserves ordering and separates reused provider IDs
     {
       type: 'tool_call',
       tool_call: {
-        type: 'function', id: 'same', nativeStepId: 'native:1:0',
+        type: 'function',
+        id: 'same',
+        nativeStepId: 'native:1:0',
         function: { name: 'task', arguments: '', output: null },
         progress: 1,
       },
@@ -169,11 +175,35 @@ test('native tool lifecycle preserves ordering and separates reused provider IDs
     {
       type: 'tool_call',
       tool_call: {
-        type: 'function', id: 'same', nativeStepId: 'native:2:0',
+        type: 'function',
+        id: 'same',
+        nativeStepId: 'native:2:0',
         function: { name: 'task', arguments: '', output: null },
         progress: 1,
         runStepStatus: 'failed',
       },
     },
   ]);
+});
+
+test('manual compaction preserves the existing assistant anchor and sibling history on replay', () => {
+  const anchor = {
+    ...user,
+    messageId: 'anchor',
+    parentMessageId: 'user',
+    isCreatedByUser: false,
+    text: 'Prior answer',
+    sender: 'Assistant',
+  };
+  const sibling = { ...anchor, messageId: 'sibling' };
+  const compact = { ...generation, manualCompaction: true as const, userMessageId: 'anchor' };
+  const live = nativeMessages(compact, [user, anchor, sibling]);
+  expect(live.slice(0, 3)).toEqual([user, anchor, sibling]);
+  expect(live[3]).toMatchObject({
+    parentMessageId: 'anchor',
+    isCreatedByUser: false,
+    messageId: 'response',
+  });
+  expect(nativeMessages(compact, live)).toEqual(live);
+  expect(() => nativeMessages(compact, [user, sibling])).toThrow('anchor');
 });

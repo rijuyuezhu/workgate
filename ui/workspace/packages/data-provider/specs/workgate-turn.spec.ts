@@ -73,3 +73,27 @@ test('projects a queued predecessor without transmitting client queue state', ()
   expect(queued.parentMessageId).toBe('parent-1');
   expect(queued).not.toHaveProperty('queuedMessageOrigin');
 });
+
+test('projects manual compaction as an anchored summarize-only request', () => {
+  const compact = submission({
+    compact: true,
+    isRegenerate: true,
+    manualSkills: [],
+    userMessage: {
+      ...submission().userMessage,
+      text: '',
+      files: [],
+      parentMessageId: 'existing-assistant',
+    },
+  });
+  expect(nativeTurnFromSubmission(compact)).toEqual({
+    text: '',
+    compact: true,
+    clientRequestId: 'request-1',
+    conversationId: 'chat-1',
+    parentMessageId: 'existing-assistant',
+  });
+  expect(() => nativeTurnFromSubmission({ ...compact, expectedPredecessorCreatedAt: 1 })).toThrow(
+    'Unsupported native',
+  );
+});

@@ -117,3 +117,31 @@ test('does not replace persisted terminal history with a live placeholder', asyn
   expect(cb.onAdmitted).toHaveBeenCalledWith({ ...generation, status: 'complete' }, [user, final]);
   expect(followNativeGeneration).not.toHaveBeenCalled();
 });
+
+test('manual compaction verifies the server anchor without inventing a user message', async () => {
+  const anchor = { ...final, messageId: 'anchor' };
+  const compact = { ...generation, manualCompaction: true as const, userMessageId: 'anchor' };
+  jest
+    .mocked(nativeTurnFromSubmission)
+    .mockReturnValue({
+      text: '',
+      compact: true,
+      clientRequestId: 'stable',
+      conversationId: 'chat',
+      parentMessageId: 'anchor',
+    });
+  jest.mocked(startNativeGeneration).mockResolvedValue(compact);
+  getHistory.mockReset();
+  getHistory.mockResolvedValueOnce([user, anchor]).mockResolvedValueOnce([user, anchor, final]);
+  const cb = callbacks();
+  await subscribeNativeRun({ submission: {} as TSubmission }, new AbortController().signal, cb);
+  expect(cb.onAdmitted.mock.calls[0][1][1]).toEqual(anchor);
+  jest.mocked(startNativeGeneration).mockResolvedValue({ ...compact, manualCompaction: undefined });
+  await expect(
+    subscribeNativeRun(
+      { submission: {} as TSubmission },
+      new AbortController().signal,
+      callbacks(),
+    ),
+  ).rejects.toThrow('identity mismatch');
+});
