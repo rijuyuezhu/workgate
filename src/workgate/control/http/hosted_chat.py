@@ -505,11 +505,7 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
             steers = SteeringStore(repo.database)
             if request.method == "GET":
                 return JSONResponse(
-                    {
-                        "pendingSteers": steers.pending(
-                            principal.owner, generation.run_id
-                        )
-                    },
+                    steers.public_queue(principal.owner, generation.run_id),
                     headers=_HEADERS,
                 )
             payload = await request.json()

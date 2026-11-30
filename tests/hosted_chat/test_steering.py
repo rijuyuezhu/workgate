@@ -62,6 +62,14 @@ def test_queue_receipt_and_terminal_replay(context):
         two["steerId"],
     ]
     assert steering.pending("alice", job.run_id) == []
+    assert steering.public_queue("alice", job.run_id) == {
+        "pendingSteers": [],
+        "leftoverSteers": final["pendingSteers"],
+    }
+    assert steering.public_queue("bob", job.run_id) == {
+        "pendingSteers": [],
+        "leftoverSteers": [],
+    }
     successor, _ = generations.begin(
         "alice", {"conversationId": job.conversation_id, "text": "next"}
     )
@@ -82,6 +90,12 @@ def test_queue_receipt_and_terminal_replay(context):
         preempt_capable=True,
     ) == {"removed": True, "replayed": True}
     assert not enqueue(steering, job, "two", preempt=True)["leftover"]
+    assert steering.public_queue("alice", job.run_id)["leftoverSteers"] == [
+        final["pendingSteers"][0]
+    ]
+    assert (
+        steering.public_queue("alice", successor.run_id)["leftoverSteers"] == []
+    )
 
 
 def test_arm_cancel_and_owner_epoch(context):
