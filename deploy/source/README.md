@@ -24,6 +24,8 @@ On native Windows:
 
 For an Executor-only installation, select the Executor role, provide the Control URL and approve pairing in the WebUI. Control-only installations use the Control role. See the installer script's help for optional settings.
 
+For releases containing the Hosted Chat workspace, Control and Colocate preparation install the locked Hosted Chat Python extra and extract the static frontend from the exact official release wheel after checking its GitHub SHA-256 digest. No Node or Bun is needed on the host. Executor-only preparation does not fetch the frontend. Retrying a prepared Control version verifies that its assets match the release; if they differ, stop the affected service, remove only the generated `src/workgate/hosted_chat/workspace_assets` directory from that versioned checkout and retry preparation before switching.
+
 ## Upgrade a managed source installation
 
 **Before changing an existing service**, record its current version and config paths, back up its private configuration and state, and make sure any active work can be interrupted.
