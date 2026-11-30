@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import uvicorn
@@ -208,7 +209,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                                 r"/ui/chat/c/(?!new(?:[?#]|$))[^/?#]+(?:[?#].*)?$"
                             )
                         )
-                        cid = page.url.split("?", 1)[0].rsplit("/", 1)[-1]
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
                         before = repo.messages("local-user", cid)["messages"]
                         assert len(before) == 2
@@ -258,7 +259,9 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         assert started.value.status == 202
                         generation = started.value.json()
                         expect(page).to_have_url(
-                            re.compile(r"/ui/chat/c/(?!new$)[^/]+$")
+                            re.compile(
+                                r"/ui/chat/c/(?!new(?:[?#]|$))[^/?#]+(?:[?#].*)?$"
+                            )
                         )
                         for message in ("follow-up one", "follow-up two"):
                             composer.fill(message)
@@ -328,7 +331,8 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             "follow-up two",
                         ]
                         messages = WorkspaceRepository(db).messages(
-                            "local-user", page.url.rsplit("/", 1)[-1]
+                            "local-user",
+                            urlsplit(page.url).path.rsplit("/", 1)[-1],
                         )["messages"]
                         assert len(messages) == 6
                         assert all(
@@ -371,7 +375,9 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         assert queued.ok, queued.text()
                         assert page.request.post(path + "/abort").ok
                         expect(page).to_have_url(
-                            re.compile(r"/ui/chat/c/(?!new$)[^/]+$")
+                            re.compile(
+                                r"/ui/chat/c/(?!new(?:[?#]|$))[^/?#]+(?:[?#].*)?$"
+                            )
                         )
                         page.reload()
                         row = page.get_by_test_id("native-recovery-row")
@@ -417,14 +423,21 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         page.get_by_text("test answer", exact=True)
                     ).to_be_visible(timeout=15000)
                     expect(page).to_have_url(
-                        re.compile(r"/ui/chat/c/(?!new$)[^/]+$")
+                        re.compile(
+                            r"/ui/chat/c/(?!new(?:[?#]|$))[^/?#]+(?:[?#].*)?$"
+                        )
                     )
-                    conversation_url = page.url
+                    # Model-selection query parameters may disappear on reload.
+                    conversation_url = origin + urlsplit(page.url).path
                     page.reload()
                     expect(
                         page.get_by_text("test answer", exact=True)
                     ).to_be_visible(timeout=15000)
-                    expect(page).to_have_url(conversation_url)
+                    expect(page).to_have_url(
+                        re.compile(
+                            re.escape(conversation_url) + r"(?:[?#].*)?$"
+                        )
+                    )
                     # Native event streams remain open; wait on the actual UI,
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
