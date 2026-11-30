@@ -32,7 +32,10 @@ export async function subscribeNativeRun(
       if (!(error instanceof TypeError) || signal.aborted) throw error;
       generation = await startNativeGeneration(turn, signal);
     }
-    if (turn.messageId !== generation.userMessageId)
+    if (
+      !!turn.compact !== !!generation.manualCompaction ||
+      (turn.compact ? turn.parentMessageId : turn.messageId) !== generation.userMessageId
+    )
       throw new Error('Native admission identity mismatch');
     if (
       turn.conversationId &&

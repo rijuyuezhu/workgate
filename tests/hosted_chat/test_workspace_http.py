@@ -45,6 +45,26 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
 
             alice, bob = headers("alice"), headers("bob")
 
+        capability = PREFIX + "/capabilities"
+        assert (
+            await client.get(
+                capability, params={"owner": "alice"}, headers=alice
+            )
+        ).json() == {"compactionEnabled": True}
+        assert (
+            await client.get(capability, params={"owner": "alice"}, headers=bob)
+        ).status_code == 403
+        WorkspaceRepository(db).save_setting(
+            "alice", "endpoints", {"summarization": {"enabled": False}}
+        )
+        assert (
+            await client.get(
+                capability, params={"owner": "alice"}, headers=alice
+            )
+        ).json() == {"compactionEnabled": False}
+        assert (
+            await client.get(capability, params={"owner": "bob"}, headers=bob)
+        ).json() == {"compactionEnabled": True}
         prefs = PREFIX + "/preferences"
         assert (
             await client.get(prefs, params={"owner": "alice"}, headers=alice)

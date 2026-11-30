@@ -17,7 +17,7 @@ from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.memory import MemoryRepository
-from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.provider_common import ModelFinish, ModelToolCall
 from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.ui.http.workspace_assets import workspace_asset_routes
 
@@ -34,6 +34,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "steer-recovery",
         "fifo",
         "fifo-abort",
+        "compact",
     ],
 )
 def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
@@ -72,6 +73,36 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
 
         monkeypatch.setattr(
             hosted_chat, "run_authenticated_generation", execute
+        )
+    elif scenario == "compact":
+        calls = []
+        WorkspaceRepository(db).save_setting(
+            "local-user",
+            "endpoints",
+            {"summarization": {"parameters": {"maxSummaryTokens": 128}}},
+        )
+        original = hosted_chat.run_authenticated_generation
+
+        async def compact_stream(profile, messages, **kwargs):
+            if kwargs.get("emit_finish_reason"):
+                calls.append("summary")
+                assert not kwargs.get("tools")
+                yield "Earlier context."
+                yield ModelFinish("openai", "stop")
+            else:
+                calls.append("answer")
+                yield "Answer " * 100
+
+        async def compact_execute(*args, **kwargs):
+            return await original(
+                *args,
+                **kwargs,
+                stream_tools=compact_stream,
+                stream_text=compact_stream,
+            )
+
+        monkeypatch.setattr(
+            hosted_chat, "run_authenticated_generation", compact_execute
         )
     elif scenario in {"fifo", "fifo-abort"}:
         calls = []
@@ -164,6 +195,55 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                                 "browser-fixture.txt", exact=True
                             ).first
                         ).to_be_visible(timeout=15000)
+                    if scenario == "compact":
+                        composer.fill("Question " + "detail " * 160)
+                        page.get_by_test_id("send-button").click()
+                        expect(
+                            page.get_by_text(
+                                re.compile(r"Answer Answer Answer")
+                            )
+                        ).to_be_visible(timeout=15000)
+                        expect(page).to_have_url(
+                            re.compile(
+                                r"/ui/chat/c/(?!new(?:[?#]|$))[^/?#]+(?:[?#].*)?$"
+                            )
+                        )
+                        cid = page.url.split("?", 1)[0].rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+                        before = repo.messages("local-user", cid)["messages"]
+                        assert len(before) == 2
+                        page.get_by_role(
+                            "button", name=re.compile(r"Context usage")
+                        ).click()
+                        compact = page.get_by_role(
+                            "button", name="Compact context", exact=True
+                        )
+                        expect(compact).to_be_enabled(timeout=15000)
+                        compact.click()
+                        expect(
+                            page.get_by_text(
+                                "You compacted the context", exact=True
+                            )
+                        ).to_be_visible(timeout=15000)
+                        after = repo.messages("local-user", cid)["messages"]
+                        assert after[:2] == before
+                        assert len(after) == 3
+                        assert (
+                            after[-1]["parentMessageId"]
+                            == before[-1]["messageId"]
+                        )
+                        assert after[-1]["manualCompaction"] is True
+                        assert after[-1]["content"][0]["type"] == "summary"
+                        page.reload()
+                        expect(
+                            page.get_by_text(
+                                "You compacted the context", exact=True
+                            )
+                        ).to_be_visible(timeout=15000)
+                        assert calls == ["answer", "summary"]
+                        assert not errors
+                        assert not failures
+                        return
                     composer.fill("browser smoke prompt")
                     if scenario in {"fifo", "fifo-abort"}:
                         with page.expect_response(

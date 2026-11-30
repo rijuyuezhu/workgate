@@ -14,15 +14,6 @@ export function nativeMessages(
   optimistic?: TMessage,
 ): TMessage[] {
   const { conversationId, userMessageId, responseMessageId } = generation;
-  const user = history.find((message) => message.messageId === userMessageId) ?? optimistic;
-  if (!user) throw new Error('Native generation user message is missing');
-  if (user.messageId !== userMessageId) throw new Error('Native user message identity mismatch');
-  const canonicalUser = {
-    ...user,
-    conversationId,
-    parentMessageId: user.parentMessageId ?? Constants.NO_PARENT,
-    isCreatedByUser: true,
-  };
   const response: TMessage = {
     conversationId,
     messageId: responseMessageId,
@@ -31,6 +22,22 @@ export function nativeMessages(
     sender: 'Assistant',
     text: '',
     content: [],
+  };
+  if (generation.manualCompaction) {
+    const anchor = history.find(
+      (message) => message.messageId === userMessageId && message.conversationId === conversationId,
+    );
+    if (!anchor) throw new Error('Native compaction anchor is missing');
+    return [...history.filter((message) => message.messageId !== responseMessageId), response];
+  }
+  const user = history.find((message) => message.messageId === userMessageId) ?? optimistic;
+  if (!user) throw new Error('Native generation user message is missing');
+  if (user.messageId !== userMessageId) throw new Error('Native user message identity mismatch');
+  const canonicalUser = {
+    ...user,
+    conversationId,
+    parentMessageId: user.parentMessageId ?? Constants.NO_PARENT,
+    isCreatedByUser: true,
   };
   return [
     ...history.filter(
