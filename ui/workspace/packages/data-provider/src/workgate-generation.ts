@@ -18,6 +18,7 @@ export type NativeGeneration = {
   generationProtocolVersion: 1 | 2;
   status: 'running' | 'requires_action' | 'complete' | 'error' | 'aborted' | 'interrupted';
   resumed?: boolean;
+  manualCompaction?: true;
 };
 
 export type NativeTurn = {

@@ -120,6 +120,7 @@ def _body(generation: Generation, *, protocol: int | None = None) -> dict:
         if protocol is None
         else protocol,
         "status": generation.status,
+        **({"manualCompaction": True} if generation.manual_compaction else {}),
     }
 
 
