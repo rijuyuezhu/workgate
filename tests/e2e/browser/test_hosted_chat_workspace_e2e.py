@@ -25,7 +25,8 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
 @pytest.mark.browser
 @pytest.mark.timeout(90)
 @pytest.mark.parametrize(
-    "scenario", ["plain", "approval", "upload", "steer-recovery", "fifo"]
+    "scenario",
+    ["plain", "approval", "upload", "steer-recovery", "fifo", "fifo-abort"],
 )
 def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     if os.environ.get("WORKGATE_HOSTED_CHAT_E2E") != "1":
@@ -58,7 +59,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
         monkeypatch.setattr(
             hosted_chat, "run_authenticated_generation", execute
         )
-    elif scenario == "fifo":
+    elif scenario in {"fifo", "fifo-abort"}:
         calls = []
         original = hosted_chat.run_authenticated_generation
 
@@ -150,8 +151,18 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             ).first
                         ).to_be_visible(timeout=15000)
                     composer.fill("browser smoke prompt")
-                    if scenario == "fifo":
-                        page.get_by_test_id("send-button").click()
+                    if scenario in {"fifo", "fifo-abort"}:
+                        with page.expect_response(
+                            lambda response: (
+                                response.request.method == "POST"
+                                and response.url.endswith(
+                                    "/api/ui/chat/generations"
+                                )
+                            )
+                        ) as started:
+                            page.get_by_test_id("send-button").click()
+                        assert started.value.status == 202
+                        generation = started.value.json()
                         expect(page).to_have_url(
                             re.compile(r"/ui/chat/c/(?!new$)[^/]+$")
                         )
@@ -165,6 +176,49 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                                     "queued-message-row"
                                 ).get_by_text(message, exact=True)
                             ).to_be_visible()
+                        if scenario == "fifo-abort":
+                            deadline = time.monotonic() + 10
+                            while not calls and time.monotonic() < deadline:
+                                page.wait_for_timeout(50)
+                            assert calls == ["browser smoke prompt"]
+                            path = (
+                                origin
+                                + "/api/ui/chat/generations/"
+                                + generation["runId"]
+                            )
+                            assert page.request.post(path + "/abort").ok
+                            row = page.get_by_test_id(
+                                "queued-message-row"
+                            ).filter(has_text="follow-up one")
+                            expect(
+                                row.get_by_role(
+                                    "button", name="Send now", exact=True
+                                )
+                            ).to_be_visible(timeout=15000)
+                            page.wait_for_timeout(1000)
+                            assert calls == ["browser smoke prompt"]
+                            expect(
+                                page.get_by_test_id("queued-message-row")
+                            ).to_have_count(2)
+                            row.get_by_role(
+                                "button", name="Send now", exact=True
+                            ).click()
+                            released.set()
+                            expect(
+                                page.get_by_text("test answer", exact=True)
+                            ).to_have_count(2, timeout=20000)
+                            expect(
+                                page.get_by_test_id("queued-message-row")
+                            ).to_have_count(0)
+                            page.wait_for_timeout(1000)
+                            assert calls == [
+                                "browser smoke prompt",
+                                "follow-up one",
+                                "follow-up two",
+                            ]
+                            assert not errors
+                            assert not failures
+                            return
                         released.set()
                         expect(
                             page.get_by_text("test answer", exact=True)
