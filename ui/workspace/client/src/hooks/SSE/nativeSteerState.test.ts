@@ -1,6 +1,10 @@
 import type { NativeGeneration, TPendingSteer } from 'librechat-data-provider';
 import type { PendingSteer } from '~/store/families';
-import { reconcileNativeSteers, nativeAppliedSteerIds } from './nativeSteerState';
+import {
+  reconcileNativeSteers,
+  nativeAppliedSteerIds,
+  reconcileNativeRecoveredSteers,
+} from './nativeSteerState';
 
 const gen: NativeGeneration = {
   runId: 'run',
@@ -65,4 +69,33 @@ test('terminal leftovers remain manually recoverable and uncertain submissions a
   expect(reconcileNativeSteers(gen, [local], [], [], true)).toEqual([
     expect.objectContaining({ status: 'failed', deliveryUncertain: true }),
   ]);
+});
+
+test('only authoritative recovery receipts become actionable, with the originating run identity', () => {
+  const old = {
+    ...receipt,
+    runId: 'old-run',
+    generationCreatedAt: 123,
+    generationProtocolVersion: 2 as const,
+  };
+  const prior = reconcileNativeSteers(gen, [local], [receipt], [], true);
+  expect(prior[0]).toMatchObject({ nativeLeftover: true, nativeRecoveryVerified: false });
+  const restored = reconcileNativeRecoveredSteers(prior, [old], []);
+  expect(restored).toEqual([
+    expect.objectContaining({
+      nativeRunId: 'old-run',
+      nativeLeftover: true,
+      nativeRecoveryVerified: true,
+      manualSkills: ['keep'],
+    }),
+  ]);
+  expect(reconcileNativeRecoveredSteers(restored, [], [])).toEqual([]);
+  expect(reconcileNativeRecoveredSteers(restored, [old], ['client'])).toEqual([]);
+  const fallback = {
+    ...local,
+    steerId: 'fresh',
+    clientSteerId: undefined,
+    status: 'failed' as const,
+  };
+  expect(reconcileNativeRecoveredSteers([fallback], [], ['client'])).toEqual([fallback]);
 });

@@ -9,6 +9,7 @@ import {
   QueryKeys,
   getNativePendingAction,
   getNativePendingSteers,
+  getNativeSteeringRecovery,
 } from 'librechat-data-provider';
 import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
 import useNativeSSE from './useNativeSSE';
@@ -46,6 +47,7 @@ jest.mock('librechat-data-provider', () => ({
   dataService: { getConversationGeneration: jest.fn() },
   getNativePendingAction: jest.fn(),
   getNativePendingSteers: jest.fn(),
+  getNativeSteeringRecovery: jest.fn(),
 }));
 
 const generation: NativeGeneration = {
@@ -106,6 +108,7 @@ beforeEach(() => {
   getDefaultStore().set(contextSnapshotFamily('chat'), null);
   jest.mocked(getNativePendingAction).mockResolvedValue({ pendingAction: null });
   jest.mocked(getNativePendingSteers).mockResolvedValue({ pendingSteers: [] });
+  jest.mocked(getNativeSteeringRecovery).mockResolvedValue({ leftoverSteers: [] });
   jest.mocked(dataService.getConversationGeneration).mockResolvedValue({ active: false });
 });
 
@@ -316,4 +319,33 @@ test('publishes confirmed context usage for the exact run and ignores late or fo
     callbacks?.onEvent?.({ ...frame, data: { ...data, providerInputTokens: 999 } }, generation),
   );
   expect(getDefaultStore().get(contextSnapshotFamily('chat'))?.providerInputTokens).toBe(120);
+});
+
+test('discovers a durable leftover after reload without resubscribing a terminal generation', async () => {
+  jest.mocked(getNativeSteeringRecovery).mockResolvedValue({
+    leftoverSteers: [
+      {
+        steerId: 'server',
+        clientSteerId: 'client',
+        text: 'later',
+        createdAt: 1,
+        runId: 'old-run',
+        generationCreatedAt: 100,
+        generationProtocolVersion: 2,
+      },
+    ],
+  });
+  const { result, unmount } = setup(null);
+  await waitFor(() =>
+    expect(result.current).toEqual([
+      expect.objectContaining({
+        nativeRunId: 'old-run',
+        status: 'failed',
+        nativeLeftover: true,
+        nativeRecoveryVerified: true,
+      }),
+    ]),
+  );
+  expect(subscribeNativeRun).not.toHaveBeenCalled();
+  unmount();
 });

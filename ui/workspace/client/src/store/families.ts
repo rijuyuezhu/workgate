@@ -356,6 +356,10 @@ const pendingComposerTextByConvoId = atomFamily<string | undefined, string>({
  */
 export type PendingSteer = {
   steerId: string;
+  /** Exact native run whose terminal receipt has not been reclaimed. */
+  nativeRunId?: string;
+  nativeLeftover?: boolean;
+  nativeRecoveryVerified?: boolean;
   /** Optimistic id echoed by server state when SYNC beats the POST callback. */
   clientSteerId?: string;
   text: string;

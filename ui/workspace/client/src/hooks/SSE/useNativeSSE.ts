@@ -10,6 +10,7 @@ import {
   dataService,
   getNativePendingAction,
   getNativePendingSteers,
+  getNativeSteeringRecovery,
   NativeGenerationError,
 } from 'librechat-data-provider';
 import type {
@@ -23,7 +24,11 @@ import type { EventHandlerParams } from './useEventHandlers';
 import { subscribeNativeRun } from './nativeSubscription';
 import { nativeContextUsage } from './nativeContextUsage';
 import { contextSnapshotFamily } from '~/store/usage';
-import { reconcileNativeSteers, nativeAppliedSteerIds } from './nativeSteerState';
+import {
+  reconcileNativeSteers,
+  nativeAppliedSteerIds,
+  reconcileNativeRecoveredSteers,
+} from './nativeSteerState';
 import { useAuthContext } from '~/hooks/AuthContext';
 import useLocalize from '~/hooks/useLocalize';
 import store from '~/store';
@@ -133,6 +138,39 @@ export default function useNativeSSE(
     },
   );
   const resumeRun = !submission && discovery.data?.active ? discovery.data.streamId : undefined;
+
+  const recovery = useQuery(
+    ['nativeSteeringRecovery', routeId],
+    ({ signal }) => getNativeSteeringRecovery(routeId!, signal),
+    {
+      enabled: isAuthenticated && submission == null && isSaved(routeId) && historyReady,
+      retry: false,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+      refetchInterval: 5000,
+    },
+  );
+  const applyRecovery = useRecoilCallback(
+    ({ snapshot, set }) =>
+      (cid: string, receipts: NonNullable<typeof recovery.data>['leftoverSteers']) => {
+        const settledIds = snapshot.getLoadable(store.appliedSteerIdsByConvoId(cid)).getValue();
+        set(store.pendingSteersByConvoId(cid), (previous) =>
+          reconcileNativeRecoveredSteers(previous, receipts, settledIds),
+        );
+      },
+    [],
+  );
+  useEffect(() => {
+    if (
+      !isAuthenticated ||
+      submission != null ||
+      !isSaved(routeId) ||
+      !historyReady ||
+      !recovery.data
+    )
+      return;
+    applyRecovery(routeId, recovery.data.leftoverSteers);
+  }, [isAuthenticated, submission, routeId, historyReady, recovery.data, applyRecovery]);
 
   useEffect(() => {
     if (
@@ -255,6 +293,7 @@ export default function useNativeSSE(
       void queryClient.invalidateQueries([QueryKeys.activeJobs]);
       void queryClient.invalidateQueries([QueryKeys.allConversations]);
       if (generation) {
+        void queryClient.invalidateQueries(['nativeSteeringRecovery', generation.conversationId]);
         void queryClient.invalidateQueries(['streamStatus', generation.conversationId]);
         void queryClient.invalidateQueries([QueryKeys.conversation, generation.conversationId]);
       }

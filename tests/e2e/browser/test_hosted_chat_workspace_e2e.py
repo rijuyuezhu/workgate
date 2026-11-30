@@ -1,5 +1,6 @@
 """Built Hosted Chat workspace against isolated native Control transport."""
 
+import asyncio
 import os
 import re
 import socket
@@ -23,7 +24,9 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
 
 @pytest.mark.browser
 @pytest.mark.timeout(90)
-@pytest.mark.parametrize("scenario", ["plain", "approval", "upload"])
+@pytest.mark.parametrize(
+    "scenario", ["plain", "approval", "upload", "steer-recovery"]
+)
 def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     if os.environ.get("WORKGATE_HOSTED_CHAT_E2E") != "1":
         pytest.skip("requires the built workspace and Chromium")
@@ -55,7 +58,10 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
             hosted_chat, "run_authenticated_generation", execute
         )
     else:
-        calls = fake_stream(monkeypatch)
+        calls = fake_stream(
+            monkeypatch,
+            pause=asyncio.Event() if scenario == "steer-recovery" else None,
+        )
     app = build_http_app(runtime=runtime)
     # The production mount is separately gated by integration acceptance.
     app.router.routes.extend(workspace_asset_routes("/ui", asset_dir=assets))
@@ -122,6 +128,60 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             ).first
                         ).to_be_visible(timeout=15000)
                     composer.fill("browser smoke prompt")
+                    if scenario == "steer-recovery":
+                        with page.expect_response(
+                            lambda response: (
+                                response.request.method == "POST"
+                                and response.url.endswith(
+                                    "/api/ui/chat/generations"
+                                )
+                            )
+                        ) as started:
+                            page.get_by_test_id("send-button").click()
+                        assert started.value.status == 202
+                        generation = started.value.json()
+                        deadline = time.monotonic() + 10
+                        while not calls and time.monotonic() < deadline:
+                            page.wait_for_timeout(50)
+                        assert len(calls) == 1
+                        path = (
+                            origin
+                            + "/api/ui/chat/generations/"
+                            + generation["runId"]
+                        )
+                        queued = page.request.post(
+                            path + "/steering",
+                            data={
+                                "text": "recover my follow-up",
+                                "clientSteerId": "browser-recovery",
+                            },
+                        )
+                        assert queued.ok, queued.text()
+                        assert page.request.post(path + "/abort").ok
+                        expect(page).to_have_url(
+                            re.compile(r"/ui/chat/c/(?!new$)[^/]+$")
+                        )
+                        page.reload()
+                        row = page.get_by_test_id("native-recovery-row")
+                        expect(row).to_contain_text(
+                            "recover my follow-up", timeout=15000
+                        )
+                        row.get_by_role("button", name="Edit message").click()
+                        expect(composer).to_have_value(
+                            "recover my follow-up", timeout=15000
+                        )
+                        expect(row).to_have_count(0)
+                        assert (
+                            page.request.get(path + "/steering").json()[
+                                "leftoverSteers"
+                            ]
+                            == []
+                        )
+                        page.wait_for_timeout(1000)
+                        assert len(calls) == 1
+                        assert not errors
+                        assert not failures
+                        return
                     page.get_by_test_id("send-button").click()
                     if scenario == "approval":
                         review = page.locator("#pending-tool-approval-panel")
