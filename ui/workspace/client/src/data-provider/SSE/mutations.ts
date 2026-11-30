@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { apiBaseUrl, EModelEndpoint, dataService, getNativePendingAction, resolveNativeAction } from 'librechat-data-provider';
+import { apiBaseUrl, EModelEndpoint, dataService, getNativePendingAction, resolveNativeAction, mutateNativeSteering, NativeGenerationError } from 'librechat-data-provider';
 import type { Agents, TMessage, TEphemeralAgent, TPendingSteer } from 'librechat-data-provider';
 import { postGenerationRequest } from './protocol';
 
@@ -228,11 +228,24 @@ export interface SteerMessageResponse {
  * Rejections carry a `code` the caller degrades on (NO_ACTIVE_RUN → normal
  * send, RUN_PAUSED / STEER_UNSUPPORTED → client-side queue).
  */
+async function exactSteeringRun(conversationId: string, generationCreatedAt?: number): Promise<string> {
+  if (generationCreatedAt == null) throw new NativeGenerationError(409, {code: 'RUN_REPLACED', generationProtocolVersion: 2});
+  const status = await dataService.getConversationGeneration(conversationId);
+  if (!status.streamId || status.createdAt !== generationCreatedAt) {
+    throw new NativeGenerationError(409, {code: 'RUN_REPLACED', generationProtocolVersion: 2});
+  }
+  // The native store performs the authoritative exact-run, status and grant
+  // checks atomically, including receipt replay after terminal settlement.
+  return status.streamId;
+}
+
 export const steerMessage = async (params: SteerMessageParams): Promise<SteerMessageResponse> => {
-  return postGenerationRequest<SteerMessageResponse>(
-    `${apiBaseUrl()}/api/agents/chat/steer`,
-    params,
-  );
+  const run = await exactSteeringRun(params.conversationId, params.generationCreatedAt);
+  const { files, ...body } = params;
+  return mutateNativeSteering<SteerMessageResponse>(run, 'enqueue', {
+    ...body,
+    ...(files?.length ? { files: files.map(({file_id}) => ({file_id})) } : {}),
+  });
 };
 
 /** React Query mutation hook for steering; the injection arrives on the SSE. */
@@ -263,10 +276,8 @@ export interface CancelSteerResponse {
 export const cancelSteerMessage = async (
   params: CancelSteerParams,
 ): Promise<CancelSteerResponse> => {
-  return postGenerationRequest<CancelSteerResponse>(
-    `${apiBaseUrl()}/api/agents/chat/steer/cancel`,
-    params,
-  );
+  const run = await exactSteeringRun(params.conversationId, params.generationCreatedAt);
+  return mutateNativeSteering<CancelSteerResponse>(run, 'cancel', {...params});
 };
 
 export function useCancelSteerMutation() {
@@ -296,10 +307,8 @@ export interface ArmSteerResponse {
  * cancelled, or the deployment cannot seal mid-stream (`PREEMPT_UNSUPPORTED`).
  */
 export const armSteerMessage = async (params: ArmSteerParams): Promise<ArmSteerResponse> => {
-  return postGenerationRequest<ArmSteerResponse>(
-    `${apiBaseUrl()}/api/agents/chat/steer/arm`,
-    params,
-  );
+  const run = await exactSteeringRun(params.conversationId, params.generationCreatedAt);
+  return mutateNativeSteering<ArmSteerResponse>(run, 'arm', {...params});
 };
 
 export function useArmSteerMutation() {

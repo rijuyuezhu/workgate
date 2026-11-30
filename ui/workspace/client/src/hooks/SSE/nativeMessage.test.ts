@@ -53,3 +53,32 @@ test('merges ordered native text and reasoning without accepting another run res
     ],
   });
 });
+
+test('applied steers form an ordered public content boundary and never duplicate', () => {
+  let messages = nativeMessages(generation, [user]);
+  messages = nativeDelta(generation, messages, delta('response', 'text', 'before'));
+  const frame = {
+    event: 'on_steer_applied',
+    data: {
+      conversationId: 'chat',
+      responseMessageId: 'response',
+      steerId: 'steer-1',
+      part: { type: 'steer', steer: 'next', steerId: 'steer-1' },
+      index: 1,
+    },
+  };
+  messages = nativeDelta(generation, messages, frame);
+  messages = nativeDelta(generation, messages, frame);
+  messages = nativeDelta(generation, messages, delta('response', 'text', 'after'));
+  expect(messages[1].content).toEqual([
+    { type: 'text', text: 'before', phase: 'final_answer' },
+    { type: 'steer', steer: 'next', steerId: 'steer-1' },
+    { type: 'text', text: 'after', phase: 'final_answer' },
+  ]);
+  expect(
+    nativeDelta(generation, messages, {
+      ...frame,
+      data: { ...frame.data, conversationId: 'other' },
+    }),
+  ).toBe(messages);
+});
