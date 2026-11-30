@@ -80,6 +80,31 @@ def _bool(request: Request, key: str) -> bool:
     return value == "true"
 
 
+def _validate_pinned_preferences(payload: dict) -> None:
+    """Keep reserved sidebar records usable by every retained React reader."""
+    if "favorites" in payload:
+        favorites = payload["favorites"]
+        if not isinstance(favorites, list) or len(favorites) > 50:
+            raise ValueError("Invalid favorites")
+        for favorite in favorites:
+            if (
+                not isinstance(favorite, dict)
+                or set(favorite)
+                not in ({"agentId"}, {"spec"}, {"model", "endpoint"})
+                or not all(
+                    isinstance(value, str) and 0 < len(value) <= 500
+                    for value in favorite.values()
+                )
+            ):
+                raise ValueError("Invalid favorite")
+    if "pinnedOrder" in payload:
+        order = payload["pinnedOrder"]
+        if not isinstance(order, list) or not all(
+            isinstance(value, str) and 0 < len(value) <= 2000 for value in order
+        ):
+            raise ValueError("Invalid pinned order")
+
+
 def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
     async def repo(request: Request):
         payload = (
@@ -167,6 +192,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
                 )
             ):
                 raise ValueError("Invalid workspace preferences")
+            _validate_pinned_preferences(payload)
             # Reject non-JSON numeric values before persisting a patch.
             json.dumps(payload, allow_nan=False)
             return response(

@@ -31,6 +31,7 @@ import {
 import { resetChatFilterSessionAtom } from '~/components/Conversations/chatFilters';
 import store from '~/store';
 import { nativeControlUrl } from '~/components/LSM/nativeControl';
+import { setSessionPrincipal } from '~/utils/session';
 
 const AuthContext = (import.meta.hot?.data?.__AuthContext ??
   createContext<TAuthContext | undefined>(undefined)) as React.Context<TAuthContext | undefined>;
@@ -87,6 +88,7 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
   const renewal = useRef<Promise<unknown>>();
 
   const clearAccount = useCallback(() => {
+    setSessionPrincipal(undefined);
     setTokenHeader(undefined);
     setQueriesEnabled(false);
     setUser(undefined);
@@ -122,6 +124,7 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (!previous) {
+          setSessionPrincipal(next.owner);
           const user = projectUser(next);
           setUser(user);
           queryClient.setQueryData([QueryKeys.user], user);

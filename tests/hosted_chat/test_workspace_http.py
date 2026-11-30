@@ -100,6 +100,50 @@ async def test_workspace_http_owner_isolation_metadata_and_unread(tmp_path):
         assert (
             await client.get(prefs, params={"owner": "alice"}, headers=alice)
         ).json() == {"theme": "dark", "fontSize": 16}
+        favorites = [{"model": "model", "endpoint": "channel"}]
+        pinned_order = ["favorite:model", "chat:example"]
+        for changes in (
+            {"favorites": favorites},
+            {"pinnedOrder": pinned_order},
+        ):
+            assert (
+                await client.patch(
+                    prefs,
+                    params={"owner": "alice"},
+                    json=changes,
+                    headers=alice,
+                )
+            ).status_code == 200
+        assert (
+            await client.get(prefs, params={"owner": "alice"}, headers=alice)
+        ).json() == {
+            "theme": "dark",
+            "fontSize": 16,
+            "favorites": favorites,
+            "pinnedOrder": pinned_order,
+        }
+        assert (
+            await client.patch(
+                prefs,
+                params={"owner": "alice"},
+                json={"favorites": []},
+                headers=bob,
+            )
+        ).status_code == 403
+        for invalid in (
+            {"favorites": [None]},
+            {"favorites": [{"model": "m"}]},
+            {"favorites": [{"agentId": "x"}] * 51},
+            {"pinnedOrder": [123]},
+        ):
+            assert (
+                await client.patch(
+                    prefs,
+                    params={"owner": "alice"},
+                    json=invalid,
+                    headers=alice,
+                )
+            ).status_code == 400
         projects = PREFIX + "/projects"
         conversations = PREFIX + "/conversations"
         assert (await client.get(projects)).status_code == 401

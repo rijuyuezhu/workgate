@@ -72,23 +72,36 @@ export function updateCodeEnvironmentSettings({
   return request.patch(endpoints.codeEnvironmentSettings(id), { settings });
 }
 
-export function getFavorites(): Promise<q.TUserFavorite[]> {
-  return request.get(`${endpoints.apiBaseUrl()}/api/user/settings/favorites`);
+function workspacePreferences(owner: string | undefined): string {
+  if (!owner) throw new Error('Workgate session unavailable');
+  return `/api/ui/chat/preferences?owner=${encodeURIComponent(owner)}`;
 }
 
-export function updateFavorites(favorites: q.TUserFavorite[]): Promise<q.TUserFavorite[]> {
-  return request.post(`${endpoints.apiBaseUrl()}/api/user/settings/favorites`, {
-    favorites,
-  });
+export async function getFavorites(owner: string | undefined): Promise<q.TUserFavorite[]> {
+  const prefs = await request.get<{ favorites?: q.TUserFavorite[] }>(workspacePreferences(owner));
+  return Array.isArray(prefs.favorites) ? prefs.favorites : [];
+}
+
+export async function updateFavorites(
+  favorites: q.TUserFavorite[],
+  owner: string | undefined,
+): Promise<q.TUserFavorite[]> {
+  const prefs = await request.patch(workspacePreferences(owner), { favorites });
+  return prefs.favorites;
 }
 
 /** Combined Pinned-section display order: favorite and pinned-chat entry keys interleaved. */
-export function getPinnedOrder(): Promise<string[]> {
-  return request.get(endpoints.pinnedOrder());
+export async function getPinnedOrder(owner: string | undefined): Promise<string[]> {
+  const prefs = await request.get<{ pinnedOrder?: string[] }>(workspacePreferences(owner));
+  return Array.isArray(prefs.pinnedOrder) ? prefs.pinnedOrder : [];
 }
 
-export function updatePinnedOrder(pinnedOrder: string[]): Promise<string[]> {
-  return request.post(endpoints.pinnedOrder(), { pinnedOrder });
+export async function updatePinnedOrder(
+  pinnedOrder: string[],
+  owner: string | undefined,
+): Promise<string[]> {
+  const prefs = await request.patch(workspacePreferences(owner), { pinnedOrder });
+  return prefs.pinnedOrder;
 }
 
 /** Tool favorites — starred marketplace items (builtins, tools, MCP servers, skills). */

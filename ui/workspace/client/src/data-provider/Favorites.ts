@@ -41,6 +41,8 @@ const isForeignSession = (owner?: string): boolean =>
 const sameFavorite = (a: TToolFavorite, b: TToolFavorite) =>
   a.itemType === b.itemType && a.itemId === b.itemId;
 
+const ownerByFavorites = new WeakMap<FavoritesState, string | undefined>();
+
 export const useGetFavoritesQuery = (
   config?: Omit<UseQueryOptions<FavoritesState, Error>, 'queryKey' | 'queryFn'>,
 ) => {
@@ -51,7 +53,7 @@ export const useGetFavoritesQuery = (
   const reconcile = reconcileWhenIdle(queryClient, MutationKeys.updateFavorites);
   return useQuery<FavoritesState, Error>(
     [QueryKeys.favorites],
-    () => dataService.getFavorites() as Promise<FavoritesState>,
+    () => dataService.getFavorites(getSessionPrincipal()),
     {
       ...reconcile,
       ...config,
@@ -62,8 +64,13 @@ export const useGetFavoritesQuery = (
 export const useUpdateFavoritesMutation = () => {
   const queryClient = useQueryClient();
   return useMutation(
-    (favorites: FavoritesState) =>
-      dataService.updateFavorites(favorites) as Promise<FavoritesState>,
+    (favorites: FavoritesState) => {
+      const owner = ownerByFavorites.get(favorites);
+      return enqueue(`favorites:${owner ?? ''}`, async () => {
+        if (isForeignSession(owner)) throw new Error('Favorite update abandoned: account changed');
+        return dataService.updateFavorites(favorites, owner);
+      });
+    },
     {
       /* Keyed so the write is observable from other hook instances: a favorite
        * row runs its own `useFavorites`, so its removal is invisible to the
@@ -71,18 +78,22 @@ export const useUpdateFavoritesMutation = () => {
       mutationKey: [MutationKeys.updateFavorites],
       // Optimistic update to prevent UI flickering when toggling favorites
       onMutate: async (newFavorites) => {
+        const owner = getSessionPrincipal();
+        ownerByFavorites.set(newFavorites, owner);
         await queryClient.cancelQueries([QueryKeys.favorites]);
+        if (isForeignSession(owner)) return { owner };
         const previousFavorites = queryClient.getQueryData<FavoritesState>([QueryKeys.favorites]);
         queryClient.setQueryData([QueryKeys.favorites], newFavorites);
-        return { previousFavorites };
+        return { previousFavorites, owner };
       },
       onError: (_err, _newFavorites, context) => {
-        if (context?.previousFavorites) {
+        if (context?.previousFavorites && !isForeignSession(context.owner)) {
           queryClient.setQueryData([QueryKeys.favorites], context.previousFavorites);
         }
       },
-      onSettled: () => {
+      onSettled: (_data, _error, _favorites, context) => {
         if (
+          !isForeignSession(context?.owner) &&
           queryClient.isMutating({ mutationKey: [MutationKeys.updateFavorites] }) === 1 &&
           queryClient.getQueryState([QueryKeys.favorites])?.isInvalidated
         ) {
@@ -101,7 +112,8 @@ export const useGetPinnedOrderQuery = (
    * post a full array that undoes whatever the other tab saved. */
   const queryClient = useQueryClient();
   const reconcile = reconcileWhenIdle(queryClient, MutationKeys.updatePinnedOrder);
-  return useQuery<string[], Error>([QueryKeys.pinnedOrder], () => dataService.getPinnedOrder(), {
+  return useQuery<string[], Error>([QueryKeys.pinnedOrder], () =>
+    dataService.getPinnedOrder(getSessionPrincipal()), {
     ...reconcile,
     ...config,
     onSuccess: (order) => {
@@ -147,8 +159,8 @@ export const useUpdatePinnedOrderMutation = () => {
     (pinnedOrder: string[]) => {
       const owner = ownerByOrder.get(pinnedOrder);
       return enqueue(`${PINNED_ORDER_QUEUE}:${owner ?? ''}`, async () => {
-        /* A queued write runs later and carries whatever Authorization header
-         * is current by then. If the session changed while it waited, sending
+        /* A queued write runs later under the current browser session.
+         * If the session changed while it waited, sending
          * it would write one account's order into another's document. */
         if (isForeignSession(owner)) {
           throw new Error('pinnedOrder write abandoned: the signed-in user changed');
@@ -163,7 +175,7 @@ export const useUpdatePinnedOrderMutation = () => {
           return pinnedOrder;
         }
         try {
-          return await dataService.updatePinnedOrder(pinnedOrder);
+          return await dataService.updatePinnedOrder(pinnedOrder, owner);
         } catch (error) {
           /* Corrected here rather than in `onError` because the section that
            * owns this hook is unmounted while a search is active, and the
