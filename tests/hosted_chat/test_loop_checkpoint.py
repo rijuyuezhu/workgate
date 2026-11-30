@@ -487,7 +487,9 @@ async def test_public_tool_event_commits_with_exact_root_checkpoint(lease):
     with pytest.raises(sqlite3.IntegrityError, match="journal unavailable"):
         await checkpoint.save(state, [call])
     assert checkpoint.active == initial
-    assert checkpoint.saver.get_tuple(checkpoint.base)["config"] == initial
+    saved = checkpoint.saver.get_tuple(checkpoint.base)
+    assert saved is not None
+    assert saved["config"] == initial
     with lease.database.connect() as db:
         db.execute("DROP TRIGGER reject_public_tool")
 
