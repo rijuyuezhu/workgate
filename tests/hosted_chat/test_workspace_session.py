@@ -6,6 +6,8 @@ import pytest
 from tests.support.hosted_chat_http import runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 from workgate.ui.session import (
@@ -41,6 +43,14 @@ async def test_workspace_local_session(tmp_path, enabled):
         assert response.json()["csrfCookieName"] == ui_csrf_cookie_name(ORIGIN)
         assert response.headers["cache-control"] == "no-store"
         assert "token" not in response.json()
+        assert response.json()["memoryAvailable"] is True
+        repo = WorkspaceRepository(SQLiteDatabase(runtime.config.state_dir))
+        repo.save_setting("local-user", "user.memories", False)
+        assert (await client.get(SESSION)).json()["memoryAvailable"] is True
+        repo.save_setting(
+            "local-user", "webui.memory.config", {"disabled": True}
+        )
+        assert (await client.get(SESSION)).json()["memoryAvailable"] is False
 
 
 @pytest.mark.asyncio
@@ -83,6 +93,7 @@ async def test_workspace_cookie_session_and_csrf(tmp_path):
         session = await client.get(SESSION, headers=BINDING)
         assert session.status_code == 200, session.text
         assert session.json() == {
+            "memoryAvailable": True,
             "owner": "alice",
             "scopes": ["shell:read"],
             "authMode": "oauth",

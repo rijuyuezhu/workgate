@@ -11,6 +11,7 @@ export type WorkgateSession = {
   authMode: 'none' | 'oauth';
   nativeUiPath: string;
   csrfCookieName: string;
+  memoryAvailable?: boolean;
 };
 
 let csrfCookieName: string | undefined;

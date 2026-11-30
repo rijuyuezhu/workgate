@@ -10,6 +10,7 @@ from starlette.routing import Route
 
 from ...hosted_chat.bookmarks import BookmarkConflict, Bookmarks
 from ...hosted_chat.database import SQLiteDatabase
+from ...hosted_chat.memory import memory_config
 from ...hosted_chat.sampling import validate_sampling
 from ...hosted_chat.storage import WorkspaceRepository
 from ...ui.http.routes import UI_API_PREFIX, ui_csrf_cookie_for_request
@@ -160,8 +161,13 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         try:
             principal = _principal(runtime, request)
             principal.check()
+            workspace = WorkspaceRepository(
+                SQLiteDatabase(runtime.config.state_dir)
+            )
             return response(
                 {
+                    "memoryAvailable": memory_config(workspace, principal.owner)
+                    is not None,
                     "owner": principal.owner,
                     "scopes": sorted(principal.scopes),
                     "authMode": runtime.config.auth_mode,
