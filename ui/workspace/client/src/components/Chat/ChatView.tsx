@@ -10,11 +10,7 @@ import type { ChatFormValues } from '~/common';
 import {
   useScrollbarGutterSeed,
   useAddedResponse,
-  useResumeOnLoad,
-  useAdaptiveSSE,
   useChatHelpers,
-  useQueueDrain,
-  useQueuedTurnReveal,
   useLocalize,
 } from '~/hooks';
 import { ChatContext, AddedChatContext, ChatFormProvider, useFileMapContext } from '~/Providers';
@@ -32,6 +28,7 @@ import Landing from './Landing';
 import Header from './Header';
 import { cn } from '~/utils';
 import store from '~/store';
+import useNativeSSE from '~/hooks/SSE/useNativeSSE';
 
 function LoadingSpinner() {
   return (
@@ -98,20 +95,7 @@ function ChatView({ index = 0, project }: { index?: number; project?: TChatProje
       : undefined;
   const activeSubagentThread = activeConversation?.subagentThread;
 
-  useAdaptiveSSE(rootSubmission, chatHelpers, false, index);
-
-  // Auto-resume if navigating back to conversation with active job.
-  // Wait for messages to load AND the warm-cache background revalidation to
-  // settle: a stale invalidated cache mounts with isLoading false while the
-  // refetch is in flight, and resume must not build from (or race) it.
-  useResumeOnLoad(conversationId, chatHelpers.getMessages, index, !isLoading && !isFetching);
-
-  // Show a server-owned queued follow-up as the next user turn as soon as its
-  // predecessor completes, ahead of the receipt and active-job polls.
-  const revealQueuedTurn = useQueuedTurnReveal(conversationId, index);
-
-  // Auto-send queued follow-up messages once a run finishes cleanly.
-  useQueueDrain(index, conversationId, chatHelpers.ask, revealQueuedTurn);
+  useNativeSSE(rootSubmission, conversationId, chatHelpers, index, !isLoading && !isFetching);
 
   let content: JSX.Element | null | undefined;
   const isLandingPage =
