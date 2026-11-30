@@ -25,7 +25,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
 @pytest.mark.browser
 @pytest.mark.timeout(90)
 @pytest.mark.parametrize(
-    "scenario", ["plain", "approval", "upload", "steer-recovery"]
+    "scenario", ["plain", "approval", "upload", "steer-recovery", "fifo"]
 )
 def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     if os.environ.get("WORKGATE_HOSTED_CHAT_E2E") != "1":
@@ -34,6 +34,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     assert (assets / "index.html").is_file()
     runtime = runtime_for(tmp_path)
     db = provider(runtime)
+    released = threading.Event()
     if scenario == "approval":
         calls = []
         original = hosted_chat.run_authenticated_generation
@@ -56,6 +57,27 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
 
         monkeypatch.setattr(
             hosted_chat, "run_authenticated_generation", execute
+        )
+    elif scenario == "fifo":
+        calls = []
+        original = hosted_chat.run_authenticated_generation
+
+        async def fifo_stream(profile, messages, **kwargs):
+            calls.append(messages[-1]["content"])
+            while not released.is_set():
+                await asyncio.sleep(0.05)
+            yield "test answer"
+
+        async def fifo_execute(*args, **kwargs):
+            return await original(
+                *args,
+                **kwargs,
+                stream_tools=fifo_stream,
+                stream_text=fifo_stream,
+            )
+
+        monkeypatch.setattr(
+            hosted_chat, "run_authenticated_generation", fifo_execute
         )
     else:
         calls = fake_stream(
@@ -128,6 +150,48 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             ).first
                         ).to_be_visible(timeout=15000)
                     composer.fill("browser smoke prompt")
+                    if scenario == "fifo":
+                        page.get_by_test_id("send-button").click()
+                        expect(page).to_have_url(
+                            re.compile(r"/ui/chat/c/(?!new$)[^/]+$")
+                        )
+                        for message in ("follow-up one", "follow-up two"):
+                            composer.fill(message)
+                            page.get_by_test_id(
+                                "during-run-send-button"
+                            ).click()
+                            expect(
+                                page.get_by_test_id(
+                                    "queued-message-row"
+                                ).get_by_text(message, exact=True)
+                            ).to_be_visible()
+                        released.set()
+                        expect(
+                            page.get_by_text("test answer", exact=True)
+                        ).to_have_count(3, timeout=20000)
+                        expect(
+                            page.get_by_test_id("queued-message-row")
+                        ).to_have_count(0)
+                        expect(composer).to_be_editable()
+                        page.wait_for_timeout(1000)
+                        assert calls == [
+                            "browser smoke prompt",
+                            "follow-up one",
+                            "follow-up two",
+                        ]
+                        messages = WorkspaceRepository(db).messages(
+                            "local-user", page.url.rsplit("/", 1)[-1]
+                        )["messages"]
+                        assert len(messages) == 6
+                        assert all(
+                            b["parentMessageId"] == a["messageId"]
+                            for a, b in zip(
+                                messages[:-1], messages[1:], strict=True
+                            )
+                        )
+                        assert not errors
+                        assert not failures
+                        return
                     if scenario == "steer-recovery":
                         with page.expect_response(
                             lambda response: (

@@ -29,6 +29,7 @@ import Header from './Header';
 import { cn } from '~/utils';
 import store from '~/store';
 import useNativeSSE from '~/hooks/SSE/useNativeSSE';
+import useQueueDrain from '~/hooks/Chat/useQueueDrain';
 
 function LoadingSpinner() {
   return (
@@ -96,6 +97,7 @@ function ChatView({ index = 0, project }: { index?: number; project?: TChatProje
   const activeSubagentThread = activeConversation?.subagentThread;
 
   useNativeSSE(rootSubmission, conversationId, chatHelpers, index, !isLoading && !isFetching);
+  useQueueDrain(index, conversationId, chatHelpers.ask);
 
   let content: JSX.Element | null | undefined;
   const isLandingPage =

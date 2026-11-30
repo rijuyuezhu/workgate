@@ -13,6 +13,9 @@ import {
 } from 'librechat-data-provider';
 import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
 import useNativeSSE from './useNativeSSE';
+import { setSessionPrincipal } from '~/utils/session';
+import { NativeGenerationError } from 'librechat-data-provider';
+import type { QueuedMessage } from '~/store/families';
 import { contextSnapshotFamily } from '~/store/usage';
 import store from '~/store';
 import { pendingApprovalActionFamily } from '~/components/Chat/approval/state';
@@ -30,6 +33,8 @@ jest.mock('~/store', () => {
       submissionByIndex: atomFamily({ key: 'nativeTestSubmission', default: null }),
       showStopButtonByIndex: atomFamily({ key: 'nativeTestStop', default: false }),
       activeRunFamily: atomFamily({ key: 'nativeTestRun', default: null }),
+      runEndByIndex: atomFamily({ key: 'nativeTestRunEnd', default: null }),
+      queuedMessagesByConvoId: atomFamily({ key: 'nativeTestQueued', default: [] }),
       appliedSteerIdsByConvoId: atomFamily({ key: 'nativeTestAppliedSteers', default: [] }),
       acceptedSteerClientIdsByConvoId: atomFamily({ key: 'nativeTestAcceptedSteers', default: [] }),
       pendingSteersByConvoId: atomFamily({ key: 'nativeTestPendingSteers', default: [] }),
@@ -89,9 +94,11 @@ function setup(initial: TSubmission | null, route = 'chat') {
       </QueryClientProvider>
     </RecoilRoot>
   );
+  let queue: QueuedMessage[] = [];
   const hook = renderHook(
     ({ turn, routeId }) => {
       useNativeSSE(turn, routeId, helpers, 0, true);
+      queue = useRecoilValue(store.queuedMessagesByConvoId('chat'));
       return useRecoilValue(store.pendingSteersByConvoId('chat'));
     },
     {
@@ -99,11 +106,12 @@ function setup(initial: TSubmission | null, route = 'chat') {
       initialProps: { turn: initial, routeId: route },
     },
   );
-  return { ...hook, helpers, queryClient };
+  return { ...hook, helpers, queryClient, getQueue: () => queue };
 }
 
 beforeEach(() => {
   jest.resetAllMocks();
+  setSessionPrincipal('local-user');
   getDefaultStore().set(pendingApprovalActionFamily('chat'), null);
   getDefaultStore().set(contextSnapshotFamily('chat'), null);
   jest.mocked(getNativePendingAction).mockResolvedValue({ pendingAction: null });
@@ -347,5 +355,26 @@ test('discovers a durable leftover after reload without resubscribing a terminal
     ]),
   );
   expect(subscribeNativeRun).not.toHaveBeenCalled();
+  unmount();
+});
+
+test.each([
+  [409, 'rejected'],
+  [429, 'uncertain'],
+] as const)('preserves queued origin after admission failure %s', async (status, expected) => {
+  const item = { id: 'queued', text: 'follow up', createdAt: 1, expectedPredecessorCreatedAt: 123 };
+  const turn = { ...submission, queuedMessageOrigin: { item, beforeIds: [], afterIds: [] } };
+  jest.mocked(subscribeNativeRun).mockRejectedValue(new NativeGenerationError(status, {}));
+  const { getQueue, unmount } = setup(turn);
+  await waitFor(() =>
+    expect(getQueue()).toEqual([
+      expect.objectContaining({
+        id: 'queued',
+        text: 'follow up',
+        server: expect.objectContaining({ status: expected }),
+      }),
+    ]),
+  );
+  expect(getQueue()[0].expectedPredecessorCreatedAt).toBe(status === 409 ? undefined : 123);
   unmount();
 });

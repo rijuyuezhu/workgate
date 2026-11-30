@@ -26,6 +26,7 @@ export type NativeTurn = {
   messageId?: string;
   conversationId?: string | null;
   parentMessageId?: string | null;
+  expectedPredecessorCreatedAt?: number;
   projectId?: string | null;
   agent_id?: string | null;
   endpoint?: string;
@@ -51,8 +52,6 @@ export function nativeTurnFromSubmission(submission: TSubmission): NativeTurn {
     submission.isTemporary ||
     submission.editedContent ||
     submission.recoverySteerId ||
-    submission.expectedPredecessorCreatedAt != null ||
-    submission.queuedMessageOrigin ||
     submission.addedConvo ||
     endpointOption.assistant_id ||
     isAssistantsEndpoint(endpoint) ||
@@ -84,6 +83,9 @@ export function nativeTurnFromSubmission(submission: TSubmission): NativeTurn {
     messageId: userMessage.messageId,
     conversationId: conversation.conversationId,
     parentMessageId: userMessage.parentMessageId,
+    ...(submission.expectedPredecessorCreatedAt != null && {
+      expectedPredecessorCreatedAt: submission.expectedPredecessorCreatedAt,
+    }),
     projectId: conversation.chatProjectId,
     agent_id: endpointOption.agent_id ?? conversation.agent_id,
     ...(endpoint ? { endpoint } : {}),
@@ -211,7 +213,12 @@ export function getNativeSteeringRecovery(
   conversationId: string,
   signal?: AbortSignal,
 ): Promise<{ leftoverSteers: NativeLeftoverSteer[] }> {
-  return jsonRequest(ROOT + '/conversation/' + encodeURIComponent(conversationId) + '/steering-recovery', 'GET', undefined, signal);
+  return jsonRequest(
+    ROOT + '/conversation/' + encodeURIComponent(conversationId) + '/steering-recovery',
+    'GET',
+    undefined,
+    signal,
+  );
 }
 
 /** Mutation target is a durable run, not the reusable conversation stream ID. */
