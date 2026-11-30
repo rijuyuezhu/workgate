@@ -17,20 +17,21 @@ from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.memory import MemoryRepository
 from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.ui.http.workspace_assets import workspace_asset_routes
 
 
 @pytest.mark.browser
 @pytest.mark.timeout(90)
-@pytest.mark.parametrize("approval", [False, True])
-def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, approval):
+@pytest.mark.parametrize("scenario", ["plain", "approval", "upload"])
+def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
     if os.environ.get("WORKGATE_HOSTED_CHAT_E2E") != "1":
         pytest.skip("requires the built workspace and Chromium")
     assets = Path(__file__).resolve().parents[3] / "ui/workspace/client/dist"
     assert (assets / "index.html").is_file()
     runtime = runtime_for(tmp_path)
     db = provider(runtime)
-    if approval:
+    if scenario == "approval":
         calls = []
         original = hosted_chat.run_authenticated_generation
 
@@ -96,9 +97,33 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, approval):
                     page.goto(origin + "/ui/chat/c/new")
                     composer = page.get_by_test_id("text-input")
                     expect(composer).to_be_visible(timeout=15000)
+                    record = None
+                    if scenario == "upload":
+                        with page.expect_response(
+                            lambda response: (
+                                response.request.method == "POST"
+                                and response.url.endswith("/api/ui/chat/files")
+                            )
+                        ) as upload:
+                            page.locator(
+                                'input[type="file"]'
+                            ).first.set_input_files(
+                                {
+                                    "name": "browser-fixture.txt",
+                                    "mimeType": "text/plain",
+                                    "buffer": b"Browser fixture content.",
+                                }
+                            )
+                        assert upload.value.status == 201
+                        record = upload.value.json()
+                        expect(
+                            page.get_by_text(
+                                "browser-fixture.txt", exact=True
+                            ).first
+                        ).to_be_visible(timeout=15000)
                     composer.fill("browser smoke prompt")
                     page.get_by_test_id("send-button").click()
-                    if approval:
+                    if scenario == "approval":
                         review = page.locator("#pending-tool-approval-panel")
                         expect(review).to_be_visible(timeout=15000)
                         assert MemoryRepository(db).list("local-user") == []
@@ -127,12 +152,32 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, approval):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if approval:
+                    if scenario == "approval":
                         assert calls == ["user", "tool"]
                         assert [
                             item["value"]
                             for item in MemoryRepository(db).list("local-user")
                         ] == ["Use concise answers."]
+                    elif scenario == "upload":
+                        assert record is not None
+                        expect(
+                            page.get_by_text(
+                                "browser-fixture.txt", exact=True
+                            ).first
+                        ).to_be_visible(timeout=15000)
+                        download = page.request.get(origin + record["filepath"])
+                        assert download.ok
+                        assert download.body() == b"Browser fixture content."
+                        assert len(calls) == 1
+                        assert "Browser fixture content." in repr(calls[0])
+                        messages = WorkspaceRepository(db).messages(
+                            "local-user", conversation_url.rsplit("/", 1)[-1]
+                        )["messages"]
+                        assert any(
+                            file.get("file_id") == record["file_id"]
+                            for message in messages
+                            for file in message.get("files", [])
+                        )
                     else:
                         assert calls == ["browser smoke prompt"]
                     assert not errors
