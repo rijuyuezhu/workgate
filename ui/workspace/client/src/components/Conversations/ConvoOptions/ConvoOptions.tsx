@@ -497,7 +497,8 @@ function ConvoOptions({
         trigger={
           <Ariakit.MenuButton
             ref={menuButtonRef}
-            id={`conversation-menu-${conversationId}`}
+            id={`${menuId}-trigger`}
+            data-conversation-menu={conversationId}
             aria-label={localize('com_nav_convo_menu_options')}
             aria-expanded={isPopoverActive}
             /** Shared with the shift-held variant so both obey the same reveal rules. */
