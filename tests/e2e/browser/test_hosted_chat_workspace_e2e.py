@@ -469,7 +469,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         assert project["name"] == "Browser project fixture"
                         pid = project["id"]
                         page.goto(conversation_url)
-                        menu = page.locator(f"#conversation-menu-{cid}")
+                        menu = page.locator(f'[data-conversation-menu="{cid}"]')
                         menu.click()
                         page.get_by_role(
                             "menuitem", name="Change project", exact=True
@@ -517,6 +517,11 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         project_menu = project_chats.get_by_role(
                             "button", name="Conversation Menu Options"
                         )
+                        expect(menu).to_have_count(2)
+                        ids = menu.evaluate_all(
+                            "rows => rows.map(row => row.id)"
+                        )
+                        assert all(ids) and len(set(ids)) == 2
                         project_menu.click()
                         page.get_by_role(
                             "menuitem", name="Remove from project", exact=True
@@ -538,7 +543,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             assert saved is not None
                             return saved
 
-                        menu = page.locator(f"#conversation-menu-{cid}")
+                        menu = page.locator(f'[data-conversation-menu="{cid}"]')
                         expect(menu).to_be_attached(timeout=15000)
                         menu.click()
                         page.get_by_role(
