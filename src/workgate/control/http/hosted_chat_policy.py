@@ -12,6 +12,10 @@ from ...hosted_chat.approval_settings import (
     save_mode,
 )
 from ...hosted_chat.database import SQLiteDatabase
+from ...hosted_chat.external_mcp_policy import (
+    effective_mcp_preference,
+    validate_feature_preferences,
+)
 from ...hosted_chat.generations import GenerationStore
 from ...hosted_chat.machine_permissions import (
     effective_machine_access,
@@ -88,16 +92,16 @@ def hosted_chat_policy_routes(runtime: ControlRuntime) -> list[Route]:
                     else "conversation.features.global"
                 )
                 if request.method == "PUT":
-                    if (
-                        not isinstance(payload, dict)
-                        or set(payload) != {"web"}
-                        or type(payload["web"]) is not bool
-                    ):
-                        raise ValueError("Invalid web feature preference")
+                    changes = validate_feature_preferences(payload)
                     principal.check()
-                    repo.merge_setting(owner, key, payload, max_bytes=64 * 1024)
+                    repo.merge_setting(owner, key, changes, max_bytes=64 * 1024)
                 with database.read_snapshot() as db:
-                    result = {"web": effective_web_preference(db, owner, cid)}
+                    mcp, servers = effective_mcp_preference(db, owner, cid)
+                    result = {
+                        "web": effective_web_preference(db, owner, cid),
+                        "mcp": mcp,
+                        "mcpServers": servers,
+                    }
             elif operation == "permissions":
                 changes = None
                 if request.method == "PUT":

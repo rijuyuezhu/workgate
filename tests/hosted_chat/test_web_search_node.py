@@ -205,16 +205,30 @@ def test_web_feature_settings_preserve_other_fields(tmp_path):
             + generation.conversation_id
             + "/features"
         )
-        assert client.get(global_url).json() == {"web": True}
+        assert client.get(global_url).json() == {
+            "web": True,
+            "mcp": True,
+            "mcpServers": None,
+        }
         assert client.put(global_url, json={"web": False}).json() == {
-            "web": False
+            "web": False,
+            "mcp": True,
+            "mcpServers": None,
         }
         assert repo.setting(OWNER, "conversation.features.global") == {
             "memory": False,
             "web": False,
         }
-        assert client.get(chat_url).json() == {"web": False}
-        assert client.put(chat_url, json={"web": True}).json() == {"web": True}
+        assert client.get(chat_url).json() == {
+            "web": False,
+            "mcp": True,
+            "mcpServers": None,
+        }
+        assert client.put(chat_url, json={"web": True}).json() == {
+            "web": True,
+            "mcp": True,
+            "mcpServers": None,
+        }
         assert client.put(chat_url, json={"web": 1}).status_code == 400
         assert (
             client.get(prefix + "/conversations/missing/features").status_code
