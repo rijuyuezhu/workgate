@@ -266,7 +266,7 @@ const useNewConvo = (index = 0) => {
           logger.log('conversation', 'Setting conversation from `useNewConvo`', conversation);
           setConversation(conversation);
         }
-        setSubmission({} as TSubmission);
+        setSubmission(null);
         if (isCancelled) {
           return;
         }

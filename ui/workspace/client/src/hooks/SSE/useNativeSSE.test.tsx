@@ -255,3 +255,10 @@ test('applied native steer settles its chip even when the next receipt read fail
   await waitFor(() => expect(result.current).toEqual([]));
   unmount();
 });
+
+
+test('an empty legacy submission sentinel never admits a turn or crashes the composer', () => {
+  const { unmount } = setup({} as TSubmission, 'new');
+  expect(subscribeNativeRun).not.toHaveBeenCalled();
+  unmount();
+});
