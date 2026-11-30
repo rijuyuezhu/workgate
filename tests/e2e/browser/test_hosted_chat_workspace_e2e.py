@@ -17,6 +17,7 @@ from tests.hosted_chat.test_generation_http import fake_stream
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.bookmarks import Bookmarks
 from workgate.hosted_chat.credential_cipher import CredentialCipher
 from workgate.hosted_chat.memory import MemoryRepository
@@ -39,6 +40,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "model-pin",
         "memory-management",
         "memory-optout",
+        "agent-builder",
         "project",
         "approval",
         "approval-batch",
@@ -488,7 +490,73 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "memory-optout":
+                    if scenario == "agent-builder":
+                        repo = AgentRepository(db)
+                        page.get_by_test_id("nav-panel-agents").click()
+                        panel = page.get_by_role(
+                            "form", name="Agent configuration form", exact=True
+                        )
+                        expect(panel).to_be_visible(timeout=15000)
+                        panel.get_by_role(
+                            "textbox", name="Agent name", exact=True
+                        ).fill("Browser agent fixture")
+                        panel.get_by_placeholder(
+                            "The system instructions that the agent uses"
+                        ).fill("Answer concisely.")
+                        panel.locator("#provider").click()
+                        panel.get_by_role(
+                            "combobox", name="Provider", exact=True
+                        ).click()
+                        page.get_by_role("option").filter(
+                            has_text="test-provider"
+                        ).click()
+                        panel.get_by_role(
+                            "combobox", name="Model", exact=True
+                        ).click()
+                        page.get_by_role("option").filter(
+                            has_text="test-model"
+                        ).click()
+                        panel.get_by_role(
+                            "button", name="Back to builder", exact=True
+                        ).click()
+                        panel.get_by_role(
+                            "button", name="Create", exact=True
+                        ).click()
+                        expect(
+                            panel.get_by_role("button", name="Save", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        [agent] = repo.list("local-user")["data"]
+                        assert agent["name"] == "Browser agent fixture"
+                        assert agent["instructions"] == "Answer concisely."
+                        assert (
+                            agent["provider"] == "test-provider"
+                            and agent["model"] == "test-model"
+                        )
+                        panel.get_by_role(
+                            "textbox", name="Agent name", exact=True
+                        ).fill("Updated browser agent fixture")
+                        panel.get_by_role(
+                            "button", name="Save", exact=True
+                        ).click()
+                        deadline = time.monotonic() + 10
+                        while time.monotonic() < deadline:
+                            updated = repo.get("local-user", agent["id"])
+                            if (
+                                updated
+                                and updated["name"]
+                                == "Updated browser agent fixture"
+                            ):
+                                break
+                            page.wait_for_timeout(50)
+                        updated = repo.get("local-user", agent["id"])
+                        assert (
+                            updated
+                            and updated["name"]
+                            == "Updated browser agent fixture"
+                        )
+                        assert updated["version"] > agent["version"]
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "memory-optout":
                         repo = WorkspaceRepository(db)
 
                         def open_memory_settings():

@@ -111,3 +111,10 @@ test('projects only native owner Agent effective permissions and fails closed', 
     'denied',
   );
 });
+
+test('does not request legacy remote Agent ACLs', async () => {
+  expect(await service.getEffectivePermissions(ResourceType.REMOTE_AGENT, native.id)).toEqual({
+    permissionBits: 0,
+  });
+  expect(request.get).not.toHaveBeenCalled();
+});

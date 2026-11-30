@@ -36,7 +36,12 @@ import { processAgentOption } from '~/utils';
  * a system-defined deployment or a satisfied key clears it for a direct toggle.
  */
 export function useBuiltinAuthMap(): Map<string, boolean> {
-  const { data, isLoading } = useVerifyAgentToolAuth({ toolId: Tools.web_search }, { retry: 1 });
+  const { agentsConfig } = useAgentPanelContext();
+  const enabled = agentsConfig?.capabilities?.includes(AgentCapabilities.web_search) === true;
+  const { data, isLoading } = useVerifyAgentToolAuth(
+    { toolId: Tools.web_search },
+    { enabled, retry: 1 },
+  );
   return useMemo(() => {
     const map = new Map<string, boolean>();
     const isUserProvided =
@@ -56,7 +61,9 @@ export function useBuiltinAuthMap(): Map<string, boolean> {
  * synchronously (cog vs info) without a per-row hook.
  */
 export function useWebSearchUserProvided(): boolean {
-  const { data } = useVerifyAgentToolAuth({ toolId: Tools.web_search }, { retry: 1 });
+  const { agentsConfig } = useAgentPanelContext();
+  const enabled = agentsConfig?.capabilities?.includes(AgentCapabilities.web_search) === true;
+  const { data } = useVerifyAgentToolAuth({ toolId: Tools.web_search }, { enabled, retry: 1 });
   return useMemo(
     () => data?.authTypes?.some(([, authType]) => authType === AuthType.USER_PROVIDED) ?? false,
     [data],

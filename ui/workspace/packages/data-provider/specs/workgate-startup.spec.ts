@@ -44,7 +44,9 @@ describe('native startup and model discovery', () => {
   it('does not request unconfigured remote speech or banner services', async () => {
     expect(await service.getBanner()).toBeNull();
     expect(await service.getCustomConfigSpeech()).toEqual({
-      message: 'not_found', sttExternal: '', ttsExternal: '',
+      message: 'not_found',
+      sttExternal: '',
+      ttsExternal: '',
     });
     expect(request.get).not.toHaveBeenCalled();
   });
@@ -79,6 +81,7 @@ describe('native startup and model discovery', () => {
         userProvideURL: false,
         disableBuilder: true,
       },
+      agents: { order: 2, name: 'agents', type: 'agents', disableBuilder: false, capabilities: [] },
     });
     expect(await service.getTokenConfig()).toEqual({
       openAI: { 'gpt-4.1': { context: 100000 } },
