@@ -30,6 +30,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
     [
         "plain",
         "organization",
+        "unread",
         "project",
         "approval",
         "approval-batch",
@@ -444,7 +445,58 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "project":
+                    if scenario == "unread":
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+                        page.get_by_test_id("new-chat-button").click()
+                        expect(page).to_have_url(
+                            re.compile(r"/ui/chat/c/new(?:[?#].*)?$")
+                        )
+                        row = page.get_by_role(
+                            "grid", name="Conversations"
+                        ).get_by_test_id("convo-item")
+                        expect(row).to_have_count(1)
+                        row.hover()
+                        row.get_by_role(
+                            "button", name="Conversation Menu Options"
+                        ).click()
+                        page.get_by_role(
+                            "menuitem", name="Mark as unread", exact=True
+                        ).click()
+                        expect(
+                            row.get_by_role("img", name="Unread", exact=True)
+                        ).to_be_visible()
+                        marker = repo.unread("local-user")[cid]
+                        assert marker.startswith("manual:")
+                        page.reload()
+                        expect(
+                            row.get_by_role("img", name="Unread", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        assert repo.unread("local-user")[cid] == marker
+                        with page.expect_response(
+                            lambda response: (
+                                response.request.method == "POST"
+                                and response.url.endswith(
+                                    f"/conversations/{cid}/unread"
+                                )
+                            )
+                        ) as acknowledged:
+                            row.click()
+                        assert acknowledged.value.ok
+                        assert acknowledged.value.request.post_data_json == {
+                            "unread": False,
+                            "expected": marker,
+                        }
+                        assert acknowledged.value.json()["marker"] is None
+                        expect(
+                            page.get_by_text("test answer", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        expect(
+                            row.get_by_role("img", name="Unread", exact=True)
+                        ).to_have_count(0)
+                        assert cid not in repo.unread("local-user")
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "project":
                         cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
                         projects = page.get_by_role(
