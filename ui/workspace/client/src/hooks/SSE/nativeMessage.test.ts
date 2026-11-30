@@ -82,3 +82,40 @@ test('applied steers form an ordered public content boundary and never duplicate
     }),
   ).toBe(messages);
 });
+
+test('upserts an exact native publication without accepting foreign or non-native locators', () => {
+  const initial = nativeMessages(generation, [user]);
+  const data = {
+    file_id: 'file-1',
+    filename: 'report.txt',
+    type: 'text/plain',
+    filepath: '/api/ui/chat/files/download/file-1',
+    messageId: generation.responseMessageId,
+    conversationId: generation.conversationId,
+    toolCallId: 'tool-1',
+    source: 'local',
+    status: 'pending',
+  };
+  const frame = { event: 'attachment', data };
+  let messages = nativeDelta(generation, initial, frame);
+  expect(messages[0]).toEqual(initial[0]);
+  expect(messages[1].attachments).toEqual([data]);
+  const ready = { ...data, status: 'ready', text: 'Report' };
+  messages = nativeDelta(generation, messages, { ...frame, data: ready });
+  expect(messages[1].attachments).toEqual([ready]);
+  expect(
+    nativeDelta(generation, messages, { ...frame, data: { ...data, messageId: 'other' } }),
+  ).toBe(messages);
+  expect(
+    nativeDelta(generation, messages, { ...frame, data: { ...data, conversationId: 'other' } }),
+  ).toBe(messages);
+  expect(
+    nativeDelta(generation, messages, {
+      ...frame,
+      data: { ...data, filepath: 'https://example.com/file' },
+    }),
+  ).toBe(messages);
+  expect(nativeDelta(generation, messages, { event: 'attachment', data: { type: 'memory' } })).toBe(
+    messages,
+  );
+});

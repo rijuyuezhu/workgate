@@ -1,5 +1,10 @@
 import { Constants, ContentTypes } from 'librechat-data-provider';
-import type { NativeGeneration, TMessage, TSteerAppliedEvent } from 'librechat-data-provider';
+import type {
+  NativeGeneration,
+  TMessage,
+  TSteerAppliedEvent,
+  TAttachment,
+} from 'librechat-data-provider';
 
 /** Build a live projection using the server's identities, never a guessed
  * assistant ID. Replaying a journal starts with empty assistant content. */
@@ -46,6 +51,34 @@ export function nativeDelta(
   messages: TMessage[],
   frame: Record<string, unknown>,
 ): TMessage[] {
+  if (frame.event === 'attachment') {
+    const data = frame.data as (TAttachment & { file_id?: string }) | undefined;
+    // Native publication has an owner-checked durable file link. Memory
+    // artifacts are a separate event shape and must not become file cards.
+    if (
+      !data ||
+      data.conversationId !== generation.conversationId ||
+      data.messageId !== generation.responseMessageId ||
+      typeof data.toolCallId !== 'string' ||
+      !data.toolCallId ||
+      typeof data.file_id !== 'string' ||
+      !data.file_id ||
+      typeof data.filename !== 'string' ||
+      data.filepath !== '/api/ui/chat/files/download/' + data.file_id
+    )
+      return messages;
+    return messages.map((message) => {
+      if (message.messageId !== generation.responseMessageId) return message;
+      const attachments = [...(message.attachments ?? [])];
+      const index = attachments.findIndex(
+        (item) =>
+          'file_id' in item && item.file_id === data.file_id && item.toolCallId === data.toolCallId,
+      );
+      if (index < 0) attachments.push(data);
+      else attachments[index] = data;
+      return { ...message, attachments };
+    });
+  }
   if (frame.event === 'on_steer_applied') {
     const event = frame.data as TSteerAppliedEvent | undefined;
     if (
