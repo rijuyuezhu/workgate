@@ -21,6 +21,8 @@ import type {
   TSubmission,
 } from 'librechat-data-provider';
 import type { EventHandlerParams } from './useEventHandlers';
+import type { QueuedMessageOrigin, RunEnd } from '~/store/families';
+import { getSessionPrincipal } from '~/utils/session';
 import { subscribeNativeRun } from './nativeSubscription';
 import { nativeContextUsage } from './nativeContextUsage';
 import { contextSnapshotFamily } from '~/store/usage';
@@ -58,6 +60,32 @@ export default function useNativeSSE(
   const setSubmission = useSetRecoilState(store.submissionByIndex(index));
   const setShowStop = useSetRecoilState(store.showStopButtonByIndex(index));
   const setActiveRun = useSetRecoilState(store.activeRunFamily(index));
+  const setRunEnd = useSetRecoilState(store.runEndByIndex(index));
+  const restoreQueuedAdmission = useRecoilCallback(
+    ({ set }) =>
+      (cid: string, origin: QueuedMessageOrigin, rejected: boolean) => {
+        const item = {
+          ...origin.item,
+          server: rejected
+            ? { status: 'rejected' as const }
+            : { status: 'uncertain' as const, reconciliationExpired: true },
+          ...(rejected && { expectedPredecessorCreatedAt: undefined, clientRequestId: undefined }),
+        };
+        set(store.queuedMessagesByConvoId(cid), (previous) =>
+          previous.some((row) => row.id === item.id) ? previous : [item, ...previous],
+        );
+      },
+    [],
+  );
+  const clearRestoredAdmission = useRecoilCallback(
+    ({ set }) =>
+      (cid: string, id: string) => {
+        set(store.queuedMessagesByConvoId(cid), (previous) =>
+          previous.filter((row) => row.id !== id),
+        );
+      },
+    [],
+  );
   const setEpoch = useRecoilCallback(
     ({ set }) =>
       (generation: NativeGeneration, active: boolean) => {
@@ -186,10 +214,30 @@ export default function useNativeSSE(
         ? { submission }
         : { runId: resumeRun!, conversationId: routeId! };
     let generation: NativeGeneration | undefined;
+    const owner = getSessionPrincipal();
+    const queuedOrigin = submissionMatchesRoute
+      ? (submission?.queuedMessageOrigin as QueuedMessageOrigin | undefined)
+      : undefined;
+    const queuedCid = submission?.conversation?.conversationId;
+    let restored = false;
+    const preserveQueued = (rejected: boolean) => {
+      if (
+        restored ||
+        generation ||
+        !owner ||
+        getSessionPrincipal() !== owner ||
+        !queuedOrigin ||
+        !isSaved(queuedCid)
+      )
+        return;
+      restored = true;
+      restoreQueuedAdmission(queuedCid, queuedOrigin, rejected);
+    };
     let rawMessages: TMessage[] = [];
     let actionPoll: ReturnType<typeof setInterval> | undefined;
     let actionReadInFlight = false;
     let finalSeen = false;
+    let outcome: RunEnd['outcome'] | undefined;
     let steerReadRevision = 0;
     let steerReadInFlight = false;
     const appliedSteers = new Set<string>();
@@ -308,6 +356,12 @@ export default function useNativeSSE(
           onAdmitted: (admitted, messages) => {
             if (signal.aborted) return;
             generation = admitted;
+            if (owner && getSessionPrincipal() === owner && queuedOrigin && isSaved(queuedCid))
+              clearRestoredAdmission(queuedCid, queuedOrigin.item.id);
+            if (admitted.status === 'complete') outcome = 'completed';
+            else if (admitted.status === 'aborted') outcome = 'aborted';
+            else if (admitted.status === 'error' || admitted.status === 'interrupted')
+              outcome = 'error';
             // Do not display a previous turn's snapshot as live usage.
             jotaiStore.set(contextSnapshotFamily(admitted.conversationId), null);
             writeMessages(messages);
@@ -346,6 +400,8 @@ export default function useNativeSSE(
             }
             if (frame.final === true) {
               finalSeen = true;
+              outcome =
+                frame.aborted === true ? 'aborted' : frame.error != null ? 'error' : 'completed';
               stopActionPoll();
               stopSteering();
               if (generation)
@@ -378,8 +434,27 @@ export default function useNativeSSE(
         if (signal.aborted || !result) return;
         completed = true;
         settled.current = result.runId;
+        if (outcome && generation) {
+          const parent = rawMessages.some(
+            (message) => message.messageId === result.responseMessageId,
+          )
+            ? result.responseMessageId
+            : result.userMessageId;
+          setRunEnd({
+            conversationId: result.conversationId,
+            outcome,
+            startedAsNewConvo: routeId === Constants.NEW_CONVO,
+            endedAt: Date.now(),
+            generationCreatedAt: result.generationCreatedAt,
+            responseMessageId: parent,
+          });
+        }
       } catch (error) {
         if (signal.aborted) return;
+        const status = error instanceof NativeGenerationError ? error.response.status : undefined;
+        preserveQueued(
+          status != null && status >= 400 && status < 500 && ![408, 425, 429].includes(status),
+        );
         console.error('Native generation subscription failed', error);
         latest.current.showToast({
           message: latest.current.localize('com_ui_error_connection'),
@@ -425,6 +500,7 @@ export default function useNativeSSE(
       }
     })();
     return () => {
+      preserveQueued(false);
       controller.abort();
       stopActionPoll();
       stopSteering();
@@ -448,5 +524,8 @@ export default function useNativeSSE(
     setActiveRun,
     setShowStop,
     setSubmission,
+    setRunEnd,
+    restoreQueuedAdmission,
+    clearRestoredAdmission,
   ]);
 }

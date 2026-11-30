@@ -207,6 +207,7 @@ export default function useQueueDrain(
             conversationId: string;
             queuedMessageOrigin: QueuedMessageOrigin;
             expectedPredecessorCreatedAt?: number;
+            parentMessageId?: string;
           }
         | { kind: 'reveal'; item: QueuedMessage; end: RunEnd }
         | null => {
@@ -276,7 +277,8 @@ export default function useQueueDrain(
           ? [...newConvoQueue, ...ownQueue].sort(compareQueuedMessages)
           : ownQueue;
 
-        const shouldDrain = end.outcome === 'completed' || interruptArmed;
+        const shouldDrain =
+          end.outcome === 'completed' || (end.outcome === 'aborted' && interruptArmed);
         const settledReceipts = snapshot
           .getLoadable(store.settledQueuedTurnReceiptsByConvoId(conversationId))
           .getValue();
@@ -384,6 +386,7 @@ export default function useQueueDrain(
               },
               expectedPredecessorCreatedAt:
                 end.generationCreatedAt ?? next.expectedPredecessorCreatedAt,
+              parentMessageId: end.responseMessageId,
             }
           : null;
       },
@@ -423,13 +426,20 @@ export default function useQueueDrain(
       revealQueuedTurn?.(drained.item, drained.end);
       return;
     }
-    const { next, conversationId, queuedMessageOrigin, expectedPredecessorCreatedAt } = drained;
+    const {
+      next,
+      conversationId,
+      queuedMessageOrigin,
+      expectedPredecessorCreatedAt,
+      parentMessageId,
+    } = drained;
     // The queued item is the FULL submission context: explicit (possibly
     // empty) overrides stop `ask` from vacuuming up files, quotes, or skill
     // picks the user has staged in the composer for their NEXT message.
     const accepted = ask(
       {
         text: next.text,
+        parentMessageId,
         // Recovery can fail after the user-row save but before the parked
         // source commit. Every attempt upserts the same source-derived row
         // while its generation idempotency key rotates independently.

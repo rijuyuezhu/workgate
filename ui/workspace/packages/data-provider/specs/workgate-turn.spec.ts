@@ -51,7 +51,6 @@ test.each([
   { compact: true },
   { isTemporary: true },
   { recoverySteerId: 'steer-1' },
-  { expectedPredecessorCreatedAt: 123 },
   { codeEnvironmentMode: 'attached' as const },
   { ephemeralAgent: { execute_code: true } },
   { ephemeralAgent: { mcp: ['server'] } },
@@ -66,4 +65,11 @@ test('rejects missing request identity or missing attachment identity', () => {
   const invalid = submission();
   invalid.userMessage.files = [{ filename: 'file' }];
   expect(() => nativeTurnFromSubmission(invalid)).toThrow('file ID');
+});
+
+test('projects a queued predecessor without transmitting client queue state', () => {
+  const queued = nativeTurnFromSubmission(submission({ expectedPredecessorCreatedAt: 123 }));
+  expect(queued.expectedPredecessorCreatedAt).toBe(123);
+  expect(queued.parentMessageId).toBe('parent-1');
+  expect(queued).not.toHaveProperty('queuedMessageOrigin');
 });

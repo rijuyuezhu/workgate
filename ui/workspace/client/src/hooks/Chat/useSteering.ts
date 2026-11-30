@@ -3,11 +3,7 @@ import { v4 } from 'uuid';
 import { useAtomValue, useStore } from 'jotai';
 import { useToastContext } from '@librechat/client';
 import { useRecoilValue, useSetRecoilState, useRecoilCallback } from 'recoil';
-import {
-  Constants,
-  ContentTypes,
-  isAssistantsEndpoint,
-} from 'librechat-data-provider';
+import { Constants, ContentTypes, isAssistantsEndpoint } from 'librechat-data-provider';
 import type {
   TAgentQueuedTurnFileRef,
   TMessage,
@@ -2064,7 +2060,8 @@ export default function useSteering({
             manualSkills: taken.manualSkills,
             clientRequestId: taken.clientRequestId,
             recoverySteerId: taken.recoverySteerId,
-            expectedPredecessorCreatedAt: taken.expectedPredecessorCreatedAt,
+            // An explicit idle Send now uses the current branch, not an obsolete auto-drain boundary.
+            expectedPredecessorCreatedAt: undefined,
             queuedMessageOrigin: origin,
           });
         } catch (error) {
