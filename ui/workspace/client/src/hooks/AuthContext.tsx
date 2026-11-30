@@ -56,22 +56,26 @@ function projectUser(session: WorkgateSession): TUser {
 }
 
 // Only advertise UI capabilities whose Workgate transports are connected.
-const workspaceRole: TRole = {
-  name: SystemRoles.USER,
-  permissions: Object.fromEntries(
-    Object.entries(roleDefaults[SystemRoles.USER].permissions).map(([feature, permissions]) => [
-      feature,
-      Object.fromEntries(
-        Object.keys(permissions).map((permission) => [
-          permission,
-          feature === PermissionTypes.BOOKMARKS && permission === Permissions.USE,
-        ]),
-      ),
-    ]),
-  ) as TRole['permissions'],
-};
-
-const roles = { [SystemRoles.USER]: workspaceRole };
+function workspaceRoles(memoryAvailable: boolean) {
+  const workspaceRole: TRole = {
+    name: SystemRoles.USER,
+    permissions: Object.fromEntries(
+      Object.entries(roleDefaults[SystemRoles.USER].permissions).map(([feature, permissions]) => [
+        feature,
+        Object.fromEntries(
+          Object.keys(permissions).map((permission) => [
+            permission,
+            (feature === PermissionTypes.BOOKMARKS && permission === Permissions.USE) ||
+              (feature === PermissionTypes.MEMORIES &&
+                memoryAvailable &&
+                permission !== Permissions.OPT_OUT),
+          ]),
+        ),
+      ]),
+    ) as TRole['permissions'],
+  };
+  return { [SystemRoles.USER]: workspaceRole };
+}
 
 function AuthContextProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -209,6 +213,8 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
       .catch(() => setError('Could not confirm logout. Open Workgate to end the browser session.'));
   }, [clearAccount]);
 
+  const memoryAvailable = session?.memoryAvailable === true;
+  const roles = useMemo(() => workspaceRoles(memoryAvailable), [memoryAvailable]);
   const value = useMemo<TAuthContext>(
     () => ({
       user: session ? projectUser(session) : undefined,
@@ -221,7 +227,7 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
       setError,
       roles,
     }),
-    [session, isAuthReady, error, login, logout],
+    [session, isAuthReady, error, login, logout, roles],
   );
 
   if (!session) {

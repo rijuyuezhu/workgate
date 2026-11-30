@@ -37,6 +37,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "bookmark",
         "model-selection",
         "model-pin",
+        "memory-management",
         "project",
         "approval",
         "approval-batch",
@@ -486,7 +487,93 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "model-pin":
+                    if scenario == "memory-management":
+                        repo = MemoryRepository(db)
+                        panel_button = page.get_by_test_id("nav-panel-memories")
+                        expect(panel_button).to_be_visible(timeout=15000)
+                        panel_button.click()
+                        panel = page.get_by_role(
+                            "region", name="Memories", exact=True
+                        )
+                        panel.get_by_role(
+                            "button", name="Create Memory", exact=True
+                        ).click()
+                        dialog = page.get_by_role(
+                            "dialog", name="Create Memory"
+                        )
+                        dialog.locator("#memory-key").fill("browser_fixture")
+                        dialog.locator("#memory-value").fill(
+                            "A browser test memory."
+                        )
+                        dialog.get_by_role(
+                            "button", name="Create Memory", exact=True
+                        ).click()
+                        expect(dialog).to_have_count(0)
+                        expect(
+                            panel.get_by_text(
+                                "A browser test memory.", exact=True
+                            )
+                        ).to_be_visible()
+                        [stored] = repo.list("local-user")
+                        assert (
+                            stored["key"] == "browser_fixture"
+                            and stored["value"] == "A browser test memory."
+                        )
+                        memory_id = stored["_id"]
+                        panel.get_by_role(
+                            "button", name="Edit", exact=True
+                        ).click()
+                        edit = page.get_by_role("dialog", name="Edit Memory")
+                        edit.locator("#memory-value").fill(
+                            "Updated browser test memory."
+                        )
+                        edit.get_by_role(
+                            "button", name="Save", exact=True
+                        ).click()
+                        expect(edit).to_have_count(0)
+                        expect(
+                            panel.get_by_text(
+                                "Updated browser test memory.", exact=True
+                            )
+                        ).to_be_visible()
+                        [stored] = repo.list("local-user")
+                        assert (
+                            stored["_id"] == memory_id
+                            and stored["value"]
+                            == "Updated browser test memory."
+                        )
+                        WorkspaceRepository(db).save_setting(
+                            "local-user", "user.memories", False
+                        )
+                        page.reload()
+                        expect(
+                            page.get_by_text("test answer", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        if not panel.is_visible():
+                            panel_button.click()
+                        expect(
+                            panel.get_by_text(
+                                "Updated browser test memory.", exact=True
+                            )
+                        ).to_be_visible(timeout=15000)
+                        panel.get_by_role(
+                            "button", name="Delete", exact=True
+                        ).click()
+                        delete = page.get_by_role(
+                            "dialog", name="Delete Memory"
+                        )
+                        delete.get_by_role(
+                            "button", name="Delete", exact=True
+                        ).click()
+                        expect(delete).to_have_count(0)
+                        expect(
+                            panel.get_by_text(
+                                "Updated browser test memory.", exact=True
+                            )
+                        ).to_have_count(0)
+                        assert repo.list("local-user") == []
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "model-pin":
                         cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
                         selector = page.get_by_test_id("model-selector-button")
