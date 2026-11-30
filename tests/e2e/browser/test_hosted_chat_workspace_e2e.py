@@ -36,6 +36,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "unread",
         "bookmark",
         "model-selection",
+        "model-pin",
         "project",
         "approval",
         "approval-batch",
@@ -485,7 +486,70 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "model-selection":
+                    if scenario == "model-pin":
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+                        selector = page.get_by_test_id("model-selector-button")
+                        selector.click()
+                        page.locator("#model-search").fill("test-model")
+                        option = page.get_by_role("option").filter(
+                            has_text="test-model"
+                        )
+                        option.hover()
+                        option.get_by_role(
+                            "button", name="Pin", exact=True
+                        ).click()
+                        expect(
+                            option.get_by_role(
+                                "button", name="Unpin", exact=True
+                            )
+                        ).to_be_visible()
+                        deadline = time.monotonic() + 10
+                        while time.monotonic() < deadline:
+                            if repo.setting(
+                                "local-user", "workspace.preferences", {}
+                            ).get("favorites"):
+                                break
+                            page.wait_for_timeout(50)
+                        assert repo.setting(
+                            "local-user", "workspace.preferences", {}
+                        )["favorites"] == [
+                            {"model": "test-model", "endpoint": "test-provider"}
+                        ]
+                        saved = repo.conversation("local-user", cid)
+                        assert saved is not None and not saved.get("pinned")
+                        page.reload()
+                        expect(selector).to_contain_text(
+                            "test-model", timeout=15000
+                        )
+                        selector.click()
+                        page.locator("#model-search").fill("test-model")
+                        expect(
+                            option.get_by_role(
+                                "button", name="Unpin", exact=True
+                            )
+                        ).to_be_visible()
+                        option.get_by_role(
+                            "button", name="Unpin", exact=True
+                        ).click()
+                        deadline = time.monotonic() + 10
+                        while time.monotonic() < deadline:
+                            if (
+                                repo.setting(
+                                    "local-user", "workspace.preferences", {}
+                                ).get("favorites")
+                                == []
+                            ):
+                                break
+                            page.wait_for_timeout(50)
+                        assert (
+                            repo.setting(
+                                "local-user", "workspace.preferences", {}
+                            )["favorites"]
+                            == []
+                        )
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "model-selection":
                         cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
                         repo = WorkspaceRepository(db)
                         selector = page.get_by_test_id("model-selector-button")
