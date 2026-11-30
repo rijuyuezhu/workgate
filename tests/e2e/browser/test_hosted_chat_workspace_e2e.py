@@ -493,9 +493,28 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         ).to_be_visible(timeout=15000)
                         saved = repo.conversation("local-user", cid)
                         assert saved is not None and saved["projectId"] == pid
-                        project_menu = page.get_by_test_id(
+                        # Explicitly reveal lazy row actions after reload. The
+                        # project may initialize before the current chat loads.
+                        project_row = page.get_by_role(
+                            "button", name="Browser project fixture", exact=True
+                        )
+                        expect(project_row).to_be_visible(timeout=15000)
+                        if (
+                            project_row.get_attribute("aria-expanded")
+                            == "false"
+                        ):
+                            project_row.click()
+                        project_chats = page.get_by_test_id(
                             f"project-chats-{pid}"
-                        ).get_by_role(
+                        )
+                        expect(
+                            project_chats.get_by_test_id("convo-item")
+                        ).to_have_count(1)
+                        page.get_by_role(
+                            "grid", name="Conversations"
+                        ).get_by_test_id("convo-item").hover()
+                        project_chats.get_by_test_id("convo-item").hover()
+                        project_menu = project_chats.get_by_role(
                             "button", name="Conversation Menu Options"
                         )
                         project_menu.click()
