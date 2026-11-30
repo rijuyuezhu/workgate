@@ -29,6 +29,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
     "scenario",
     [
         "plain",
+        "organization",
         "approval",
         "approval-batch",
         "upload",
@@ -442,7 +443,75 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario in {"approval", "approval-batch"}:
+                    if scenario == "organization":
+                        cid = urlsplit(page.url).path.rsplit("/", 1)[-1]
+                        repo = WorkspaceRepository(db)
+
+                        def stored_conversation():
+                            saved = repo.conversation("local-user", cid)
+                            assert saved is not None
+                            return saved
+
+                        menu = page.locator(f"#conversation-menu-{cid}")
+                        expect(menu).to_be_attached(timeout=15000)
+                        menu.click()
+                        page.get_by_role(
+                            "menuitem", name="Rename", exact=True
+                        ).click()
+                        name = page.get_by_role(
+                            "textbox", name="New Conversation Title"
+                        )
+                        name.fill("Browser organization fixture")
+                        name.press("Enter")
+                        expect(
+                            page.get_by_text(
+                                "Browser organization fixture", exact=True
+                            ).first
+                        ).to_be_visible()
+                        assert (
+                            stored_conversation()["title"]
+                            == "Browser organization fixture"
+                        )
+                        menu.click()
+                        page.get_by_role(
+                            "menuitem", name="Pin", exact=True
+                        ).click()
+                        pinned = page.locator(
+                            '[data-pinned-section="conversations"]'
+                        )
+                        expect(
+                            pinned.get_by_text(
+                                "Browser organization fixture", exact=True
+                            )
+                        ).to_be_visible()
+                        assert stored_conversation()["pinned"] is True
+                        page.reload()
+                        expect(
+                            pinned.get_by_text(
+                                "Browser organization fixture", exact=True
+                            )
+                        ).to_be_visible(timeout=15000)
+                        menu.click()
+                        page.get_by_role(
+                            "menuitem", name="Unpin", exact=True
+                        ).click()
+                        expect(
+                            pinned.get_by_text(
+                                "Browser organization fixture", exact=True
+                            )
+                        ).to_have_count(0)
+                        assert stored_conversation()["pinned"] is False
+                        menu.click()
+                        page.get_by_role(
+                            "menuitem", name="Archive", exact=True
+                        ).click()
+                        expect(menu).to_have_count(0)
+                        assert stored_conversation()["isArchived"] is True
+                        page.reload()
+                        expect(menu).to_have_count(0)
+                        assert stored_conversation()["isArchived"] is True
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario in {"approval", "approval-batch"}:
                         assert calls == ["user", "tool"]
                         expected_values = {"Use concise answers."}
                         expected_ids = ["remember"]
