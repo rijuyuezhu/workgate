@@ -17,6 +17,7 @@ import { subscribeNativeRun } from './nativeSubscription';
 import { useAuthContext } from '~/hooks/AuthContext';
 import useLocalize from '~/hooks/useLocalize';
 import store from '~/store';
+import { workspaceRoutePath } from '~/components/LSM/nativeControl';
 import { pendingApprovalActionFamily } from '~/components/Chat/approval/state';
 import { applyPendingAction } from '~/utils/approval';
 
@@ -192,11 +193,15 @@ export default function useNativeSSE(
             latest.current.helpers.setConversation?.((previous) =>
               previous ? { ...previous, conversationId: admitted.conversationId } : previous,
             );
-            if (routeId === Constants.NEW_CONVO && window.location.pathname === '/c/new') {
+            if (
+              routeId === Constants.NEW_CONVO &&
+              window.location.pathname === workspaceRoutePath('c/new')
+            ) {
               window.history.replaceState(
                 window.history.state,
                 '',
-                '/c/' + encodeURIComponent(admitted.conversationId) + window.location.search,
+                workspaceRoutePath('c/' + encodeURIComponent(admitted.conversationId)) +
+                  window.location.search,
               );
             }
             invalidate();
@@ -247,7 +252,8 @@ export default function useNativeSSE(
           if (
             generation &&
             routeId === Constants.NEW_CONVO &&
-            window.location.pathname === '/c/' + encodeURIComponent(generation.conversationId)
+            window.location.pathname ===
+              workspaceRoutePath('c/' + encodeURIComponent(generation.conversationId))
           ) {
             latest.current.navigate('/c/' + encodeURIComponent(generation.conversationId), {
               replace: true,

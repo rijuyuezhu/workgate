@@ -1,3 +1,4 @@
+import { workspaceRoutePath } from '~/components/LSM/nativeControl';
 import { memo, useCallback } from 'react';
 import { useRecoilValue } from 'recoil';
 import { SquarePen } from 'lucide-react';
@@ -75,7 +76,7 @@ function BottomBar({
         className={showSearch ? 'h-11 flex-shrink-0 gap-2 rounded-full px-5' : 'h-11 w-full gap-2'}
       >
         <a
-          href="/c/new"
+          href={workspaceRoutePath("c/new")}
           data-testid="nav-new-chat-fab"
           aria-label={localize('com_ui_new_chat')}
           aria-keyshortcuts={newChatAriaKey}

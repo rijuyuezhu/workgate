@@ -1,7 +1,8 @@
+import { nativeControlUrl, workspaceRoutePath } from '~/components/LSM/nativeControl';
 import { memo, useCallback, useEffect, lazy, Suspense } from 'react';
 import { useRecoilValue } from 'recoil';
 import { SquarePen } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Skeleton, Sidebar, Button, TooltipAnchor } from '@librechat/client';
 import type { NavLink } from '~/common';
 import { useShortcutAriaKey, useShortcutHint } from '~/hooks/useKeyboardShortcuts';
@@ -40,7 +41,7 @@ const NewChatButton = memo(function NewChatButton({
       description={tooltipDescription}
       render={
         <a
-          href="/c/new"
+          href={workspaceRoutePath("c/new")}
           data-testid="new-chat-button"
           aria-label={localize('com_ui_new_chat')}
           aria-keyshortcuts={ariaKey}
@@ -158,10 +159,10 @@ function ExpandedPanel({
 
   return (
     <div className="flex h-full flex-shrink-0 flex-col gap-2 border-r border-border-light bg-surface-primary-alt px-2 py-2">
-      <Link to="/control/overview" title="local-shell-mcp" aria-label={localize('com_lsm_ui_controller_home')}
+      <a href={nativeControlUrl()} title="Workgate" aria-label={localize('com_lsm_ui_controller_home')}
         className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-surface-hover">
-        <img src="/assets/logo.svg" alt="" className="size-7 rounded-lg" />
-      </Link>
+        <img src={workspaceRoutePath("assets/logo.svg")} alt="" className="size-7 rounded-lg" />
+      </a>
       <TooltipAnchor
         side="right"
         description={toggleSidebarHint}

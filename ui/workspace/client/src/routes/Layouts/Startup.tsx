@@ -23,7 +23,7 @@ export default function StartupLayout({ isAuthenticated }: { isAuthenticated?: b
       const hasPendingRedirect =
         new URLSearchParams(window.location.search).has(REDIRECT_PARAM) || hasStoredRedirect();
       if (!hasPendingRedirect) {
-        navigate('/control/overview', { replace: true });
+        navigate('/c/new', { replace: true });
       }
     }
     if (data) {
@@ -32,7 +32,7 @@ export default function StartupLayout({ isAuthenticated }: { isAuthenticated?: b
   }, [isAuthenticated, navigate, data]);
 
   useEffect(() => {
-    document.title = startupConfig?.appTitle || 'local-shell-mcp';
+    document.title = startupConfig?.appTitle || 'Workgate';
   }, [startupConfig?.appTitle]);
 
   return (

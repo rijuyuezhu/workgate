@@ -1,6 +1,6 @@
+import { nativeControlUrl, workspaceRoutePath } from '~/components/LSM/nativeControl';
 import { memo, lazy, Suspense, useEffect, useRef } from 'react';
 import { Button, Sidebar, Skeleton } from '@librechat/client';
-import { Link } from 'react-router-dom';
 import type { NavLink } from '~/common';
 import AgentMarketplaceButton from '~/components/Nav/AgentMarketplaceButton';
 import { CLOSE_SIDEBAR_ID } from '~/components/Chat/Menus/OpenSidebar';
@@ -70,9 +70,9 @@ function Header({
       >
         <Sidebar className="icon-md" aria-hidden="true" />
       </Button>
-      <Link to="/control/overview" aria-label={localize('com_lsm_ui_controller_home')} className="flex size-9 items-center justify-center rounded-lg">
-        <img src="/assets/logo.svg" alt="" className="size-7 rounded-lg" />
-      </Link>
+      <a href={nativeControlUrl()} aria-label={localize('com_lsm_ui_controller_home')} className="flex size-9 items-center justify-center rounded-lg">
+        <img src={workspaceRoutePath("assets/logo.svg")} alt="" className="size-7 rounded-lg" />
+      </a>
       <Switcher
         links={links}
         onLeaveInsights={onLeaveInsights}

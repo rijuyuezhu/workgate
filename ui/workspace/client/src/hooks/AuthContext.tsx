@@ -30,6 +30,7 @@ import {
 } from '~/utils';
 import { resetChatFilterSessionAtom } from '~/components/Conversations/chatFilters';
 import store from '~/store';
+import { nativeControlUrl } from '~/components/LSM/nativeControl';
 
 const AuthContext = (import.meta.hot?.data?.__AuthContext ??
   createContext<TAuthContext | undefined>(undefined)) as React.Context<TAuthContext | undefined>;
@@ -184,7 +185,7 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
     };
   }, [clearAccount, queryClient, retry, setQueriesEnabled, setUser]);
 
-  const login = useCallback(() => window.location.assign('/'), []);
+  const login = useCallback(() => window.location.assign(nativeControlUrl()), []);
   const logout = useCallback(() => {
     const previous = current.current;
     leaving.current = true;
@@ -193,14 +194,14 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
     clearAccount();
     setSession(undefined);
     if (previous?.authMode !== 'oauth') {
-      window.location.assign('/');
+      window.location.assign(nativeControlUrl());
       return;
     }
     void Promise.resolve(renewal.current)
       .then(() => workgateFetch('/api/ui/session/logout', { method: 'POST' }))
       .then((response) => {
         if (!response.ok && response.status !== 401) throw new Error('Native logout failed');
-        window.location.assign('/');
+        window.location.assign(nativeControlUrl());
       })
       .catch(() => setError('Could not confirm logout. Open Workgate to end the browser session.'));
   }, [clearAccount]);
@@ -226,7 +227,7 @@ function AuthContextProvider({ children }: { children: ReactNode }) {
         <p>{isAuthReady ? error || 'Workgate sign-in required' : 'Checking Workgate session…'}</p>
         {isAuthReady && (
           <>
-            <a className="underline" href="/">
+            <a className="underline" href={nativeControlUrl()}>
               Open Workgate
             </a>
             {!leaving.current && (
