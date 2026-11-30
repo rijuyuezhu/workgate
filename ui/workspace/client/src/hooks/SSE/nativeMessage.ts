@@ -51,6 +51,55 @@ export function nativeDelta(
   messages: TMessage[],
   frame: Record<string, unknown>,
 ): TMessage[] {
+  if (frame.event === 'on_native_tool_lifecycle') {
+    const data = frame.data as Record<string, unknown> | undefined;
+    if (
+      !data ||
+      data.conversationId !== generation.conversationId ||
+      data.responseMessageId !== generation.responseMessageId ||
+      typeof data.stepId !== 'string' ||
+      !data.stepId ||
+      typeof data.toolCallId !== 'string' ||
+      !data.toolCallId ||
+      typeof data.name !== 'string' ||
+      !data.name ||
+      typeof data.settled !== 'boolean'
+    )
+      return messages;
+    const { stepId, toolCallId, name, settled } = data;
+    return messages.map((message) => {
+      if (message.messageId !== generation.responseMessageId) return message;
+      const content = [...(message.content ?? [])];
+      const index = content.findIndex(
+        (part) => part.type === ContentTypes.TOOL_CALL && part.tool_call.nativeStepId === stepId,
+      );
+      if (index >= 0) {
+        const part = content[index];
+        if (
+          !settled ||
+          part.type !== ContentTypes.TOOL_CALL ||
+          part.tool_call.type !== 'function' ||
+          part.tool_call.id !== toolCallId ||
+          part.tool_call.function.name !== name
+        )
+          return message;
+        content[index] = { ...part, tool_call: { ...part.tool_call, progress: 1 } };
+      } else {
+        if (settled) return message;
+        content.push({
+          type: ContentTypes.TOOL_CALL,
+          tool_call: {
+            type: 'function',
+            id: toolCallId,
+            nativeStepId: stepId,
+            function: { name, arguments: '', output: null },
+            progress: 0.1,
+          },
+        });
+      }
+      return { ...message, content };
+    });
+  }
   if (frame.event === 'attachment') {
     const data = frame.data as (TAttachment & { file_id?: string }) | undefined;
     // Native publication has an owner-checked durable file link. Memory

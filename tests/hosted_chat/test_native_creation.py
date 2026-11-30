@@ -4012,6 +4012,42 @@ async def test_foreground_loop_suspends_then_resumes_exact_native_tool_edge(
         if event.get("event") == "on_reasoning_delta"
     ] == ["summary"]
     assert events[-1]["responseMessage"]["text"] == "prefix done"
+    lifecycle = [
+        event["data"]
+        for event in events
+        if event.get("event") == "on_native_tool_lifecycle"
+    ]
+    assert lifecycle == [
+        {
+            "conversationId": generation.conversation_id,
+            "responseMessageId": generation.response_message_id,
+            "stepId": "native:1:0",
+            "toolCallId": "create-task",
+            "name": "task",
+            "settled": settled,
+        }
+        for settled in (False, True)
+    ]
+    content = events[-1]["responseMessage"]["content"]
+    assert [part["type"] for part in content] == [
+        "think",
+        "text",
+        "tool_call",
+        "text",
+    ]
+    assert content[2]["tool_call"] == {
+        "type": "function",
+        "id": "create-task",
+        "nativeStepId": "native:1:0",
+        "function": {"name": "task", "arguments": "", "output": None},
+        "progress": 1,
+    }
+    assert (
+        WorkspaceRepository(repo.database).messages(
+            lease.owner, generation.conversation_id
+        )["messages"][-1]["content"]
+        == content
+    )
     with repo.database.read_snapshot() as db:
         saved = json.loads(
             db.execute(
@@ -4935,7 +4971,7 @@ async def test_foreground_steering_preserves_fifo_and_safe_tool_boundary(
         event["data"]["index"]
         for event in events
         if event.get("event") == "on_steer_applied"
-    ] == [1, 2]
+    ] == ([1, 2] if preempt else [2, 3])
     final = events[-1]["responseMessage"]
     with repo.database.read_snapshot() as db:
         saved = json.loads(
@@ -4952,6 +4988,7 @@ async def test_foreground_steering_preserves_fifo_and_safe_tool_boundary(
     assert final["text"] == "prefix done"
     assert [part["type"] for part in final["content"]] == [
         "text",
+        *([] if preempt else ["tool_call"]),
         "steer",
         "steer",
         "text",

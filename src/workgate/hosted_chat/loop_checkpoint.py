@@ -269,4 +269,9 @@ class OwnedLoopCheckpoint:
                 "versions_seen": {},
             },
             {"source": "loop", "step": state.step},
+            public_tools=(
+                self.scope is None
+                and self.lease.wakeup_task_id is None
+                and self.lease.detached_task_id is None
+            ),
         )

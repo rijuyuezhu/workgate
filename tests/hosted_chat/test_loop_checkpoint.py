@@ -459,3 +459,55 @@ async def test_settled_receipt_authorization_precedes_pending_siblings(lease):
             authorize_receipt=authorize,
         )
     assert seen == []
+
+
+@pytest.mark.asyncio
+async def test_public_tool_event_commits_with_exact_root_checkpoint(lease):
+    import sqlite3
+
+    checkpoint = OwnedLoopCheckpoint(lease)
+    history = [{"role": "user", "content": "prompt"}]
+    with lease.database.connect() as db:
+        db.execute(
+            "UPDATE runs SET state=json_set(state,'$.responseMessageId','response') WHERE id='run'"
+        )
+    checkpoint.bind_public_history(history)
+    state = AgentLoopState(context(), history.copy())
+    await checkpoint.save(state, [])
+    initial = checkpoint.active.copy()
+    call = ModelToolCall("same", "read", {"path": "private-argument"})
+    state.messages.append({"role": "assistant", "tool_calls": [{"id": "same"}]})
+    state.step = state.model_turn = 1
+    state.pending_calls = [call]
+    with lease.database.connect() as db:
+        db.execute(
+            "CREATE TRIGGER reject_public_tool BEFORE INSERT ON generation_events "
+            "BEGIN SELECT RAISE(ABORT,'journal unavailable'); END"
+        )
+    with pytest.raises(sqlite3.IntegrityError, match="journal unavailable"):
+        await checkpoint.save(state, [call])
+    assert checkpoint.active == initial
+    saved = checkpoint.saver.get_tuple(checkpoint.base)
+    assert saved is not None
+    assert saved["config"] == initial
+    with lease.database.connect() as db:
+        db.execute("DROP TRIGGER reject_public_tool")
+
+    await checkpoint.save(state, [call])
+    await checkpoint.save(state, [call])
+    state.messages.append(
+        {"role": "tool", "tool_call_id": "same", "content": "private-result"}
+    )
+    state.pending_calls = []
+    await checkpoint.save(state, [])
+    with lease.database.read_snapshot() as db:
+        events = [
+            json.loads(row[0])
+            for row in db.execute(
+                "SELECT data FROM generation_events WHERE run_id='run' ORDER BY seq"
+            )
+        ]
+    assert [event["data"]["settled"] for event in events] == [False, True]
+    assert [event["data"]["stepId"] for event in events] == ["native:1:0"] * 2
+    assert "private-argument" not in json.dumps(events)
+    assert "private-result" not in json.dumps(events)

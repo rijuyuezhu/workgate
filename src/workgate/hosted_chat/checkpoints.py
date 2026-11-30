@@ -20,6 +20,7 @@ from .checkpoint_types import NAMESPACE_KEY as NAMESPACE_KEY
 from .database import SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .graph_member_scope import GraphMemberScope
+from .public_tool_lifecycle import publish_checkpoint_tools
 from .subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
@@ -378,7 +379,12 @@ class SQLiteCheckpointSaver:
         self._check_size(db, (self.owner, thread, namespace, checkpoint_id))
 
     def put(
-        self, config: Mapping, checkpoint: Mapping, metadata: Mapping
+        self,
+        config: Mapping,
+        checkpoint: Mapping,
+        metadata: Mapping,
+        *,
+        public_tools: bool = False,
     ) -> dict:
         thread, namespace, parent_id = self._identity(config)
         checkpoint_id = checkpoint.get("id")
@@ -394,6 +400,20 @@ class SQLiteCheckpointSaver:
             )
         key = self.owner, thread, namespace, checkpoint_id
         event_actor = config.get("configurable", {}).get(EVENT_ACTOR_KEY)
+        if public_tools:
+            lease = self.actor_lease
+            if (
+                lease is None
+                or self.member_scope is not None
+                or lease.wakeup_task_id is not None
+                or lease.detached_task_id is not None
+                or namespace != lease.run_id
+                or event_actor != namespace
+                or metadata.get("source") != "loop"
+            ):
+                raise PermissionError(
+                    "Public tools require a foreground root checkpoint"
+                )
         with self.database.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_write(db, thread, namespace)
@@ -426,6 +446,30 @@ class SQLiteCheckpointSaver:
                     ),
                 )
                 self._check_size(db, key)
+                if public_tools and existing is None:
+                    prior = (
+                        db.execute(
+                            "SELECT json_extract(checkpoint,'$.channel_values.model_turn'),"
+                            "json_extract(checkpoint,'$.channel_values.pending_calls') "
+                            "FROM agent_checkpoints WHERE owner=? AND thread_id=? "
+                            "AND checkpoint_ns=? AND checkpoint_id=?",
+                            (self.owner, thread, namespace, parent_id),
+                        ).fetchone()
+                        if parent_id
+                        else None
+                    )
+                    if not parent_id or (prior and prior[1] is not None):
+                        publish_checkpoint_tools(
+                            db,
+                            namespace,
+                            {
+                                "model_turn": prior[0],
+                                "pending_calls": json.loads(prior[1]),
+                            }
+                            if prior
+                            else None,
+                            checkpoint["channel_values"],
+                        )
         return self._result_config(config, checkpoint_id)
 
     def _tuple(self, db: Any, row: Any, requested: Mapping) -> dict:

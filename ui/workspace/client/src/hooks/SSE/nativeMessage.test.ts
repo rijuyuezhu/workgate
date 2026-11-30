@@ -119,3 +119,52 @@ test('upserts an exact native publication without accepting foreign or non-nativ
     messages,
   );
 });
+
+test('native tool lifecycle preserves ordering and separates reused provider IDs', () => {
+  let messages = nativeMessages(generation, [user]);
+  const tool = (stepId: string, settled: boolean, overrides = {}) => ({
+    event: 'on_native_tool_lifecycle',
+    data: {
+      conversationId: 'chat',
+      responseMessageId: 'response',
+      stepId,
+      toolCallId: 'same',
+      name: 'task',
+      settled,
+      ...overrides,
+    },
+  });
+  for (const event of [
+    delta('response', 'text', 'first'),
+    tool('native:1:0', true),
+    tool('native:1:0', false),
+    tool('native:1:0', false),
+    tool('native:1:0', true, { name: 'other' }),
+    tool('native:1:0', true, { responseMessageId: 'other' }),
+    delta('response', 'text', 'second'),
+    tool('native:1:0', true),
+    tool('native:2:0', false),
+  ]) {
+    messages = nativeDelta(generation, messages, event);
+  }
+  expect(messages[1].content).toEqual([
+    { type: 'text', text: 'first', phase: 'final_answer' },
+    {
+      type: 'tool_call',
+      tool_call: {
+        type: 'function', id: 'same', nativeStepId: 'native:1:0',
+        function: { name: 'task', arguments: '', output: null },
+        progress: 1,
+      },
+    },
+    { type: 'text', text: 'second', phase: 'final_answer' },
+    {
+      type: 'tool_call',
+      tool_call: {
+        type: 'function', id: 'same', nativeStepId: 'native:2:0',
+        function: { name: 'task', arguments: '', output: null },
+        progress: 0.1,
+      },
+    },
+  ]);
+});

@@ -10,6 +10,7 @@ from typing import Any
 GENERATION_PROTOCOL_HEADER = "x-librechat-generation-protocol"
 EVENT_LIMIT = 30000
 MAX_EVENT_BYTES = 256 * 1024
+NATIVE_TOOL_EVENT = "on_native_tool_lifecycle"
 
 
 def parse_protocol_version(value: Any) -> int | None:
@@ -91,13 +92,51 @@ def request_protocol(
 
 
 def public_content(events: Iterable[dict]) -> list[dict]:
-    """Project ordered foreground provider deltas and applied steer parts."""
+    """Project ordered public provider deltas, tool lifecycle and applied steers."""
     content = []
+    tools: dict[str, dict] = {}
     # Replay the final source's ordered public text/reasoning parts.
     # Keep a list of chunks per part instead of repeatedly copying
     # a growing string for each token.
     for value in events:
         kind = value.get("event")
+        if kind == NATIVE_TOOL_EVENT:
+            data = value.get("data")
+            if (
+                not isinstance(data, dict)
+                or not all(
+                    isinstance(data.get(key), str) and data[key]
+                    for key in ("stepId", "toolCallId", "name")
+                )
+                or type(data.get("settled")) is not bool
+            ):
+                continue
+            step = data["stepId"]
+            existing = tools.get(step)
+            if existing is not None:
+                if (
+                    data["settled"]
+                    and existing["id"] == data["toolCallId"]
+                    and existing["function"]["name"] == data["name"]
+                ):
+                    existing["progress"] = 1
+                continue
+            if data["settled"]:
+                continue
+            tool = {
+                "type": "function",
+                "id": data["toolCallId"],
+                "nativeStepId": step,
+                "function": {
+                    "name": data["name"],
+                    "arguments": "",
+                    "output": None,
+                },
+                "progress": 0.1,
+            }
+            tools[step] = tool
+            content.append({"type": "tool_call", "tool_call": tool})
+            continue
         if kind == "on_steer_applied":
             part = value.get("data", {}).get("part")
             if isinstance(part, dict) and part.get("type") == "steer":

@@ -128,6 +128,8 @@ export enum MessageContentTypes {
 }
 
 export type PartMetadata = {
+  /** Durable native tool presentation identity, independent of provider call IDs. */
+  nativeStepId?: string;
   /** Host-resolved execution identity for a saved subagent invocation. */
   subagentIdentity?: SubagentIdentity;
   progress?: number;
