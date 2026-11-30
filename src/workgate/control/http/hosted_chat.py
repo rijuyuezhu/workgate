@@ -113,6 +113,8 @@ def _body(generation: Generation, *, protocol: int | None = None) -> dict:
         "runId": generation.run_id,
         "streamId": generation.run_id,
         "conversationId": generation.conversation_id,
+        "userMessageId": generation.user_message_id,
+        "responseMessageId": generation.response_message_id,
         "generationCreatedAt": generation.generation_created_at,
         "generationProtocolVersion": generation.protocol_version
         if protocol is None

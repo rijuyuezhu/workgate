@@ -10,6 +10,8 @@ export type NativeGeneration = {
   runId: string;
   streamId: string;
   conversationId: string;
+  userMessageId: string;
+  responseMessageId: string;
   generationCreatedAt: number;
   generationProtocolVersion: 1 | 2;
   status: 'running' | 'requires_action' | 'complete' | 'error' | 'aborted' | 'interrupted';

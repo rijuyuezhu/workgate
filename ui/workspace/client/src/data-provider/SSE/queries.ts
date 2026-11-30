@@ -13,6 +13,8 @@ export interface StreamStatusResponse {
    * stale generation attachment with the newer epoch occupying this stream. */
   generationHandoff?: boolean;
   streamId?: string;
+  userMessageId?: string;
+  responseMessageId?: string;
   status?: 'running' | 'complete' | 'error' | 'aborted' | 'requires_action' | 'interrupted';
   aggregatedContent?: Array<{ type: string; text?: string }>;
   createdAt?: number;

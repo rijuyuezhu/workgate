@@ -21,6 +21,8 @@ test.each(['running', 'requires_action', 'complete', 'error', 'aborted', 'interr
       generation: {
         runId: 'run-1',
         conversationId: 'chat+1',
+        userMessageId: 'user-1',
+        responseMessageId: 'response-1',
         generationCreatedAt: 123,
         generationProtocolVersion: 2,
         status,
@@ -29,6 +31,8 @@ test.each(['running', 'requires_action', 'complete', 'error', 'aborted', 'interr
     expect(await service.getConversationGeneration('chat+1')).toEqual({
       active: status === 'running' || status === 'requires_action',
       streamId: 'run-1',
+      userMessageId: 'user-1',
+      responseMessageId: 'response-1',
       createdAt: 123,
       generationProtocolVersion: 2,
       status,
