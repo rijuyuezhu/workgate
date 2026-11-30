@@ -66,7 +66,9 @@ export function useConversationSampling(endpointsConfig: TEndpointsConfig) {
   const { setConversation } = store.useSetConversationAtom(0);
   const { data: startupConfig } = useGetStartupConfig();
   const endpoint = currentEndpoint ?? '';
-  const { data: keyExpiry } = useUserKeyQuery(endpoint);
+  const { data: keyExpiry } = useUserKeyQuery(endpoint, {
+    enabled: endpointsConfig?.[endpoint]?.userProvide === true,
+  });
   const [snapshot, setSnapshot] = useState<TConversation | null>(null);
   const enabled = (startupConfig?.interface ?? getConfigDefaults().interface)?.parameters === true &&
     Boolean(model) && !isAgentsEndpoint(endpoint) &&

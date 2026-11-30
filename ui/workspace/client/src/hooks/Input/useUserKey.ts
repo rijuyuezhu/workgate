@@ -15,7 +15,7 @@ const useUserKey = (endpoint: string) => {
   }
 
   const updateKey = useUpdateUserKeysMutation();
-  const checkUserKey = useUserKeyQuery(keyName);
+  const checkUserKey = useUserKeyQuery(keyName, { enabled: config?.userProvide === true });
 
   const getExpiry = useCallback(() => {
     if (checkUserKey.data) {
