@@ -1,6 +1,6 @@
 import * as service from '../src/data-service';
 import request from '../src/request';
-import { PermissionBits } from '../src/accessPermissions';
+import { PermissionBits, ResourceType } from '../src/accessPermissions';
 import type { AgentCreateParams } from '../src/types/agents';
 
 jest.mock('../src/request', () => ({
@@ -90,4 +90,24 @@ test('uses native revision indices and preserves duplicate response shape', asyn
     actions: [],
   });
   expect(request.post).toHaveBeenLastCalledWith(root + '/agent%2Fid/duplicate');
+});
+
+test('projects only native owner Agent effective permissions and fails closed', async () => {
+  (request.get as jest.Mock).mockResolvedValueOnce({ ...native, isEditable: true });
+  expect(await service.getEffectivePermissions(ResourceType.AGENT, native.id)).toEqual({
+    permissionBits: PermissionBits.VIEW | PermissionBits.EDIT | PermissionBits.DELETE,
+  });
+  expect(request.get).toHaveBeenLastCalledWith(root + '/agent%2Fid');
+  (request.get as jest.Mock).mockResolvedValueOnce({ ...native, isEditable: false });
+  await expect(service.getEffectivePermissions(ResourceType.AGENT, native.id)).rejects.toThrow(
+    'ownership mismatch',
+  );
+  (request.get as jest.Mock).mockResolvedValueOnce({ ...native, id: 'other', isEditable: true });
+  await expect(service.getEffectivePermissions(ResourceType.AGENT, native.id)).rejects.toThrow(
+    'identity',
+  );
+  (request.get as jest.Mock).mockRejectedValueOnce(new Error('denied'));
+  await expect(service.getEffectivePermissions(ResourceType.AGENT, native.id)).rejects.toThrow(
+    'denied',
+  );
 });
