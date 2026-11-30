@@ -21,6 +21,8 @@ import type {
 } from 'librechat-data-provider';
 import type { EventHandlerParams } from './useEventHandlers';
 import { subscribeNativeRun } from './nativeSubscription';
+import { nativeContextUsage } from './nativeContextUsage';
+import { contextSnapshotFamily } from '~/store/usage';
 import { reconcileNativeSteers, nativeAppliedSteerIds } from './nativeSteerState';
 import { useAuthContext } from '~/hooks/AuthContext';
 import useLocalize from '~/hooks/useLocalize';
@@ -267,6 +269,8 @@ export default function useNativeSSE(
           onAdmitted: (admitted, messages) => {
             if (signal.aborted) return;
             generation = admitted;
+            // Do not display a previous turn's snapshot as live usage.
+            jotaiStore.set(contextSnapshotFamily(admitted.conversationId), null);
             writeMessages(messages);
             const active = admitted.status === 'running' || admitted.status === 'requires_action';
             setActiveRun(active ? admitted.runId : null);
@@ -295,6 +299,12 @@ export default function useNativeSSE(
           },
           onMessages: writeMessages,
           onEvent: (frame) => {
+            if (signal.aborted || finalSeen) return;
+            if (generation) {
+              const snapshot = nativeContextUsage(generation, frame);
+              if (snapshot)
+                jotaiStore.set(contextSnapshotFamily(generation.conversationId), snapshot);
+            }
             if (frame.final === true) {
               finalSeen = true;
               stopActionPoll();

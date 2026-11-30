@@ -12,6 +12,7 @@ import {
 } from 'librechat-data-provider';
 import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
 import useNativeSSE from './useNativeSSE';
+import { contextSnapshotFamily } from '~/store/usage';
 import store from '~/store';
 import { pendingApprovalActionFamily } from '~/components/Chat/approval/state';
 import { subscribeNativeRun } from './nativeSubscription';
@@ -102,6 +103,7 @@ function setup(initial: TSubmission | null, route = 'chat') {
 beforeEach(() => {
   jest.resetAllMocks();
   getDefaultStore().set(pendingApprovalActionFamily('chat'), null);
+  getDefaultStore().set(contextSnapshotFamily('chat'), null);
   jest.mocked(getNativePendingAction).mockResolvedValue({ pendingAction: null });
   jest.mocked(getNativePendingSteers).mockResolvedValue({ pendingSteers: [] });
   jest.mocked(dataService.getConversationGeneration).mockResolvedValue({ active: false });
@@ -256,9 +258,62 @@ test('applied native steer settles its chip even when the next receipt read fail
   unmount();
 });
 
-
 test('an empty legacy submission sentinel never admits a turn or crashes the composer', () => {
   const { unmount } = setup({} as TSubmission, 'new');
   expect(subscribeNativeRun).not.toHaveBeenCalled();
   unmount();
+});
+
+test('publishes confirmed context usage for the exact run and ignores late or foreign frames', async () => {
+  let callbacks: NativeSubscriptionCallbacks | undefined;
+  jest.mocked(subscribeNativeRun).mockImplementation(async (_source, signal, cb) => {
+    callbacks = cb;
+    cb.onAdmitted(generation, [user]);
+    return new Promise((resolve) =>
+      signal.addEventListener('abort', () => resolve(undefined), { once: true }),
+    );
+  });
+  const { unmount } = setup(submission);
+  await waitFor(() => expect(callbacks).toBeDefined());
+  const data = {
+    runId: 'run',
+    provider: 'openai',
+    model: 'test',
+    providerInputTokens: 120,
+    providerOutputTokens: 30,
+    breakdown: {
+      maxContextTokens: 0,
+      instructionTokens: 0,
+      systemMessageTokens: 0,
+      dynamicInstructionTokens: 0,
+      toolSchemaTokens: 0,
+      summaryTokens: 0,
+      toolCount: 0,
+      messageCount: 2,
+      messageTokens: 0,
+      availableForMessages: 0,
+    },
+  };
+  const frame = { event: 'on_context_usage', data };
+  act(() => callbacks?.onEvent?.(frame, generation));
+  expect(getDefaultStore().get(contextSnapshotFamily('chat'))).toEqual({
+    ...data,
+    anchorMessageId: 'response',
+  });
+  act(() =>
+    callbacks?.onEvent?.(
+      { ...frame, data: { ...data, runId: 'other', providerInputTokens: 99 } },
+      generation,
+    ),
+  );
+  expect(getDefaultStore().get(contextSnapshotFamily('chat'))?.providerInputTokens).toBe(120);
+  act(() =>
+    callbacks?.onEvent?.({ ...frame, data: { ...data, providerInputTokens: -1 } }, generation),
+  );
+  expect(getDefaultStore().get(contextSnapshotFamily('chat'))?.providerInputTokens).toBe(120);
+  unmount();
+  act(() =>
+    callbacks?.onEvent?.({ ...frame, data: { ...data, providerInputTokens: 999 } }, generation),
+  );
+  expect(getDefaultStore().get(contextSnapshotFamily('chat'))?.providerInputTokens).toBe(120);
 });
