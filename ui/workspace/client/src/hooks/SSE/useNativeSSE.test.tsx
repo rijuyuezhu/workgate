@@ -2,10 +2,12 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RecoilRoot } from 'recoil';
+import { getDefaultStore } from 'jotai';
 import { MemoryRouter } from 'react-router-dom';
-import { dataService, QueryKeys } from 'librechat-data-provider';
-import type { NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
+import { dataService, QueryKeys, getNativePendingAction } from 'librechat-data-provider';
+import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
 import useNativeSSE from './useNativeSSE';
+import { pendingApprovalActionFamily } from '~/components/Chat/approval/state';
 import { subscribeNativeRun } from './nativeSubscription';
 import type { NativeSubscriptionCallbacks } from './nativeSubscription';
 
@@ -32,6 +34,7 @@ jest.mock('./nativeSubscription', () => ({ subscribeNativeRun: jest.fn() }));
 jest.mock('librechat-data-provider', () => ({
   ...jest.requireActual('librechat-data-provider'),
   dataService: { getConversationGeneration: jest.fn() },
+  getNativePendingAction: jest.fn(),
 }));
 
 const generation: NativeGeneration = {
@@ -82,6 +85,8 @@ function setup(initial: TSubmission | null, route = 'chat') {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  getDefaultStore().set(pendingApprovalActionFamily('chat'), null);
+  jest.mocked(getNativePendingAction).mockResolvedValue({ pendingAction: null });
   jest.mocked(dataService.getConversationGeneration).mockResolvedValue({ active: false });
 });
 
@@ -137,5 +142,61 @@ test('discovers and observes an existing run instead of posting a new turn', asy
     runId: 'run',
     conversationId: 'chat',
   });
+  unmount();
+});
+
+const action: Agents.PendingAction = {
+  actionId: 'action',
+  runId: 'run',
+  streamId: 'chat',
+  conversationId: 'chat',
+  responseMessageId: 'response',
+  createdAt: 123,
+  payload: { type: 'ask_user_question', question: { question: 'Continue?' } },
+};
+const response: TMessage = {
+  conversationId: 'chat',
+  messageId: 'response',
+  parentMessageId: 'user',
+  isCreatedByUser: false,
+  text: '',
+  content: [],
+};
+
+test('hydrates a live native pending action and projects it only on its exact assistant', async () => {
+  jest.mocked(getNativePendingAction).mockResolvedValue({ pendingAction: action });
+  jest.mocked(subscribeNativeRun).mockImplementation(async (_source, signal, cb) => {
+    cb.onAdmitted({ ...generation, status: 'requires_action' }, [user, response]);
+    return new Promise((resolve) =>
+      signal.addEventListener('abort', () => resolve(undefined), { once: true }),
+    );
+  });
+  const { queryClient, unmount } = setup(submission);
+  await waitFor(() =>
+    expect(getDefaultStore().get(pendingApprovalActionFamily('chat'))).toEqual(action),
+  );
+  expect(getNativePendingAction).toHaveBeenCalledWith('run', expect.any(AbortSignal));
+  const messages = queryClient.getQueryData<TMessage[]>([QueryKeys.messages, 'chat']);
+  expect(messages?.[0]).toEqual(user);
+  expect(messages?.[1].content?.[0]).toMatchObject({ type: 'ask_user_question' });
+  unmount();
+  expect(getDefaultStore().get(pendingApprovalActionFamily('chat'))).toBeNull();
+});
+
+test('never exposes a historical or mismatched journal action as actionable', async () => {
+  jest
+    .mocked(getNativePendingAction)
+    .mockResolvedValue({ pendingAction: { ...action, runId: 'other' } });
+  jest.mocked(subscribeNativeRun).mockImplementation(async (_source, signal, cb) => {
+    cb.onAdmitted(generation, [user, response]);
+    cb.onEvent?.({ event: 'on_pending_action', data: action }, generation);
+    return new Promise((resolve) =>
+      signal.addEventListener('abort', () => resolve(undefined), { once: true }),
+    );
+  });
+  const { queryClient, unmount } = setup(submission);
+  await waitFor(() => expect(getNativePendingAction).toHaveBeenCalledTimes(1));
+  expect(getDefaultStore().get(pendingApprovalActionFamily('chat'))).toBeNull();
+  expect(queryClient.getQueryData([QueryKeys.messages, 'chat'])).toEqual([user, response]);
   unmount();
 });

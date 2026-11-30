@@ -1,15 +1,24 @@
 import { useEffect, useRef } from 'react';
+import { useStore } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRecoilCallback, useSetRecoilState } from 'recoil';
 import { useToastContext } from '@librechat/client';
-import { Constants, QueryKeys, dataService } from 'librechat-data-provider';
-import type { NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
+import {
+  Constants,
+  QueryKeys,
+  dataService,
+  getNativePendingAction,
+  NativeGenerationError,
+} from 'librechat-data-provider';
+import type { Agents, NativeGeneration, TMessage, TSubmission } from 'librechat-data-provider';
 import type { EventHandlerParams } from './useEventHandlers';
 import { subscribeNativeRun } from './nativeSubscription';
 import { useAuthContext } from '~/hooks/AuthContext';
 import useLocalize from '~/hooks/useLocalize';
 import store from '~/store';
+import { pendingApprovalActionFamily } from '~/components/Chat/approval/state';
+import { applyPendingAction } from '~/utils/approval';
 
 type ChatHelpers = Pick<EventHandlerParams, 'setMessages' | 'setIsSubmitting' | 'setConversation'>;
 
@@ -26,6 +35,7 @@ export default function useNativeSSE(
 ) {
   const { isAuthenticated } = useAuthContext();
   const queryClient = useQueryClient();
+  const jotaiStore = useStore();
   const navigate = useNavigate();
   const { showToast } = useToastContext();
   const localize = useLocalize();
@@ -81,10 +91,79 @@ export default function useNativeSSE(
         ? { submission }
         : { runId: resumeRun!, conversationId: routeId! };
     let generation: NativeGeneration | undefined;
+    let rawMessages: TMessage[] = [];
+    let actionPoll: ReturnType<typeof setInterval> | undefined;
+    let actionReadInFlight = false;
+    let finalSeen = false;
+    const actionKeys = () =>
+      generation
+        ? [
+            ...new Set([
+              generation.conversationId,
+              ...(routeId === Constants.NEW_CONVO ? [String(Constants.NEW_CONVO)] : []),
+            ]),
+          ]
+        : [];
+    const setPending = (pending: Agents.PendingAction | null) => {
+      for (const key of actionKeys()) {
+        const atom = pendingApprovalActionFamily(key);
+        const previous = jotaiStore.get(atom);
+        if (pending || previous?.runId === generation?.runId) jotaiStore.set(atom, pending);
+      }
+    };
+    const stopActionPoll = () => {
+      if (actionPoll != null) clearInterval(actionPoll);
+      actionPoll = undefined;
+    };
+
     const writeMessages = (messages: TMessage[]) => {
       if (signal.aborted || !generation) return;
-      queryClient.setQueryData([QueryKeys.messages, generation.conversationId], messages);
-      latest.current.helpers.setMessages(messages);
+      rawMessages = messages;
+      const pending = jotaiStore.get(pendingApprovalActionFamily(generation.conversationId));
+      const projected =
+        pending?.runId === generation.runId && !finalSeen
+          ? messages.map((message) =>
+              message.messageId === generation?.responseMessageId
+                ? applyPendingAction(message, pending)
+                : message,
+            )
+          : messages;
+      queryClient.setQueryData([QueryKeys.messages, generation.conversationId], projected);
+      latest.current.helpers.setMessages(projected);
+    };
+    const refreshAction = async () => {
+      if (!generation || signal.aborted || finalSeen || actionReadInFlight) return;
+      actionReadInFlight = true;
+      try {
+        const { pendingAction } = await getNativePendingAction(generation.runId, signal);
+        if (signal.aborted || finalSeen) return;
+        const pending =
+          pendingAction?.runId === generation.runId &&
+          pendingAction.conversationId === generation.conversationId &&
+          pendingAction.responseMessageId === generation.responseMessageId
+            ? pendingAction
+            : null;
+        setPending(pending);
+        writeMessages(rawMessages);
+        if (!pending) stopActionPoll();
+      } catch (error) {
+        if (!signal.aborted && !finalSeen) {
+          // No live authorization proof means no actionable controls.
+          setPending(null);
+          writeMessages(rawMessages);
+          if (
+            error instanceof NativeGenerationError &&
+            [401, 403, 404].includes(error.response.status)
+          )
+            stopActionPoll();
+        }
+      } finally {
+        actionReadInFlight = false;
+      }
+    };
+    const observeAction = () => {
+      if (actionPoll == null) actionPoll = setInterval(() => void refreshAction(), 2000);
+      void refreshAction();
     };
     const invalidate = () => {
       void queryClient.invalidateQueries([QueryKeys.activeJobs]);
@@ -109,6 +188,7 @@ export default function useNativeSSE(
             setActiveRun(active ? admitted.runId : null);
             setEpoch(admitted, active);
             setShowStop(active);
+            if (admitted.status === 'requires_action') observeAction();
             latest.current.helpers.setConversation?.((previous) =>
               previous ? { ...previous, conversationId: admitted.conversationId } : previous,
             );
@@ -122,6 +202,17 @@ export default function useNativeSSE(
             invalidate();
           },
           onMessages: writeMessages,
+          onEvent: (frame) => {
+            if (frame.final === true) {
+              finalSeen = true;
+              stopActionPoll();
+              setPending(null);
+              writeMessages(rawMessages);
+            } else if (frame.event === 'on_pending_action') {
+              // Historical journal actions are never directly actionable.
+              observeAction();
+            }
+          },
         });
         if (signal.aborted || !result) return;
         completed = true;
@@ -144,6 +235,8 @@ export default function useNativeSSE(
         }
       } finally {
         if (!signal.aborted) {
+          stopActionPoll();
+          setPending(null);
           if (generation) setEpoch(generation, false);
           setActiveRun(null);
           setShowStop(false);
@@ -170,6 +263,8 @@ export default function useNativeSSE(
     })();
     return () => {
       controller.abort();
+      stopActionPoll();
+      setPending(null);
       if (generation) setEpoch(generation, false);
       setActiveRun(null);
       setShowStop(false);
@@ -182,6 +277,7 @@ export default function useNativeSSE(
     submissionMatchesRoute,
     resumeRun,
     queryClient,
+    jotaiStore,
     setEpoch,
     setActiveRun,
     setShowStop,

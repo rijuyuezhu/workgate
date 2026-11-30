@@ -65,8 +65,8 @@ export async function subscribeNativeRun(
       // authoritative history rather than trusting optimistic content.
       const settled = await dataService.getMessagesByConvoId(generation.conversationId);
       if (signal.aborted) return;
-      callbacks.onMessages(settled);
       callbacks.onEvent?.(event.data, generation);
+      callbacks.onMessages(settled);
       return generation;
     }
     const next = nativeDelta(generation, messages, event.data);
