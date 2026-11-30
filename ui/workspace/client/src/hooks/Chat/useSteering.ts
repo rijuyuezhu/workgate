@@ -6,7 +6,6 @@ import { useRecoilValue, useSetRecoilState, useRecoilCallback } from 'recoil';
 import {
   Constants,
   ContentTypes,
-  isAgentsEndpoint,
   isAssistantsEndpoint,
 } from 'librechat-data-provider';
 import type {
@@ -443,7 +442,7 @@ export default function useSteering({
   const steerable = !isAssistantsEndpoint(endpoint);
   const hasRealConvoId =
     conversationId != null && conversationId !== '' && conversationId !== Constants.NEW_CONVO;
-  const serverQueueEnabled = isAgentsEndpoint(endpoint) && hasRealConvoId;
+  const serverQueueEnabled = useMemo<boolean>(() => false, []); // Native Control has no upstream queued-turn route.
   /** v1 gates the during-run UI to the primary composer, like the HITL popover. */
   const enabled = steerable && index === 0;
   const queueKey = hasRealConvoId ? conversationId : Constants.NEW_CONVO;
