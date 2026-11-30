@@ -1198,3 +1198,131 @@ def test_prepared_checkout_identity_is_rechecked_before_reuse(
     assert (
         root / "bin" / ("workgate.cmd" if os.name == "nt" else "workgate")
     ).read_bytes() == launcher
+
+
+def _chat_wheel(module, path, *, extra=()):
+    import zipfile
+
+    with zipfile.ZipFile(path, "w") as archive:
+        for name in sorted(module._CHAT_REQUIRED | {"assets/index.js"}):
+            archive.writestr(module._CHAT_PREFIX + name, "fixture")
+        for name, data in extra:
+            # Keep malformed archive names verbatim even on Windows.
+            member = zipfile.ZipInfo(module._CHAT_PREFIX + name)
+            member.filename = module._CHAT_PREFIX + name
+            archive.writestr(member, data)
+    return path
+
+
+def test_chat_release_extracts_only_static_assets(tmp_path, preparer):
+    module, _, _ = preparer
+    wheel = _chat_wheel(module, tmp_path / "chat.whl")
+    import zipfile
+
+    with zipfile.ZipFile(wheel, "a") as archive:
+        archive.writestr("workgate/private.py", "raise RuntimeError()")
+    target = tmp_path / "out"
+    target.mkdir()
+    module._extract_chat_assets(wheel, target)
+    assert (target / "assets/index.js").read_text() == "fixture"
+    assert not (target / "private.py").exists()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "../outside",
+        "assets/../../outside",
+        "assets/INDEX.JS",
+        "assets/x\\evil",
+        "assets/a:stream",
+        "assets/NUL.txt",
+    ],
+)
+def test_chat_release_rejects_unsafe_paths(tmp_path, preparer, name):
+    module, _, _ = preparer
+    wheel = _chat_wheel(module, tmp_path / "chat.whl", extra=[(name, "bad")])
+    target = tmp_path / "out"
+    target.mkdir()
+    with pytest.raises(RuntimeError, match="Invalid or duplicate"):
+        module._extract_chat_assets(wheel, target)
+    assert not (tmp_path / "outside").exists()
+
+
+def test_chat_release_staging_retries_without_replacing_active_assets(
+    tmp_path, preparer, monkeypatch
+):
+    import hashlib
+    import io
+
+    module, _, _ = preparer
+    wheel = _chat_wheel(module, tmp_path / "chat.whl")
+    data = wheel.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+
+    class Response(io.BytesIO):
+        def geturl(self):
+            return "https://example.invalid/fixture.whl"
+
+    monkeypatch.setattr(
+        module,
+        "_release_asset",
+        lambda tag, name: ("https://example.invalid/fixture.whl", digest),
+    )
+    monkeypatch.setattr(
+        module.urllib.request, "urlopen", lambda *a, **kw: Response(data)
+    )
+    module._prepare_chat_assets("v5.0.0a5", checkout)
+    target = checkout / "src/workgate/hosted_chat/workspace_assets"
+    assert (target / "index.html").read_text() == "fixture"
+    module._prepare_chat_assets("v5.0.0a5", checkout)
+    (target / "index.html").write_text("modified")
+    with pytest.raises(
+        RuntimeError, match="Existing Hosted Chat assets differ"
+    ):
+        module._prepare_chat_assets("v5.0.0a5", checkout)
+    assert (target / "index.html").read_text() == "modified"
+    monkeypatch.setattr(
+        module,
+        "_release_asset",
+        lambda tag, name: ("https://example.invalid/fixture.whl", "0" * 64),
+    )
+    with pytest.raises(RuntimeError, match="SHA256 mismatch"):
+        module._prepare_chat_assets("v5.0.0a5", checkout)
+
+
+@pytest.mark.parametrize("role", ["control", "colocate", "executor"])
+def test_chat_assets_prepared_only_for_control_roles(
+    tmp_path, repo, preparer, monkeypatch, role
+):
+    module, calls, _ = preparer
+    origin, git = repo
+    workspace = origin / "ui/workspace"
+    workspace.mkdir(parents=True)
+    (workspace / "bun.lock").write_text("fixture", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "workspace")
+    git("tag", "-f", "v5.0.0a5")
+    monkeypatch.setattr(module, "REPOSITORY", str(origin))
+    monkeypatch.setattr(module, "_native_arm64", lambda: False)
+    staged = []
+    monkeypatch.setattr(
+        module,
+        "_prepare_chat_assets",
+        lambda tag, checkout: staged.append((tag, checkout)),
+    )
+    checkout = module.prepare(
+        tag="v5.0.0a5",
+        role=role,
+        root=tmp_path / "install",
+        repository=str(origin),
+    )
+    sync = next(call for call in calls if call[:2] == ("uv", "sync"))
+    if role == "executor":
+        assert not staged
+        assert "hosted-chat" not in sync
+    else:
+        assert staged == [("v5.0.0a5", checkout)]
+        assert "hosted-chat" in sync

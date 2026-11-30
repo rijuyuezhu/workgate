@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import ntpath
 import os
 import platform
 import re
@@ -15,6 +16,7 @@ import tempfile
 import tomllib
 import urllib.parse
 import urllib.request
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -233,7 +235,7 @@ def _stage_arm64_wheel(source: str, sha256: str, directory: Path) -> Path:
     return destination
 
 
-def _release_arm64_wheel(tag: str) -> tuple[str, str]:
+def _release_asset(tag: str, name: str) -> tuple[str, str]:
     """Resolve the exact versioned GitHub release asset and GitHub SHA256."""
     endpoint = (
         f"https://api.github.com/repos/rijuyuezhu/workgate/releases/tags/{tag}"
@@ -247,19 +249,14 @@ def _release_arm64_wheel(tag: str) -> tuple[str, str]:
     if release.get("tag_name") != tag:
         raise RuntimeError("GitHub release tag mismatch")
     assets = [
-        item
-        for item in release.get("assets", [])
-        if item.get("name") == _ARM64_CRYPTO_WHEEL
+        item for item in release.get("assets", []) if item.get("name") == name
     ]
     if len(assets) != 1:
-        raise RuntimeError(
-            f"GitHub Release {tag} has no unique native ARM64 cryptography Wheel"
-        )
+        raise RuntimeError(f"GitHub Release {tag} has no unique {name} asset")
     asset = assets[0]
     source = asset.get("browser_download_url")
     expected = (
-        f"https://github.com/rijuyuezhu/workgate/releases/download/"
-        f"{tag}/{_ARM64_CRYPTO_WHEEL}"
+        f"https://github.com/rijuyuezhu/workgate/releases/download/{tag}/{name}"
     )
     digest = asset.get("digest")
     if (
@@ -267,10 +264,118 @@ def _release_arm64_wheel(tag: str) -> tuple[str, str]:
         or not isinstance(digest, str)
         or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
     ):
-        raise RuntimeError(
-            "GitHub Release ARM64 Wheel URL or SHA256 is invalid"
-        )
+        raise RuntimeError(f"GitHub Release {name} URL or SHA256 is invalid")
     return source, digest.removeprefix("sha256:")
+
+
+def _release_arm64_wheel(tag: str) -> tuple[str, str]:
+    return _release_asset(tag, _ARM64_CRYPTO_WHEEL)
+
+
+_CHAT_PREFIX = "workgate/hosted_chat/workspace_assets/"
+_CHAT_REQUIRED = {
+    "index.html",
+    "manifest.webmanifest",
+    "monaco/LICENSE",
+    "LICENSE",
+    "VENDORED.md",
+    "WORKGATE_PORT.md",
+}
+_CHAT_ASSET_LIMIT = 256 * 1024 * 1024
+
+
+def _extract_chat_assets(wheel: Path, destination: Path) -> None:
+    """Extract static assets only; never install or execute wheel code."""
+    names: set[str] = set()
+    total = 0
+    with zipfile.ZipFile(wheel) as archive:
+        for item in archive.infolist():
+            # ZipInfo.filename normalizes native separators on Windows and
+            # truncates NULs. Validate the original archive member name.
+            if not item.orig_filename.startswith(_CHAT_PREFIX):
+                continue
+            name = item.orig_filename.removeprefix(_CHAT_PREFIX)
+            if item.is_dir():
+                continue
+            parts = name.split("/")
+            if (
+                any(
+                    not part
+                    or part in {".", ".."}
+                    or not re.fullmatch(r"[A-Za-z0-9_.@+() -]+", part)
+                    or ntpath.isreserved(part)
+                    for part in parts
+                )
+                or stat.S_ISLNK(item.external_attr >> 16)
+                or name.casefold() in names
+            ):
+                raise RuntimeError(
+                    "Invalid or duplicate Hosted Chat asset path"
+                )
+            names.add(name.casefold())
+            total += item.file_size
+            if total > _CHAT_ASSET_LIMIT:
+                raise RuntimeError("Hosted Chat asset size limit exceeded")
+            output = destination.joinpath(*parts)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(item) as source, output.open("xb") as target:
+                shutil.copyfileobj(source, target)
+    if not all(
+        (destination / name).is_file() for name in _CHAT_REQUIRED
+    ) or not any(name.startswith("assets/") for name in names):
+        raise RuntimeError("Release wheel lacks complete Hosted Chat assets")
+
+
+def _asset_tree(root: Path) -> dict[str, str]:
+    if root.is_symlink() or not root.is_dir():
+        raise RuntimeError("Invalid Hosted Chat asset directory")
+    result = {}
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise RuntimeError("Hosted Chat asset directory contains a symlink")
+        if path.is_file():
+            result[path.relative_to(root).as_posix()] = hashlib.sha256(
+                path.read_bytes()
+            ).hexdigest()
+    return result
+
+
+def _prepare_chat_assets(tag: str, checkout: Path) -> None:
+    """Stage the exact official release's verified static workspace assets."""
+    name = f"workgate-{tag[1:]}-py3-none-any.whl"
+    source, digest = _release_asset(tag, name)
+    target = checkout / "src/workgate/hosted_chat/workspace_assets"
+    with tempfile.TemporaryDirectory(
+        prefix=".chat-assets-", dir=checkout.parent
+    ) as scratch:
+        wheel = Path(scratch) / name
+        with urllib.request.urlopen(source, timeout=60) as response:
+            if urllib.parse.urlsplit(response.geturl()).scheme != "https":
+                raise RuntimeError("Hosted Chat wheel redirected outside HTTPS")
+            with wheel.open("wb") as output:
+                remaining = _CHAT_ASSET_LIMIT
+                while chunk := response.read(1024 * 1024):
+                    remaining -= len(chunk)
+                    if remaining < 0:
+                        raise RuntimeError(
+                            "Hosted Chat wheel size limit exceeded"
+                        )
+                    output.write(chunk)
+        if hashlib.sha256(wheel.read_bytes()).hexdigest() != digest:
+            raise RuntimeError("Hosted Chat wheel SHA256 mismatch")
+        staged = Path(scratch) / "assets"
+        staged.mkdir()
+        _extract_chat_assets(wheel, staged)
+        if target.exists() or target.is_symlink():
+            # Never replace assets under a potentially running service.
+            if _asset_tree(target) != _asset_tree(staged):
+                raise RuntimeError(
+                    "Existing Hosted Chat assets differ from the release; "
+                    "stop the service and remove the generated assets before retrying"
+                )
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            staged.rename(target)
 
 
 def _default_root() -> Path:
@@ -509,6 +614,22 @@ def prepare(
             "--python",
             "3.14",
         ]
+        # Older source tags do not have the React workspace. Keep their
+        # preparation contract; only Control-capable roles require Chat.
+        if (target / "ui/workspace/bun.lock").is_file() and role in {
+            "control",
+            "colocate",
+        }:
+            if repository != REPOSITORY:
+                raise RuntimeError(
+                    "Hosted Chat assets require an official published release"
+                )
+            _prepare_chat_assets(tag, target)
+            sync_args.extend(("--extra", "hosted-chat"))
+        elif (target / "src/workgate/hosted_chat/workspace_assets").is_dir():
+            # A shared version checkout may already serve Control. Do not
+            # uninstall its optional dependencies on an Executor retry.
+            sync_args.extend(("--extra", "hosted-chat"))
         if build_env is not None:
             # Do not reuse a cached dynamically linked ARM64 source wheel.
             sync_args.extend(
@@ -681,6 +802,7 @@ def main() -> None:
     except (
         OSError,
         subprocess.SubprocessError,
+        zipfile.BadZipFile,
         RuntimeError,
         ValueError,
     ) as exc:
