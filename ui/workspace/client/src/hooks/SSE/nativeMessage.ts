@@ -63,7 +63,8 @@ export function nativeDelta(
       !data.toolCallId ||
       typeof data.name !== 'string' ||
       !data.name ||
-      typeof data.settled !== 'boolean'
+      typeof data.settled !== 'boolean' ||
+      ('failed' in data && (!data.settled || typeof data.failed !== 'boolean'))
     )
       return messages;
     const { stepId, toolCallId, name, settled } = data;
@@ -79,11 +80,21 @@ export function nativeDelta(
           !settled ||
           part.type !== ContentTypes.TOOL_CALL ||
           part.tool_call.type !== 'function' ||
+          part.tool_call.progress === 1 ||
           part.tool_call.id !== toolCallId ||
           part.tool_call.function.name !== name
         )
           return message;
-        content[index] = { ...part, tool_call: { ...part.tool_call, progress: 1 } };
+        content[index] = {
+          ...part,
+          tool_call: {
+            ...part.tool_call,
+            progress: 1,
+            ...(typeof data.failed === 'boolean' && {
+              runStepStatus: data.failed ? 'failed' : 'completed',
+            }),
+          },
+        };
       } else {
         if (settled) return message;
         content.push({
@@ -110,6 +121,7 @@ export function nativeDelta(
       data.messageId !== generation.responseMessageId ||
       typeof data.toolCallId !== 'string' ||
       !data.toolCallId ||
+      (data.stepId != null && (typeof data.stepId !== 'string' || !data.stepId)) ||
       typeof data.file_id !== 'string' ||
       !data.file_id ||
       typeof data.filename !== 'string' ||

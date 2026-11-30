@@ -465,6 +465,8 @@ async def test_settled_receipt_authorization_precedes_pending_siblings(lease):
 async def test_public_tool_event_commits_with_exact_root_checkpoint(lease):
     import sqlite3
 
+    from workgate.hosted_chat.generation_protocol import public_content
+
     checkpoint = OwnedLoopCheckpoint(lease)
     history = [{"role": "user", "content": "prompt"}]
     with lease.database.connect() as db:
@@ -496,7 +498,12 @@ async def test_public_tool_event_commits_with_exact_root_checkpoint(lease):
     await checkpoint.save(state, [call])
     await checkpoint.save(state, [call])
     state.messages.append(
-        {"role": "tool", "tool_call_id": "same", "content": "private-result"}
+        {
+            "role": "tool",
+            "tool_call_id": "same",
+            "content": "private-result",
+            "is_error": True,
+        }
     )
     state.pending_calls = []
     await checkpoint.save(state, [])
@@ -508,6 +515,9 @@ async def test_public_tool_event_commits_with_exact_root_checkpoint(lease):
             )
         ]
     assert [event["data"]["settled"] for event in events] == [False, True]
+    assert "failed" not in events[0]["data"]
+    assert events[1]["data"]["failed"] is True
+    assert public_content(events)[0]["tool_call"]["runStepStatus"] == "failed"
     assert [event["data"]["stepId"] for event in events] == ["native:1:0"] * 2
     assert "private-argument" not in json.dumps(events)
     assert "private-result" not in json.dumps(events)

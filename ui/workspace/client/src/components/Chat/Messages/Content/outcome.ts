@@ -191,7 +191,11 @@ export function getToolMeta(
     return {
       name: fn.name,
       iconName: fn.name,
-      ...resolveOutcome(runStepStatus, !!fn.output, hasFailedOutput(fn.output)),
+      ...resolveOutcome(
+        runStepStatus,
+        !!fn.output || (toolCall.nativeStepId != null && toolCall.progress === 1),
+        hasFailedOutput(fn.output),
+      ),
     };
   }
 

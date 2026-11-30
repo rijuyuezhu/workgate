@@ -78,6 +78,7 @@ async def test_atomic_publication_replay_and_history(publication):
     assert record is not None
     assert record["file_id"] == ident
     assert record["toolCallId"] == call.call_id
+    assert record["stepId"] == "native:1:0"
     assert record["messageId"] == job.response_message_id
     assert record["conversationId"] == job.conversation_id
     assert "path" not in record
@@ -119,6 +120,18 @@ async def test_atomic_publication_replay_and_history(publication):
     with db.read_snapshot() as conn:
         assert (
             replay_tool_attachment(conn, "alice", job.run_id, events[0])
+            == events[0]
+        )
+        assert (
+            replay_tool_attachment(
+                conn,
+                "alice",
+                job.run_id,
+                {
+                    "event": "attachment",
+                    "data": {**record, "stepId": "native:2:0"},
+                },
+            )
             == events[0]
         )
         assert (
@@ -273,6 +286,31 @@ async def test_generic_native_call_cannot_create_publication(publication):
     _, _, _, checkpoint, call, _ = publication
     with pytest.raises(PermissionError, match="explicit public root"):
         binding(checkpoint, ModelToolCall(call.call_id, "read", call.arguments))
+
+
+@pytest.mark.asyncio
+async def test_legacy_publication_without_step_proof_replays(publication):
+    db, store, job, checkpoint, call, _ = publication
+    binder = binding(checkpoint, call)
+    await publish(db, binder)
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE runs SET state=json_remove(state,'$.toolAttachmentPublications.publish.stepId') WHERE id=?",
+            (job.run_id,),
+        )
+    record = binder.lookup()
+    assert record is not None and "stepId" not in record
+    events = [
+        event
+        for _, event in store.events("alice", job.run_id)
+        if event.get("event") == "attachment"
+    ]
+    assert len(events) == 1
+    with db.read_snapshot() as conn:
+        assert replay_tool_attachment(conn, "alice", job.run_id, events[0]) == {
+            "event": "attachment",
+            "data": record,
+        }
 
 
 @pytest.mark.asyncio

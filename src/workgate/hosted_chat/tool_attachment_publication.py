@@ -92,13 +92,18 @@ class ToolAttachmentPublication:
         snapshot = LoopSnapshot.model_validate(
             row["checkpoint"]["channel_values"]
         )
+        proposal_index = next(
+            (
+                index
+                for index, call in enumerate(snapshot.calls())
+                if _digest(asdict(call)) == self.proposal_digest
+            ),
+            None,
+        )
         if (
             not snapshot.tool_step_started
             or snapshot.agent_id != run["agent_id"]
-            or not any(
-                _digest(asdict(call)) == self.proposal_digest
-                for call in snapshot.calls()
-            )
+            or proposal_index is None
         ):
             raise PermissionError(
                 "Tool attachment call is not the saved started proposal"
@@ -115,10 +120,11 @@ class ToolAttachmentPublication:
             "checkpointId": row["config"]["configurable"]["checkpoint_id"],
             "proposal": self.proposal_digest,
             "request": self.request_digest,
+            "stepId": f"native:{snapshot.model_turn}:{proposal_index}",
         }
         return run, state, proof
 
-    def _record(self, db, run, state, file_id):
+    def _record(self, db, run, state, file_id, step_id):
         row = db.execute(
             "SELECT * FROM attachments WHERE id=? AND owner=? AND NOT EXISTS (SELECT 1 FROM attachment_deletions WHERE file_id=?)",
             (file_id, self.lease.owner, file_id),
@@ -142,6 +148,7 @@ class ToolAttachmentPublication:
             state["responseMessageId"],
             self.call_id,
             run["conversation_id"],
+            step_id,
         )
 
     def lookup(self) -> dict | None:
@@ -155,8 +162,13 @@ class ToolAttachmentPublication:
             if prior is None:
                 return None
             file_id = prior.get("fileId")
+            expected = {**proof, "fileId": file_id}
+            if "stepId" not in prior:
+                # Publications made before step-aware presentation retain their
+                # original proof and are still replayable as legacy records.
+                expected.pop("stepId")
             if (
-                prior != {**proof, "fileId": file_id}
+                prior != expected
                 or not db.execute(
                     "SELECT 1 FROM tool_attachment_links WHERE run_id=? AND response_message_id=? AND tool_call_id=? AND file_id=?",
                     (
@@ -170,7 +182,7 @@ class ToolAttachmentPublication:
                 raise PermissionError(
                     "Tool attachment publication identity changed or was retired"
                 )
-            result = self._record(db, run, state, file_id)
+            result = self._record(db, run, state, file_id, prior.get("stepId"))
             self.check_grant()
             return result
 
@@ -186,7 +198,7 @@ class ToolAttachmentPublication:
             raise PermissionError(
                 "Tool attachment publication already settled or exceeds limit"
             )
-        record = self._record(db, run, state, file_id)
+        record = self._record(db, run, state, file_id, proof["stepId"])
         if db.execute(
             "SELECT 1 FROM tool_attachment_links WHERE file_id=?", (file_id,)
         ).fetchone():

@@ -65,7 +65,9 @@ const getPartAgentId = (part: TMessageContentParts): string | undefined =>
   (part?.[ContentTypes.TOOL_CALL] as { agentId?: string } | undefined)?.agentId;
 
 const getPartStepId = (part: TMessageContentParts): string | undefined =>
-  (part?.[ContentTypes.TOOL_CALL] as Agents.ToolCall | undefined)?.stepId;
+  part?.type === ContentTypes.TOOL_CALL
+    ? part.tool_call.nativeStepId ?? (part.tool_call as Agents.ToolCall).stepId
+    : undefined;
 
 const getToolGroupAnchorIndex = (parts: PartWithIndex[]): number => {
   for (const { part, idx } of parts) {

@@ -1,5 +1,6 @@
 import type { NativeGeneration, TMessage } from 'librechat-data-provider';
 import { nativeMessages, nativeDelta } from './nativeMessage';
+import { filterAttachmentsForPart } from '~/utils/map';
 
 const generation: NativeGeneration = {
   runId: 'run',
@@ -93,6 +94,7 @@ test('upserts an exact native publication without accepting foreign or non-nativ
     messageId: generation.responseMessageId,
     conversationId: generation.conversationId,
     toolCallId: 'tool-1',
+    stepId: 'native:1:0',
     source: 'local',
     status: 'pending',
   };
@@ -103,6 +105,9 @@ test('upserts an exact native publication without accepting foreign or non-nativ
   const ready = { ...data, status: 'ready', text: 'Report' };
   messages = nativeDelta(generation, messages, { ...frame, data: ready });
   expect(messages[1].attachments).toEqual([ready]);
+  expect(filterAttachmentsForPart(messages[1].attachments, undefined, 'native:1:0')).toEqual([ready]);
+  expect(filterAttachmentsForPart(messages[1].attachments, undefined, 'native:2:0')).toEqual([]);
+  expect(nativeDelta(generation, messages, { ...frame, data: { ...data, stepId: 42 } })).toBe(messages);
   expect(
     nativeDelta(generation, messages, { ...frame, data: { ...data, messageId: 'other' } }),
   ).toBe(messages);
@@ -144,6 +149,9 @@ test('native tool lifecycle preserves ordering and separates reused provider IDs
     delta('response', 'text', 'second'),
     tool('native:1:0', true),
     tool('native:2:0', false),
+    tool('native:2:0', true, { failed: 'yes' }),
+    tool('native:2:0', true, { failed: true }),
+    tool('native:2:0', true, { failed: false }),
   ]) {
     messages = nativeDelta(generation, messages, event);
   }
@@ -163,7 +171,8 @@ test('native tool lifecycle preserves ordering and separates reused provider IDs
       tool_call: {
         type: 'function', id: 'same', nativeStepId: 'native:2:0',
         function: { name: 'task', arguments: '', output: null },
-        progress: 0.1,
+        progress: 1,
+        runStepStatus: 'failed',
       },
     },
   ]);

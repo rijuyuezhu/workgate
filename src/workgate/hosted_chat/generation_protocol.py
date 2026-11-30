@@ -109,6 +109,12 @@ def public_content(events: Iterable[dict]) -> list[dict]:
                     for key in ("stepId", "toolCallId", "name")
                 )
                 or type(data.get("settled")) is not bool
+                or (
+                    "failed" in data
+                    and (
+                        not data["settled"] or type(data["failed"]) is not bool
+                    )
+                )
             ):
                 continue
             step = data["stepId"]
@@ -116,10 +122,15 @@ def public_content(events: Iterable[dict]) -> list[dict]:
             if existing is not None:
                 if (
                     data["settled"]
+                    and existing["progress"] != 1
                     and existing["id"] == data["toolCallId"]
                     and existing["function"]["name"] == data["name"]
                 ):
                     existing["progress"] = 1
+                    if "failed" in data:
+                        existing["runStepStatus"] = (
+                            "failed" if data["failed"] else "completed"
+                        )
                 continue
             if data["settled"]:
                 continue
