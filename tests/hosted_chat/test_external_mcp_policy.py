@@ -1,9 +1,14 @@
 """Owner-scoped preferences and non-widening Agent MCP ceilings."""
 
+import json
+from dataclasses import replace
+
+import httpx
 import pytest
 from starlette.testclient import TestClient
 
 from tests.support.hosted_chat_http import provider, runtime_for
+from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.database import SQLiteDatabase
@@ -12,6 +17,8 @@ from workgate.hosted_chat.external_mcp_policy import (
     validate_mcp_servers,
 )
 from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.oauth.core.urls import resource_url
+from workgate.oauth.protocol.token_codec import issue_access_token
 
 
 @pytest.mark.parametrize(
@@ -143,3 +150,92 @@ def test_native_feature_http_merge_and_owner_scope(tmp_path):
             ).status_code
             == 404
         )
+
+
+@pytest.mark.asyncio
+async def test_control_catalog_is_authenticated_and_metadata_only(tmp_path):
+    runtime = runtime_for(tmp_path, auth_mode="oauth")
+    root = tmp_path / "agent"
+    root.mkdir()
+    manifest = root / "config.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "研究": {
+                        "type": "http",
+                        "url": "https://private.invalid/mcp",
+                    },
+                    "disabled": {
+                        "type": "http",
+                        "enabled": False,
+                        "url": "https://disabled.invalid/mcp",
+                    },
+                    "executor-only": {
+                        "type": "stdio",
+                        "command": "must-not-run",
+                    },
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    runtime.config = replace(
+        runtime.config, agent_bridge_enabled=True, agent_config_dir=root
+    )
+    app = build_http_app(runtime=runtime)
+    async with (
+        runtime.lifespan(),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client,
+    ):
+        with control_execution_context(
+            config=runtime.config,
+            state_store=runtime.state_store,
+            oauth_state=runtime.oauth_state,
+        ):
+            read = {
+                "Authorization": "Bearer "
+                + issue_access_token(
+                    client_id="catalog-test",
+                    scope="shell:read",
+                    resource=resource_url(),
+                    subject="alice",
+                )
+            }
+            narrow = {
+                "Authorization": "Bearer "
+                + issue_access_token(
+                    client_id="catalog-test",
+                    scope="",
+                    resource=resource_url(),
+                    subject="alice",
+                )
+            }
+        url = "/api/ui/chat/settings/mcp-servers"
+        result = await client.get(url, params={"owner": "alice"}, headers=read)
+        assert result.status_code == 200
+        assert result.json() == {
+            "enabled": True,
+            "servers": [
+                {"name": "disabled", "plane": "control", "enabled": False},
+                {"name": "研究", "plane": "control", "enabled": True},
+            ],
+        }
+        assert "private.invalid" not in result.text
+        assert (
+            await client.get(url, params={"owner": "bob"}, headers=read)
+        ).status_code == 403
+        assert (await client.get(url, headers=narrow)).status_code == 403
+        assert (await client.get(url)).status_code in {401, 403}
+        manifest.write_text("invalid json", encoding="utf-8")
+        assert (await client.get(url, headers=read)).json() == {
+            "enabled": True,
+            "servers": [],
+        }
+        runtime.config = replace(runtime.config, agent_bridge_enabled=False)
+        assert (await client.get(url, headers=read)).json() == {
+            "enabled": False,
+            "servers": [],
+        }

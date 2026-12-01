@@ -1,5 +1,7 @@
 """Native Hosted Chat policy preferences; never an execution grant."""
 
+import asyncio
+
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -13,6 +15,7 @@ from ...hosted_chat.approval_settings import (
 )
 from ...hosted_chat.database import SQLiteDatabase
 from ...hosted_chat.external_mcp_policy import (
+    control_mcp_catalog,
     effective_mcp_preference,
     validate_feature_preferences,
 )
@@ -46,6 +49,23 @@ def hosted_chat_policy_routes(runtime: ControlRuntime) -> list[Route]:
             cid = request.path_params.get("conversation_id")
             pid = request.path_params.get("project_id")
             operation = request.path_params["operation"]
+            if (
+                operation == "mcp-servers"
+                and cid is None
+                and pid is None
+                and request.method == "GET"
+            ):
+                require_machine_scope(scopes, "read", expires=principal.expires)
+                expected_owner = request.query_params.get("owner")
+                if expected_owner is not None and expected_owner != owner:
+                    raise PermissionError("MCP catalog owner changed")
+                catalog = await asyncio.to_thread(
+                    control_mcp_catalog,
+                    runtime.config.agent_config_dir,
+                    enabled=runtime.config.agent_bridge_enabled,
+                )
+                principal.check()
+                return JSONResponse(catalog, headers=_HEADERS)
             registered = _registered(runtime)
             agent = None
             if cid is not None:
