@@ -58,7 +58,68 @@ def _url(control_url: str, stream_id: str) -> str:
     )
 
 
-def compress_desktop_frame(image_data: bytes) -> bytes:
+@dataclass(frozen=True)
+class FrameProfile:
+    width: int
+    height: int
+    quality: int
+    max_bytes: int
+    interval: float
+
+
+# Five-level adaptive ladder: rapid downgrade on congestion, cautious recovery.
+FRAME_PROFILES: tuple[FrameProfile, ...] = (
+    FrameProfile(480, 300, 30, 12 * 1024, 0.9),
+    FrameProfile(800, 500, 38, 32 * 1024, 0.55),
+    FrameProfile(1280, 800, 46, 64 * 1024, 0.35),
+    FrameProfile(1600, 1000, 56, 96 * 1024, 0.22),
+    FrameProfile(1920, 1080, 66, DESKTOP_MAX_FRAME_BYTES, 0.15),
+)
+
+
+@dataclass
+class AdaptivePacer:
+    level: int = 2
+    healthy: int = 0
+    unchanged: int = 0
+    delivery_s: float = 0.0
+
+    @property
+    def profile(self) -> FrameProfile:
+        return FRAME_PROFILES[self.level]
+
+    def congested(self) -> None:
+        self.level = max(0, self.level - 1)
+        self.healthy = 0
+
+    def sample(self, size: int, elapsed: float) -> None:
+        if size <= 0 or elapsed <= 0:
+            return
+        self.delivery_s = max(elapsed, 0.75 * self.delivery_s + 0.25 * elapsed)
+        if elapsed > max(0.25, self.profile.interval * 0.85):
+            self.congested()
+        elif elapsed < self.profile.interval * 0.45:
+            self.healthy += 1
+            if self.healthy >= 5:
+                self.level = min(len(FRAME_PROFILES) - 1, self.level + 1)
+                self.healthy = 0
+        else:
+            self.healthy = 0
+
+    @property
+    def network_interval(self) -> float:
+        return max(self.profile.interval, min(4.0, self.delivery_s * 1.15))
+
+    def interval(self, changed: bool, interactive: bool = False) -> float:
+        self.unchanged = (
+            0 if changed or interactive else min(8, self.unchanged + 1)
+        )
+        return max(self.network_interval, min(0.9, 0.15 * self.unchanged))
+
+
+def compress_desktop_frame(
+    image_data: bytes, profile: FrameProfile | None = None
+) -> bytes:
     """Decode bounded GUI image and fit JPEG into the one-frame wire budget."""
     with Image.open(io.BytesIO(image_data)) as source:
         if source.width > 16_384 or source.height > 16_384:
@@ -66,9 +127,19 @@ def compress_desktop_frame(image_data: bytes) -> bytes:
                 "Source Desktop image dimensions exceed native limit"
             )
         image = source.convert("RGB")
-    image.thumbnail(
-        (DESKTOP_MAX_WIDTH, DESKTOP_MAX_HEIGHT), Image.Resampling.LANCZOS
+    max_width = profile.width if profile else DESKTOP_MAX_WIDTH
+    max_height = profile.height if profile else DESKTOP_MAX_HEIGHT
+    max_bytes = (
+        min(profile.max_bytes, DESKTOP_MAX_FRAME_BYTES)
+        if profile
+        else DESKTOP_MAX_FRAME_BYTES
     )
+    qualities = (
+        (profile.quality, min(32, profile.quality), 22)
+        if profile
+        else (75, 60, 45, 30)
+    )
+    image.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
     for scale in (1.0, 0.75, 0.5):
         target = image if scale == 1.0 else image.copy()
         if scale != 1.0:
@@ -79,11 +150,11 @@ def compress_desktop_frame(image_data: bytes) -> bytes:
                 ),
                 Image.Resampling.LANCZOS,
             )
-        for quality in (75, 60, 45, 30):
+        for quality in qualities:
             output = io.BytesIO()
             target.save(output, format="JPEG", quality=quality, optimize=True)
             payload = output.getvalue()
-            if len(payload) <= DESKTOP_MAX_FRAME_BYTES:
+            if len(payload) <= max_bytes:
                 return payload
     raise ValueError("Desktop frame cannot fit the 128KiB wire limit")
 
@@ -107,7 +178,9 @@ class ExecutorDesktopStream:
             raise ValueError("Desktop message exceeds protocol bound")
         await self.websocket.send(encoded)
 
-    async def _frame(self, previous_image: bytes) -> tuple[bytes, str]:
+    async def _frame(
+        self, previous_image: bytes, profile: FrameProfile | None = None
+    ) -> tuple[bytes, str]:
         async with session_lifecycle_lock(self.session_id):
             observed = await self.gui.snapshot(
                 self.session_id,
@@ -124,7 +197,7 @@ class ExecutorDesktopStream:
         if not isinstance(meta, dict) or content is None:
             raise RuntimeError("Desktop frame is unavailable")
         raw = base64.b64decode(content.data, validate=True)
-        jpeg = await asyncio.to_thread(compress_desktop_frame, raw)
+        jpeg = await asyncio.to_thread(compress_desktop_frame, raw, profile)
         window = meta.get("window")
         if (
             not isinstance(window, dict)
@@ -175,6 +248,10 @@ class ExecutorDesktopStream:
         active = False
         paused = False
         force_capture = False
+        pacer = AdaptivePacer()
+        capture_interval = DESKTOP_CAPTURE_INTERVAL_S
+        sent_at = 0.0
+        sent_size = 0
         # Prevent an Executor from capturing or queueing frames before browser attach.
         focus_sensitive = (
             os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
@@ -186,8 +263,7 @@ class ExecutorDesktopStream:
                 delay = (
                     max(
                         0.0,
-                        DESKTOP_CAPTURE_INTERVAL_S
-                        - (time.monotonic() - last_capture),
+                        capture_interval - (time.monotonic() - last_capture),
                     )
                     if active
                     and not paused
@@ -210,6 +286,8 @@ class ExecutorDesktopStream:
                         raise ValueError("Desktop control input is malformed")
                     kind = command.get("type")
                     if kind == "ack":
+                        if awaiting_ack and sent_at > 0.0:
+                            pacer.sample(sent_size, time.monotonic() - sent_at)
                         awaiting_ack = False
                     elif kind == "start":
                         active, paused, force_capture = True, False, True
@@ -274,12 +352,23 @@ class ExecutorDesktopStream:
                     if message is None:
                         await self._send({"type": "heartbeat"})
                     continue
-                if time.monotonic() - last_capture < DESKTOP_CAPTURE_INTERVAL_S:
+                if time.monotonic() - last_capture < capture_interval:
                     continue
+                interactive = force_capture
                 force_capture = False
                 previous_frame = last_frame
-                last_frame, latest_state_id = await self._frame(last_frame)
-                awaiting_ack = last_frame != previous_frame
+                last_frame, latest_state_id = await self._frame(
+                    last_frame, pacer.profile
+                )
+                changed = last_frame != previous_frame
+                awaiting_ack = changed
+                if changed:
+                    sent_at = time.monotonic()
+                    sent_size = len(last_frame)
+                capture_interval = max(
+                    DESKTOP_CAPTURE_INTERVAL_S,
+                    pacer.interval(changed=changed, interactive=interactive),
+                )
                 # Bound the *end-to-end* frame rate; a slow capture must not
                 # create a zero-timeout loop that starves Stop/pause input.
                 last_capture = time.monotonic()
