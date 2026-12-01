@@ -9,13 +9,16 @@ from starlette.testclient import TestClient
 
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.execution_context import control_execution_context
+from workgate.control.hosted_chat_external_mcp import eligible_control_servers
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.external_mcp_policy import (
     effective_mcp_servers,
     validate_mcp_servers,
 )
+from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
@@ -239,3 +242,85 @@ async def test_control_catalog_is_authenticated_and_metadata_only(tmp_path):
             "enabled": False,
             "servers": [],
         }
+
+
+def test_live_control_catalog_respects_registration_and_actor(tmp_path):
+    runtime = runtime_for(tmp_path)
+    db = provider(runtime)
+    root = tmp_path / "agent"
+    root.mkdir()
+    manifest = root / "config.json"
+
+    def register(enabled=True):
+        manifest.write_text(
+            json.dumps(
+                {
+                    "mcpServers": {
+                        "alpha": {
+                            "type": "http",
+                            "url": "https://a.invalid/mcp",
+                            "enabled": enabled,
+                        },
+                        "beta": {
+                            "type": "http",
+                            "url": "https://b.invalid/mcp",
+                        },
+                        "local": {"type": "stdio", "command": "must-not-run"},
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    register()
+    runtime.config = replace(
+        runtime.config, agent_bridge_enabled=True, agent_config_dir=root
+    )
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO conversations(id,owner) VALUES('chat','local-user')"
+        )
+        conn.execute(
+            "INSERT INTO runs(id,conversation_id,status) VALUES('run','chat','running')"
+        )
+    actor = ActorLease.claim(db, "local-user", "run")
+    assert actor is not None
+    ledger = DurableTaskRepository(db)
+
+    def allowed(scopes=None):
+        return eligible_control_servers(
+            runtime,
+            ledger,
+            actor,
+            scopes={"shell:read"} if scopes is None else scopes,
+            expires=None,
+            operation="read",
+        )
+
+    assert allowed() == {"alpha", "beta"}
+    WorkspaceRepository(db).save_setting(
+        "local-user",
+        "conversation.permissions.chat",
+        {"mcpServers": ["alpha", "local", "missing"]},
+    )
+    assert allowed() == {"alpha"}
+    register(False)
+    assert allowed() == set()
+    register()
+    assert allowed() == {"alpha"}
+    with pytest.raises(PermissionError):
+        allowed(set())
+    with pytest.raises(PermissionError):
+        eligible_control_servers(
+            runtime,
+            ledger,
+            actor,
+            scopes={"shell:read"},
+            expires=None,
+            operation="execute",
+        )
+    runtime.config = replace(runtime.config, agent_bridge_enabled=False)
+    assert allowed() == set()
+    actor.release()
+    with pytest.raises((PermissionError, RuntimeError)):
+        allowed()

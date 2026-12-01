@@ -29,6 +29,7 @@ from ..protocol.ids import (
     new_task_id,
 )
 from .database import SQLiteDatabase
+from .external_mcp_policy import effective_mcp_servers
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .graph_member_scope import GraphMemberScope
 from .graph_topology import graph_members
@@ -416,6 +417,48 @@ class DurableTaskRepository:
                 else run["conversation_id"]
             )
             return conversation, self._agents_for_run(db, run)
+
+    def external_mcp_selection(
+        self,
+        lease: ActorLease,
+        *,
+        scopes: set[str],
+        expires: int | None,
+        operation: Literal["read", "execute"],
+        registered: Collection[str],
+    ) -> frozenset[str]:
+        """Resolve live selection and ancestry in the same actor-fenced snapshot."""
+        if operation not in {"read", "execute"}:
+            raise ValueError("Invalid external MCP operation")
+        scopes, expires = self.cap_grant(scopes, expires)
+        require_machine_scope(scopes, operation, expires=expires)
+        with self.database.read_snapshot() as db:
+            run = self._run(db, lease)
+            detached = detached_root_scope(self.scope)
+            conversation = (
+                detached.authorization_conversation_id
+                if detached is not None
+                else run["conversation_id"]
+            )
+            if (
+                db.execute(
+                    "SELECT 1 FROM conversations WHERE id=? AND owner=?",
+                    (conversation, lease.owner),
+                ).fetchone()
+                is None
+            ):
+                raise PermissionError(
+                    "External MCP authorization conversation unavailable"
+                )
+            selection = effective_mcp_servers(
+                db, lease.owner, conversation, self._agents_for_run(db, run)
+            )
+            available = frozenset(registered)
+            return (
+                available
+                if selection is None
+                else available.intersection(selection)
+            )
 
     def tool_context(self, lease: ActorLease) -> tuple[str, dict | None]:
         """Resolve the current generation and owner-scoped member selection."""

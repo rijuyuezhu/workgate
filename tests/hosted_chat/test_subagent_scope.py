@@ -3,7 +3,7 @@
 import json
 import time
 from dataclasses import replace
-from typing import cast
+from typing import Literal, cast
 
 import pytest
 
@@ -1239,6 +1239,37 @@ async def test_detached_native_scope_keeps_parent_authority_and_child_resources(
     assert child_conversation == generation.conversation_id
     assert [a["id"] for a in chain if a] == [parent["id"], child["id"]]
     assert ledger.tool_context_chain(actor, authorization=True)[0] == "chat"
+    workspace = WorkspaceRepository(db)
+    workspace.save_setting(
+        "alice",
+        "conversation.permissions.chat",
+        {"mcpServers": ["parent-only"]},
+    )
+    workspace.save_setting(
+        "alice",
+        "conversation.permissions." + child_conversation,
+        {"mcpServers": ["child-only"]},
+    )
+    assert ledger.external_mcp_selection(
+        actor,
+        scopes=scopes,
+        expires=None,
+        operation="read",
+        registered=("parent-only", "child-only"),
+    ) == {"parent-only"}
+    workspace.save_setting(
+        "alice", "conversation.permissions.chat", {"mcp": False}
+    )
+    assert (
+        ledger.external_mcp_selection(
+            actor,
+            scopes=scopes,
+            expires=None,
+            operation="read",
+            registered=("parent-only", "child-only"),
+        )
+        == set()
+    )
     with pytest.raises(PermissionError, match="requires its task actor"):
         ledger.tool_context_chain(parent_lease)
     workspace = WorkspaceRepository(db)
@@ -2523,3 +2554,60 @@ async def test_nested_foreground_beneath_detached_actor_keeps_authority(setup):
         row["id"]
         for row in DurableTaskRepository(db).cancellation_batch((machine,))
     ] == [intent.id]
+
+
+@pytest.mark.asyncio
+async def test_external_mcp_live_foreground_ceiling_and_scope(setup):
+    from workgate.hosted_chat.storage import WorkspaceRepository
+
+    lease, parent, child, _ = setup
+    agents = AgentRepository(lease.database)
+    workspace = WorkspaceRepository(lease.database)
+    updated_parent = agents.update(
+        "alice", parent["id"], {"mcp_servers": ["alpha", "beta"]}
+    )
+    updated_child = agents.update(
+        "alice", child["id"], {"mcp_servers": ["beta", "gamma"]}
+    )
+    assert updated_parent is not None and updated_child is not None
+    parent, child = updated_parent, updated_child
+    root = OwnedLoopCheckpoint(lease)
+    call = await edge(root, parent, child["id"])
+    value = await invocation(root, parent, call)
+    scope = SubagentScope.admit(root, call, value)
+    ledger = DurableTaskRepository(lease.database, scope=scope)
+    registered = ("alpha", "beta", "gamma")
+    scopes = {"shell:read", "shell:write", "shell:execute"}
+
+    def selected(operation: Literal["read", "execute"] = "read"):
+        return ledger.external_mcp_selection(
+            lease,
+            scopes=scopes,
+            expires=None,
+            operation=operation,
+            registered=registered,
+        )
+
+    assert selected() == {"beta"}
+    with pytest.raises(PermissionError):
+        selected("execute")
+    workspace.save_setting(
+        "alice", "conversation.permissions.chat", {"mcp": False}
+    )
+    assert selected() == set()
+    workspace.save_setting(
+        "alice",
+        "conversation.permissions.chat",
+        {"mcpServers": ["alpha", "gamma"]},
+    )
+    assert selected() == set()
+    workspace.save_setting(
+        "alice", "conversation.permissions.chat", {"mcpServers": None}
+    )
+    assert selected() == {"beta"}
+    agents.update("alice", parent["id"], {"mcp_servers": []})
+    with pytest.raises(PermissionError, match="revision changed"):
+        selected()
+    lease.release()
+    with pytest.raises((ActorLeaseLost, PermissionError)):
+        selected()
