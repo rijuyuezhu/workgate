@@ -119,17 +119,31 @@ def test_native_feature_http_merge_and_owner_scope(tmp_path):
             "web": True,
             "mcp": True,
             "mcpServers": None,
+            "memory": False,
         }
         assert client.put(
             global_url, json={"mcpServers": ["研究"], "mcp": False}
-        ).json() == {"web": True, "mcp": False, "mcpServers": ["研究"]}
+        ).json() == {
+            "web": True,
+            "mcp": False,
+            "mcpServers": ["研究"],
+            "memory": False,
+        }
         assert client.put(
             chat_url, json={"mcp": True, "mcpServers": []}
-        ).json() == {"web": True, "mcp": True, "mcpServers": []}
-        assert client.put(chat_url, json={"web": False}).json() == {
+        ).json() == {
+            "web": True,
+            "mcp": True,
+            "mcpServers": [],
+            "memory": False,
+        }
+        assert client.put(
+            chat_url, json={"web": False, "memory": True}
+        ).json() == {
             "web": False,
             "mcp": True,
             "mcpServers": [],
+            "memory": True,
         }
         assert (
             repo.setting("local-user", "conversation.features.global")["memory"]

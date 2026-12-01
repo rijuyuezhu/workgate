@@ -209,11 +209,13 @@ def test_web_feature_settings_preserve_other_fields(tmp_path):
             "web": True,
             "mcp": True,
             "mcpServers": None,
+            "memory": False,
         }
         assert client.put(global_url, json={"web": False}).json() == {
             "web": False,
             "mcp": True,
             "mcpServers": None,
+            "memory": False,
         }
         assert repo.setting(OWNER, "conversation.features.global") == {
             "memory": False,
@@ -223,11 +225,13 @@ def test_web_feature_settings_preserve_other_fields(tmp_path):
             "web": False,
             "mcp": True,
             "mcpServers": None,
+            "memory": False,
         }
         assert client.put(chat_url, json={"web": True}).json() == {
             "web": True,
             "mcp": True,
             "mcpServers": None,
+            "memory": False,
         }
         assert client.put(chat_url, json={"web": 1}).status_code == 400
         assert (

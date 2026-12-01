@@ -5,6 +5,7 @@ export type Features = {
   web: boolean;
   mcp?: boolean;
   mcpServers?: string[] | null;
+  memory?: boolean;
 };
 
 type FeaturePatch = Partial<Features>;
@@ -33,7 +34,7 @@ export default function useLsmChatFeatures(conversationId?: string | null) {
     },
   });
   const canEdit = !!features.data && !features.isFetching && !mutation.isLoading;
-  const toggle = (name: 'web' | 'mcp', value: boolean) => {
+  const toggle = (name: 'web' | 'mcp' | 'memory', value: boolean) => {
     if (canEdit) mutation.mutate({ url, queryKey, patch: { [name]: value } });
   };
   const setMcpServers = (mcpServers: string[] | null) => {

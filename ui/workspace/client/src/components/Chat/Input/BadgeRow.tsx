@@ -330,7 +330,10 @@ function BadgeRow({
     >
       <div ref={containerRef} className="relative flex flex-wrap items-center gap-2">
         {(showTools || showEphemeralBadges) && (
-          <ToolsDropdown showEphemeralTools={showEphemeralBadges === true} />
+          <ToolsDropdown
+            showEphemeralTools={showEphemeralBadges === true}
+            showMemory={showTools === true}
+          />
         )}
         {tempBadges.map((badge, index) => (
           <React.Fragment key={badge.id}>
