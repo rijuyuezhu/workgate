@@ -1413,6 +1413,8 @@ class NativeLoopToolNode:
                         call.call_id,
                         result,
                         state.context.profile.provider,
+                        tool_name=call.name,
+                        arguments=call.arguments,
                     )
                 )
         return ToolBatchOutput(messages, graph_commands=commands)

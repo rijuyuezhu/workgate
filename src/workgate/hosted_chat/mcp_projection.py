@@ -14,7 +14,10 @@ from typing import Any
 
 from .mcp_content import format_tool_content, mcp_result_envelope
 from .provider_multimodal import inline_media
-from .result_projection import truncate_approval_result
+from .result_projection import (
+    compact_native_structured_result,
+    truncate_approval_result,
+)
 
 HARD_MAX_TOOL_RESULT_CHARS = 400000
 _ARTIFACT_PLACEHOLDER = (
@@ -224,25 +227,59 @@ def mcp_tool_history_message(
 
 
 def native_tool_history_message(
-    call_id: str, envelope: dict, provider: str
+    call_id: str,
+    envelope: dict,
+    provider: str,
+    *,
+    tool_name: str | None = None,
+    arguments: dict[str, Any] | None = None,
 ) -> dict:
     """Project a trusted native dispatcher envelope, not arbitrary tool JSON."""
     if mcp_result_envelope(envelope) is None:
         raise ValueError("Invalid native MCP result envelope")
     message = {"role": "tool", "tool_call_id": call_id}
-    projected = _project_mcp_envelope(message, envelope, provider)
+    projected = _project_mcp_envelope(
+        message,
+        envelope,
+        provider,
+        tool_name=tool_name,
+        arguments=arguments,
+    )
     projected["content"] = truncate_approval_result(
         projected["content"], HARD_MAX_TOOL_RESULT_CHARS
     )
     return projected
 
 
-def _project_mcp_envelope(message: dict, envelope: dict, provider: str) -> dict:
+def _project_mcp_envelope(
+    message: dict,
+    envelope: dict,
+    provider: str,
+    *,
+    tool_name: str | None = None,
+    arguments: dict[str, Any] | None = None,
+) -> dict:
     text, artifact = format_tool_content(envelope, provider)
     # Structured-only MCP responses must not disappear.
     structured = envelope.get(
         "structured_content", envelope.get("structuredContent")
     )
+    if (
+        structured is not None
+        and tool_name
+        and not envelope.get("isError")
+        and not envelope.get("is_error")
+    ):
+        compacted = compact_native_structured_result(
+            tool_name, arguments, structured
+        )
+        if text:
+            try:
+                if json.loads(text) == structured:
+                    text = ""
+            except ValueError:
+                pass
+        structured = compacted
     if structured is not None:
         if "raw_result" not in message and text:
             # Native creation adapters provide a JSON text fallback of the
