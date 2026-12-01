@@ -61,11 +61,13 @@ nav:
       - Quickstart: getting-started/quickstart.md
       - Install Workgate: getting-started/install-options.md
       - Connect ChatGPT: getting-started/chatgpt-connector.md
+      - Connect Gemini Task mode: getting-started/gemini-task-mode.md
       - Connect an MCP client: getting-started/mcp-clients.md
       - Choose a deployment: getting-started/deployment.md
   - Use Workgate:
       - Common workflows: guides/common-workflows.md
       - WebUI: guides/webui.md
+      - Hosted Chat & Workspace: guides/hosted-chat.md
       - Executors: guides/executors.md
       - Skills and MCP integrations: guides/agent-bridge.md
   - Operations:
