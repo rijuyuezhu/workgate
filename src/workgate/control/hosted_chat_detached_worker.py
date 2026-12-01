@@ -167,7 +167,6 @@ async def run_detached_subagent(
                 default=None,
             ),
             compaction_semantic_index=None,
-            fading_tier=None,
         )
 
         async def resolve_nested(member: dict) -> AgentContext:

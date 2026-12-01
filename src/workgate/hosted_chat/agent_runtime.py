@@ -124,7 +124,6 @@ class AgentContext:
     agent: dict | None = None
     # Typed semantic-index integration follows in the memory/context unit.
     compaction_semantic_index: Any | None = None
-    fading_tier: dict | None = None
 
 
 @dataclass
