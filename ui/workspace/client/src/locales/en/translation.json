@@ -3021,5 +3021,8 @@
   "com_lsm_channel_delete_name": "Delete {{name}}",
   "com_lsm_channel_context_model": "Context window for {{model}}",
   "com_lsm_channel_model_count": "Models: {{count}}",
-  "com_lsm_channel_protocol_responses": "OpenAI Responses"
+  "com_lsm_channel_protocol_responses": "OpenAI Responses",
+  "com_lsm_workspace": "Workspace",
+  "com_lsm_workspace_jobs": "Jobs",
+  "com_lsm_workspace_job_output": "Job output"
 }
