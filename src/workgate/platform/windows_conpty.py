@@ -157,7 +157,7 @@ class ConPtySession:
 
 
 def spawn_conpty(
-    command: list[str],
+    command: str | list[str],
     *,
     cwd: str,
     cols: int = 120,
@@ -202,7 +202,7 @@ class ConPtyRegistry:
     def start(
         self,
         shell_id: str,
-        command: list[str],
+        command: str | list[str],
         *,
         cwd: str,
         limit: int,
@@ -227,7 +227,9 @@ class ConPtyRegistry:
             session = spawn_conpty(command, cwd=cwd, env=env)
             session.shell_id = shell_id
             session.cwd = cwd
-            session.command = " ".join(command)
+            session.command = (
+                command if isinstance(command, str) else " ".join(command)
+            )
             session.owner = owner
             self.shells[shell_id] = session
             return session

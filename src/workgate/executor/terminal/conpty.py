@@ -6,7 +6,7 @@ import shutil
 
 from ...audit import audit
 from ...config.executor import ExecutorConfig
-from ...platform.shell import interactive_shell_argv, shell_argv
+from ...platform.shell import interactive_shell_argv, windows_shell_command
 from ...platform.windows_conpty import conpty_registry
 from ...schemas.result_models.shell import (
     KillPersistentShellOutput,
@@ -34,7 +34,7 @@ async def start(
     if shutil.which(shell, path=env.get("PATH")) is None:
         raise FileNotFoundError(f"Configured Windows shell not found: {shell}")
     argv = (
-        shell_argv(shell, command, system="Windows")
+        windows_shell_command(shell, command)
         if command is not None
         else interactive_shell_argv(shell)
     )
