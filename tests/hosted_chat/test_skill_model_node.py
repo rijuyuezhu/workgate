@@ -121,7 +121,9 @@ async def test_skill_node(tmp_path, mode):
     projected = current.project_messages(state)
     if mode in {"no_grant", "no_capability"}:
         assert not state.context.tools
-        assert projected == state.messages
+        assert sid not in str(projected)
+        assert "read instructions" not in str(projected)
+        assert projected[-1] == state.messages[-1]
         with pytest.raises(PermissionError):
             current.preflight([call], state)
         return

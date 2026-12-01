@@ -216,7 +216,7 @@ class ForegroundCompaction:
             return
         # A compatible prior checkpoint already covering this prefix needs
         # no new provider request, even with an explicit message trigger.
-        original = self.node.project_messages(state)
+        original = self.node.project_messages(state, include_resources=False)
         if (
             not manual
             and messages is not original
