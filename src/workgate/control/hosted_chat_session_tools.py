@@ -180,11 +180,9 @@ async def _await_authorized[T](
     task = asyncio.ensure_future(invocation)
     try:
         while True:
-            done, _ = await asyncio.wait(
-                {task}, timeout=_AUTHORIZATION_RECHECK_SECONDS
-            )
+            await asyncio.wait({task}, timeout=_AUTHORIZATION_RECHECK_SECONDS)
             check_authorization()
-            if done:
+            if task.done():
                 return task.result()
     except BaseException:
         if not task.done():
