@@ -328,7 +328,25 @@ class WorkspaceRepository:
                 "SELECT * FROM conversations WHERE id=? AND owner=?",
                 (conversation_id, owner),
             ).fetchone()
-            return self._convo(row) if row else None
+            if row is None:
+                return None
+            result = self._convo(row)
+            usage = db.execute(
+                "SELECT * FROM webui_conversation_usage WHERE conversation_id=?",
+                (conversation_id,),
+            ).fetchone()
+            result["recordedUsage"] = (
+                {
+                    "inputTokens": usage["input_tokens"],
+                    "outputTokens": usage["output_tokens"],
+                    "cacheReadTokens": usage["cache_read_tokens"],
+                    "cacheKnownInputTokens": usage["cache_known_input_tokens"],
+                    "calls": usage["calls"],
+                }
+                if usage
+                else None
+            )
+            return result
 
     def conversations(
         self,

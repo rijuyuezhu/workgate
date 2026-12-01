@@ -1,6 +1,7 @@
 """Bounded foreground summarization; original conversation history is immutable."""
 
 import asyncio
+import contextlib
 import json
 import logging
 from collections.abc import Callable
@@ -24,6 +25,7 @@ from ..hosted_chat.context_budget import (
 from ..hosted_chat.context_calibration import TokenCalibration
 from ..hosted_chat.context_usage import _context_options
 from ..hosted_chat.generation_actor_lease import ActorLeaseLost
+from ..hosted_chat.generations import GenerationStore
 from ..hosted_chat.provider_common import ModelFinish, ModelThought, ModelUsage
 from ..hosted_chat.tokenizer import count_tokens
 from .hosted_chat_native_tool_node import NativeLoopToolNode
@@ -338,9 +340,16 @@ class ForegroundCompaction:
                                 "Compaction output exceeds byte limit"
                             )
                         chunks.append(item)
+                    elif isinstance(item, ModelUsage):
+                        with contextlib.suppress(Exception):
+                            GenerationStore(
+                                self.lease.database
+                            ).record_model_consumption(
+                                self.lease.owner, self.lease.run_id, item
+                            )
                     elif isinstance(item, ModelFinish):
                         finish = item.reason.lower()
-                    elif not isinstance(item, (ModelThought, ModelUsage)):
+                    elif not isinstance(item, ModelThought):
                         raise _SummaryResponseError(
                             "Compaction provider returned a tool call"
                         )

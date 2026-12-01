@@ -158,6 +158,7 @@ async def run_foreground_native_loop(
     async def on_model_usage(usage: ModelUsage, state: AgentLoopState) -> None:
         node.current_grant()
         try:
+            store.record_model_consumption(lease.owner, lease.run_id, usage)
             record_root_context_usage(lease, state, usage)
         except ActorLeaseLost:
             raise
