@@ -106,6 +106,16 @@ from ..hosted_chat.web_research import (
     validate_search,
     web_search,
 )
+from .hosted_chat_external_mcp import (
+    EXTERNAL_MCP_CALL_TOOL,
+    EXTERNAL_MCP_READ_TOOLS,
+    EXTERNAL_MCP_TOOLS,
+    authorize_external_mcp_receipt,
+    execute_external_mcp_call,
+    execute_external_mcp_read,
+    external_mcp_definitions,
+    validate_external_mcp_call,
+)
 from .hosted_chat_installed_skills import installed_catalog, installed_result
 from .hosted_chat_native_creation import _grant, _registered
 from .hosted_chat_native_dispatch import NativeToolDispatcher, _selected_tools
@@ -337,6 +347,17 @@ class NativeLoopToolNode:
         ):
             return []
         return self.actions.definitions()
+
+    def _external_mcp_tools(self) -> list[dict]:
+        scopes, expires = self.current_grant()
+        return external_mcp_definitions(
+            self.runtime,
+            self.repository,
+            self.checkpoint.lease,
+            scopes=scopes,
+            expires=expires,
+            include_execute=True,
+        )
 
     def _web_enabled(self) -> bool:
         lease = self.checkpoint.lease
@@ -768,6 +789,14 @@ class NativeLoopToolNode:
                         "Memory mutation is no longer selected"
                     )
                 validate_memory_call(call)
+            elif call.name in EXTERNAL_MCP_TOOLS:
+                available = {
+                    tool["function"]["name"]
+                    for tool in self._external_mcp_tools()
+                }
+                if call.name not in available:
+                    raise PermissionError("External MCP tool is not eligible")
+                validate_external_mcp_call(call)
             elif call.name in _DELEGATION_TOOLS:
                 if self.delegation is None:
                     raise PermissionError("Foreground delegation is disabled")
@@ -787,6 +816,7 @@ class NativeLoopToolNode:
                         ATTACHMENT_TOOL,
                         *_WEB_TOOLS,
                     }
+                    | EXTERNAL_MCP_TOOLS
                     | _DELEGATION_TOOLS
                     | MEMORY_TOOLS
                     | SKILL_TOOLS
@@ -815,6 +845,7 @@ class NativeLoopToolNode:
         if self._skill_catalog():
             state.context.tools.extend(skill_definitions())
         state.context.tools.extend(self._action_tools())
+        state.context.tools.extend(self._external_mcp_tools())
         if self._web_enabled():
             state.context.tools.extend(
                 copy.deepcopy([WEB_SEARCH_TOOL, WEB_FETCH_TOOL])
@@ -861,6 +892,14 @@ class NativeLoopToolNode:
             return {
                 "decision": "ask",
                 "reason": "Confirm external Action request",
+            }
+        if (
+            call.name == EXTERNAL_MCP_CALL_TOOL
+            and decision.get("decision") != "deny"
+        ):
+            return {
+                "decision": "ask",
+                "reason": "Confirm external MCP tool call",
             }
         if call.name in MEMORY_TOOLS and decision.get("decision") != "deny":
             return {
@@ -950,6 +989,20 @@ class NativeLoopToolNode:
                 raise PermissionError("Actions are not admitted")
             self.actions.authorize_receipt(call, receipt["result"])
         if (
+            call.name in EXTERNAL_MCP_TOOLS
+            and receipt["result"].get("isError") is not True
+        ):
+            scopes, expires = self.current_grant()
+            authorize_external_mcp_receipt(
+                self.runtime,
+                self.repository,
+                self.checkpoint.lease,
+                call,
+                receipt["result"],
+                scopes=scopes,
+                expires=expires,
+            )
+        if (
             call.name == ATTACHMENT_TOOL
             and receipt["result"].get("isError") is not True
         ):
@@ -1033,6 +1086,9 @@ class NativeLoopToolNode:
             }
             enabled |= {
                 tool["function"]["name"] for tool in self._action_tools()
+            }
+            enabled |= {
+                tool["function"]["name"] for tool in self._external_mcp_tools()
             }
             if self._web_enabled():
                 enabled |= _WEB_TOOLS
@@ -1139,6 +1195,24 @@ class NativeLoopToolNode:
             if is_action_tool(prepared.name):
                 return await self.actions.execute(
                     prepared, oauth_access=oauth_tokens.get(prepared.call_id)
+                )
+            if prepared.name in EXTERNAL_MCP_READ_TOOLS:
+                return await execute_external_mcp_read(
+                    self.runtime,
+                    self.repository,
+                    self.checkpoint.lease,
+                    prepared,
+                    scopes=scopes,
+                    expires=expires,
+                )
+            if prepared.name == EXTERNAL_MCP_CALL_TOOL:
+                return await execute_external_mcp_call(
+                    self.runtime,
+                    self.repository,
+                    self.checkpoint.lease,
+                    prepared,
+                    scopes=scopes,
+                    expires=expires,
                 )
             if prepared.name == ATTACHMENT_TOOL:
                 request, authorize = self._attachment_request(prepared)

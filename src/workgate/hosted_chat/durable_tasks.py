@@ -1027,6 +1027,122 @@ class DurableTaskRepository:
                 "receipt"
             ] is not None else None
 
+    def external_mcp_effect(
+        self,
+        lease: ActorLease,
+        call: ModelToolCall,
+        *,
+        server: str,
+        scopes: set[str],
+        expires: int | None,
+        registered: Collection[str],
+        claim: bool = False,
+        receipt: dict | None = None,
+    ) -> tuple[bool, dict | None]:
+        """Claim or settle one finite external Control HTTP MCP tool call."""
+        complete_tool_batch([call])
+        call = self._ledger_call(call)
+        fingerprint = _fingerprint(call.name, call.arguments)
+        with (
+            self.database.connect()
+            if claim or receipt is not None
+            else self.database.read_snapshot()
+        ) as db:
+            if claim or receipt is not None:
+                db.execute("BEGIN IMMEDIATE")
+            run = self._run(db, lease)
+            scopes, expires = self.cap_grant(scopes, expires)
+            prior = db.execute(
+                "SELECT * FROM agent_native_effect_calls WHERE run_id=? AND call_id=?",
+                (lease.run_id, call.call_id),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["fingerprint"] != fingerprint
+                    or prior["machine"] != "control"
+                ):
+                    raise PermissionError(
+                        "A replayed tool call cannot change a durable request"
+                    )
+                scopes, expires = self._grant(prior, scopes, expires)
+            elif not claim:
+                raise PermissionError("External MCP effect was not claimed")
+            if db.execute(
+                "SELECT 1 FROM agent_durable_tasks WHERE owner=? AND run_id=? AND call_id=? "
+                "UNION ALL SELECT 1 FROM agent_job_cancel_calls WHERE run_id=? AND call_id=?",
+                (
+                    lease.owner,
+                    lease.run_id,
+                    call.call_id,
+                    lease.run_id,
+                    call.call_id,
+                ),
+            ).fetchone():
+                raise PermissionError(
+                    "A replayed tool call cannot change a durable request"
+                )
+            require_machine_scope(scopes, "execute", expires=expires)
+            detached = detached_root_scope(self.scope)
+            conversation = (
+                detached.authorization_conversation_id
+                if detached is not None
+                else run["conversation_id"]
+            )
+            if (
+                db.execute(
+                    "SELECT 1 FROM conversations WHERE id=? AND owner=?",
+                    (conversation, lease.owner),
+                ).fetchone()
+                is None
+            ):
+                raise PermissionError(
+                    "External MCP authorization conversation unavailable"
+                )
+            selection = effective_mcp_servers(
+                db, lease.owner, conversation, self._agents_for_run(db, run)
+            )
+            available = frozenset(registered)
+            eligible = (
+                available
+                if selection is None
+                else available.intersection(selection)
+            )
+            if server not in eligible:
+                raise PermissionError(
+                    f"External MCP server {server} is not eligible"
+                )
+            if prior is None:
+                db.execute(
+                    "INSERT INTO agent_native_effect_calls(run_id,call_id,fingerprint,machine,scopes,grant_expires) "
+                    "VALUES(?,?,?,?,?,?)",
+                    (
+                        lease.run_id,
+                        call.call_id,
+                        fingerprint,
+                        "control",
+                        json.dumps(sorted(scopes)),
+                        expires,
+                    ),
+                )
+                return True, None
+            if receipt is not None:
+                if claim or prior["receipt"] is not None:
+                    raise ValueError("External MCP effect is already settled")
+                db.execute(
+                    "UPDATE agent_native_effect_calls SET receipt=? WHERE run_id=? AND call_id=?",
+                    (
+                        json.dumps(receipt, allow_nan=False),
+                        lease.run_id,
+                        call.call_id,
+                    ),
+                )
+                return False, receipt
+            return False, (
+                json.loads(prior["receipt"])
+                if prior["receipt"] is not None
+                else None
+            )
+
     def cancel_attempts(
         self,
         lease: ActorLease,

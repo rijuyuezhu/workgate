@@ -1,4 +1,4 @@
-"""Live Control HTTP MCP selection and read-only discovery adapter."""
+"""Live Control HTTP MCP selection, discovery, and finite-effect dispatch adapter."""
 
 import json
 from typing import Any, Literal
@@ -6,10 +6,13 @@ from typing import Any, Literal
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from ..agent_bridge.service import RedactedAgentMcpError
+from ..errors import PublicToolValueError
 from ..hosted_chat.durable_tasks import DurableTaskRepository
 from ..hosted_chat.external_mcp_policy import control_mcp_catalog
 from ..hosted_chat.generation_actor_lease import ActorLease
 from ..hosted_chat.machine_permissions import require_machine_scope
+from ..hosted_chat.mcp_content import mcp_result_envelope
 from ..hosted_chat.provider_common import ModelToolCall
 from .hosted_chat_native_creation import _grant
 from .runtime import ControlRuntime
@@ -98,6 +101,13 @@ def _envelope(result: dict[str, Any]) -> dict[str, Any]:
     ).model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+def _error_result(message: str) -> dict[str, Any]:
+    return {
+        "content": [{"type": "text", "text": message}],
+        "isError": True,
+    }
+
+
 def _definition(name: str) -> dict[str, Any]:
     return {
         "type": "function",
@@ -107,6 +117,16 @@ def _definition(name: str) -> dict[str, Any]:
             "parameters": _ARG_MODELS[name].model_json_schema(),
         },
     }
+
+
+def _registered_control_servers(runtime: ControlRuntime) -> frozenset[str]:
+    catalog = control_mcp_catalog(
+        runtime.config.agent_config_dir,
+        enabled=runtime.config.agent_bridge_enabled,
+    )
+    return frozenset(
+        row["name"] for row in catalog["servers"] if row["enabled"]
+    )
 
 
 def eligible_control_servers(
@@ -124,13 +144,7 @@ def eligible_control_servers(
             "External MCP actor belongs to another Control runtime"
         )
     scopes, expires = _grant(runtime, lease.owner, scopes, expires)
-    catalog = control_mcp_catalog(
-        runtime.config.agent_config_dir,
-        enabled=runtime.config.agent_bridge_enabled,
-    )
-    registered = frozenset(
-        row["name"] for row in catalog["servers"] if row["enabled"]
-    )
+    registered = _registered_control_servers(runtime)
     return repository.external_mcp_selection(
         lease,
         scopes=scopes,
@@ -302,3 +316,115 @@ async def execute_external_mcp_read(
             "External MCP server selection was revoked during discovery"
         )
     return _envelope({"tools": tools, "truncated": truncated})
+
+
+async def execute_external_mcp_call(
+    runtime: ControlRuntime,
+    repository: DurableTaskRepository,
+    lease: ActorLease,
+    call: ModelToolCall,
+    *,
+    scopes: set[str],
+    expires: int | None,
+) -> dict[str, Any]:
+    """Execute one finite-effect external Control HTTP MCP call without blind replay."""
+    if call.name != EXTERNAL_MCP_CALL_TOOL:
+        raise ValueError(f"Unsupported external MCP call tool: {call.name}")
+    if repository.database.root != runtime.config.state_dir / "hosted-chat":
+        raise PermissionError(
+            "External MCP actor belongs to another Control runtime"
+        )
+    args = validate_external_mcp_call(call)
+    grant_scopes, grant_expires = _grant(runtime, lease.owner, scopes, expires)
+    registered = _registered_control_servers(runtime)
+    claimed, stored = repository.external_mcp_effect(
+        lease,
+        call,
+        server=args["server"],
+        scopes=grant_scopes,
+        expires=grant_expires,
+        registered=registered,
+        claim=True,
+    )
+    if not claimed:
+        if stored is not None:
+            return stored
+        return _error_result(
+            "External MCP call outcome is uncertain after interruption; not replayed"
+        )
+    try:
+        output = await runtime.agent_bridge.call_tool(
+            args["server"],
+            args["tool"],
+            args["args"] or {},
+            session_id=None,
+        )
+        raw = output.model_dump(mode="json", by_alias=True, exclude_none=True)
+        result = mcp_result_envelope(raw)
+    except (RedactedAgentMcpError, PublicToolValueError, ValueError) as exc:
+        result = _error_result(str(exc))
+
+    grant_scopes_after, grant_expires_after = _grant(
+        runtime, lease.owner, scopes, expires
+    )
+    registered_after = _registered_control_servers(runtime)
+    _, settled = repository.external_mcp_effect(
+        lease,
+        call,
+        server=args["server"],
+        scopes=grant_scopes_after,
+        expires=grant_expires_after,
+        registered=registered_after,
+        claim=False,
+        receipt=result,
+    )
+    assert settled is not None
+    return settled
+
+
+def authorize_external_mcp_receipt(
+    runtime: ControlRuntime,
+    repository: DurableTaskRepository,
+    lease: ActorLease,
+    call: ModelToolCall,
+    receipt_result: dict[str, Any],
+    *,
+    scopes: set[str],
+    expires: int | None,
+) -> None:
+    """Re-verify live external MCP selection and ledger integrity before receipt replay."""
+    args = validate_external_mcp_call(call)
+    if call.name in EXTERNAL_MCP_READ_TOOLS:
+        eligible = eligible_control_servers(
+            runtime,
+            repository,
+            lease,
+            scopes=scopes,
+            expires=expires,
+            operation="read",
+        )
+        if not eligible:
+            raise PermissionError("External MCP servers are no longer eligible")
+        server = args.get("server")
+        if server is not None and server not in eligible:
+            raise PermissionError(
+                f"External MCP server {server} is no longer eligible"
+            )
+        return
+    if repository.database.root != runtime.config.state_dir / "hosted-chat":
+        raise PermissionError(
+            "External MCP actor belongs to another Control runtime"
+        )
+    grant_scopes, grant_expires = _grant(runtime, lease.owner, scopes, expires)
+    registered = _registered_control_servers(runtime)
+    _, stored = repository.external_mcp_effect(
+        lease,
+        call,
+        server=args["server"],
+        scopes=grant_scopes,
+        expires=grant_expires,
+        registered=registered,
+        claim=False,
+    )
+    if stored != receipt_result:
+        raise PermissionError("External MCP receipt changed")
