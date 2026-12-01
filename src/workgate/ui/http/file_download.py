@@ -171,7 +171,7 @@ async def api_file_download(request: Request) -> Response:
             status_code=416,
             headers={
                 "Content-Range": f"bytes */{ticket.size}",
-                "Cache-Control": "no-store",
+                "Cache-Control": "private, no-store",
             },
         )
 
@@ -241,7 +241,7 @@ async def api_file_download(request: Request) -> Response:
                 offset += length
 
     headers = {
-        "Cache-Control": "no-store",
+        "Cache-Control": "private, no-store",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
         "Content-Disposition": f"attachment; filename=\"download\"; filename*=UTF-8''{quote(ticket.name, safe='')}",
