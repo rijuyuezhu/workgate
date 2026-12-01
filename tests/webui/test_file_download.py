@@ -77,7 +77,7 @@ def test_browser_download_complete_and_single_use(download_setup):
     assert download.content == data
     assert download.headers["content-type"] == "application/octet-stream"
     assert download.headers["content-length"] == str(len(data))
-    assert download.headers["cache-control"] == "no-store"
+    assert download.headers["cache-control"] == "private, no-store"
     assert download.headers["referrer-policy"] == "no-referrer"
     assert "attachment" in download.headers["content-disposition"]
     assert client.get(url).status_code == 404
