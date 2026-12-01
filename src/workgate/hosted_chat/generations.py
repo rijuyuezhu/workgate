@@ -449,6 +449,17 @@ class GenerationStore:
         if raw_id is not None and not isinstance(raw_id, str):
             raise ValueError("Invalid conversation id")
         new_conversation = raw_id in (None, "", "new", "new_conversation")
+        draft_machine_permissions = None
+        if "draftMachinePermissions" in payload:
+            if not new_conversation:
+                raise ValueError(
+                    "Draft machine permissions require a new conversation"
+                )
+            from .machine_permissions import validate_access_map
+
+            draft_machine_permissions = validate_access_map(
+                payload["draftMachinePermissions"]
+            )
         conversation_id = str(uuid.uuid4()) if new_conversation else raw_id
         assert conversation_id is not None
         manual = payload.get("compact") is True
@@ -783,6 +794,17 @@ class GenerationStore:
                     now,
                 ),
             )
+            if draft_machine_permissions is not None:
+                from .machine_permissions import _CONVERSATION
+
+                db.execute(
+                    "INSERT INTO settings(owner,key,value) VALUES(?,?,?)",
+                    (
+                        owner,
+                        _CONVERSATION + conversation_id,
+                        _json(draft_machine_permissions),
+                    ),
+                )
         else:
             db.execute(
                 "UPDATE conversations SET model=?,endpoint=?,agent_id=?,metadata=?,updated_at=? WHERE id=? AND owner=?",
