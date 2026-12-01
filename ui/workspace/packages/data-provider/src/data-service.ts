@@ -371,8 +371,9 @@ function nativeEndpoint(profile: NativeProvider): string {
   return profile.name ?? (profile.provider === 'openai' ? 'openAI' : profile.provider);
 }
 
-export const getAIEndpoints = async (): Promise<t.TEndpointsConfig> =>
-  Object.fromEntries((await nativeProviders()).map((profile, order) => {
+export const getAIEndpoints = async (): Promise<t.TEndpointsConfig> => {
+  const profiles = await nativeProviders();
+  const endpoints = Object.fromEntries(profiles.map((profile, order) => {
     const endpoint = nativeEndpoint(profile);
     return [endpoint, {
       order,
@@ -383,6 +384,17 @@ export const getAIEndpoints = async (): Promise<t.TEndpointsConfig> =>
       disableBuilder: true,
     }];
   }));
+  return {
+    ...endpoints,
+    [s.EModelEndpoint.agents]: {
+      order: profiles.length,
+      name: s.EModelEndpoint.agents,
+      type: s.EModelEndpoint.agents,
+      disableBuilder: false,
+      capabilities: [],
+    },
+  };
+};
 
 export const getTokenConfig = async (): Promise<t.TTokenConfigMap> =>
   Object.fromEntries((await nativeProviders()).map((profile) => [
@@ -1770,6 +1782,10 @@ export async function getEffectivePermissions(
   resourceType: permissions.ResourceType,
   resourceId: string,
 ): Promise<permissions.TEffectivePermissionsResponse> {
+  if (resourceType === permissions.ResourceType.REMOTE_AGENT) {
+    // The native owner-only workspace has no remote Agent permission surface.
+    return { permissionBits: 0 };
+  }
   if (resourceType === permissions.ResourceType.AGENT) {
     const agent = await getAgentById({ agent_id: resourceId });
     if (agent.id !== resourceId || agent.isEditable !== true) {

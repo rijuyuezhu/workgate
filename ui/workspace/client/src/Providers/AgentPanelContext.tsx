@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { useRecoilValue } from 'recoil';
 import { useLocation } from 'react-router-dom';
-import { EModelEndpoint } from 'librechat-data-provider';
+import { AgentCapabilities, EModelEndpoint } from 'librechat-data-provider';
 import type { MCP, Action, TPlugin } from 'librechat-data-provider';
 import type { AgentPanelContextType, MCPServerInfo } from '~/common';
 import {
@@ -66,7 +66,10 @@ export function AgentPanelProvider({
     enabled: observeToolAuthorization,
   });
 
-  const { data: regularTools } = useAvailableToolsQuery(EModelEndpoint.agents);
+  const { agentsConfig, endpointsConfig } = useGetAgentsConfig();
+  const { data: regularTools } = useAvailableToolsQuery(EModelEndpoint.agents, {
+    enabled: agentsConfig?.capabilities?.includes(AgentCapabilities.tools) === true,
+  });
 
   /** The tools query keeps its own warmup gate: the servers list resolving
    * alone must not pull the heavier tools request ahead of its stagger. */
@@ -91,7 +94,6 @@ export function AgentPanelProvider({
    * yet (e.g., right after a hard refresh). Lets the MCP dialog show a skeleton. */
   const mcpToolsLoading = mcpToolsFetching && mcpData == null;
 
-  const { agentsConfig, endpointsConfig } = useGetAgentsConfig();
   const mcpServerNames = useMemo(
     () => availableMCPServers.map((s) => s.serverName),
     [availableMCPServers],

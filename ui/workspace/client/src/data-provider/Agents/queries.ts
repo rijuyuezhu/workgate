@@ -19,11 +19,11 @@ export const defaultAgentParams: t.AgentListParams = {
 /**
  * Page size for the internal pagination walk. Callers consume the flattened result, so
  * every page costs a serial round trip with no benefit: request the server's maximum
- * (`getListAgentsByAccess` caps at 1000) so realistic agent sets resolve in one request.
+ * (native AgentRepository caps at 100) so realistic agent sets resolve in bounded pages.
  * Kept out of the query key, and applied last so a caller-supplied `limit` cannot shrink
  * it: this is a transport detail, and a caller limit never bounds what the walk returns.
  */
-const WALK_PAGE_SIZE = 1000;
+const WALK_PAGE_SIZE = 100;
 
 /** Walk the cursor pagination and return all pages flattened into one `AgentListResponse`. */
 async function fetchAllAgentPages(params: t.AgentListParams): Promise<t.AgentListResponse> {

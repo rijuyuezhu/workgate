@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
 import useLocalize from '~/hooks/useLocalize';
-import { useGetAgentCategoriesQuery } from '~/data-provider/Agents';
+import { PermissionBits } from 'librechat-data-provider';
+import { useListAgentsQuery } from '~/data-provider';
 import { EMPTY_AGENT_CATEGORY } from '~/constants/agentCategories';
 
 // This interface matches the structure used by the ControlCombobox component
@@ -20,23 +21,21 @@ export interface ProcessedAgentCategory {
 const useAgentCategories = () => {
   const localize = useLocalize();
 
-  // Fetch categories from API
-  const categoriesQuery = useGetAgentCategoriesQuery({
-    staleTime: 1000 * 60 * 15, // 15 minutes
-  });
-
+  // Native agents are owner-scoped; categories come from the accessible records,
+  // not from the unsupported public marketplace catalog.
+  const categoriesQuery = useListAgentsQuery({ requiredPermission: PermissionBits.VIEW });
   const categories = useMemo((): ProcessedAgentCategory[] => {
-    if (!categoriesQuery.data) return [];
-
-    // Filter out special categories (promoted, all) and convert to form format
-    return categoriesQuery.data
-      .filter((category) => category.value !== 'promoted' && category.value !== 'all')
-      .map((category) => ({
-        label: category.label || category.value,
-        value: category.value,
-        className: 'w-full',
-      }));
-  }, [categoriesQuery.data]);
+    const names = new Set(['general']);
+    for (const agent of categoriesQuery.data?.data ?? []) {
+      if (agent.category && !['all', 'promoted'].includes(agent.category))
+        names.add(agent.category);
+    }
+    return [...names].map((value) => ({
+      label: value === 'general' ? localize(EMPTY_AGENT_CATEGORY.label) : value,
+      value,
+      className: 'w-full',
+    }));
+  }, [categoriesQuery.data, localize]);
 
   const emptyCategory = useMemo(
     (): ProcessedAgentCategory => ({
