@@ -16,6 +16,11 @@ on:
         required: true
         default: false
         type: boolean
+      release_notes:
+        description: "Optional Markdown release notes; falls back to generated notes when empty"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -187,8 +192,16 @@ jobs:
           find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
 
       - name: Create release notes
+        id: notes
+        env:
+          CUSTOM_RELEASE_NOTES: ${{ github.event_name == 'workflow_dispatch' && inputs.release_notes || '' }}
         run: |
-          cat > RELEASE_NOTES.md <<EOF
+          if [ -n "$(printf '%s' "$CUSTOM_RELEASE_NOTES" | tr -d '[:space:]')" ]; then
+            printf '%s\n' "$CUSTOM_RELEASE_NOTES" > RELEASE_NOTES.md
+            echo "generate_notes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "generate_notes=true" >> "$GITHUB_OUTPUT"
+            cat > RELEASE_NOTES.md <<EOF
           One universal \`py3-none-any\` Python wheel and one source distribution are attached.
 
           This is a source + uv release, not a standalone executable release.
@@ -208,6 +221,7 @@ jobs:
 
           Python package version in \`pyproject.toml\`: \`${{ needs.validate-release.outputs.version }}\`
           EOF
+          fi
 
       - name: Recheck current main and successful CI before publishing
         env:
@@ -220,6 +234,6 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ needs.validate-release.outputs.prerelease }}
-          generate_release_notes: true
+          generate_release_notes: ${{ steps.notes.outputs.generate_notes == 'true' }}
           body_path: RELEASE_NOTES.md
           files: dist/*
