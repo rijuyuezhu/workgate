@@ -135,6 +135,14 @@ CREATE TABLE IF NOT EXISTS webui_message_bookmarks (
 );
 CREATE INDEX IF NOT EXISTS idx_webui_message_bookmarks_owner
     ON webui_message_bookmarks(owner,created_at DESC,message_id);
+CREATE TABLE IF NOT EXISTS webui_conversation_usage (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_known_input_tokens INTEGER NOT NULL DEFAULT 0,
+    calls INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS webui_prompt_snapshots (
     conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,

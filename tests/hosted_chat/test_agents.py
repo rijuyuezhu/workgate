@@ -196,7 +196,10 @@ def test_owner_reference_and_named_channel_history(tmp_path):
         for row in rows
     )
     assert repo.delete("alice", aid)
-    assert workspace.conversation("alice", convo["conversationId"]) == convo
+    assert workspace.conversation("alice", convo["conversationId"]) == {
+        **convo,
+        "recordedUsage": None,
+    }
     profiles.delete(name="模型一")
 
 
