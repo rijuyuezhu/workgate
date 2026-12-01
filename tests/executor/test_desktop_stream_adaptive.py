@@ -46,6 +46,7 @@ def test_adaptive_pacer_downgrades_recovers_and_backs_off_idle() -> None:
     # Idle unchanged frames increase interval; changed/interactive resets.
     idle1 = pacer.interval(changed=False)
     idle2 = pacer.interval(changed=False)
+    idle_max = idle2
     for _ in range(8):
         idle_max = pacer.interval(changed=False)
     assert idle_max >= idle2 >= idle1
