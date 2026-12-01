@@ -15,6 +15,7 @@ from .context_calibration import clamp_calibration_ratio
 from .tokenizer import count_tokens
 
 DEFAULT_RESERVE_RATIO = 0.05
+DEFAULT_COMPACTION_RATIO = 0.85
 DEFAULT_RETAIN_RECENT_TURNS = 2
 
 

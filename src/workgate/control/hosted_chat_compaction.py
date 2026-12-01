@@ -5,14 +5,19 @@ import json
 import logging
 from collections.abc import Callable
 
-from ..hosted_chat.agent_runtime import AgentLoopState
-from ..hosted_chat.compaction import build_summarization_instruction
+from ..hosted_chat import agent_runtime
+from ..hosted_chat.agent_runtime import AgentLoopState, RuntimeSafetyError
+from ..hosted_chat.compaction import (
+    CompactionFailed,
+    build_summarization_instruction,
+)
 from ..hosted_chat.compaction_store import (
     commit_compaction,
     plan_compaction,
     project_compaction,
 )
 from ..hosted_chat.context_budget import (
+    DEFAULT_COMPACTION_RATIO,
     calculate_budget,
     should_trigger_summarization,
 )
@@ -44,6 +49,10 @@ _TRUNCATED = frozenset(
         "incomplete",
     }
 )
+
+
+class _SummaryResponseError(ValueError):
+    """An uncommitted summary response that can safely be retried."""
 
 
 class ForegroundCompaction:
@@ -148,12 +157,15 @@ class ForegroundCompaction:
         self.node.validate_model_input(state, self.node.project_messages(state))
         try:
             await self._compact(state)
-        except ActorLeaseLost:
+        except ActorLeaseLost, RuntimeSafetyError, InterruptedError:
             raise
         except Exception as error:
-            # Compaction is optional: never replace original history on a
-            # failed summary. The ordinary model path rechecks its own grant.
-            log.warning("Compaction skipped (%s)", type(error).__name__)
+            log.warning("Context compaction failed (%s)", type(error).__name__)
+            # A triggered compaction is a blocking precondition of the next
+            # model turn; never silently fall through to overflowing context.
+            raise CompactionFailed(
+                "Context compaction failed; model generation stopped. Original history is preserved."
+            ) from error
 
     async def _compact(
         self, state: AgentLoopState, *, manual: bool = False
@@ -185,13 +197,12 @@ class ForegroundCompaction:
             reserve_ratio=reserve,
             calibration_ratio=calibration.ratio,
         )
-        trigger = config.get("trigger")
-        if (
-            not manual
-            and budget.remaining_context_tokens > 0
-            and not isinstance(trigger, dict)
-        ):
-            return
+        raw_trigger = config.get("trigger")
+        trigger = (
+            raw_trigger
+            if isinstance(raw_trigger, dict)
+            else {"type": "token_ratio", "value": DEFAULT_COMPACTION_RATIO}
+        )
         retain = config.get("retainRecent")
         turns = retain.get("turns", 2) if isinstance(retain, dict) else 2
         plan = plan_compaction(self.lease, retain_turns=0 if manual else turns)
@@ -259,12 +270,60 @@ class ForegroundCompaction:
             return
         self._check()
         self.node.validate_model_input(state, summary_messages)
+        summary = await self._request_summary(
+            state.context.profile, summary_messages, max_tokens
+        )
+        self._check()
+        with self.lease.database.read_snapshot() as db:
+            if self._settings(db) != config:
+                raise PermissionError("Compaction settings changed")
+        commit_compaction(self.lease, plan, summary, check_grant=self._check)
+
+    async def _wait_summary_retry(self, delay: float) -> None:
+        while delay > 0:
+            interval = min(delay, 1.0)
+            await asyncio.sleep(interval)
+            delay -= interval
+            self._check()
+
+    async def _request_summary(
+        self, profile, summary_messages: list[dict], max_tokens: int
+    ) -> str:
+        delays = agent_runtime._MODEL_RETRY_DELAYS
+        for attempt in range(len(delays) + 1):
+            self._check()
+            try:
+                summary = await self._request_summary_once(
+                    profile, summary_messages, max_tokens
+                )
+                self._check()
+                return summary
+            except Exception as error:
+                retryable = agent_runtime._retryable_model_error(
+                    error
+                ) or isinstance(error, _SummaryResponseError)
+                if attempt == len(delays) or not retryable:
+                    raise
+                delay = delays[attempt]
+                log.warning(
+                    "Context summary request failed (%s); retry %d/%d in %.1fs",
+                    type(error).__name__,
+                    attempt + 1,
+                    len(delays),
+                    delay,
+                )
+                await self._wait_summary_retry(delay)
+        raise _SummaryResponseError("Compaction retry exhausted")
+
+    async def _request_summary_once(
+        self, profile, summary_messages: list[dict], max_tokens: int
+    ) -> str:
         chunks = []
         size = 0
         finish = None
         async with asyncio.timeout(_TIMEOUT):
             source = self.stream_text(
-                state.context.profile,
+                profile,
                 summary_messages,
                 max_tokens=max_tokens,
                 emit_finish_reason=True,
@@ -282,21 +341,19 @@ class ForegroundCompaction:
                     elif isinstance(item, ModelFinish):
                         finish = item.reason.lower()
                     elif not isinstance(item, (ModelThought, ModelUsage)):
-                        raise ValueError(
+                        raise _SummaryResponseError(
                             "Compaction provider returned a tool call"
                         )
             finally:
                 await source.aclose()
         summary = "".join(chunks).strip()
         if not summary or finish in _TRUNCATED:
-            raise ValueError("Compaction did not produce a complete summary")
+            raise _SummaryResponseError(
+                "Compaction did not produce a complete summary"
+            )
         tokens = count_tokens(summary, exact=False)
         if tokens > max_tokens or (
             finish in {None, "unknown"} and tokens >= max_tokens * 0.85
         ):
-            raise ValueError("Compaction output limit reached")
-        self._check()
-        with self.lease.database.read_snapshot() as db:
-            if self._settings(db) != config:
-                raise PermissionError("Compaction settings changed")
-        commit_compaction(self.lease, plan, summary, check_grant=self._check)
+            raise _SummaryResponseError("Compaction output limit reached")
+        return summary
