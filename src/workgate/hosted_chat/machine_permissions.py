@@ -63,8 +63,10 @@ def agent_access_policy(agent: dict) -> tuple[dict[str, str], str] | None:
     ):
         return None
     default = agent.get("machine_default_permission", "write")
-    if not isinstance(default, str) or default not in _LEVELS:
-        raise ValueError("Default machine access must be none, read or write")
+    if not isinstance(default, str) or default not in _LEVELS | {"inherit"}:
+        raise ValueError(
+            "Default machine access must be inherit, none, read or write"
+        )
     return validate_access_map(agent.get("machine_permissions", {})), default
 
 
@@ -166,25 +168,70 @@ def machine_policy(
 
 
 _RANK = {"none": 0, "read": 1, "write": 2}
+_DEFAULT_RANK = {"none": 0, "read": 1, "inherit": 2, "write": 3}
+
+
+def resolve_agent_ceiling(
+    owner: str,
+    overrides: dict[str, str],
+    default: str,
+    *,
+    repo: WorkspaceRepository,
+    registered: Collection[str],
+) -> tuple[dict[str, str], str]:
+    """Resolve inherited global defaults live; explicit Agent exceptions win."""
+    if default != "inherit":
+        return overrides, default
+    return (
+        {
+            **resolve_access(owner, repo=repo, registered=registered),
+            **overrides,
+        },
+        "none",
+    )
 
 
 def _agent_ceiling(
-    policy: dict[str, str], agent: dict | None
+    policy: dict[str, str],
+    agent: dict | None,
+    *,
+    owner: str,
+    repo: WorkspaceRepository,
+    registered: Collection[str],
 ) -> tuple[dict[str, str], str]:
     agent_policy, default = agent_access_policy(agent or {}) or ({}, "write")
+    resolved_policy, fallback = resolve_agent_ceiling(
+        owner,
+        agent_policy,
+        default,
+        repo=repo,
+        registered=registered,
+    )
     return {
-        name: min(level, agent_policy.get(name, default), key=_RANK.__getitem__)
+        name: min(
+            level, resolved_policy.get(name, fallback), key=_RANK.__getitem__
+        )
         for name, level in policy.items()
     }, default
 
 
 def _agent_chain_ceiling(
-    policy: dict[str, str], agent: dict | None, ancestors: Sequence[dict | None]
+    policy: dict[str, str],
+    agent: dict | None,
+    ancestors: Sequence[dict | None],
+    *,
+    owner: str,
+    repo: WorkspaceRepository,
+    registered: Collection[str],
 ) -> tuple[dict[str, str], str]:
-    policy, default = _agent_ceiling(policy, agent)
+    policy, default = _agent_ceiling(
+        policy, agent, owner=owner, repo=repo, registered=registered
+    )
     for parent in ancestors:
-        policy, parent_default = _agent_ceiling(policy, parent)
-        default = min(default, parent_default, key=_RANK.__getitem__)
+        policy, parent_default = _agent_ceiling(
+            policy, parent, owner=owner, repo=repo, registered=registered
+        )
+        default = min(default, parent_default, key=_DEFAULT_RANK.__getitem__)
     return policy, default
 
 
@@ -206,6 +253,9 @@ def effective_machine_access(
         ),
         agent,
         ancestors,
+        owner=owner,
+        repo=repo,
+        registered=registered,
     )
     effective: dict[str, str] = {}
     for name, level in sorted(policy.items()):
@@ -267,7 +317,11 @@ def machine_access_context(
         if groups[level]:
             lines.append(f"- {label}: {', '.join(groups[level])}")
     if default != "write":
-        label = {"none": "no access", "read": "read-only"}[default]
+        label = {
+            "none": "no access",
+            "read": "read-only",
+            "inherit": "inherit global machine permissions",
+        }[default]
         lines.append(f"- Agent default for newly registered Executors: {label}")
     if execution_restricted:
         lines.append(
@@ -343,6 +397,9 @@ def authorize_machine_action(
         ),
         agent,
         ancestors,
+        owner=owner,
+        repo=repo,
+        registered=registered,
     )
     granted = policy.get(machine, "none")
     if granted == "none":
