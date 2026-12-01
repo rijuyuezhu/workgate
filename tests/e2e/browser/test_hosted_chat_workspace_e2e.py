@@ -38,6 +38,7 @@ from workgate.ui.http.workspace_assets import workspace_asset_routes
         "model-selection",
         "model-pin",
         "memory-management",
+        "memory-optout",
         "project",
         "approval",
         "approval-batch",
@@ -487,7 +488,49 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                     # not network idle. Observe effects after the reload.
                     expect(composer).to_be_editable(timeout=15000)
                     page.wait_for_timeout(1000)
-                    if scenario == "memory-management":
+                    if scenario == "memory-optout":
+                        repo = WorkspaceRepository(db)
+
+                        def open_memory_settings():
+                            page.get_by_role(
+                                "button", name="Account Settings", exact=True
+                            ).click()
+                            page.get_by_test_id("nav-settings").click()
+                            page.get_by_role(
+                                "tab", name="Data & Privacy", exact=True
+                            ).click()
+                            toggle = page.get_by_role(
+                                "switch",
+                                name="Reference saved memories",
+                                exact=True,
+                            )
+                            expect(toggle).to_be_enabled(timeout=15000)
+                            return toggle
+
+                        toggle = open_memory_settings()
+                        expect(toggle).to_be_checked()
+                        toggle.click()
+                        expect(toggle).not_to_be_checked()
+                        expect(toggle).to_be_enabled()
+                        assert (
+                            repo.setting("local-user", "user.memories", True)
+                            is False
+                        )
+                        page.reload()
+                        expect(
+                            page.get_by_text("test answer", exact=True)
+                        ).to_be_visible(timeout=15000)
+                        toggle = open_memory_settings()
+                        expect(toggle).not_to_be_checked()
+                        toggle.click()
+                        expect(toggle).to_be_checked()
+                        expect(toggle).to_be_enabled()
+                        assert (
+                            repo.setting("local-user", "user.memories", False)
+                            is True
+                        )
+                        assert calls == ["browser smoke prompt"]
+                    elif scenario == "memory-management":
                         repo = MemoryRepository(db)
                         panel_button = page.get_by_test_id("nav-panel-memories")
                         expect(panel_button).to_be_visible(timeout=15000)

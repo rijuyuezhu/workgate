@@ -105,6 +105,26 @@ async def test_memory_http_owner_partition_and_optout(tmp_path):
             len((await client.get(PREFIX, headers=alice)).json()["memories"])
             == 2
         )
+        assert (
+            await client.get(
+                PREFIX + "/preferences", params={"owner": "bob"}, headers=alice
+            )
+        ).status_code == 403
+        assert (
+            await client.patch(
+                PREFIX + "/preferences",
+                params={"owner": "bob"},
+                json={"memories": False},
+                headers=alice,
+            )
+        ).status_code == 403
+        assert (
+            await client.get(
+                PREFIX + "/preferences",
+                params={"owner": "alice"},
+                headers=alice,
+            )
+        ).json() == {"available": True, "memories": False}
         assert (await client.get(PREFIX + "/preferences", headers=bob)).json()[
             "memories"
         ] is True

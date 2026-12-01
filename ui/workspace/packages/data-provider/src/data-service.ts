@@ -1718,14 +1718,18 @@ export const updateMemoryById = (
   });
 };
 
-export const updateMemoryPreferences = async (preferences: {
-  memories: boolean;
-}): Promise<{ updated: boolean; preferences: { memories: boolean } }> => {
-  const result: {available: boolean; memories: boolean} = await request.patch(
-    endpoints.memoryPreferences(), preferences,
-  );
-  return { updated: result.available, preferences: { memories: result.memories } };
-};
+export type NativeMemoryPreferences = { available: boolean; memories: boolean };
+
+const memoryPreferencesUrl = (owner: string) =>
+  `${endpoints.memoryPreferences()}?owner=${encodeURIComponent(owner)}`;
+
+export const getMemoryPreferences = (owner: string): Promise<NativeMemoryPreferences> =>
+  request.get(memoryPreferencesUrl(owner));
+
+export const updateMemoryPreferences = (
+  owner: string,
+  preferences: { memories: boolean },
+): Promise<NativeMemoryPreferences> => request.patch(memoryPreferencesUrl(owner), preferences);
 
 export const createMemory = (data: {
   key: string;

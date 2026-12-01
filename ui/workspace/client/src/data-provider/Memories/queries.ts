@@ -72,12 +72,22 @@ export const useUpdateMemoryMutation = (
 };
 
 export type UpdateMemoryPreferencesParams = { memories: boolean };
-export type UpdateMemoryPreferencesResponse = {
-  updated: boolean;
-  preferences: { memories: boolean };
-};
+export type UpdateMemoryPreferencesResponse = Awaited<
+  ReturnType<typeof dataService.updateMemoryPreferences>
+>;
+
+const memoryPreferencesKey = (owner: string) => ['nativeMemoryPreferences', owner];
+
+export const useMemoryPreferencesQuery = (owner: string) =>
+  useQuery(memoryPreferencesKey(owner), () => dataService.getMemoryPreferences(owner), {
+    enabled: !!owner,
+    retry: false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
 
 export const useUpdateMemoryPreferencesMutation = (
+  owner: string,
   options?: UseMutationOptions<
     UpdateMemoryPreferencesResponse,
     Error,
@@ -86,13 +96,12 @@ export const useUpdateMemoryPreferencesMutation = (
 ) => {
   const queryClient = useQueryClient();
   return useMutation<UpdateMemoryPreferencesResponse, Error, UpdateMemoryPreferencesParams>(
-    [MutationKeys.updateMemoryPreferences],
-    (preferences: UpdateMemoryPreferencesParams) =>
-      dataService.updateMemoryPreferences(preferences),
+    [MutationKeys.updateMemoryPreferences, owner],
+    (preferences) => dataService.updateMemoryPreferences(owner, preferences),
     {
       ...options,
       onSuccess: (...params) => {
-        queryClient.invalidateQueries([QueryKeys.user]);
+        queryClient.setQueryData(memoryPreferencesKey(owner), params[0]);
         options?.onSuccess?.(...params);
       },
     },
