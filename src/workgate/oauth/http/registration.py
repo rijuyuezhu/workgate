@@ -24,7 +24,7 @@ async def register_client(request: Request) -> JSONResponse:
             "client_id_issued_at": client.created_at,
             "client_name": client.client_name or "ChatGPT",
             "redirect_uris": client.redirect_uris,
-            "grant_types": ["authorization_code"],
+            "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],
             "token_endpoint_auth_method": "none",
             "reused": registration.reused,

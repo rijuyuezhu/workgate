@@ -39,7 +39,7 @@ class LocalOAuthClient(ClientMixin):
 
     def check_endpoint_auth_method(self, method: str, endpoint: str) -> bool:
         """Return whether the endpoint auth method is supported."""
-        return endpoint == "token" and method == "none"
+        return endpoint in {"token", "revocation"} and method == "none"
 
     def check_response_type(self, response_type: str) -> bool:
         """Return whether the response type is supported."""
@@ -47,4 +47,4 @@ class LocalOAuthClient(ClientMixin):
 
     def check_grant_type(self, grant_type: str) -> bool:
         """Return whether the grant type is supported."""
-        return grant_type == "authorization_code"
+        return grant_type in {"authorization_code", "refresh_token"}

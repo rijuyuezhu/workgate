@@ -15,6 +15,7 @@ from ...config.control import get_control_config
 from ..core.requests import (
     AuthorizationRequestInput,
     RegistrationRequest,
+    RevocationRequestInput,
     TokenRequestInput,
 )
 
@@ -179,4 +180,16 @@ def _token_input_from_form(form: FormData | QueryParams) -> TokenRequestInput:
         redirect_uri=data.get("redirect_uri"),
         resource=data.get("resource"),
         code_verifier=data.get("code_verifier"),
+        refresh_token=data.get("refresh_token"),
+        scope=data.get("scope") if "scope" in data else None,
+    )
+
+
+async def parse_revocation_request(request: Request) -> RevocationRequestInput:
+    """Parse an RFC 7009 token revocation form request."""
+    form = await request.form()
+    data = _string_items(form)
+    return RevocationRequestInput(
+        token=data.get("token"),
+        client_id=data.get("client_id"),
     )

@@ -35,7 +35,9 @@ def authorization_server_metadata() -> dict[str, Any]:
         "token_endpoint": f"{issuer}/oauth/token",
         "registration_endpoint": f"{issuer}/oauth/register",
         "response_types_supported": ["code"],
-        "grant_types_supported": ["authorization_code"],
+        "grant_types_supported": ["authorization_code", "refresh_token"],
+        "revocation_endpoint": f"{issuer}/oauth/revoke",
+        "revocation_endpoint_auth_methods_supported": ["none"],
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "scopes_supported": supported_scopes(),
@@ -49,7 +51,16 @@ async def protected_resource_endpoint(
 ) -> JSONResponse | Response:
     """Serve protected-resource metadata from the RFC9728 well-known URL."""
     expected_path = urlparse(protected_resource_metadata_url()).path
-    if request.url.path != expected_path:
+    allowed_paths = {expected_path}
+    public = base_url().rstrip("/")
+    if resource_url() in {public, f"{public}/mcp"}:
+        allowed_paths.update(
+            {
+                "/.well-known/oauth-protected-resource",
+                "/.well-known/oauth-protected-resource/mcp",
+            }
+        )
+    if request.url.path not in allowed_paths:
         return Response(status_code=404)
     return oauth_json(protected_resource_metadata())
 

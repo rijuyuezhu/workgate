@@ -148,6 +148,11 @@ class StateLayout:
         return self.root / "oauth-clients.json"
 
     @property
+    def oauth_refresh_grants_path(self) -> Path:
+        """Return the persistent OAuth rotating refresh grant store path."""
+        return self.root / "oauth-refresh-grants.json"
+
+    @property
     def control_dir(self) -> Path:
         """Return the directory containing final control-owned durable state."""
         return self.root / "control"

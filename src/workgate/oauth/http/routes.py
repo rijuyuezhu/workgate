@@ -5,7 +5,7 @@ from starlette.routing import Route
 from .authorization import authorize_get, authorize_post
 from .metadata import protected_resource_endpoint, server_metadata_endpoint
 from .registration import register_client
-from .tokens import token_endpoint
+from .tokens import revoke_endpoint, token_endpoint
 
 
 def oauth_public_routes() -> list[Route]:
@@ -35,4 +35,5 @@ def oauth_public_routes() -> list[Route]:
         Route("/oauth/authorize", authorize_get, methods=["GET"]),
         Route("/oauth/authorize", authorize_post, methods=["POST"]),
         Route("/oauth/token", token_endpoint, methods=["POST"]),
+        Route("/oauth/revoke", revoke_endpoint, methods=["POST"]),
     ]

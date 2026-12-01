@@ -7,7 +7,7 @@ import jwt
 
 from ...config.control import get_control_config
 from ..core.security import oauth_signing_secret
-from ..core.urls import issuer_url, resource_url
+from ..core.urls import issuer_url, resource_aliases
 
 
 def _jwt_secret() -> str:
@@ -16,7 +16,12 @@ def _jwt_secret() -> str:
 
 
 def issue_access_token(
-    *, client_id: str, scope: str, resource: str, subject: str = "local-user"
+    *,
+    client_id: str,
+    scope: str,
+    resource: str,
+    subject: str = "local-user",
+    ttl_s: int | None = None,
 ) -> str:
     """Create a signed bearer credential for an approved client, scope, resource, and subject."""
     settings = get_control_config()
@@ -29,8 +34,9 @@ def issue_access_token(
         "client_id": client_id,
         "scope": scope,
     }
-    if settings.oauth_access_token_ttl_s > 0:
-        payload["exp"] = now + settings.oauth_access_token_ttl_s
+    ttl = settings.oauth_access_token_ttl_s if ttl_s is None else ttl_s
+    if ttl > 0:
+        payload["exp"] = now + ttl
     return jwt.encode(payload, _jwt_secret(), algorithm="HS256")
 
 
@@ -40,7 +46,7 @@ def validate_bearer_token(token: str) -> dict[str, Any]:
         token,
         _jwt_secret(),
         algorithms=["HS256"],
-        audience=resource_url(),
+        audience=list(resource_aliases()),
         issuer=issuer_url(),
         options={"require": ["iat", "aud", "iss"]},
     )

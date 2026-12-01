@@ -44,3 +44,22 @@ def protected_resource_metadata_url() -> str:
 def normalize_resource(value: str) -> str:
     """Normalize resource indicators for slash-tolerant comparisons."""
     return value.rstrip("/")
+
+
+def resource_aliases() -> tuple[str, ...]:
+    """Return the canonical resource plus accepted root/MCP endpoint aliases."""
+    resource = resource_url()
+    public = base_url().rstrip("/")
+    aliases = {resource, f"{resource}/"}
+    # Only the advertised service root and its actual MCP endpoint are aliases.
+    # A separately configured resource identifier is not a wildcard.
+    if resource in {public, f"{public}/mcp"}:
+        aliases.update(
+            {public, f"{public}/", f"{public}/mcp", f"{public}/mcp/"}
+        )
+    return tuple(sorted(aliases))
+
+
+def canonical_resource(value: str) -> str | None:
+    """Return the canonical resource URL if value matches an accepted alias."""
+    return resource_url() if value in resource_aliases() else None
