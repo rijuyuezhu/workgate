@@ -28,6 +28,10 @@ _PROJECT = "agent.machine_policy.project."
 _CONVERSATION = "agent.machine_policy.conversation."
 
 
+class MachineTargetUnavailable(PermissionError):
+    """A malformed or unavailable target Executor; never a grant to dispatch."""
+
+
 class MachineReadOnlyError(PermissionError):
     """The requested operation exceeds a read-only machine grant."""
 
@@ -390,7 +394,7 @@ def authorize_machine_action(
     try:
         _validate_executor_id(machine)
     except ValueError as exc:
-        raise PermissionError("Invalid target Executor") from exc
+        raise MachineTargetUnavailable("Invalid target Executor") from exc
     policy, _ = _agent_chain_ceiling(
         resolve_access(
             owner, conversation_id, repo=repo, registered=registered
@@ -401,7 +405,11 @@ def authorize_machine_action(
         repo=repo,
         registered=registered,
     )
-    granted = policy.get(machine, "none")
+    if machine not in policy:
+        raise MachineTargetUnavailable(
+            f"Target Executor {machine} is unavailable in this Control; access is not granted"
+        )
+    granted = policy[machine]
     if granted == "none":
         raise PermissionError(f"Access to Executor {machine} is not granted")
     if operation != "read" and granted != "write":
