@@ -83,6 +83,7 @@ from ..hosted_chat.memory_tools import MEMORY_TOOLS, execute_memory_call
 from ..hosted_chat.memory_tools import definitions as memory_definitions
 from ..hosted_chat.memory_tools import validate_call as validate_memory_call
 from ..hosted_chat.message_media import project_message_media
+from ..hosted_chat.prompt_snapshots import automatic_context
 from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
 from ..hosted_chat.sleep_tool import (
     SLEEP_TOOL_NAME,
@@ -405,18 +406,34 @@ class NativeLoopToolNode:
             return ""
         lease = self.checkpoint.lease
         with lease.database.read_snapshot() as db:
-            agents = self.repository._agents_for_run(
-                db, self.repository._run(db, lease)
-            )
-            catalog = managed_catalog(
-                db,
-                lease.owner,
-                agents[-1],
-                ancestors=agents[:-1],
-                installed=installed_catalog(
-                    self.runtime, db, lease.owner, agents
-                ),
-            )
+            run = self.repository._run(db, lease)
+            conversation_id = str(run["conversation_id"])
+            agents = self.repository._agents_for_run(db, run)
+        auth_conversation_id, _ = self.repository.tool_context_chain(
+            lease, authorization=True
+        )
+
+        def _build_catalog() -> str:
+            with lease.database.read_snapshot() as db:
+                return managed_catalog(
+                    db,
+                    lease.owner,
+                    agents[-1],
+                    ancestors=agents[:-1],
+                    installed=installed_catalog(
+                        self.runtime, db, lease.owner, agents
+                    ),
+                )
+
+        catalog = automatic_context(
+            lease.database,
+            lease.owner,
+            conversation_id,
+            auth_conversation_id,
+            agents[-1],
+            "skills",
+            _build_catalog,
+        )
         self.current_grant()
         return catalog
 
