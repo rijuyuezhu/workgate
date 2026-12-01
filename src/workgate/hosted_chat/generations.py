@@ -415,7 +415,6 @@ class GenerationStore:
                 )
         if schedule_occurrence_id is not None and (
             client_request_id != "schedule:" + schedule_occurrence_id
-            or native_admission is not None
             or wakeup_task_id is not None
             or not db.execute(
                 "SELECT 1 FROM webui_schedule_runs r JOIN webui_schedules s ON s.id=r.schedule_id AND s.owner=r.owner "

@@ -56,6 +56,7 @@ async def run_authenticated_generation(
         [list[ModelToolCall], AgentLoopState], Awaitable[None]
     ],
     allow_account: bool = False,
+    schedule_occurrence_id: str | None = None,
     stream_tools=stream_model_with_tools,
     stream_text=stream_model,
 ) -> bool:
@@ -84,7 +85,9 @@ async def run_authenticated_generation(
         return live, deadline
 
     live_grant()
-    lease = ActorLease.claim(database, owner, run_id)
+    lease = ActorLease.claim(
+        database, owner, run_id, schedule_occurrence_id=schedule_occurrence_id
+    )
     if lease is None:
         return False
     store = GenerationStore(database)

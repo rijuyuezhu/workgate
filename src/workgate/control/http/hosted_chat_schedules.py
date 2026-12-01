@@ -73,6 +73,13 @@ def hosted_chat_schedule_routes(runtime: ControlRuntime) -> list[Route]:
             if not isinstance(payload, dict):
                 raise ValueError("Invalid schedule body")
             principal.check()
+            requested_scopes = payload.get("executionScopes")
+            if isinstance(requested_scopes, list) and not set(
+                requested_scopes
+            ).issubset(set(principal.scopes)):
+                raise PermissionError(
+                    "Requested executionScopes exceed caller grant"
+                )
             if sid is None:
                 result = repository.create(owner, payload)
                 code = 201

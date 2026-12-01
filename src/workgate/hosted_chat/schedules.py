@@ -16,6 +16,9 @@ SCHEDULE_LIMITS = {
     "minIntervalMinutes": MIN_INTERVAL_MINUTES,
     "requireProject": False,
 }
+ALLOWED_SCHEDULE_EXECUTION_SCOPES = frozenset(
+    {"shell:read", "shell:write", "shell:execute"}
+)
 _FIELDS = frozenset(
     {
         "name",
@@ -26,6 +29,7 @@ _FIELDS = frozenset(
         "target",
         "file_ids",
         "chatProjectId",
+        "executionScopes",
     }
 )
 _REQUIRED = frozenset({"name", "prompt", "agent_id", "cadence", "timezone"})
@@ -67,6 +71,17 @@ def _validate(config: dict):
         not isinstance(project, str) or not 1 <= len(project) <= 128
     ):
         raise ValueError("Invalid schedule project")
+    scopes = config.get("executionScopes")
+    if scopes is not None and (
+        not isinstance(scopes, list)
+        or any(
+            not isinstance(scope, str)
+            or scope not in ALLOWED_SCHEDULE_EXECUTION_SCOPES
+            for scope in scopes
+        )
+        or len(set(scopes)) != len(scopes)
+    ):
+        raise ValueError("Invalid schedule executionScopes")
     validate_cadence_interval(config["cadence"])
     _zone(config["timezone"])
 
