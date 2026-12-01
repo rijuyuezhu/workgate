@@ -3019,5 +3019,8 @@
   "com_lsm_channel_delete_name": "刪除{{name}}",
   "com_lsm_channel_context_model": "{{model}} 的上下文視窗",
   "com_lsm_channel_model_count": "型號：{{count}}",
-  "com_lsm_channel_protocol_responses": "OpenAI Responses"
+  "com_lsm_channel_protocol_responses": "OpenAI Responses",
+  "com_lsm_workspace": "工作區",
+  "com_lsm_workspace_jobs": "背景工作",
+  "com_lsm_workspace_job_output": "工作輸出"
 }
