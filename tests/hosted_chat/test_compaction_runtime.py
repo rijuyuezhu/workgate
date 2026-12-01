@@ -116,12 +116,26 @@ def test_automatic_compaction_http(tmp_path, monkeypatch, mode):
                 for line in response.text.splitlines()
                 if line.startswith("data: ")
             ]
-            assert (
-                events[-1]["final"]
-                and "Answer" in events[-1]["responseMessage"]["text"]
-            )
-        assert len(summaries) == (0 if mode == "disabled" else 1)
-        assert len(primary) == 2
+            if index == 1 and mode not in {"success", "disabled"}:
+                assert events[-1]["final"]
+                assert (
+                    events[-1]["responseMessage"]["content"][0]["type"]
+                    == "error"
+                )
+            else:
+                assert (
+                    events[-1]["final"]
+                    and "Answer" in events[-1]["responseMessage"]["text"]
+                )
+        expected_summaries = (
+            0
+            if mode == "disabled"
+            else 3
+            if mode in {"truncated", "tool", "empty", "oversized"}
+            else 1
+        )
+        assert len(summaries) == expected_summaries
+        assert len(primary) == (2 if mode in {"success", "disabled"} else 1)
         if mode == "success":
             assert any(
                 "Earlier context." in message["content"]
@@ -238,7 +252,9 @@ def test_manual_compaction_anchored_http(tmp_path, monkeypatch, mode):
         assert events[0]["message"]["messageId"] == anchor
         final = events[-1]["responseMessage"]
         assert len(primary) == 1
-        assert len(summaries) == (0 if mode == "disabled" else 1)
+        assert len(summaries) == (
+            0 if mode == "disabled" else 3 if mode == "truncated" else 1
+        )
         after = repo.messages("local-user", cid)["messages"]
         assert after[:2] == before
         assert len(after) == 3
