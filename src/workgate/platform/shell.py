@@ -1,6 +1,7 @@
 """Minimal shell dialect differences; process containment is separate (#385)."""
 
 import shlex
+import subprocess
 import sys
 from pathlib import PureWindowsPath
 
@@ -60,6 +61,25 @@ def shell_argv(
             utf8_output + command + check_exit,
         ]
     return [shell, "-lc" if login else "-c", command]
+
+
+def windows_shell_command(shell: str, command: str) -> str | list[str]:
+    """Return a raw cmd.exe command line or standard argv for PowerShell.
+
+    Python's subprocess.list2cmdline escapes embedded double quotes with
+    backslashes, which cmd.exe /D /S /C does not unescape. Passing a
+    pre-quoted raw command line preserves quoted paths and arguments verbatim.
+    """
+    argv = shell_argv(shell, command, system="Windows")
+    if _windows_shell(shell) == "cmd":
+        tail = argv[-1]
+        if any(char in tail for char in ("\r", "\n", "\x00")):
+            raise ValueError(
+                "cmd.exe commands cannot contain newlines or NUL bytes"
+            )
+        prefix = subprocess.list2cmdline(argv[:-1])
+        return f'{prefix} "{tail}"'
+    return argv
 
 
 def shell_join_argv(

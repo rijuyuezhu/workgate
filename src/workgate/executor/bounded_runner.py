@@ -1339,7 +1339,7 @@ def run_bounded_command(shell: str, command: str) -> int:
 
 def _run_windows_bounded_command(shell: str, command: str) -> int:
     """Wait for parent Job Object assignment before launching any user code."""
-    from workgate.platform.shell import shell_argv
+    from workgate.platform.shell import windows_shell_command
 
     if sys.stdin.buffer.read(1) != b"\x01":
         print(
@@ -1348,7 +1348,7 @@ def _run_windows_bounded_command(shell: str, command: str) -> int:
         return 125
     try:
         process = subprocess.Popen(
-            shell_argv(shell, command),
+            windows_shell_command(shell, command),
             stdin=subprocess.DEVNULL,
             stdout=None,
             stderr=None,
