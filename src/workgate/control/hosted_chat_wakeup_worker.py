@@ -107,7 +107,7 @@ async def run_authenticated_wakeup(
                 "Completion provider or Agent identity changed"
             )
         context = replace(
-            context, tools=[], compaction_semantic_index=None, fading_tier=None
+            context, tools=[], compaction_semantic_index=None
         )
         checkpoint = OwnedLoopCheckpoint(lease.actor)
         node = NativeLoopToolNode(

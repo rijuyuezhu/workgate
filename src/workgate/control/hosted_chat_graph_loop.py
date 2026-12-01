@@ -150,7 +150,7 @@ async def run_native_graph(
         )
         if team_scope is not None:
             context = replace(
-                context, compaction_semantic_index=None, fading_tier=None
+                context, compaction_semantic_index=None
             )
         recovered = checkpoint.restore(context)
         state = (

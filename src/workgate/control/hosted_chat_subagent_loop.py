@@ -196,7 +196,6 @@ class ForegroundDelegation:
                     default=None,
                 ),
                 compaction_semantic_index=None,
-                fading_tier=None,
             )
 
             def check_parent() -> None:
