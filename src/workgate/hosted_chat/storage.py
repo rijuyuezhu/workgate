@@ -639,6 +639,82 @@ class WorkspaceRepository:
                 ).fetchone()
             )
 
+    @staticmethod
+    def _bookmark_record(row) -> dict:
+        return {
+            "messageId": row["message_id"],
+            "conversationId": row["conversation_id"],
+            "title": row["title"],
+            "preview": row["preview"],
+            "role": row["role"],
+            "conversationTitle": row["conversation_title"],
+            "createdAt": _stamp(row["created_at"] / 1_000_000),
+        }
+
+    def list_message_bookmarks(self, owner: str) -> list[dict]:
+        """List personal message bookmarks for one owner, newest first."""
+        with self.database.read_snapshot() as db:
+            rows = db.execute(
+                "SELECT b.message_id, b.title, b.created_at, m.conversation_id, "
+                "m.role, substr(m.text, 1, 500) AS preview, "
+                "c.title AS conversation_title "
+                "FROM webui_message_bookmarks b "
+                "JOIN messages m ON m.id=b.message_id "
+                "JOIN conversations c ON c.id=m.conversation_id AND c.owner=b.owner "
+                "WHERE b.owner=? ORDER BY b.created_at DESC, b.message_id",
+                (owner,),
+            ).fetchall()
+            return [self._bookmark_record(row) for row in rows]
+
+    def save_message_bookmark(
+        self, owner: str, message_id: str, *, title: str | None = None
+    ) -> dict:
+        """Create or update a personal bookmark for an owner-visible message."""
+        if title is not None and (
+            not isinstance(title, str) or len(title) > 256
+        ):
+            raise ValueError("Invalid bookmark title")
+        with self.database.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute(
+                "SELECT 1 FROM messages m JOIN conversations c ON c.id=m.conversation_id "
+                "WHERE m.id=? AND c.owner=?",
+                (message_id, owner),
+            ).fetchone():
+                raise KeyError("Message not found")
+            db.execute(
+                "INSERT INTO webui_message_bookmarks(owner,message_id,title,created_at) "
+                "VALUES(?,?,?,?) "
+                "ON CONFLICT(owner,message_id) DO UPDATE SET title=COALESCE(?,title)",
+                (
+                    owner,
+                    message_id,
+                    (title or "").strip(),
+                    _now(),
+                    title.strip() if title is not None else None,
+                ),
+            )
+            row = db.execute(
+                "SELECT b.message_id, b.title, b.created_at, m.conversation_id, "
+                "m.role, substr(m.text, 1, 500) AS preview, "
+                "c.title AS conversation_title "
+                "FROM webui_message_bookmarks b "
+                "JOIN messages m ON m.id=b.message_id "
+                "JOIN conversations c ON c.id=m.conversation_id AND c.owner=b.owner "
+                "WHERE b.owner=? AND b.message_id=?",
+                (owner, message_id),
+            ).fetchone()
+            return self._bookmark_record(row)
+
+    def delete_message_bookmark(self, owner: str, message_id: str) -> dict:
+        """Delete one owner-scoped message bookmark idempotently."""
+        with self.database.connect() as db:
+            db.execute(
+                "DELETE FROM webui_message_bookmarks WHERE owner=? AND message_id=?",
+                (owner, message_id),
+            )
+        return {"deleted": True}
+
     def delete_message_turn(
         self, owner: str, conversation_id: str, message_id: str
     ) -> list[str]:

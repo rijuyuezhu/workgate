@@ -325,6 +325,29 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
+    async def message_bookmarks(request: Request):
+        try:
+            owner, workspace, _ = await repo(request)
+            return response(workspace.list_message_bookmarks(owner))
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def message_bookmark(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            mid = request.path_params["message_id"]
+            if request.method == "DELETE":
+                return response(workspace.delete_message_bookmark(owner, mid))
+            if not isinstance(payload, dict):
+                raise ValueError("Invalid bookmark payload")
+            return response(
+                workspace.save_message_bookmark(
+                    owner, mid, title=payload.get("title")
+                )
+            )
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     async def search(request: Request):
         try:
             owner, workspace, payload = await repo(request)
@@ -493,6 +516,16 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
             methods=["POST"],
         ),
         Route(_PREFIX + "/messages/search", search, methods=["GET"]),
+        Route(
+            _PREFIX + "/message-bookmarks",
+            message_bookmarks,
+            methods=["GET"],
+        ),
+        Route(
+            _PREFIX + "/message-bookmarks/{message_id}",
+            message_bookmark,
+            methods=["PUT", "DELETE"],
+        ),
         Route(_PREFIX + "/projects", projects, methods=["GET", "POST"]),
         Route(
             _PREFIX + "/projects/conversations/{conversation_id}",
