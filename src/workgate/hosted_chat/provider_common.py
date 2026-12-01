@@ -213,6 +213,8 @@ class ModelUsage:
     output_tokens: int
     cache_read: int | None = None
     cache_write: int | None = None
+    channel: str | None = None
+    model: str | None = None
 
 
 def _usage_count(value: object) -> int | None:
