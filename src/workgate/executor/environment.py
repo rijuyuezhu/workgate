@@ -32,6 +32,12 @@ from .browser import browser_capability_available
 from .gui import gui_capability_available
 
 _PROBE_TIMEOUT_S = 1.5
+_POWERSHELL_PROBE_TIMEOUT_S = 10.0
+_CMD_SHELL_NAMES = frozenset({"cmd", "cmd.exe"})
+_WINDOWS_POWERSHELL_NAMES = frozenset({"powershell", "powershell.exe"})
+_ALL_POWERSHELL_NAMES = frozenset(
+    {"powershell", "powershell.exe", "pwsh", "pwsh.exe"}
+)
 _CACHE_TTL_S = 5.0
 _VERSION_RE = re.compile(
     r"(?<![0-9])([0-9]+(?:\.[0-9]+){1,3}(?:[-+._]?[A-Za-z0-9]+)*)"
@@ -62,13 +68,31 @@ def _normalized_os(system: str) -> str:
     return _safe_token(lowered, "unknown")
 
 
+def _program_name(executable: str) -> str:
+    return executable.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+
+def _strip_windows_quotes(token: str) -> str:
+    if len(token) >= 2 and token[0] == token[-1] and token[0] in {'"', "'"}:
+        return token[1:-1]
+    return token
+
+
 def _resolve_command(value: str) -> tuple[str, ...] | None:
+    stripped = value.strip()
+    if not stripped:
+        return None
+    direct = Path(_strip_windows_quotes(stripped)).expanduser()
+    if direct.is_file():
+        return (str(direct),)
     try:
-        parts = shlex.split(value)
+        parts = shlex.split(stripped, posix=(os.name != "nt"))
     except ValueError:
         return None
     if not parts:
         return None
+    if os.name == "nt":
+        parts = [_strip_windows_quotes(part) for part in parts]
     executable = parts[0]
     path = Path(executable).expanduser()
     resolved = str(path) if path.is_file() else shutil.which(executable)
@@ -80,7 +104,25 @@ def _resolve_command(value: str) -> tuple[str, ...] | None:
 def _version_command(command: tuple[str, ...], kind: str) -> tuple[str, ...]:
     if kind == "tmux":
         return (*command, "-V")
+    if kind == "shell":
+        name = _program_name(command[0])
+        if name in _CMD_SHELL_NAMES:
+            return (*command, "/c", "ver")
+        if name in _WINDOWS_POWERSHELL_NAMES:
+            return (
+                *command,
+                "-NoLogo",
+                "-NoProfile",
+                "-Command",
+                "$PSVersionTable.PSVersion.ToString()",
+            )
     return (*command, "--version")
+
+
+def _probe_timeout_s(command: tuple[str, ...], kind: str) -> float:
+    if kind == "shell" and _program_name(command[0]) in _ALL_POWERSHELL_NAMES:
+        return _POWERSHELL_PROBE_TIMEOUT_S
+    return _PROBE_TIMEOUT_S
 
 
 def _extract_version(output: str) -> str | None:
@@ -98,7 +140,7 @@ def _probe_command(spec: _CommandProbe) -> SessionToolProbe:
     try:
         returncode, output = run_bounded_capture(
             list(_version_command(spec.command, spec.name)),
-            timeout=_PROBE_TIMEOUT_S,
+            timeout=_probe_timeout_s(spec.command, spec.name),
             include_stderr=True,
         )
     except subprocess.TimeoutExpired:
