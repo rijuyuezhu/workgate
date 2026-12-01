@@ -593,12 +593,12 @@ def test_confirmed_usage_and_sampling_policy():
             },
         },
     )
-    assert usage == ModelUsage("anthropic", 130, 0)
+    assert usage == ModelUsage("anthropic", 130, 0, 20, 10)
     assert _usage_frame(
         "anthropic",
         {"type": "message_delta", "usage": {"output_tokens": 5}},
         usage,
-    ) == ModelUsage("anthropic", 130, 5)
+    ) == ModelUsage("anthropic", 130, 5, 20, 10)
     assert _usage_frame(
         "google",
         {"usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 2}},

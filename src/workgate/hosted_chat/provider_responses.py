@@ -535,7 +535,13 @@ async def stream_responses(
     # calls are released until the complete response is validated.
     usage = _usage_frame("openai", response)
     if usage is not None:
-        yield ModelUsage(PROTOCOL, usage.input_tokens, usage.output_tokens)
+        yield ModelUsage(
+            PROTOCOL,
+            usage.input_tokens,
+            usage.output_tokens,
+            usage.cache_read,
+            usage.cache_write,
+        )
     if incomplete and not emit_finish_reason:
         raise RuntimeError("Responses generation was incomplete")
     complete_tool_batch(calls)

@@ -105,6 +105,8 @@ def record_root_context_usage(
         snapshot = provider_usage_snapshot(
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,
+            cache_read=usage.cache_read,
+            cache_write=usage.cache_write,
             provider=usage.provider,
             model=profile.model,
             messages=messages,
