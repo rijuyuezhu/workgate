@@ -151,6 +151,48 @@ def context_usage_snapshot(
         budget.message_tokens,
         math.floor(sum(map(message_token_count, tool_messages)) * ratio + 0.5),
     )
+    call_names: dict[str, str] = {}
+    result_counts: dict[str, int] = {}
+    for message in messages:
+        for call in message.get("tool_calls") or []:
+            if not isinstance(call, dict):
+                continue
+            function = call.get("function") or {}
+            if isinstance(call.get("id"), str) and isinstance(
+                function.get("name"), str
+            ):
+                call_names[call["id"]] = function["name"]
+        if message.get("role") == "tool":
+            call_id = message.get("tool_call_id")
+            name = (
+                call_names.get(call_id) if isinstance(call_id, str) else None
+            ) or message.get("name")
+            if isinstance(name, str) and name:
+                result_counts[name] = result_counts.get(
+                    name, 0
+                ) + message_token_count(message)
+    result_counts = {
+        name: math.floor(count * ratio + 0.5)
+        for name, count in result_counts.items()
+    }
+    schema_weights: dict[str, int] = {}
+    for tool in tools:
+        name = (tool.get("function") or {}).get("name")
+        if isinstance(name, str) and name:
+            weight = count_tokens(
+                json.dumps(tool, ensure_ascii=False, separators=(",", ":")),
+                exact=False,
+            )
+            schema_weights[name] = schema_weights.get(name, 0) + weight
+    schema_counts: dict[str, int] = {}
+    if schema_weights and sum(schema_weights.values()) > 0:
+        total_weight = sum(schema_weights.values())
+        cumulative = allocated = 0
+        for name, weight in schema_weights.items():
+            cumulative += weight
+            target = budget.tool_schema_tokens * cumulative // total_weight
+            schema_counts[name] = target - allocated
+            allocated = target
     return {
         **({"runId": run_id} if run_id else {}),
         **({"agentId": agent_id} if agent_id else {}),
@@ -172,6 +214,8 @@ def context_usage_snapshot(
             "messageTokens": budget.message_tokens,
             "availableForMessages": budget.available_for_messages,
             "toolMessageTokens": tool_message_tokens,
+            "toolMessageTokenCounts": result_counts,
+            **({"toolTokenCounts": schema_counts} if schema_counts else {}),
         },
         "calibrationRatio": ratio,
         "contextBudget": max(
@@ -196,45 +240,36 @@ def provider_usage_snapshot(
     agent_id: str | None = None,
     reserve_ratio: float = DEFAULT_RESERVE_RATIO,
     calibration_ratio: float = 1.0,
+    cache_read: int | None = None,
+    cache_write: int | None = None,
 ) -> dict:
     """Snapshot of confirmed request usage; unknown window size stays unknown.
 
     The total is a provider-reported request total, not a tokenizer guess about
     the next prompt. The category breakdown (where available) remains estimated.
     """
-    if max_context_tokens is not None:
-        snapshot = context_usage_snapshot(
-            messages,
-            tools,
-            max_context_tokens,
-            reserve_ratio=reserve_ratio,
-            run_id=run_id,
-            agent_id=agent_id,
-            calibration_ratio=calibration_ratio,
-        )
-    else:
-        snapshot = {
-            "runId": run_id,
-            **({"agentId": agent_id} if agent_id else {}),
-            "breakdown": {
-                "maxContextTokens": 0,
-                "instructionTokens": 0,
-                "systemMessageTokens": 0,
-                "dynamicInstructionTokens": 0,
-                "toolSchemaTokens": 0,
-                "summaryTokens": 0,
-                "toolCount": len(tools),
-                "messageCount": len(messages),
-                "messageTokens": 0,
-                "availableForMessages": 0,
-            },
-        }
+    snapshot = context_usage_snapshot(
+        messages,
+        tools,
+        max_context_tokens or 1,
+        reserve_ratio=reserve_ratio,
+        run_id=run_id,
+        agent_id=agent_id,
+        calibration_ratio=calibration_ratio,
+    )
+    if max_context_tokens is None:
+        snapshot["breakdown"]["maxContextTokens"] = 0
+        snapshot["breakdown"]["availableForMessages"] = 0
+        snapshot.pop("contextBudget", None)
+        snapshot.pop("remainingContextTokens", None)
     snapshot.update(
         {
             "provider": provider,
             "model": model,
             "providerInputTokens": input_tokens,
             "providerOutputTokens": output_tokens,
+            **({"cacheRead": cache_read} if cache_read is not None else {}),
+            **({"cacheWrite": cache_write} if cache_write is not None else {}),
         }
     )
     return snapshot
