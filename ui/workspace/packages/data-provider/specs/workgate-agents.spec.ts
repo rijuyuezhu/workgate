@@ -78,6 +78,7 @@ test('uses native revision indices and preserves duplicate response shape', asyn
   (request.get as jest.Mock).mockResolvedValue([native]);
   (request.post as jest.Mock)
     .mockResolvedValueOnce(native)
+    .mockResolvedValueOnce(native)
     .mockResolvedValueOnce({ agent: native, actions: [] });
   expect(await service.getAgentVersions({ agent_id: native.id })).toEqual([projected]);
   expect(request.get).toHaveBeenLastCalledWith(root + '/agent%2Fid/versions');
@@ -85,6 +86,11 @@ test('uses native revision indices and preserves duplicate response shape', asyn
     projected,
   );
   expect(request.post).toHaveBeenLastCalledWith(root + '/agent%2Fid/revert', { version_index: 1 });
+  expect(await service.revertAgentVersion({ agent_id: native.id, version: 2 })).toEqual(projected);
+  expect(request.post).toHaveBeenLastCalledWith(root + '/agent%2Fid/revert', { version: 2 });
+  await expect(
+    service.revertAgentVersion({ agent_id: native.id, version: 2, version_index: 1 }),
+  ).rejects.toThrow('Exactly one');
   expect(await service.duplicateAgent({ agent_id: native.id })).toEqual({
     agent: projected,
     actions: [],

@@ -14,7 +14,7 @@ export type AgentState = {
 
 export type VersionWithId = {
   id: number;
-  originalIndex: number;
+  revision: number;
   version: VersionRecord;
   isActive: boolean;
 };
@@ -28,6 +28,7 @@ export type VersionContext = {
 };
 
 export interface AgentWithVersions {
+  version?: number;
   name: string;
   description: string | null;
   instructions: string | null;

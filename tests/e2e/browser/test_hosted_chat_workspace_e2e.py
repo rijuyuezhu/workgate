@@ -555,6 +555,67 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             == "Updated browser agent fixture"
                         )
                         assert updated["version"] > agent["version"]
+                        # Two snapshots with the same name and no timestamps must remain distinct.
+                        panel.get_by_placeholder(
+                            "The system instructions that the agent uses"
+                        ).fill("A third revision.")
+                        panel.get_by_role(
+                            "button", name="Save", exact=True
+                        ).click()
+                        deadline = time.monotonic() + 10
+                        while time.monotonic() < deadline:
+                            third = repo.get("local-user", agent["id"])
+                            if (
+                                third
+                                and third["instructions"] == "A third revision."
+                            ):
+                                break
+                            page.wait_for_timeout(50)
+                        third = repo.get("local-user", agent["id"])
+                        assert third and third["version"] == 3
+                        panel.get_by_role(
+                            "button", name="Version", exact=True
+                        ).click()
+                        expect(
+                            page.get_by_role("heading", name="Version History")
+                        ).to_be_visible()
+                        current = page.get_by_role("listitem").filter(
+                            has_text="Version 3"
+                        )
+                        expect(current).to_have_attribute(
+                            "aria-current", "true"
+                        )
+                        earlier = page.get_by_role("listitem").filter(
+                            has_text="Version 2"
+                        )
+                        earlier.hover()
+                        earlier.get_by_role(
+                            "button", name="Restore", exact=True
+                        ).click()
+                        dialog = page.get_by_role(
+                            "dialog",
+                            name="Are you sure you want to restore this version?",
+                        )
+                        dialog.get_by_role(
+                            "button", name="Restore", exact=True
+                        ).click()
+                        expect(
+                            page.get_by_text(
+                                "Version restored successfully", exact=True
+                            )
+                        ).to_be_visible()
+                        restored = repo.get("local-user", agent["id"])
+                        assert restored and restored["version"] == 4
+                        assert (
+                            restored["name"] == updated["name"]
+                            and restored["instructions"]
+                            == updated["instructions"]
+                        )
+                        expect(
+                            page.get_by_role("listitem").filter(
+                                has_text="Version 4"
+                            )
+                        ).to_have_attribute("aria-current", "true")
                         assert calls == ["browser smoke prompt"]
                     elif scenario == "memory-optout":
                         repo = WorkspaceRepository(db)

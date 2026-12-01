@@ -378,11 +378,26 @@ class AgentRepository:
         return snapshots
 
     def revert(
-        self, owner: str, agent_id: str, version_index: int
+        self,
+        owner: str,
+        agent_id: str,
+        version_index: int | None = None,
+        *,
+        version: int | None = None,
     ) -> dict | None:
         if (
-            type(version_index) is not int
-            or not 0 <= version_index <= 2**63 - 1
+            (version_index is None) == (version is None)
+            or (
+                version is not None
+                and (type(version) is not int or not 1 <= version <= 2**63 - 1)
+            )
+            or (
+                version_index is not None
+                and (
+                    type(version_index) is not int
+                    or not 0 <= version_index <= 2**63 - 1
+                )
+            )
         ):
             raise ValueError("Unknown agent version")
         with self.database.connect() as db:
@@ -391,10 +406,16 @@ class AgentRepository:
                 "SELECT 1 FROM agents WHERE owner=? AND id=?", (owner, agent_id)
             ).fetchone():
                 return None
-            row = db.execute(
-                "SELECT snapshot FROM agent_versions WHERE agent_id=? ORDER BY version DESC LIMIT 1 OFFSET ?",
-                (agent_id, version_index),
-            ).fetchone()
+            if version is not None:
+                row = db.execute(
+                    "SELECT snapshot FROM agent_versions WHERE agent_id=? AND version=?",
+                    (agent_id, version),
+                ).fetchone()
+            else:
+                row = db.execute(
+                    "SELECT snapshot FROM agent_versions WHERE agent_id=? ORDER BY version DESC LIMIT 1 OFFSET ?",
+                    (agent_id, version_index),
+                ).fetchone()
             if row is None:
                 raise ValueError("Unknown agent version")
             values = clean_agent_config(

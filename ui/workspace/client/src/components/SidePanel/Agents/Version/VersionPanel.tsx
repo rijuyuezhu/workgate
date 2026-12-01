@@ -7,7 +7,6 @@ import {
   useRevertAgentVersionMutation,
   useGetExpandedAgentByIdQuery,
 } from '~/data-provider';
-import { isActiveVersion } from './isActiveVersion';
 import { useAgentPanelContext } from '~/Providers';
 import VersionContent from './VersionContent';
 import { useLocalize } from '~/hooks';
@@ -63,45 +62,28 @@ export default function VersionPanel() {
 
   const versionRecords = useMemo<VersionRecord[]>(() => versionsData ?? [], [versionsData]);
 
-  const versions = useMemo(() => {
-    return [...versionRecords].sort((a, b) => {
-      const aTime = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-      const bTime = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-      return bTime - aTime;
-    });
-  }, [versionRecords]);
-
-  const activeVersion = useMemo(() => {
-    return versions.length > 0
-      ? versions.find((v) => isActiveVersion(v, currentAgent, versions)) || null
-      : null;
-  }, [versions, currentAgent]);
-
-  const versionIds = useMemo(() => {
-    if (versions.length === 0) return [];
-
-    const matchingVersions = versions.filter((v) => isActiveVersion(v, currentAgent, versions));
-
-    const activeVersionId =
-      matchingVersions.length > 0 ? versions.findIndex((v) => v === matchingVersions[0]) : -1;
-
-    return versions.map((version, displayIndex) => {
-      const originalIndex =
-        versionRecords.findIndex(
-          (v) =>
-            v.updatedAt === version.updatedAt &&
-            v.createdAt === version.createdAt &&
-            v.name === version.name,
-        ) ?? displayIndex;
-
-      return {
-        id: displayIndex,
-        originalIndex,
+  // The native repository returns exact revision numbers, newest first.
+  const versions = useMemo(
+    () =>
+      [...versionRecords]
+        .filter((record) => Number.isSafeInteger(record.version) && record.version > 0)
+        .sort((a, b) => b.version - a.version),
+    [versionRecords],
+  );
+  const activeVersion = useMemo(
+    () => versions.find((record) => record.version === agentWithVersions?.version) ?? null,
+    [versions, agentWithVersions?.version],
+  );
+  const versionIds = useMemo(
+    () =>
+      versions.map((version, id) => ({
+        id,
+        revision: version.version,
         version,
-        isActive: displayIndex === activeVersionId,
-      };
-    });
-  }, [versions, currentAgent, versionRecords]);
+        isActive: version === activeVersion,
+      })),
+    [versions, activeVersion],
+  );
 
   const versionContext: VersionContext = useMemo(
     () => ({
@@ -119,11 +101,9 @@ export default function VersionPanel() {
       const versionWithId = versionIds.find((v) => v.id === displayIndex);
 
       if (versionWithId) {
-        const originalIndex = versionWithId.originalIndex;
-
         revertAgentVersion.mutate({
           agent_id: selectedAgentId,
-          version_index: originalIndex,
+          version: versionWithId.revision,
         });
       }
     },
