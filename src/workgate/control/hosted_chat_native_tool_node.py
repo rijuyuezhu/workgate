@@ -729,10 +729,7 @@ class NativeLoopToolNode:
         conversation, agents = self.repository.tool_context_chain(
             lease, authorization=True
         )
-        messages = [
-            *self._conversation_context(conversation),
-            *self._project_scoped_artifact_prompt(state, agents[-1]),
-        ]
+        messages = self._project_scoped_artifact_prompt(state, agents[-1])
         memory = MemoryRepository(self.repository.database).provider_context(
             lease.owner, conversation, state.context.agent
         )
@@ -746,6 +743,18 @@ class NativeLoopToolNode:
             else [{"role": "system", "content": memory}, *messages]
         )
         if include_resources:
+            if conversation_ctx := self._conversation_context(conversation):
+                idx = 0
+                while (
+                    idx < len(messages)
+                    and messages[idx].get("role") == "system"
+                ):
+                    idx += 1
+                messages = [
+                    *messages[:idx],
+                    *conversation_ctx,
+                    *messages[idx:],
+                ]
             messages = self.project_skill_messages(messages)
         return (
             self.project_file_messages(
