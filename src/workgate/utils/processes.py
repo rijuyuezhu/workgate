@@ -1,5 +1,6 @@
 """POSIX subprocess launch contracts."""
 
+import ntpath
 import os
 import sys
 
@@ -67,6 +68,17 @@ def user_subprocess_env(
             blocked_prefixes=blocked_prefixes,
         )
     }
+    # Some Windows virtualenv launchers (including uv-managed CPython) set
+    # PYTHONHOME to the Executor's base runtime. Child Python executables
+    # would then load that runtime's stdlib instead of their own.
+    if host_os() is HostOS.WINDOWS and sys.prefix != sys.base_prefix:
+        base_home = ntpath.normcase(ntpath.normpath(sys.base_prefix))
+        for key in tuple(env):
+            if key.upper() != "PYTHONHOME":
+                continue
+            value = env[key]
+            if value and ntpath.normcase(ntpath.normpath(value)) == base_home:
+                env.pop(key, None)
     is_frozen = (
         bool(getattr(sys, "frozen", False) or getattr(sys, "_MEIPASS", None))
         if frozen is None
