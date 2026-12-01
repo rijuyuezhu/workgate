@@ -13,7 +13,6 @@ from .schedule_cadence import (
 from .storage import _json, _now, _stamp
 
 SCHEDULE_LIMITS = {
-    "maxPerUser": 25,
     "minIntervalMinutes": MIN_INTERVAL_MINUTES,
     "requireProject": False,
 }
@@ -169,19 +168,15 @@ class ScheduleRepository:
             if prior is not None:
                 return _present(db, prior)
             _dependencies(db, owner, config)
-            count = db.execute(
-                "SELECT COUNT(*) FROM webui_schedules WHERE owner=?", (owner,)
-            ).fetchone()[0]
-            if count >= SCHEDULE_LIMITS["maxPerUser"]:
-                raise ValueError("Schedule limit reached")
             now = _now()
-            upcoming = (
-                next_run(
+            if not enabled:
+                upcoming = None
+            elif config["cadence"]["frequency"] == "continuous":
+                upcoming = now // 1000
+            else:
+                upcoming = next_run(
                     config["cadence"], config["timezone"], after_ms=now // 1000
                 )
-                if enabled
-                else None
-            )
             sid = str(uuid.uuid4())
             db.execute(
                 "INSERT INTO webui_schedules(id,owner,request_id,config,enabled,next_run,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
