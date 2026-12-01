@@ -228,6 +228,7 @@ async def test_generation_http_oauth_owner_and_scope_ceiling(
                 "scopes": ["shell:read"],
                 "task_machine": None,
                 "web_search": True,
+                "ask_user": True,
             }
             pause.set()
             response = await client.get(

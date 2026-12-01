@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .artifact_prompts import artifact_mode
-from .ask_user_tools import ask_user_requested
 from .attachment_history import message_file_ids, resolve_message_files
 from .content_filters import (
     filters_from_snapshot,
@@ -739,7 +738,11 @@ class GenerationStore:
                 and wakeup_task_id is None
                 and web_search_requested(agent, payload),
             }
-            if ask_user_requested(agent, payload):
+            if (
+                not manual
+                and wakeup_task_id is None
+                and event_delivery_id is None
+            ):
                 state["nativeAdmission"]["ask_user"] = True
         if agent is not None:
             state["agentRevision"] = agent.get("_version", 1)
