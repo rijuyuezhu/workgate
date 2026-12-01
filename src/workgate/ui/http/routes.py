@@ -196,6 +196,35 @@ async def ui_index(request: Request) -> Response:
     )
 
 
+async def ui_manifest(request: Request) -> Response:
+    """Serve minimal installable PWA metadata without offline data caching."""
+    ui_path = _control_runtime(request).config.ui_path
+    payload = {
+        "name": "Workgate",
+        "short_name": "Workgate",
+        "start_url": f"{ui_path}/",
+        "scope": f"{ui_path}/",
+        "display": "standalone",
+        "theme_color": "#111827",
+        "background_color": "#111827",
+        "icons": [
+            {
+                "src": f"{ui_path}/assets/icon.svg",
+                "sizes": "any",
+                "type": "image/svg+xml",
+            }
+        ],
+    }
+    return Response(
+        json.dumps(payload, separators=(",", ":")),
+        media_type="application/manifest+json",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 async def ui_asset(request: Request) -> Response:
     """Serve one packaged browser asset without allowing path traversal."""
     raw = request.path_params.get("path", "")
@@ -338,6 +367,7 @@ def human_ui_routes(
         Route(ui_path, ui_index, methods=["GET"]),
         Route(ui_path + "/", ui_index, methods=["GET"]),
         Route(ui_path + "/callback", ui_index, methods=["GET"]),
+        Route(ui_path + "/manifest.webmanifest", ui_manifest, methods=["GET"]),
         Route(ui_path + "/assets/{path:path}", ui_asset, methods=["GET"]),
         Route(
             UI_API_PREFIX + "/session/oauth",
