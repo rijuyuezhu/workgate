@@ -181,6 +181,14 @@ def test_custom_oauth_resource_is_not_wildcard(
         canonical_resource("https://api.example.com/custom/")
         == "https://api.example.com/custom"
     )
+    client = TestClient(_oauth_app())
+    assert (
+        client.get("/.well-known/oauth-protected-resource/custom").status_code
+        == 200
+    )
+    assert (
+        client.get("/.well-known/oauth-protected-resource").status_code == 404
+    )
 
 
 def test_refresh_token_rotation_persistence_and_replay_revocation(
@@ -385,3 +393,33 @@ def test_oauth_revoke_endpoint_and_capacity_limit(
         )
         assert expired_resp.status_code == 400
         assert expired_resp.json()["error"] == "invalid_grant"
+
+
+def test_token_endpoint_omits_optional_fields_when_none(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from workgate.oauth.core.service import TokenResponse
+    from workgate.oauth.http import tokens as tokens_http
+
+    _configure_env(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        tokens_http,
+        "exchange_authorization_code",
+        lambda _req: TokenResponse(
+            access_token="tok",
+            token_type="Bearer",
+            scope="shell:read",
+            expires_in=None,
+            refresh_token=None,
+        ),
+    )
+    client = TestClient(_oauth_app())
+    resp = client.post(
+        "/oauth/token", data={"grant_type": "authorization_code", "code": "c"}
+    )
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "access_token": "tok",
+        "token_type": "Bearer",
+        "scope": "shell:read",
+    }
