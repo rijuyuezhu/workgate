@@ -90,6 +90,12 @@ class TokenRequestInput:
     code_verifier: str | None = None
     """PKCE verifier presented by the OAuth client."""
 
+    refresh_token: str | None = None
+    """Refresh token presented for grant_type=refresh_token."""
+
+    scope: str | None = None
+    """Optional narrowed scope string requested during token refresh."""
+
     def to_oauth_params(self) -> dict[str, str]:
         """Return OAuth parameters as a concrete mapping for protocol adapters."""
         known = {
@@ -99,5 +105,18 @@ class TokenRequestInput:
             "redirect_uri": self.redirect_uri,
             "resource": self.resource,
             "code_verifier": self.code_verifier,
+            "refresh_token": self.refresh_token,
+            "scope": self.scope,
         }
         return {key: value for key, value in known.items() if value}
+
+
+@dataclass(frozen=True)
+class RevocationRequestInput:
+    """Parsed RFC 7009 token revocation endpoint request."""
+
+    token: str | None = None
+    """Token presented for revocation."""
+
+    client_id: str | None = None
+    """Public client identifier bound to the refresh token."""

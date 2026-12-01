@@ -25,14 +25,22 @@ from ..protocol.adapters import LocalOAuthClient
 from ..protocol.token_codec import issue_access_token
 from .client_store import persist_approved_clients
 from .models import AuthCode, OAuthClient
+from .refresh_store import (
+    DEFAULT_CONNECTOR_ACCESS_TTL_S,
+    InvalidTargetError,
+    issue_refresh_grant,
+    revoke_refresh_grant,
+    rotate_refresh_grant,
+)
 from .requests import (
     AuthorizationRequestInput,
     RegistrationRequest,
+    RevocationRequestInput,
     TokenRequestInput,
 )
 from .scopes import default_scope
 from .state import OAuthState, oauth_state
-from .urls import issuer_url, normalize_resource, resource_url
+from .urls import canonical_resource, issuer_url, resource_url
 
 LOOPBACK_REDIRECT_HOSTS = {"127.0.0.1", "::1", "localhost"}
 BLOCKED_REDIRECT_SCHEMES = {"javascript", "data"}
@@ -149,6 +157,9 @@ class TokenResponse:
 
     expires_in: int | None
     """Token lifetime in seconds, if configured."""
+
+    refresh_token: str | None = None
+    """Rotating refresh token issued for connector grants."""
 
 
 @dataclass(frozen=True)
@@ -383,11 +394,13 @@ def validate_authorization_request(
 
     client_id = _required_param(request_params, "client_id")
     redirect_uri = _required_param(request_params, "redirect_uri")
-    resource = _required_param(request_params, "resource")
-
-    normalized_resource = normalize_resource(resource)
-    if normalized_resource != resource_url():
-        _raise_invalid("resource does not match this MCP server")
+    raw_resource = request_params.get("resource")
+    if raw_resource:
+        normalized_resource = canonical_resource(raw_resource)
+        if normalized_resource is None:
+            _raise_invalid("resource does not match this MCP server")
+    else:
+        normalized_resource = resource_url()
     with state.client_lock:
         state.require_open()
         _prune_clients(state=state)
@@ -558,23 +571,92 @@ def _prune_codes(
                 current.codes.pop(code, None)
 
 
+def _build_token_response(
+    *,
+    client_id: str,
+    scope: str,
+    resource: str,
+    refresh_token: str | None = None,
+) -> TokenResponse:
+    """Issue a signed bearer token and assemble the token endpoint response."""
+    settings = get_control_config()
+    ttl = settings.oauth_access_token_ttl_s
+    if refresh_token is not None:
+        ttl = ttl or DEFAULT_CONNECTOR_ACCESS_TTL_S
+    credential = issue_access_token(
+        client_id=client_id,
+        scope=scope,
+        resource=resource,
+        ttl_s=ttl,
+    )
+    audit("oauth_token_issued", client_id=client_id, resource=resource)
+    return TokenResponse(
+        access_token=credential,
+        token_type="Bearer",
+        scope=scope,
+        expires_in=ttl if ttl > 0 else None,
+        refresh_token=refresh_token,
+    )
+
+
+def exchange_refresh_token(request_input: TokenRequestInput) -> TokenResponse:
+    """Validate and rotate one persisted refresh token into fresh credentials."""
+    state = oauth_state()
+    state.require_open()
+    token = request_input.refresh_token or ""
+    client_id = request_input.client_id or ""
+    with state.refresh_lock:
+        state.require_open()
+        replacement, scope, resource = rotate_refresh_grant(
+            state.state_store,
+            token=token,
+            client_id=client_id,
+            requested_resource=request_input.resource or None,
+            requested_scope=request_input.scope,
+        )
+    return _build_token_response(
+        client_id=client_id,
+        scope=scope,
+        resource=resource,
+        refresh_token=replacement,
+    )
+
+
+def revoke_token(request_input: RevocationRequestInput) -> None:
+    """Revoke one refresh grant family when token, client, and issuer match."""
+    state = oauth_state()
+    state.require_open()
+    token = request_input.token or ""
+    client_id = request_input.client_id or ""
+    if not token or not client_id:
+        return
+    with state.refresh_lock:
+        state.require_open()
+        revoked = revoke_refresh_grant(
+            state.state_store,
+            token=token,
+            client_id=client_id,
+        )
+    if revoked:
+        audit("oauth_refresh_revoked", client_id=client_id)
+
+
 def exchange_authorization_code(
     request_input: TokenRequestInput,
 ) -> TokenResponse:
-    """Exchange an authorization code for a bearer token."""
+    """Exchange an authorization code or refresh token for bearer credentials."""
     state = oauth_state()
     state.require_open()
     grant_type = request_input.grant_type or ""
+    if grant_type == "refresh_token":
+        return exchange_refresh_token(request_input)
     if grant_type != "authorization_code":
         raise UnsupportedGrantTypeError(grant_type=grant_type)
-
-    resource = request_input.resource or ""
-    if not resource:
-        raise InvalidRequestError(description="Missing resource")
 
     code = request_input.code or ""
     client_id = request_input.client_id or ""
     redirect_uri = request_input.redirect_uri or ""
+    requested_resource = request_input.resource or ""
     verifier = request_input.code_verifier
 
     settings = get_control_config()
@@ -594,27 +676,35 @@ def exchange_authorization_code(
             or code_obj.redirect_uri != redirect_uri
         ):
             raise InvalidGrantError(description="Client or redirect mismatch")
-        if normalize_resource(resource) != normalize_resource(
-            code_obj.resource
-        ):
-            raise InvalidGrantError(description="Resource mismatch")
         if not _verify_pkce(code_obj, verifier):
             raise InvalidGrantError(description="PKCE verification failed")
 
+        resource = canonical_resource(code_obj.resource)
+        if resource is None or (
+            requested_resource
+            and canonical_resource(requested_resource) != resource
+        ):
+            raise InvalidTargetError(description="Resource mismatch")
+
+        with state.refresh_lock:
+            state.require_open()
+            refresh_token = issue_refresh_grant(
+                state.state_store,
+                client_id=client_id,
+                scope=code_obj.scope,
+                resource=resource,
+            )
+            if refresh_token is None:
+                raise OAuthStateCapacityError(
+                    description="Too many active refresh grants; try again later"
+                )
+
         code_obj.used = True
         state.codes.pop(code, None)
-    credential = issue_access_token(
-        client_id=client_id, scope=code_obj.scope, resource=code_obj.resource
-    )
-    audit("oauth_token_issued", client_id=client_id, resource=code_obj.resource)
-    expires_in = (
-        settings.oauth_access_token_ttl_s
-        if settings.oauth_access_token_ttl_s > 0
-        else None
-    )
-    return TokenResponse(
-        access_token=credential,
-        token_type="Bearer",
+
+    return _build_token_response(
+        client_id=client_id,
         scope=code_obj.scope,
-        expires_in=expires_in,
+        resource=resource,
+        refresh_token=refresh_token,
     )

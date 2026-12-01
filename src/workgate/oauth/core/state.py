@@ -23,6 +23,7 @@ class OAuthState:
         self.codes: dict[str, AuthCode] = {}
         self.client_lock = RLock()
         self.code_lock = RLock()
+        self.refresh_lock = RLock()
         self._started = False
         self._accepting = True
         self._closed = False
