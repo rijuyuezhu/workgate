@@ -287,3 +287,38 @@ def test_live_agent_ceiling_context_and_revocation(tmp_path):
         authorize_machine_action(
             "alice", cid, LOCAL, "read", agent=None, scopes=SCOPES, **kwargs
         )
+
+
+def test_draft_machine_permissions_persisted_on_new_conversation_only(
+    tmp_path,
+) -> None:
+    from workgate.hosted_chat.generations import GenerationStore
+
+    db = SQLiteDatabase(tmp_path)
+    store = GenerationStore(db)
+    repo = WorkspaceRepository(db)
+    exec_id = "exec_aaaaaaaaaaaaaaaaaaaaaa"
+
+    gen, _ = store.begin(
+        "alice",
+        {
+            "text": "hello",
+            "model": "m",
+            "draftMachinePermissions": {exec_id: "read"},
+        },
+    )
+    resolved = resolve_access(
+        "alice", gen.conversation_id, repo=repo, registered=(exec_id,)
+    )
+    assert resolved == {exec_id: "read"}
+
+    with pytest.raises(ValueError, match="new conversation"):
+        store.begin(
+            "alice",
+            {
+                "conversationId": gen.conversation_id,
+                "text": "follow up",
+                "model": "m",
+                "draftMachinePermissions": {exec_id: "write"},
+            },
+        )
