@@ -34,7 +34,6 @@ from ..hosted_chat.artifact_prompts import (
 from ..hosted_chat.ask_user_tools import (
     ASK_USER_QUESTION_TOOL_NAME,
     ASK_USER_TOOLS,
-    ask_user_requested,
     build_ask_user_payload,
 )
 from ..hosted_chat.content_filters import (
@@ -234,8 +233,8 @@ class NativeLoopToolNode:
         return self.repository.cap_grant(scopes, expires)
 
     def _question_enabled(self, agent: dict | None) -> bool:
-        # For ephemeral turns the trusted caller supplies the opt-in through
-        # allowed_tools. Saved Agents must also retain their explicit selection.
+        # Ask User is enabled by default for interactive foreground turns and
+        # foreground graph members, and disabled for detached/subagent/wakeup turns.
         if (
             isinstance(self.checkpoint.scope, DetachedExecutionScope)
             or self.checkpoint.lease.wakeup_task_id is not None
@@ -243,14 +242,9 @@ class NativeLoopToolNode:
         ):
             return False
         if self.checkpoint.scope is None:
-            return agent is None or ask_user_requested(agent, {})
-        if self.activation is None or isinstance(
+            return True
+        return self.activation is not None and not isinstance(
             self.checkpoint.scope, SubagentGraphScope
-        ):
-            return False
-        _, agents = self.repository.tool_context_chain(self.checkpoint.lease)
-        return all(
-            item is not None and ask_user_requested(item, {}) for item in agents
         )
 
     @staticmethod

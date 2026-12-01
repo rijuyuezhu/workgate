@@ -4847,14 +4847,29 @@ async def test_ask_user_requires_live_opt_in_and_lone_valid_proposal(bound):
         [],
     )
     question = ModelToolCall("q", "ask_user_question", {"question": "Choose?"})
-    await node.refresh_tools(state)
+    # Ask User is enabled by default for interactive foreground turns even
+    # without an explicit agent["tools"] opt-in, while remaining rejected when
+    # excluded from allowed_tools.
+    no_ask_node = NativeLoopToolNode(
+        harness.control,
+        repo,
+        OwnedLoopCheckpoint(lease),
+        allowed_tools={"task"},
+        scopes=SCOPES,
+        expires=None,
+        task_machine=harness.executor_id,
+        check_grant=lambda: None,
+    )
+    await no_ask_node.refresh_tools(state)
     assert "ask_user_question" not in {
         tool["function"]["name"] for tool in state.context.tools
     }
     with pytest.raises(PermissionError, match="not advertised"):
-        node.preflight([question], state)
-    agents.update(lease.owner, agent["id"], {"tools": ["ask_user_question"]})
+        no_ask_node.preflight([question], state)
     await node.refresh_tools(state)
+    assert "ask_user_question" in {
+        tool["function"]["name"] for tool in state.context.tools
+    }
     with pytest.raises(ValueError, match="parallel"):
         node.preflight(
             [question, ModelToolCall("task", "task", {"action": "create"})],
@@ -4866,11 +4881,6 @@ async def test_ask_user_requires_live_opt_in_and_lone_valid_proposal(bound):
     state.pending_calls = calls
     state.tool_step_started = True
     await node.checkpoint.save(state, calls)
-    agents.update(lease.owner, agent["id"], {"tools": []})
-    with pytest.raises(PermissionError, match="no longer selected"):
-        node.preflight(calls, state)
-    with pytest.raises(PermissionError, match="no longer selected"):
-        await node.dispatch(calls, state)
     assert not intent_rows(repo)
 
 
