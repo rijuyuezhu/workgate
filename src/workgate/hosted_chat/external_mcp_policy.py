@@ -38,11 +38,11 @@ def validate_feature_preferences(payload: Any) -> dict:
     if (
         not isinstance(payload, dict)
         or not payload
-        or set(payload) - {"web", "mcp", "mcpServers"}
+        or set(payload) - {"web", "mcp", "mcpServers", "memory"}
     ):
         raise ValueError("Invalid feature preferences")
     result = {}
-    for key in ("web", "mcp"):
+    for key in ("web", "mcp", "memory"):
         if key in payload:
             if type(payload[key]) is not bool:
                 raise ValueError(f"{key} must be a boolean")
@@ -77,6 +77,30 @@ def effective_mcp_preference(
         if "mcpServers" in saved:
             servers = validate_mcp_servers(saved["mcpServers"])
     return enabled, servers
+
+
+def effective_memory_preference(
+    db: Connection, owner: str, conversation_id: str | None
+) -> bool:
+    """Resolve global then chat memory preference from the caller's read snapshot."""
+    enabled = True
+    keys = [_GLOBAL_KEY]
+    if conversation_id is not None:
+        keys.append(_CHAT_PREFIX + conversation_id)
+    for key in keys:
+        row = db.execute(
+            "SELECT value FROM settings WHERE owner=? AND key=?", (owner, key)
+        ).fetchone()
+        if row is None:
+            continue
+        saved = json.loads(row[0])
+        if not isinstance(saved, dict):
+            raise ValueError("Invalid persisted feature preferences")
+        if "memory" in saved:
+            if type(saved["memory"]) is not bool:
+                raise ValueError("Invalid persisted memory preference")
+            enabled = saved["memory"]
+    return enabled
 
 
 def effective_mcp_servers(

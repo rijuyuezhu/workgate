@@ -17,6 +17,7 @@ from ...hosted_chat.database import SQLiteDatabase
 from ...hosted_chat.external_mcp_policy import (
     control_mcp_catalog,
     effective_mcp_preference,
+    effective_memory_preference,
     validate_feature_preferences,
 )
 from ...hosted_chat.generations import GenerationStore
@@ -121,6 +122,7 @@ def hosted_chat_policy_routes(runtime: ControlRuntime) -> list[Route]:
                         "web": effective_web_preference(db, owner, cid),
                         "mcp": mcp,
                         "mcpServers": servers,
+                        "memory": effective_memory_preference(db, owner, cid),
                     }
             elif operation == "permissions":
                 changes = None
