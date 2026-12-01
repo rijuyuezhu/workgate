@@ -274,7 +274,7 @@ class GenerationStore:
         with self.database.connect() as db:
             row = db.execute(
                 "SELECT r.* FROM runs r JOIN conversations c ON c.id=r.conversation_id "
-                "WHERE c.owner=? AND r.conversation_id=? ORDER BY r.created_at DESC,r.id DESC LIMIT 1",
+                "WHERE c.owner=? AND r.conversation_id=? AND coalesce(json_extract(r.state,'$.historyDeleted'),0)=0 ORDER BY r.created_at DESC,r.id DESC LIMIT 1",
                 (owner, conversation_id),
             ).fetchone()
             return self._run(row) if row else None

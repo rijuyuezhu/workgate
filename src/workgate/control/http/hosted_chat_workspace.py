@@ -316,13 +316,12 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
     async def message(request: Request):
         try:
             owner, workspace, _ = await repo(request)
-            return response(
-                workspace.message(
-                    owner,
-                    request.path_params["conversation_id"],
-                    request.path_params["message_id"],
-                )
-            )
+            cid = request.path_params["conversation_id"]
+            mid = request.path_params["message_id"]
+            if request.method == "DELETE":
+                removed = workspace.delete_message_turn(owner, cid, mid)
+                return response({"deletedMessageIds": removed})
+            return response(workspace.message(owner, cid, mid))
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
@@ -486,7 +485,7 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
         Route(
             _PREFIX + "/conversations/{conversation_id}/messages/{message_id}",
             message,
-            methods=["GET"],
+            methods=["GET", "DELETE"],
         ),
         Route(
             _PREFIX + "/conversations/{conversation_id}/unread",
