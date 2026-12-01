@@ -115,6 +115,7 @@ def record_root_context_usage(
             reserve_ratio=reserve,
             calibration_ratio=calibration.ratio,
         )
+        snapshot["channel"] = profile.channel or profile.provider
         event = json.dumps(
             {"event": "on_context_usage", "data": snapshot},
             separators=(",", ":"),
