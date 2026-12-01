@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { request } from 'librechat-data-provider';
 
-type Features = { web: boolean };
+export type Features = {
+  web: boolean;
+  mcp?: boolean;
+  mcpServers?: string[] | null;
+};
 
-/** Native conversation policy exposes web research only. Owner memory and
- * Agent MCP configuration are distinct resources, not per-chat switches. */
+type FeaturePatch = Partial<Features>;
+
+/** Native conversation policy persists web research and external Control HTTP MCP preferences. */
 export default function useLsmChatFeatures(conversationId?: string | null) {
   const client = useQueryClient();
   const hasChat = !!conversationId && !['new', 'new_conversation'].includes(conversationId);
@@ -13,8 +18,12 @@ export default function useLsmChatFeatures(conversationId?: string | null) {
     : '/api/ui/chat/settings/features';
   const queryKey = ['workgate', 'chat-features', hasChat ? conversationId! : 'global'];
   const features = useQuery<Features>({ queryKey, queryFn: () => request.get(url), retry: false });
-  const mutation = useMutation<Features, Error, { url: string; queryKey: string[]; web: boolean }>({
-    mutationFn: ({ url, web }) => request.put(url, { web }),
+  const mutation = useMutation<
+    Features,
+    Error,
+    { url: string; queryKey: string[]; patch: FeaturePatch }
+  >({
+    mutationFn: ({ url, patch }) => request.put(url, patch),
     onSuccess: (data, { queryKey }) => {
       client.setQueryData<Features>(queryKey, data);
       void client.invalidateQueries(queryKey);
@@ -24,13 +33,17 @@ export default function useLsmChatFeatures(conversationId?: string | null) {
     },
   });
   const canEdit = !!features.data && !features.isFetching && !mutation.isLoading;
-  const toggle = (_name: 'web', web: boolean) => {
-    if (canEdit) mutation.mutate({ url, queryKey, web });
+  const toggle = (name: 'web' | 'mcp', value: boolean) => {
+    if (canEdit) mutation.mutate({ url, queryKey, patch: { [name]: value } });
+  };
+  const setMcpServers = (mcpServers: string[] | null) => {
+    if (canEdit) mutation.mutate({ url, queryKey, patch: { mcpServers } });
   };
   return {
     current: features.data,
     canEdit,
     toggle,
+    setMcpServers,
     isError: features.isError || mutation.isError,
   };
 }

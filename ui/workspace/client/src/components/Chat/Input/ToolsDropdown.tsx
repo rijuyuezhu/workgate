@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import * as Ariakit from '@ariakit/react';
 import { TooltipAnchor, DropdownPopup, PinIcon, VectorIcon } from '@librechat/client';
-import { Check, Globe, Settings2, TerminalSquareIcon } from 'lucide-react';
+import { Check, Globe, Plug, Settings2, TerminalSquareIcon } from 'lucide-react';
 import {
   Permissions,
   ArtifactModes,
@@ -60,6 +60,11 @@ const ToolsDropdown = ({ disabled, showEphemeralTools = true }: ToolsDropdownPro
     const newValue = !webSearch?.toggleState;
     webSearch?.debouncedChange({ value: newValue });
   }, [webSearch]);
+
+  const mcpEnabled = features?.current?.mcp !== false;
+  const handleMcpToggle = useCallback(() => {
+    features?.toggle('mcp', !mcpEnabled);
+  }, [features, mcpEnabled]);
 
   const handleCodeInterpreterToggle = useCallback(() => {
     const newValue = !codeInterpreter?.toggleState;
@@ -216,6 +221,24 @@ const ToolsDropdown = ({ disabled, showEphemeralTools = true }: ToolsDropdownPro
           handleShadcnToggle={handleShadcnToggle}
           handleCustomToggle={handleCustomToggle}
         />
+      ),
+    });
+  }
+
+  if (features?.current !== undefined) {
+    dropdownItems.push({
+      onClick: handleMcpToggle,
+      ariaChecked: mcpEnabled,
+      disabled: !features.canEdit,
+      hideOnClick: false,
+      render: (props) => (
+        <div {...props} data-testid="tools-menu-external-mcp">
+          <div className="flex items-center gap-2">
+            <Plug className="icon-md" aria-hidden="true" />
+            {mcpEnabled && <Check className="icon-sm" aria-hidden="true" />}
+            <span>{localize('com_lsm_external_mcp_title')}</span>
+          </div>
+        </div>
       ),
     });
   }

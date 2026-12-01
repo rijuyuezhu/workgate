@@ -35,8 +35,8 @@ export default function LsmExternalMcpServers() {
       </h3>
       <p className="text-xs text-text-secondary">{localize('com_lsm_external_mcp_help')}</p>
       <p className="text-xs text-text-secondary">
-        Saved selection only: native external MCP execution is not enabled yet. The list covers
-        Control HTTP integrations.
+        Limits which enabled Control HTTP MCP integrations this Agent may discover or call. Tool
+        calls require explicit approval.
       </p>
       <label className="flex items-center gap-2 text-sm">
         <input

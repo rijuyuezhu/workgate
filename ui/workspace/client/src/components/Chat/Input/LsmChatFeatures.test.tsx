@@ -13,16 +13,20 @@ const root = '/api/ui/chat';
 
 beforeEach(() => {
   jest.clearAllMocks();
-  let web = true;
-  get.mockImplementation(async () => ({ web }));
+  let state: { web: boolean; mcp: boolean; mcpServers: string[] | null } = {
+    web: true,
+    mcp: true,
+    mcpServers: null,
+  };
+  get.mockImplementation(async () => ({ ...state }));
   put.mockImplementation(async (_url, payload) => {
-    web = payload.web;
-    return { web };
+    state = { ...state, ...payload };
+    return { ...state };
   });
 });
 
 function FeatureControls({ conversationId }: { conversationId: string }) {
-  const { current, canEdit, toggle, isError } = useLsmChatFeatures(conversationId);
+  const { current, canEdit, toggle, setMcpServers, isError } = useLsmChatFeatures(conversationId);
   return (
     <>
       <button
@@ -31,6 +35,16 @@ function FeatureControls({ conversationId }: { conversationId: string }) {
         onClick={() => toggle('web', !current?.web)}
       >
         Web search
+      </button>
+      <button
+        disabled={!canEdit}
+        aria-pressed={current?.mcp ?? false}
+        onClick={() => toggle('mcp', !(current?.mcp ?? true))}
+      >
+        External MCP
+      </button>
+      <button disabled={!canEdit} onClick={() => setMcpServers(['alpha'])}>
+        Restrict MCP
       </button>
       {isError && <p role="alert">Could not update preference</p>}
     </>
@@ -59,14 +73,21 @@ test.each(['new', 'new_conversation'])('writes only the native default for %s', 
   expect(get.mock.calls.every(([url]) => url === root + '/settings/features')).toBe(true);
 });
 
-test('writes only a native conversation override', async () => {
+test('writes native conversation overrides for web, mcp, and mcpServers', async () => {
   mount('chat-123');
-  const button = screen.getByRole('button', { name: 'Web search' });
-  await waitFor(() => expect(button).not.toBeDisabled());
+  const webBtn = screen.getByRole('button', { name: 'Web search' });
+  const mcpBtn = screen.getByRole('button', { name: 'External MCP' });
+  const restrictBtn = screen.getByRole('button', { name: 'Restrict MCP' });
+  await waitFor(() => expect(webBtn).not.toBeDisabled());
   const url = root + '/conversations/chat-123/features';
   expect(get).toHaveBeenCalledWith(url);
-  fireEvent.click(button);
+  fireEvent.click(webBtn);
   await waitFor(() => expect(put).toHaveBeenCalledWith(url, { web: false }));
+  fireEvent.click(mcpBtn);
+  await waitFor(() => expect(put).toHaveBeenCalledWith(url, { mcp: false }));
+  await waitFor(() => expect(mcpBtn).toHaveAttribute('aria-pressed', 'false'));
+  fireEvent.click(restrictBtn);
+  await waitFor(() => expect(put).toHaveBeenCalledWith(url, { mcpServers: ['alpha'] }));
   expect(get.mock.calls.every(([path]) => path === url)).toBe(true);
 });
 
