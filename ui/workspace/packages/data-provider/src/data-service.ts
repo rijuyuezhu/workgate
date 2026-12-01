@@ -1766,10 +1766,17 @@ export function updateResourcePermissions(
   return request.put(endpoints.updateResourcePermissions(resourceType, resourceId), data);
 }
 
-export function getEffectivePermissions(
+export async function getEffectivePermissions(
   resourceType: permissions.ResourceType,
   resourceId: string,
 ): Promise<permissions.TEffectivePermissionsResponse> {
+  if (resourceType === permissions.ResourceType.AGENT) {
+    const agent = await getAgentById({ agent_id: resourceId });
+    if (agent.id !== resourceId || agent.isEditable !== true) {
+      throw new Error('Native Agent identity or ownership mismatch');
+    }
+    return { permissionBits: permissions.PermissionBits.VIEW | permissions.PermissionBits.EDIT | permissions.PermissionBits.DELETE };
+  }
   return request.get(endpoints.getEffectivePermissions(resourceType, resourceId));
 }
 
