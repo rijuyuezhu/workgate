@@ -89,6 +89,7 @@ def is_dangerous(name: str, arguments: Mapping) -> bool:
         "skill_read",
         "ask_user_question",
         "subagent",
+        "sleep",
     }:
         return False
     if name == "task":

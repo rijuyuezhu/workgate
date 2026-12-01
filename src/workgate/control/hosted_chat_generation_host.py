@@ -23,6 +23,7 @@ from ..hosted_chat.memory_application import apply_memory_proposals
 from ..hosted_chat.memory_extraction import extract_memory_proposals
 from ..hosted_chat.provider_common import ModelToolCall
 from ..hosted_chat.providers import stream_model, stream_model_with_tools
+from ..hosted_chat.sleep_tool import SLEEP_TOOL_NAME
 from ..hosted_chat.steering import SteeringStore
 from ..hosted_chat.storage import WorkspaceRepository
 from ..hosted_chat.subagents import build_subagent_configs, chat_subagent_config
@@ -228,7 +229,7 @@ async def run_authenticated_generation(
                 history,
                 resolve_context=resolve_child,
                 authorize_batch=authorize_batch,
-                allowed_tools=allowed_tools,
+                allowed_tools={*allowed_tools, SLEEP_TOOL_NAME},
                 scopes=scopes,
                 expires=expires,
                 task_machine=task_machine,
