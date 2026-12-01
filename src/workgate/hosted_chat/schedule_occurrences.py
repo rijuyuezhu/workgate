@@ -22,6 +22,7 @@ class ScheduleOccurrence:
     schedule_id: str
     run_id: str
     conversation_id: str
+    execution_scopes: tuple[str, ...] = ()
 
 
 def _settle(db, row, status: str, error: str | None = None) -> None:
@@ -164,12 +165,26 @@ class ScheduleOccurrences:
                         payload["files"] = [
                             {"file_id": f} for f in config["file_ids"]
                         ]
+                    execution_scopes = tuple(
+                        config.get("executionScopes") or ()
+                    )
+                    native_admission = (
+                        {
+                            "scopes": list(execution_scopes),
+                            "task_machine": None,
+                            "ask_user": True,
+                            "web_search": False,
+                        }
+                        if execution_scopes
+                        else None
+                    )
                     generation, fresh = GenerationStore(
                         self.database
                     )._begin_locked(
                         db,
                         row["owner"],
                         payload,
+                        native_admission=native_admission,
                         schedule_occurrence_id=occurrence_id,
                     )
                     if not fresh:
@@ -207,6 +222,7 @@ class ScheduleOccurrences:
                         row["id"],
                         generation.run_id,
                         generation.conversation_id,
+                        execution_scopes=execution_scopes,
                     )
                 )
             return result
@@ -215,8 +231,10 @@ class ScheduleOccurrences:
         """Return unexecuted admissions; actor acquisition will fence dispatch."""
         with self.database.read_snapshot() as db:
             rows = db.execute(
-                "SELECT r.* FROM webui_schedule_runs r JOIN runs g ON g.id=r.run_id AND g.conversation_id=r.conversation_id "
+                "SELECT r.*, s.config AS schedule_config FROM webui_schedule_runs r "
+                "JOIN runs g ON g.id=r.run_id AND g.conversation_id=r.conversation_id "
                 "JOIN conversations c ON c.id=g.conversation_id AND c.owner=r.owner "
+                "LEFT JOIN webui_schedules s ON s.id=r.schedule_id AND s.owner=r.owner "
                 "WHERE r.status='claimed' AND g.status='running' AND "
                 "json_extract(g.state,'$.scheduleOccurrenceId')=r.id ORDER BY r.created_at LIMIT ?",
                 (_BATCH_LIMIT,),
@@ -228,6 +246,12 @@ class ScheduleOccurrences:
                     r["schedule_id"],
                     r["run_id"],
                     r["conversation_id"],
+                    execution_scopes=tuple(
+                        json.loads(r["schedule_config"]).get("executionScopes")
+                        or ()
+                    )
+                    if r["schedule_config"]
+                    else (),
                 )
                 for r in rows
             ]

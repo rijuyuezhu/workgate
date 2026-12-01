@@ -3,10 +3,12 @@
 import asyncio
 from contextlib import aclosing, suppress
 
+from ..hosted_chat.action_effects import ACTION_CAPABILITY
 from ..hosted_chat.agent_resources import (
     agent_context_messages,
     with_agent_context,
 )
+from ..hosted_chat.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
 from ..hosted_chat.content_filters import (
     filters_from_snapshot,
     inspect_content,
@@ -19,15 +21,20 @@ from ..hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
 from ..hosted_chat.generation_context import GenerationContextResolver
 from ..hosted_chat.generation_supervisor import GenerationCapacityExceeded
 from ..hosted_chat.generations import GenerationStore
+from ..hosted_chat.managed_skill_runtime import SKILL_TOOLS
+from ..hosted_chat.memory_tools import MEMORY_TOOLS
 from ..hosted_chat.message_media import project_message_media
 from ..hosted_chat.provider_common import ModelFinish, ModelThought, ModelUsage
-from ..hosted_chat.providers import stream_model
+from ..hosted_chat.providers import stream_model, stream_model_with_tools
 from ..hosted_chat.sampling import validate_sampling
 from ..hosted_chat.schedule_occurrences import (
     ScheduleOccurrence,
     ScheduleOccurrences,
 )
+from ..hosted_chat.sleep_tool import SLEEP_TOOL_NAME
 from .hosted_chat_foreground_loop import safe_generation_error
+from .hosted_chat_generation_host import run_authenticated_generation
+from .hosted_chat_native_dispatch import ROOT_NATIVE_TOOLS
 from .runtime import ControlRuntime
 
 _MAX_OUTPUT_BYTES = 1024 * 1024
@@ -40,6 +47,7 @@ async def run_scheduled_generation(
     database: SQLiteDatabase,
     occurrence: ScheduleOccurrence,
     *,
+    stream_tools=stream_model_with_tools,
     stream_text=stream_model,
 ) -> bool:
     if database.root != runtime.config.state_dir / "hosted-chat":
@@ -47,6 +55,40 @@ async def run_scheduled_generation(
     if not runtime.config.ui_enabled or not runtime.config.hosted_chat_enabled:
         return False
     owner, run_id = occurrence.owner, occurrence.run_id
+    if occurrence.execution_scopes:
+
+        def check_schedule_grant() -> None:
+            if (
+                not runtime.config.ui_enabled
+                or not runtime.config.hosted_chat_enabled
+            ):
+                raise PermissionError("Hosted chat disabled")
+
+        async def authorize_batch(_calls, _state) -> None:
+            check_schedule_grant()
+
+        allowed_tools = (
+            ROOT_NATIVE_TOOLS
+            | MEMORY_TOOLS
+            | {ASK_USER_QUESTION_TOOL_NAME, ACTION_CAPABILITY, SLEEP_TOOL_NAME}
+            | SKILL_TOOLS
+        )
+        return await run_authenticated_generation(
+            runtime,
+            database,
+            owner,
+            run_id,
+            scopes=set(occurrence.execution_scopes),
+            expires=None,
+            allowed_tools=allowed_tools,
+            task_machine=None,
+            schedule_occurrence_id=occurrence.id,
+            check_grant=check_schedule_grant,
+            authorize_batch=authorize_batch,
+            allow_account=False,
+            stream_tools=stream_tools,
+            stream_text=stream_text,
+        )
     lease = ActorLease.claim(
         database, owner, run_id, schedule_occurrence_id=occurrence.id
     )
