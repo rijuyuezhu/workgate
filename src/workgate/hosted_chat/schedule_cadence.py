@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MIN_INTERVAL_MINUTES = 5
 _DAY_MS = 86_400_000
+MAX_CONTINUOUS_DELAY_MINUTES = 525_600
 
 
 def _zone(value):
@@ -51,6 +52,16 @@ def _parse_cadence(value):
     if not isinstance(value, dict):
         raise ValueError("Invalid schedule cadence")
     frequency = value.get("frequency")
+    if frequency == "continuous":
+        if set(value) != {"frequency", "delayMinutes"}:
+            raise ValueError("Invalid continuous cadence fields")
+        delay = value.get("delayMinutes")
+        if (
+            type(delay) is not int
+            or not 0 <= delay <= MAX_CONTINUOUS_DELAY_MINUTES
+        ):
+            raise ValueError("Invalid continuous schedule delay")
+        return frequency, delay
     if frequency == "cron":
         if set(value) != {"frequency", "expression"}:
             raise ValueError("Invalid cron cadence fields")
@@ -142,6 +153,9 @@ def next_run(cadence, timezone, *, after_ms, min_interval_minutes=5):
     """Find the next real instant, skipping DST gaps and keeping repeated folds."""
     parsed = _parse_cadence(cadence)
     zone = _zone(timezone)
+    if parsed[0] == "continuous":
+        assert isinstance(parsed[1], int)
+        return after_ms + parsed[1] * 60_000
     earliest = after_ms + min_interval_minutes * 60_000
     if parsed[0] == "cron":
         found = _next_sparse_cron(parsed, zone, after_ms, earliest)
@@ -224,6 +238,7 @@ def validate_cadence_interval(cadence):
     parsed = _parse_cadence(cadence)
     if parsed[0] != "cron":
         return
+    assert isinstance(parsed[1], tuple)
     minutes, hours, *_ = parsed[1]
     assert isinstance(minutes, set) and isinstance(hours, set)
     times = sorted(hour * 60 + minute for hour in hours for minute in minutes)

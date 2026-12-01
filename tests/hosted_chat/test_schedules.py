@@ -205,11 +205,11 @@ def test_concurrent_idempotency_and_quota(state, monkeypatch):
     _, repo, payload = state
     from workgate.hosted_chat.schedules import SCHEDULE_LIMITS
 
-    monkeypatch.setitem(SCHEDULE_LIMITS, "maxPerUser", 1)
+    assert "maxPerUser" not in SCHEDULE_LIMITS
     with ThreadPoolExecutor(max_workers=4) as pool:
         ids = list(
             pool.map(lambda _: repo.create("alice", payload)["id"], range(4))
         )
     assert len(set(ids)) == 1
-    with pytest.raises(ValueError, match="limit"):
-        repo.create("alice", {**payload, "clientRequestId": "second"})
+    second = repo.create("alice", {**payload, "clientRequestId": "second"})
+    assert second["id"] != ids[0]

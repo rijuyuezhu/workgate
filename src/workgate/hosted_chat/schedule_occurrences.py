@@ -49,6 +49,25 @@ def _settle(db, row, status: str, error: str | None = None) -> None:
             row["owner"],
         ),
     )
+    schedule = db.execute(
+        "SELECT config,enabled FROM webui_schedules WHERE id=? AND owner=?",
+        (row["schedule_id"], row["owner"]),
+    ).fetchone()
+    if schedule is not None and schedule["enabled"]:
+        cadence = json.loads(schedule["config"]).get("cadence") or {}
+        if cadence.get("frequency") == "continuous":
+            delay = int(cadence.get("delayMinutes", 0))
+            if status != "success":
+                delay = max(delay, 5)
+            db.execute(
+                "UPDATE webui_schedules SET next_run=?,updated_at=? WHERE id=? AND owner=?",
+                (
+                    now // 1000 + delay * 60_000,
+                    now,
+                    row["schedule_id"],
+                    row["owner"],
+                ),
+            )
 
 
 class ScheduleOccurrences:
@@ -96,7 +115,17 @@ class ScheduleOccurrences:
             for row in rows:
                 due = now // 1000 if manual else row["next_run"]
                 config = json.loads(row["config"])
-                if not manual:
+                if config["cadence"].get("frequency") == "continuous":
+                    while db.execute(
+                        "SELECT 1 FROM webui_schedule_runs WHERE schedule_id=? AND due_at=?",
+                        (row["id"], due),
+                    ).fetchone():
+                        due += 1
+                    db.execute(
+                        "UPDATE webui_schedules SET next_run=NULL,updated_at=? WHERE id=? AND owner=?",
+                        (now, row["id"], row["owner"]),
+                    )
+                elif not manual:
                     try:
                         following = next_run(
                             config["cadence"],
