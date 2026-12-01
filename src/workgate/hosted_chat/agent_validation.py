@@ -306,6 +306,10 @@ def clean_agent_config(payload: Any, *, create: bool = False) -> dict:
             result[key] = _require(value, str, key)
         else:
             result[key] = _strings(value, key)
+    if "mcp_servers" in obj:
+        from .external_mcp_policy import validate_mcp_servers
+
+        result["mcp_servers"] = validate_mcp_servers(obj["mcp_servers"])
     if "skills_enabled" in obj:
         result["skills_enabled"] = _require(
             obj["skills_enabled"], bool, "skills_enabled"
