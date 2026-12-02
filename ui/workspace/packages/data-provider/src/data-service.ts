@@ -1157,6 +1157,12 @@ export async function getMessagesByConvoId(
   ) {
     return [];
   }
+  if (compact) {
+    const rows: NativeMessage[] = await request.get(
+      endpoints.conversationHistory(conversationId, undefined, true),
+    );
+    return rows.map(projectMessage);
+  }
   // Native history is newest-page first, each page internally oldest first.
   // Preserve the complete branch graph for the existing React message tree.
   const pages: NativeMessage[][] = [];
@@ -1164,7 +1170,7 @@ export async function getMessagesByConvoId(
   let cursor: string | undefined;
   do {
     const page: { messages: NativeMessage[]; nextCursor: string | null } =
-      await request.get(endpoints.conversationHistory(conversationId, cursor, compact));
+      await request.get(endpoints.conversationHistory(conversationId, cursor));
     pages.push(page.messages);
     cursor = page.nextCursor ?? undefined;
     if (cursor !== undefined) {
