@@ -26,6 +26,7 @@ from ..hosted_chat.provider_common import (
     ModelToolCall,
     ModelUsage,
 )
+from ..hosted_chat.provider_errors import ProviderStreamError
 from ..hosted_chat.providers import stream_model, stream_model_with_tools
 from ..hosted_chat.steering import SteeringStore, reconcile_applied_steers
 from .hosted_chat_compaction import ForegroundCompaction
@@ -42,6 +43,8 @@ def safe_generation_error(error: Exception) -> str:
         return f"Model provider returned HTTP {error.response.status_code} (HTTPStatusError)"
     if isinstance(error, httpx.TransportError):
         return f"Model provider stream disconnected ({type(error).__name__})"
+    if isinstance(error, ProviderStreamError):
+        return str(error)
     if isinstance(error, ObservableStreamInterrupted):
         return "Provider stream was interrupted after observable output; cannot replay it safely"
     return f"Generation failed ({type(error).__name__})"

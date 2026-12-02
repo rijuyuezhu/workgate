@@ -741,8 +741,17 @@ class NativeLoopToolNode:
             lease, authorization=True
         )
         messages = self._project_scoped_artifact_prompt(state, agents[-1])
+        user_query = next(
+            (
+                str(msg["content"])
+                for msg in reversed(state.messages)
+                if msg.get("role") == "user"
+                and isinstance(msg.get("content"), str)
+            ),
+            "",
+        )
         memory = MemoryRepository(self.repository.database).provider_context(
-            lease.owner, conversation, state.context.agent
+            lease.owner, conversation, state.context.agent, query=user_query
         )
         if self._memory_tools():
             memory = (

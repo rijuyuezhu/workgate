@@ -9,7 +9,6 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from .memory import MemoryRepository
 from .memory_protection import project_stored_memories
 
 _CJK = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]+")
@@ -298,7 +297,7 @@ def rank_memories(
 
 
 def search_memories(
-    repo: MemoryRepository,
+    repo: Any,
     owner: str,
     query: str,
     *,

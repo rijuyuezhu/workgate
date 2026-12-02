@@ -17,6 +17,7 @@ from .provider_common import (
     ProviderConfig,
     provider_scope,
 )
+from .provider_errors import ProviderStreamError
 
 STRATEGIES = (
     "priority",
@@ -187,6 +188,19 @@ def cooldown_for(error: Exception) -> float | None:
             return 60.0
         if status >= 500:
             return 10.0
+    if isinstance(error, ProviderStreamError):
+        if error.code in {
+            "insufficient_quota",
+            "quota_exceeded",
+            "billing_hard_limit_reached",
+            "usage_limit_reached",
+            "authentication_error",
+            "invalid_api_key",
+            "permission_denied",
+            "model_not_found",
+        }:
+            return 300.0
+        return 10.0 if error.retryable else None
     if getattr(error, "code", None) in {
         "insufficient_quota",
         "quota_exceeded",
