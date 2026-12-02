@@ -128,8 +128,11 @@ export const conversations = (params: q.ConversationListParams) => {
 export const conversationById = (id: string) =>
   `${workgateConversations}/${encodeURIComponent(id)}`;
 
-export const conversationHistory = (id: string, cursor?: string) =>
-  `${conversationById(id)}/messages${buildQuery({ limit: 200, cursor })}`;
+export const conversationHistory = (id: string, cursor?: string, compact?: boolean) =>
+  `${conversationById(id)}/messages${buildQuery({ limit: 200, cursor, compact: compact ? 1 : undefined })}`;
+
+export const conversationHistoryBodies = (id: string) =>
+  `${conversationById(id)}/messages/history-bodies`;
 
 export const nativeMessageSearch = (search: string, cursor?: string | null, limit?: number) =>
   `/api/ui/chat/messages/search${buildQuery({ search, cursor, limit })}`;

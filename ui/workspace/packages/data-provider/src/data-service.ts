@@ -1147,7 +1147,10 @@ function projectMessage(message: NativeMessage): s.TMessage {
   };
 }
 
-export async function getMessagesByConvoId(conversationId: string): Promise<s.TMessage[]> {
+export async function getMessagesByConvoId(
+  conversationId: string,
+  compact = false,
+): Promise<s.TMessage[]> {
   if (
     conversationId === config.Constants.NEW_CONVO ||
     conversationId === config.Constants.PENDING_CONVO
@@ -1161,7 +1164,7 @@ export async function getMessagesByConvoId(conversationId: string): Promise<s.TM
   let cursor: string | undefined;
   do {
     const page: { messages: NativeMessage[]; nextCursor: string | null } =
-      await request.get(endpoints.conversationHistory(conversationId, cursor));
+      await request.get(endpoints.conversationHistory(conversationId, cursor, compact));
     pages.push(page.messages);
     cursor = page.nextCursor ?? undefined;
     if (cursor !== undefined) {
@@ -1170,6 +1173,17 @@ export async function getMessagesByConvoId(conversationId: string): Promise<s.TM
     }
   } while (cursor !== undefined);
   return pages.reverse().flat().map(projectMessage);
+}
+
+export async function getHistoryBodies(
+  conversationId: string,
+  messageIds: string[],
+): Promise<s.TMessage[]> {
+  const rows = await request.post<NativeMessage[]>(
+    endpoints.conversationHistoryBodies(conversationId),
+    { messageIds },
+  );
+  return rows.map(projectMessage);
 }
 
 export async function getMessageById(conversationId: string, messageId: string): Promise<s.TMessage[]> {
