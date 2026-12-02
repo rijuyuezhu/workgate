@@ -36,12 +36,27 @@ def validate_sampling(value: object, *, provider: str | None = None) -> dict:
 
 
 def validate_channel_sampling(
-    value: object, channel: str | None, *, profile
+    value: object,
+    channel: str | None,
+    model: str | None = None,
+    *,
+    profile,
 ) -> dict:
     result = validate_sampling(value)
     if result.get("temperature", 0) <= 1 or not channel:
         return result
-    return validate_sampling(result, provider=profile(channel)["provider"])
+    stored = profile(channel)
+    provider = stored["provider"]
+    if provider == "virtual":
+        from .virtual_channel_graph import physical_members
+
+        selected = model or next(iter(stored.get("models", ())), None)
+        if any(
+            member["provider"] == "anthropic"
+            for _, member in physical_members(stored, selected, lookup=profile)
+        ):
+            provider = "anthropic"
+    return validate_sampling(result, provider=provider)
 
 
 def merge_sampling(defaults: dict, overrides: dict) -> dict:
