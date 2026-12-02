@@ -28,13 +28,37 @@ def _json(value: dict) -> str:
     )
 
 
+def _normalize_model_config(config: dict) -> dict:
+    """Move legacy web_search out of model_parameters and strip retired transport controls (#441)."""
+    params = config.get("model_parameters")
+    if isinstance(params, dict):
+        if (
+            "web_search" not in config
+            and type(params.get("web_search")) is bool
+        ):
+            config["web_search"] = params["web_search"]
+        for key in (
+            "web_search",
+            "useResponsesApi",
+            "url_context",
+            "resendFiles",
+            "imageDetail",
+            "fileTokenLimit",
+            "disableStreaming",
+            "region",
+        ):
+            params.pop(key, None)
+    return config
+
+
 class AgentRepository:
     def __init__(self, database: SQLiteDatabase):
         self.database = database
 
     @staticmethod
     def _from_row(row: Any) -> dict:
-        value = json.loads(row["config"])
+        value = _normalize_model_config(json.loads(row["config"]))
+        value.setdefault("web_search", True)
         value.update(
             {
                 "id": row["id"],
@@ -109,7 +133,9 @@ class AgentRepository:
         values = replace_graph_self(values, "", agent_id)
         if clone_from is not None:
             values = replace_graph_self(values, clone_from, agent_id)
+        values = _normalize_model_config(values)
         values.setdefault("model_parameters", {})
+        values.setdefault("web_search", True)
         values.setdefault("conversation_starters", [])
         values.setdefault("category", "general")
         values["category"] = values["category"].strip()
@@ -231,7 +257,8 @@ class AgentRepository:
             )
         if "category" in values:
             values["category"] = values["category"].strip()
-        config = json.loads(row["config"])
+        values = _normalize_model_config(values)
+        config = _normalize_model_config(json.loads(row["config"]))
         if restore:
             previous_version = int(config.get("_version", 1))
             config = {**values, "_version": previous_version}
@@ -371,7 +398,8 @@ class AgentRepository:
             ).fetchall()
         snapshots = []
         for version in versions:
-            payload = json.loads(version[0])
+            payload = _normalize_model_config(json.loads(version[0]))
+            payload.setdefault("web_search", True)
             payload["id"] = agent_id
             payload["version"] = payload.pop("_version", 1)
             snapshots.append(payload)
