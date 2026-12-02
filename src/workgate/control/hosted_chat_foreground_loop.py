@@ -8,6 +8,7 @@ from contextlib import suppress
 
 import httpx
 
+from ..hosted_chat import chat_goal
 from ..hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -17,6 +18,7 @@ from ..hosted_chat.agent_runtime import (
     run_agent_loop,
 )
 from ..hosted_chat.context_usage import record_root_context_usage
+from ..hosted_chat.conversation_titles import generate_conversation_title
 from ..hosted_chat.generation_actor_lease import ActorLeaseLost
 from ..hosted_chat.generations import GenerationStore
 from ..hosted_chat.model_history import completed_model_steps
@@ -59,6 +61,7 @@ async def run_foreground_native_loop(
         [list[ModelToolCall], AgentLoopState], Awaitable[None]
     ],
     before_finish: Callable[[], Awaitable[None]] | None = None,
+    load_goal_plan: Callable[[str], dict | None] | None = None,
     stream_tools: Callable[
         ...,
         AsyncIterator[
@@ -151,12 +154,43 @@ async def run_foreground_native_loop(
         # Seal observable model output before publishing steer parts. At the
         # post-tool edge the original pending batch and its receipts already
         # provide recovery evidence; never save an inconsistent pending batch.
+        injected = False
         if kind in {"stream", "terminal"}:
             if not steering.pending(lease.owner, lease.run_id):
-                return reconcile_steers(state)
-            await save(state, [])
-        steering.drain(lease, boundary=kind)
-        return reconcile_steers(state)
+                injected = reconcile_steers(state)
+            else:
+                await save(state, [])
+                steering.drain(lease, boundary=kind)
+                injected = reconcile_steers(state)
+        else:
+            steering.drain(lease, boundary=kind)
+            injected = reconcile_steers(state)
+        if (
+            not injected
+            and checkpoint.scope is None
+            and lease.wakeup_task_id is None
+            and (
+                kind == "terminal"
+                or (kind == "post_tools" and state.context.tool_end)
+            )
+        ):
+            prompt = (
+                chat_goal.continuation(
+                    store.database,
+                    lease.owner,
+                    lease.run_id,
+                    state.messages,
+                    load_plan=load_goal_plan,
+                )
+                if load_goal_plan is not None
+                else None
+            )
+            if prompt is not None:
+                state.messages.append(prompt)
+                state.completed = False
+                await save(state, [])
+                return True
+        return injected
 
     async def on_model_usage(usage: ModelUsage, state: AgentLoopState) -> None:
         node.current_grant()
@@ -223,12 +257,26 @@ async def run_foreground_native_loop(
             if lease.wakeup_task_id is None and checkpoint.scope is None
             else None
         )
+        title_update = None
+        if lease.wakeup_task_id is None and checkpoint.scope is None:
+            try:
+                title_update = await generate_conversation_title(
+                    store.database,
+                    lease.owner,
+                    generation,
+                    context.profile,
+                    "".join(partial_text),
+                    stream=stream_text,
+                )
+            except asyncio.CancelledError:
+                title_update = None
         store.finish(
             lease.owner,
             lease.run_id,
             status="complete",
             actor_lease=lease,
             model_steps=steps,
+            title_update=title_update,
         )
         return state
     except ActorLeaseLost, AgentSuspended, asyncio.CancelledError:
@@ -243,6 +291,7 @@ async def run_foreground_native_loop(
             error=safe_generation_error(error),
             actor_lease=lease,
         )
+        chat_goal.unbind(store.database, lease.owner, lease.run_id)
         raise
     finally:
         if heartbeat is not None:

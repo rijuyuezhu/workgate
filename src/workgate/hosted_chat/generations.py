@@ -1028,6 +1028,7 @@ class GenerationStore:
         error: str | None = None,
         actor_lease: ActorLease,
         model_steps: list[dict] | None = None,
+        title_update: Any = None,
     ) -> bool:
         """Persist the final message, unread revision and terminal event atomically."""
         if actor_lease.detached_task_id is not None:
@@ -1050,6 +1051,8 @@ class GenerationStore:
                 text=text,
                 error=error,
                 model_steps=model_steps,
+                owner=owner,
+                title_update=title_update,
             )
 
     def _finish_locked(
@@ -1061,6 +1064,8 @@ class GenerationStore:
         text: str = "",
         error: str | None = None,
         model_steps: list[dict] | None = None,
+        owner: str | None = None,
+        title_update: Any = None,
     ) -> bool:
         """Finalize after the caller has checked the exact transition authority."""
         if status not in _TERMINAL:
@@ -1183,11 +1188,44 @@ class GenerationStore:
                 generation.conversation_id,
             ),
         ).fetchone()["unread_marker"]
+        if (
+            status == "complete"
+            and title_update is not None
+            and owner is not None
+        ):
+            from .conversation_titles import title_preferences
+
+            preference = db.execute(
+                "SELECT value FROM settings WHERE owner=? AND key='user.preferences'",
+                (owner,),
+            ).fetchone()
+            mode, target = title_preferences(
+                json.loads(preference["value"]) if preference else {}
+            )
+            if (mode, target) == (title_update.mode, title_update.target):
+                db.execute(
+                    "UPDATE conversations SET title=? WHERE id=? AND owner=? AND title=?",
+                    (
+                        title_update.title,
+                        generation.conversation_id,
+                        owner,
+                        title_update.previous,
+                    ),
+                )
+        title_row = db.execute(
+            "SELECT title FROM conversations WHERE id=?",
+            (generation.conversation_id,),
+        ).fetchone()
+        conversation_payload: dict[str, Any] = {
+            "conversationId": generation.conversation_id,
+        }
+        if title_row is not None and title_row["title"] is not None:
+            conversation_payload["title"] = title_row["title"]
         final = {
             "final": True,
             "unreadMarker": unread,
             "generationProtocolVersion": generation.protocol_version,
-            "conversation": {"conversationId": generation.conversation_id},
+            "conversation": conversation_payload,
             "responseMessage": response_message,
             **({"pendingSteers": pending_steers} if pending_steers else {}),
             **({"aborted": True} if status == "aborted" else {}),
