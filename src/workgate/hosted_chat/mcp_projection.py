@@ -7,9 +7,11 @@ this temporary projection is serialized to a model provider. Full provenance
 and non-MCP artifact families belong to their separate Graph/Artifacts ports.
 """
 
+import base64
 import copy
 import json
 import re
+from io import BytesIO
 from typing import Any
 
 from .mcp_content import format_tool_content, mcp_result_envelope
@@ -20,6 +22,14 @@ from .result_projection import (
 )
 
 HARD_MAX_TOOL_RESULT_CHARS = 400000
+NATIVE_MEDIA_TOOLS = frozenset({"view_image", "image_view", "gui_state"})
+_NATIVE_IMAGE_MAX_BYTES = 4 * 1024 * 1024
+
+
+def _limit() -> int:
+    return _NATIVE_IMAGE_MAX_BYTES
+
+
 _ARTIFACT_PLACEHOLDER = (
     "Tool response is included in the next message as a Human message"
 )
@@ -82,16 +92,48 @@ class _Accumulator:
     def __init__(self, max_chars):
         self.blocks = []
         self.has_content = False
+        self.independent_media = int(max_chars) >= HARD_MAX_TOOL_RESULT_CHARS
+        self.media_remaining = _limit() * 2
         self.remaining = max(0, min(HARD_MAX_TOOL_RESULT_CHARS, int(max_chars)))
 
     def append(self, value):
         if isinstance(value, list):
             for block in value:
-                self._segment([block])
-                if self.remaining <= int(self.has_content):
-                    break
+                if (
+                    self.independent_media
+                    and isinstance(block, dict)
+                    and block.get("type") == "image_url"
+                ):
+                    self._image(block)
+                else:
+                    self._segment([block])
+                    if not self.independent_media and self.remaining <= int(
+                        self.has_content
+                    ):
+                        break
         else:
             self._segment(value)
+
+    def _image(self, block):
+        image = block.get("image_url")
+        url = image.get("url") if isinstance(image, dict) else image
+        if not isinstance(url, str) or len(url) > self.media_remaining:
+            if not any(
+                isinstance(b, dict)
+                and b.get("text") == "[Tool image omitted: media size limit]"
+                for b in self.blocks
+            ):
+                self.blocks.append(
+                    {
+                        "type": "text",
+                        "text": "[Tool image omitted: media size limit]",
+                    }
+                )
+                self.has_content = True
+            return
+        self.blocks.append(copy.deepcopy(block))
+        self.has_content = True
+        self.media_remaining -= len(url)
 
     def _segment(self, value):
         separator = int(self.has_content)
@@ -205,6 +247,104 @@ def project_artifact_messages(
     return result
 
 
+def _bounded_native_image(block: dict) -> dict:
+    data = base64.b64decode(block["data"], validate=True)
+    limit = min(_limit(), _NATIVE_IMAGE_MAX_BYTES)
+    if len(data) <= limit:
+        return block
+    from PIL import Image, ImageOps
+
+    try:
+        opened = Image.open(BytesIO(data))
+    except Image.DecompressionBombError as exc:
+        raise ValueError("Tool image exceeds safe decode dimensions") from exc
+    with opened:
+        if opened.width * opened.height > 40_000_000:
+            raise ValueError("Tool image exceeds safe decode dimensions")
+        frame = ImageOps.exif_transpose(opened)
+        if "A" in frame.getbands() or "transparency" in frame.info:
+            rgba = frame.convert("RGBA")
+            frame = Image.new("RGB", rgba.size, "white")
+            frame.paste(rgba, mask=rgba.getchannel("A"))
+        else:
+            frame = frame.convert("RGB")
+        frame.thumbnail((2048, 2048), Image.Resampling.LANCZOS)
+        while True:
+            out = BytesIO()
+            frame.save(out, format="JPEG", quality=90, optimize=True)
+            if out.tell() <= limit:
+                return {
+                    "type": "image",
+                    "mimeType": "image/jpeg",
+                    "data": base64.b64encode(out.getvalue()).decode("ascii"),
+                }
+            if max(frame.size) <= 64:
+                raise ValueError("Tool image cannot fit media budget")
+            frame.thumbnail(
+                (
+                    max(1, int(frame.size[0] * 0.7)),
+                    max(1, int(frame.size[1] * 0.7)),
+                ),
+                Image.Resampling.LANCZOS,
+            )
+
+
+def _native_media_history_message(
+    message: dict, raw: str, provider: str
+) -> dict:
+    try:
+        value = json.loads(raw)
+    except ValueError, TypeError:
+        return message
+    if isinstance(value, list):
+        value = {"content": value}
+    if not isinstance(value, dict) or not isinstance(
+        value.get("content"), list
+    ):
+        return message
+    if not all(
+        isinstance(block, dict) and block.get("type") in {"text", "image"}
+        for block in value["content"]
+    ):
+        return message
+    blocks = []
+    for block in value["content"]:
+        if block["type"] != "image":
+            blocks.append(block)
+            continue
+        try:
+            bounded = _bounded_native_image(block)
+        except ValueError, TypeError, KeyError, OSError:
+            blocks.append(
+                {
+                    "type": "text",
+                    "text": "[Tool image unavailable: invalid or oversized image data]",
+                }
+            )
+            continue
+        blocks.append(bounded)
+        if bounded is not block:
+            blocks.append(
+                {
+                    "type": "text",
+                    "text": "[Tool image resized/compressed to fit media limit; original file retained]",
+                }
+            )
+    text, artifact = format_tool_content({**value, "content": blocks}, provider)
+    metadata = value.get("structuredContent")
+    if isinstance(metadata, dict):
+        text = "\n".join(filter(None, (text, _compact_json(metadata))))
+    result = {
+        **message,
+        "content": text,
+        "raw_result": raw,
+        "is_error": bool(value.get("isError", value.get("is_error", False))),
+    }
+    if artifact is not None:
+        result["artifact"] = artifact
+    return result
+
+
 def mcp_tool_history_message(
     call_id: str, tool_name: str, raw: str, provider: str
 ) -> dict:
@@ -214,6 +354,8 @@ def mcp_tool_history_message(
         "tool_call_id": call_id,
         "content": raw,
     }
+    if tool_name in NATIVE_MEDIA_TOOLS:
+        return _native_media_history_message(message, raw, provider)
     if tool_name != "call_agent_mcp_tool":
         return message
     message["raw_result"] = raw

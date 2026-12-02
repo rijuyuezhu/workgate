@@ -489,14 +489,13 @@ class GenerationStore:
                 "Compaction requires an existing conversation and anchor"
             )
         prompt = "" if manual else payload.get("text")
+        if not manual and prompt is None and payload.get("files"):
+            prompt = ""
         if not manual and (
             not isinstance(prompt, str)
-            or not prompt.strip()
             or len(prompt.encode("utf-8")) > _MAX_PROMPT_BYTES
         ):
-            raise ValueError(
-                "A non-empty text message is required (max 128 KiB)"
-            )
+            raise ValueError("Invalid text message (max 128 KiB)")
         if any(
             payload.get(key)
             for key in (
@@ -521,6 +520,10 @@ class GenerationStore:
                 "Manual Skills require an interactive read grant"
             )
         file_ids = message_file_ids(payload.get("files"))
+        if not manual and not (prompt or "").strip() and not file_ids:
+            raise ValueError(
+                "A non-empty text message or attachment is required (max 128 KiB)"
+            )
         if file_ids and (
             manual
             or wakeup_task_id is not None
