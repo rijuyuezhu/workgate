@@ -52,7 +52,8 @@ export default function ToolsMarketplaceDialog({
   const externalMcpServers = useLsmExternalMcpServers();
   const lsmMachines = useLsmMachines();
 
-  const { favoriteKeys, toggle: toggleFavorite } = useToolFavorites();
+  const hasFavoritableItems = catalog.some((item) => item.kind !== 'action');
+  const { favoriteKeys, toggle: toggleFavorite } = useToolFavorites(hasFavoritableItems);
 
   const [view, setView] = useState<View>('marketplace');
   const [kind, setKind] = useState<Kind>(initialKind);
