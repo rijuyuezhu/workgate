@@ -21,10 +21,13 @@ from .provider_common import (
     ModelToolCall,
     ModelUsage,
     ProviderConfig,
+    UnsupportedImageInput,
     _data_frames,
     _usage_frame,
     apply_model_cache_options,
+    check_image_response,
     complete_tool_batch,
+    image_input_rejected,
     model_request_headers,
     provider_http_client,
     provider_scope,
@@ -373,7 +376,7 @@ async def stream_responses(
         provider_http_client(config) as client,
         _response_stream(client, config, body, headers) as response,
     ):
-        response.raise_for_status()
+        await check_image_response(response)
         async for frame in _data_frames(response):
             if frame == "[DONE]":
                 break
@@ -385,6 +388,10 @@ async def stream_responses(
                 raise ValueError("Invalid Responses SSE event")
             kind = event.get("type")
             if kind in {"error", "response.failed", "response.cancelled"}:
+                if image_input_rejected(json.dumps(event)):
+                    raise UnsupportedImageInput(
+                        "Provider does not support image input"
+                    )
                 raise ResponsesStreamError.from_event(event)
             if kind in {"response.output_text.delta", "response.refusal.delta"}:
                 delta, index = event.get("delta"), event.get("output_index")

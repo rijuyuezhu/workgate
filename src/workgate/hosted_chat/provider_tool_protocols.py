@@ -22,11 +22,14 @@ from .provider_common import (
     ModelToolCall,
     ModelUsage,
     ProviderConfig,
+    UnsupportedImageInput,
     _anthropic_omits_sampling_parameters,
     _data_frames,
     _usage_frame,
     apply_model_cache_options,
+    check_image_response,
     complete_tool_batch,
+    image_input_rejected,
     model_request_headers,
     provider_http_client,
     provider_scope,
@@ -339,7 +342,7 @@ async def stream_native_tools(
             json=body,
         ) as response,
     ):
-        response.raise_for_status()
+        await check_image_response(response)
         async for frame in _data_frames(response):
             if frame == "[DONE]":
                 terminal = True
@@ -351,6 +354,10 @@ async def stream_native_tools(
             if not isinstance(event, dict):
                 raise ValueError("Invalid provider tool SSE event")
             if "error" in event or event.get("type") == "error":
+                if image_input_rejected(json.dumps(event)):
+                    raise UnsupportedImageInput(
+                        "Provider does not support image input"
+                    )
                 raise RuntimeError(
                     "Model provider rejected the generation request"
                 )

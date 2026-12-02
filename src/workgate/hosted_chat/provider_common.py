@@ -138,6 +138,35 @@ async def _data_frames(response) -> AsyncIterator[str]:
         yield "\n".join(data)
 
 
+class UnsupportedImageInput(Exception):
+    """Explicit pre-output provider rejection of image input."""
+
+
+def image_input_rejected(problem: str) -> bool:
+    text = problem.lower()
+    return bool(
+        re.search(
+            r"(?:image|vision|multimodal|input_image|image_url).{0,100}"
+            r"(?:not support|unsupported|not allowed|not enabled|only supports text)"
+            r"|(?:not support|unsupported|not allowed|only supports text).{0,100}"
+            r"(?:image|vision|multimodal|input_image|image_url)"
+            r"|(?:text.only model|only text input)",
+            text,
+            re.DOTALL,
+        )
+    )
+
+
+async def check_image_response(response) -> None:
+    if response.status_code in {400, 415, 422}:
+        problem = (await response.aread())[:8192].decode(
+            "utf-8", errors="replace"
+        )
+        if image_input_rejected(problem):
+            raise UnsupportedImageInput("Provider does not support image input")
+    response.raise_for_status()
+
+
 @asynccontextmanager
 async def _provider_stream(client, url: str, *, body: dict, headers: dict):
     """Fallback only for a rejected streaming-usage option before any output."""
@@ -175,7 +204,7 @@ async def _provider_stream(client, url: str, *, body: dict, headers: dict):
                         if key != "stream_options"
                     }
                     continue
-            response.raise_for_status()
+            await check_image_response(response)
             yield response
             return
     raise RuntimeError("Model provider rejected usage fallback")
