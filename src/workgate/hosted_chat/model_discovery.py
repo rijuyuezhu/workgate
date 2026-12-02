@@ -384,6 +384,8 @@ async def save_discovered(
     """Probe outside the write transaction, then commit the exact snapshot."""
     if check is not None:
         check()
+    if body.get("provider") == "virtual":
+        return repo.save(body)
     value = _validate(body)
     if not value["auto_discover"]:
         return repo._save_validated(body, value)
