@@ -5,8 +5,11 @@ from starlette.routing import BaseRoute
 from ...config.control import ControlConfig
 from ...http.public_routes import public_http_routes
 from ...oauth.http.routes import oauth_public_routes
-from ...ui.http.routes import UI_API_PREFIX, human_ui_routes
-from ...ui.http.workspace_assets import workspace_asset_routes
+from ...ui.http.routes import (
+    UI_API_PREFIX,
+    human_ui_routes,
+    workspace_asset_routes,
+)
 from ..executor_bootstrap import executor_bootstrap_routes
 from ..runtime import ControlRuntime
 from .config_inspection import config_inspection_routes
