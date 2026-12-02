@@ -157,6 +157,32 @@ class ForegroundCompaction:
     async def before_model(self, state: AgentLoopState) -> None:
         await self.node.refresh_tools(state)
         self.node.validate_model_input(state, self.node.project_messages(state))
+        store = GenerationStore(self.lease.database)
+        live_request_id = (
+            store.live_compaction_request(self.lease.owner, self.lease.run_id)
+            if self.node.checkpoint.scope is None
+            else None
+        )
+        if live_request_id:
+            compacted = False
+            try:
+                compacted = await self._compact(
+                    state, live_request_id=live_request_id
+                )
+            except ActorLeaseLost, RuntimeSafetyError, InterruptedError:
+                raise
+            except Exception as error:
+                log.warning(
+                    "Live context compaction failed (%s)", type(error).__name__
+                )
+            store.settle_live_compaction(
+                self.lease.owner,
+                self.lease.run_id,
+                live_request_id,
+                success=compacted,
+                actor_lease=self.lease,
+            )
+            return
         try:
             await self._compact(state)
         except ActorLeaseLost, RuntimeSafetyError, InterruptedError:
@@ -170,15 +196,20 @@ class ForegroundCompaction:
             ) from error
 
     async def _compact(
-        self, state: AgentLoopState, *, manual: bool = False
-    ) -> None:
+        self,
+        state: AgentLoopState,
+        *,
+        manual: bool = False,
+        live_request_id: str | None = None,
+    ) -> bool:
         with self.lease.database.read_snapshot() as db:
             config = self._settings(db)
-            if manual:
+            forced = manual or bool(live_request_id)
+            if forced:
                 if config.get("enabled") is False:
                     raise ValueError("Compaction is disabled")
             elif not self._enabled(config):
-                return
+                return False
             self.lease.assert_current(db)
             limit, reserve = _context_options(db, self.lease.owner, state)
             row = db.execute(
@@ -188,8 +219,8 @@ class ForegroundCompaction:
                 json.loads(row[0]).get("contextCalibration")
             )
         if limit is None:
-            if not manual:
-                return
+            if not forced:
+                return False
             limit = 32768
         messages = self.project(state)
         budget = calculate_budget(
@@ -215,29 +246,29 @@ class ForegroundCompaction:
         ):
             if manual:
                 raise ValueError("Nothing to compact")
-            return
+            return False
         # A compatible prior checkpoint already covering this prefix needs
         # no new provider request, even with an explicit message trigger.
         original = self.node.project_messages(state, include_resources=False)
         if (
-            not manual
+            not forced
             and messages is not original
             and len(original) - len(messages) + 1 >= len(plan.source)
         ):
-            return
-        if not manual and not should_trigger_summarization(
+            return False
+        if not forced and not should_trigger_summarization(
             messages_to_refine_count=len(plan.source),
             trigger=trigger,
             max_context_tokens=limit,
             pre_prune_context_tokens=limit - budget.remaining_context_tokens,
             remaining_context_tokens=budget.remaining_context_tokens,
         ):
-            return
+            return False
         if (
-            not manual
+            not forced
             and budget.instruction_tokens + budget.tool_schema_tokens >= limit
         ):
-            return
+            return False
         self.attempted.add(plan.fingerprint)
         options = config.get("parameters")
         max_tokens = (
@@ -267,9 +298,9 @@ class ForegroundCompaction:
             + max_tokens
             > limit
         ):
-            if manual:
+            if forced:
                 raise ValueError("Compaction source exceeds model context")
-            return
+            return False
         self._check()
         self.node.validate_model_input(state, summary_messages)
         summary = await self._request_summary(
@@ -279,7 +310,14 @@ class ForegroundCompaction:
         with self.lease.database.read_snapshot() as db:
             if self._settings(db) != config:
                 raise PermissionError("Compaction settings changed")
-        commit_compaction(self.lease, plan, summary, check_grant=self._check)
+        commit_compaction(
+            self.lease,
+            plan,
+            summary,
+            check_grant=self._check,
+            live=bool(live_request_id),
+        )
+        return True
 
     async def _wait_summary_retry(self, delay: float) -> None:
         while delay > 0:

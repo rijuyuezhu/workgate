@@ -160,6 +160,7 @@ def commit_compaction(
     summary: str,
     *,
     check_grant: Callable[[], None],
+    live: bool = False,
 ) -> dict:
     """Store a summary and replay event atomically without editing any message."""
     check_grant()
@@ -195,6 +196,7 @@ def commit_compaction(
                 else {}
             ),
             **({"manual": True} if state.get("manualCompaction") else {}),
+            **({"live": True} if live else {}),
         }
         prior = state.get("compaction")
         if prior == record:

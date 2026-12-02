@@ -341,6 +341,9 @@ export const agents = ({ path = '', options }: { path?: string; options?: object
 };
 
 export const activeJobs = () => '/api/ui/chat/generations/active';
+export const liveCompaction = () => '/api/ui/chat/generations/compact';
+export const liveCompactionStatus = (runId: string, requestId: string) =>
+  `${liveCompaction()}/${encodeURIComponent(runId)}/${encodeURIComponent(requestId)}`;
 export const conversationGeneration = (id: string) =>
   `/api/ui/chat/generations/conversation/${encodeURIComponent(id)}`;
 
