@@ -1147,12 +1147,21 @@ function projectMessage(message: NativeMessage): s.TMessage {
   };
 }
 
-export async function getMessagesByConvoId(conversationId: string): Promise<s.TMessage[]> {
+export async function getMessagesByConvoId(
+  conversationId: string,
+  compact = false,
+): Promise<s.TMessage[]> {
   if (
     conversationId === config.Constants.NEW_CONVO ||
     conversationId === config.Constants.PENDING_CONVO
   ) {
     return [];
+  }
+  if (compact) {
+    const rows: NativeMessage[] = await request.get(
+      endpoints.conversationHistory(conversationId, undefined, true),
+    );
+    return rows.map(projectMessage);
   }
   // Native history is newest-page first, each page internally oldest first.
   // Preserve the complete branch graph for the existing React message tree.
@@ -1170,6 +1179,17 @@ export async function getMessagesByConvoId(conversationId: string): Promise<s.TM
     }
   } while (cursor !== undefined);
   return pages.reverse().flat().map(projectMessage);
+}
+
+export async function getHistoryBodies(
+  conversationId: string,
+  messageIds: string[],
+): Promise<s.TMessage[]> {
+  const rows: NativeMessage[] = await request.post(
+    endpoints.conversationHistoryBodies(conversationId),
+    { messageIds },
+  );
+  return rows.map(projectMessage);
 }
 
 export async function getMessageById(conversationId: string, messageId: string): Promise<s.TMessage[]> {
