@@ -291,7 +291,7 @@ class ForegroundCompaction:
     async def _request_summary(
         self, profile, summary_messages: list[dict], max_tokens: int
     ) -> str:
-        delays = agent_runtime._MODEL_RETRY_DELAYS
+        delays = agent_runtime._MODEL_RETRY_DELAYS[:2]
         for attempt in range(len(delays) + 1):
             self._check()
             try:
