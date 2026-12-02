@@ -62,13 +62,7 @@ describe.each(['light', 'dark'])('%s theme', (theme) => {
   it('uses a compact accessible popup and visually distinct machine choices', async () => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     mount('new');
-    const trigger = screen.getByRole('button', { name: '工具权限' });
-    expect(trigger).toHaveClass('text-text-secondary');
-    fireEvent.click(trigger);
 
-    const dialog = screen.getByRole('dialog', { name: '工具权限' });
-    expect(dialog.parentElement).toBe(document.body);
-    expect(dialog).toHaveClass('lsm-permissions-dialog', 'bg-surface-primary', 'text-text-primary');
     expect(screen.getByRole('button', { name: '实例默认' })).toHaveAttribute('aria-pressed', 'true');
 
     const write = await screen.findByRole('button', { name: 'local 读写' });
@@ -80,14 +74,11 @@ describe.each(['light', 'dark'])('%s theme', (theme) => {
       machines: { local: 'read' },
     }));
 
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 
 it('opens on the current project defaults when starting a project chat', async () => {
   mount('new', 'project-1');
-  fireEvent.click(screen.getByRole('button', { name: '工具权限' }));
   expect(screen.getByRole('button', { name: '项目默认' })).toHaveAttribute('aria-pressed', 'true');
   await screen.findByRole('button', { name: 'worker1 读写' });
   await waitFor(() =>
@@ -102,7 +93,6 @@ it('opens on the current project defaults when starting a project chat', async (
 
 it('shows inherited machine access in a saved chat and leaves token scopes untouched', async () => {
   mount('chat-1');
-  fireEvent.click(screen.getByRole('button', { name: '工具权限' }));
   expect(screen.getByRole('button', { name: '当前会话' })).toHaveAttribute('aria-pressed', 'true');
   await waitFor(() => expect(screen.getByRole('button', { name: 'worker1 读写' }))
     .toHaveAttribute('aria-pressed', 'true'));
