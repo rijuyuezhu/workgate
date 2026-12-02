@@ -7,8 +7,10 @@ unknown non-private fields to avoid destroying information during migrations.
 import base64
 import json
 import secrets
+import threading
 import time
 import uuid
+from collections import OrderedDict
 from datetime import UTC, datetime
 from typing import Any
 
@@ -158,6 +160,11 @@ def _encode_workspace_cursor(row, sort_by, direction):
             }
         ).encode()
     ).decode()
+
+
+_HISTORY_METRICS_LIMIT = 8192
+_history_metrics_cache: OrderedDict[tuple[str, str, int], dict] = OrderedDict()
+_history_metrics_lock = threading.Lock()
 
 
 class WorkspaceRepository:
@@ -898,6 +905,167 @@ class WorkspaceRepository:
                 )
             messages.append(message)
         return messages
+
+    @staticmethod
+    def _history_metrics(text: str, content: str) -> dict:
+        """Mirror the UI's character-based context estimate without transferring bodies."""
+
+        def length(value: str) -> int:
+            return len(value.encode("utf-16-le", errors="surrogatepass")) // 2
+
+        parts = json.loads(content)
+        chars = length(text)
+        tool_chars = result_chars = 0
+        if isinstance(parts, list) and parts:
+            chars = 0
+            for part in parts:
+                if not isinstance(part, dict) or part.get("type") in (
+                    "think",
+                    "error",
+                ):
+                    continue
+                if part.get("type") == "tool_call":
+                    call = part.get("tool_call")
+                    if not isinstance(call, dict):
+                        continue
+                    name = call.get("name")
+                    args = call.get("args")
+                    output = call.get("output")
+                    name_chars = length(name) if isinstance(name, str) else 0
+                    args_chars = (
+                        length(args)
+                        if isinstance(args, str)
+                        else length(
+                            json.dumps(
+                                args,
+                                ensure_ascii=False,
+                                separators=(",", ":"),
+                            )
+                        )
+                        if args is not None
+                        else 0
+                    )
+                    output_chars = (
+                        length(output) if isinstance(output, str) else 0
+                    )
+                    chars += name_chars + args_chars + output_chars
+                    tool_chars += name_chars + args_chars + output_chars
+                    if "args" in call and args is None:
+                        tool_chars += 4
+                    result_chars += output_chars
+                else:
+                    value = part.get("text")
+                    if isinstance(value, dict):
+                        value = value.get("value")
+                    if isinstance(value, str):
+                        chars += length(value)
+        return {
+            "chars": chars,
+            "toolChars": tool_chars,
+            "resultChars": result_chars,
+        }
+
+    def compact_message_history(
+        self, owner: str, conversation_id: str, recent: int = 30
+    ) -> list[dict]:
+        """Keep branch topology and usage metadata, defer historical assistant bodies."""
+        recent = max(1, min(int(recent), 100))
+        with self.database.read_snapshot() as db:
+            if not db.execute(
+                "SELECT 1 FROM conversations WHERE id=? AND owner=?",
+                (conversation_id, owner),
+            ).fetchone():
+                raise KeyError("Conversation not found")
+            rows = db.execute(
+                """
+                WITH recent AS (
+                    SELECT id FROM messages WHERE conversation_id=?
+                    ORDER BY created_at DESC,id DESC LIMIT ?
+                )
+                SELECT m.id,m.conversation_id,m.parent_id,m.role,m.metadata,
+                       m.created_at,m.updated_at,
+                       CASE WHEN r.id IS NULL
+                            THEN substr(m.text,1,512) ELSE m.text END AS text,
+                       CASE WHEN r.id IS NULL
+                            THEN '{}' ELSE m.content END AS content,
+                       (r.id IS NULL) AS history_stub
+                FROM messages m LEFT JOIN recent r ON r.id=m.id
+                WHERE m.conversation_id=? ORDER BY m.created_at,m.id
+                """,
+                (conversation_id, recent, conversation_id),
+            ).fetchall()
+            full_rows = [row for row in rows if not row["history_stub"]]
+            full = {
+                message["messageId"]: message
+                for message in self._project_messages(db, owner, full_rows)
+            }
+            metrics: dict[str, dict] = {}
+            missing: list[str] = []
+            database_key = str(self.database.path)
+            with _history_metrics_lock:
+                for row in rows:
+                    if not row["history_stub"]:
+                        continue
+                    key = (database_key, row["id"], row["updated_at"])
+                    cached = _history_metrics_cache.get(key)
+                    if cached is None:
+                        missing.append(row["id"])
+                    else:
+                        metrics[row["id"]] = cached
+                        _history_metrics_cache.move_to_end(key)
+            for start in range(0, len(missing), 100):
+                ids = missing[start : start + 100]
+                placeholders = ",".join("?" for _ in ids)
+                for old in db.execute(
+                    f"SELECT id,text,content,updated_at FROM messages "
+                    f"WHERE conversation_id=? AND id IN ({placeholders})",
+                    [conversation_id, *ids],
+                ):
+                    counts = self._history_metrics(old["text"], old["content"])
+                    metrics[old["id"]] = counts
+                    key = (database_key, old["id"], old["updated_at"])
+                    with _history_metrics_lock:
+                        _history_metrics_cache[key] = counts
+                        _history_metrics_cache.move_to_end(key)
+                        while (
+                            len(_history_metrics_cache) > _HISTORY_METRICS_LIMIT
+                        ):
+                            _history_metrics_cache.popitem(last=False)
+            result = []
+            for row in rows:
+                if row["history_stub"]:
+                    message = self._message(row)
+                    resources = visible_response_attachments(
+                        [], message.pop("attachments", None)
+                    )
+                    if resources:
+                        message["attachments"] = resources
+                    message["historyStub"] = True
+                    message["historyMetrics"] = metrics[row["id"]]
+                    result.append(message)
+                else:
+                    result.append(full[row["id"]])
+            return result
+
+    def message_bodies(
+        self, owner: str, conversation_id: str, ids: list[str]
+    ) -> list[dict]:
+        """Hydrate selected bodies, scoped to the owning conversation."""
+        if not ids or len(ids) > 100:
+            raise ValueError("Expected 1 to 100 message ids")
+        with self.database.read_snapshot() as db:
+            if not db.execute(
+                "SELECT 1 FROM conversations WHERE id=? AND owner=?",
+                (conversation_id, owner),
+            ).fetchone():
+                raise KeyError("Conversation not found")
+            placeholders = ",".join("?" for _ in ids)
+            rows = db.execute(
+                f"SELECT * FROM messages WHERE conversation_id=? AND id IN ({placeholders}) "
+                "ORDER BY created_at,id",
+                [conversation_id, *ids],
+            ).fetchall()
+            return self._project_messages(db, owner, rows)
 
     def search_messages(
         self, owner: str, query: str, limit: int = 30

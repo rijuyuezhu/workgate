@@ -1096,10 +1096,21 @@ class GenerationStore:
             content.append(
                 {"type": "error", "error": error or "Generation failed"}
             )
+        run_state_snapshot = json.loads(row["state"])
         metadata = {
             "sender": "Assistant",
             "isCreatedByUser": False,
             "unfinished": status != "complete",
+            **(
+                {"model": run_state_snapshot["model"]}
+                if run_state_snapshot.get("model")
+                else {}
+            ),
+            **(
+                {"endpoint": run_state_snapshot["provider"]}
+                if run_state_snapshot.get("provider")
+                else {}
+            ),
         }
         run_state = json.loads(
             db.execute(
@@ -1224,12 +1235,21 @@ class GenerationStore:
         }
         if title_row is not None and title_row["title"] is not None:
             conversation_payload["title"] = title_row["title"]
+        request_row = db.execute(
+            "SELECT * FROM messages WHERE id=? AND conversation_id=?",
+            (generation.user_message_id, generation.conversation_id),
+        ).fetchone()
         final = {
             "final": True,
             "unreadMarker": unread,
             "generationProtocolVersion": generation.protocol_version,
             "conversation": conversation_payload,
             "responseMessage": response_message,
+            **(
+                {"requestMessage": WorkspaceRepository._message(request_row)}
+                if request_row is not None
+                else {}
+            ),
             **({"pendingSteers": pending_steers} if pending_steers else {}),
             **({"aborted": True} if status == "aborted" else {}),
             **(
