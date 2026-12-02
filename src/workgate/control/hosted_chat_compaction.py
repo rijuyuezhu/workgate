@@ -157,10 +157,11 @@ class ForegroundCompaction:
     async def before_model(self, state: AgentLoopState) -> None:
         await self.node.refresh_tools(state)
         self.node.validate_model_input(state, self.node.project_messages(state))
-        store = GenerationStore(self.lease.database)
+        db = getattr(self.lease, "database", None)
+        store = GenerationStore(db) if db is not None else None
         live_request_id = (
             store.live_compaction_request(self.lease.owner, self.lease.run_id)
-            if self.node.checkpoint.scope is None
+            if store is not None and self.node.checkpoint.scope is None
             else None
         )
         if live_request_id:
@@ -175,6 +176,7 @@ class ForegroundCompaction:
                 log.warning(
                     "Live context compaction failed (%s)", type(error).__name__
                 )
+            assert store is not None
             store.settle_live_compaction(
                 self.lease.owner,
                 self.lease.run_id,
