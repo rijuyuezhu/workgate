@@ -1179,7 +1179,7 @@ export async function getHistoryBodies(
   conversationId: string,
   messageIds: string[],
 ): Promise<s.TMessage[]> {
-  const rows = await request.post<NativeMessage[]>(
+  const rows: NativeMessage[] = await request.post(
     endpoints.conversationHistoryBodies(conversationId),
     { messageIds },
   );
