@@ -940,9 +940,9 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         expect(menu).to_be_visible(timeout=15000)
                         menu.click()
                         page.get_by_role(
-                            "menuitem", name="New Bookmark", exact=True
+                            "menuitem", name="New Tag", exact=True
                         ).click()
-                        dialog = page.get_by_role("dialog", name="New Bookmark")
+                        dialog = page.get_by_role("dialog", name="New Tag")
                         dialog.get_by_role(
                             "textbox", name="Title", exact=True
                         ).fill("Browser bookmark fixture")
