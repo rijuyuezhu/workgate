@@ -198,7 +198,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
         )
     app = build_http_app(runtime=runtime)
     # The production mount is separately gated by integration acceptance.
-    app.router.routes.extend(workspace_asset_routes("/ui", asset_dir=assets))
+    app.router.routes[0:0] = workspace_asset_routes("/ui", asset_dir=assets)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         origin = f"http://127.0.0.1:{listener.getsockname()[1]}"
