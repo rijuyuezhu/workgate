@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { v4 } from 'uuid';
+import { useToastContext } from '@librechat/client';
+import { modelRetryNotice } from './modelRetry';
 import { SSE } from 'sse.js';
 import { useStore } from 'jotai';
 import { useQueryClient } from '@tanstack/react-query';
@@ -830,6 +832,9 @@ export default function useResumableSSE(
 ) {
   const jotaiStore = useStore();
   const localize = useLocalize();
+  const { showToast } = useToastContext();
+  const retryToastRef = useRef({ showToast, localize });
+  retryToastRef.current = { showToast, localize };
   const queryClient = useQueryClient();
   const setActiveRunId = useSetRecoilState(store.activeRunFamily(runIndex));
 
@@ -2140,7 +2145,9 @@ export default function useResumableSSE(
               startedAsNewConvo: optimisticStreamIdsRef.current.has(currentStreamId),
             });
             let finalOutcome: 'completed' | 'aborted' | 'error' = 'error';
-            if (data.aborted === true || data.responseMessage?.unfinished === true) {
+            if (data.error != null) {
+              finalOutcome = 'error';
+            } else if (data.aborted === true || data.responseMessage?.unfinished === true) {
               finalOutcome = 'aborted';
             } else if (finalHandled) {
               finalOutcome = 'completed';
@@ -2168,6 +2175,10 @@ export default function useResumableSSE(
             setStreamId(null);
             optimisticStreamIdsRef.current.delete(currentStreamId);
             createdStreamIdsRef.current.delete(currentStreamId);
+            // A terminal run is no longer a submission. Leaving it in Recoil
+            // allows dependency changes (such as selecting another model) to
+            // start the same idempotency key again.
+            setSubmission(null);
             return;
           }
 
@@ -2211,8 +2222,22 @@ export default function useResumableSSE(
             return;
           }
 
+          if (data.event === 'on_attachment_image_fallback') {
+            showToast({ message: localize('com_ui_attachment_image_fallback'), status: 'info' });
+            return;
+          }
+
           if (data.event === 'title') {
             titleHandler(data);
+            return;
+          }
+
+          if (data.event === 'on_model_retry') {
+            const toast = retryToastRef.current;
+            const message = modelRetryNotice(data.data, toast.localize('com_ui_retry'));
+            if (message) {
+              toast.showToast({ message, status: 'info' });
+            }
             return;
           }
 
@@ -2531,6 +2556,8 @@ export default function useResumableSSE(
                   applyReasoningLabelToMessages(replayEvent.data as TReasoningLabelEvent);
                 } else if (replayEvent.event === ReasoningLabelEvents.ON_REASONING_LABEL_ATTEMPT) {
                   // Durable provider-call budget reservations never render.
+                } else if (replayEvent.event === 'on_model_retry') {
+                  // Historical retry notices are not message content.
                 } else if (replayEvent.event != null) {
                   if (
                     replayEvent.event === StepEvents.ON_MESSAGE_DELTA ||
@@ -2568,6 +2595,8 @@ export default function useResumableSSE(
                   applyReasoningLabelToMessages(pendingEvent.data as TReasoningLabelEvent);
                 } else if (pendingEvent.event === ReasoningLabelEvents.ON_REASONING_LABEL_ATTEMPT) {
                   // Durable provider-call budget reservations never render.
+                } else if (pendingEvent.event === 'on_model_retry') {
+                  // Historical retry notices are not message content.
                 } else if (pendingEvent.event != null) {
                   if (
                     pendingEvent.event === StepEvents.ON_MESSAGE_DELTA ||
@@ -3519,6 +3548,7 @@ export default function useResumableSSE(
           optimisticStreamIdsRef.current.delete(currentStreamId);
           createdStreamIdsRef.current.delete(currentStreamId);
           reconnectAttemptRef.current = 0;
+          setSubmission(null);
           return;
         }
 
@@ -3883,6 +3913,8 @@ export default function useResumableSSE(
     },
     [
       isAddedRequest,
+      localize,
+      showToast,
       setConversation,
       runIndex,
       token,
