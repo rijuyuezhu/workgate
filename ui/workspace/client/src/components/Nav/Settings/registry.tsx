@@ -1,3 +1,5 @@
+import ConversationTitleSettings from './ConversationTitleSettings';
+import KeyboardShortcutsSettings from './KeyboardShortcuts';
 import ModelProviders from './ModelProviders';
 import ControllerSettings from './ControllerSettings';
 import { SettingsTabValues } from 'librechat-data-provider';
@@ -53,6 +55,14 @@ import store from '~/store';
 const { GENERAL, CHAT, SPEECH, DATA, ABOUT } = SettingsTabValues;
 
 export const registry: SettingEntry[] = [
+  {
+    id: 'keyboardShortcuts',
+    tab: 'shortcuts',
+    section: 'shortcuts',
+    labelKey: 'com_shortcut_keyboard_shortcuts',
+    keywords: ['keyboard', 'hotkey', 'shortcut', 'ctrl', 'enter', '快捷键', '换行'],
+    Component: KeyboardShortcutsSettings,
+  },
   {
     id: 'displayName',
     tab: GENERAL,
@@ -382,6 +392,14 @@ export const registry: SettingEntry[] = [
     }),
   },
   // Chat · Conversations
+  {
+    id: 'conversationTitles',
+    tab: CHAT,
+    section: 'conversations',
+    labelKey: 'com_lsm_title_mode',
+    keywords: ['title', 'rename', 'conversation', 'model', '命名', '标题', '会话'],
+    Component: ConversationTitleSettings,
+  },
   {
     id: 'newChatSwitchToHistory',
     tab: CHAT,
