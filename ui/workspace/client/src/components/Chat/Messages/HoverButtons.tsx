@@ -19,7 +19,9 @@ import { revealedQueuedTurnFamily } from '~/store/steer';
 import { Fork } from '~/components/Conversations';
 import { hoverButtonClasses } from './styles';
 import MessageAudio from './MessageAudio';
-import { cn } from '~/utils';
+import MessageBookmarkButton from './MessageBookmarkButton';
+import DeleteMessageTurnButton from './DeleteMessageTurnButton';
+import { cn, isTemporaryConversation } from '~/utils';
 import store from '~/store';
 
 type THoverButtons = {
@@ -265,6 +267,27 @@ const HoverButtons = ({
           dataTestId={!isCreatedByUser ? 'copy-response-button' : undefined}
         />
       )}
+
+      {!isActiveStreamingMessage && !isTemporaryConversation(conversation) && (
+        <MessageBookmarkButton
+          messageId={message.messageId}
+          conversationId={conversation.conversationId}
+          isLast={isLast}
+        />
+      )}
+
+      {!isSubagentThreadReadOnly &&
+        !isTemporaryConversation(conversation) &&
+        !isEditing &&
+        getMessages() != null &&
+        (isCreatedByUser || parentIsUserMessage === true) && (
+          <DeleteMessageTurnButton
+            messageId={message.messageId}
+            conversationId={conversation.conversationId}
+            isLast={isLast}
+            disabled={isSubmitting || pendingReveal != null}
+          />
+        )}
 
       {/* Edit Button */}
       {!isSubagentThreadReadOnly && isEditableEndpoint && !hideEditButton && (
