@@ -26,7 +26,7 @@ def direct_members(
     for member in value.get("routes", {}).get(model, ()):
         try:
             stored = lookup(str(member["channel"]))
-        except (ValueError, KeyError):
+        except ValueError, KeyError:
             continue
         if member["model"] in stored.get("models", ()):
             result.append((member, stored))
