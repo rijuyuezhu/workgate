@@ -2,6 +2,7 @@
 
 import asyncio
 from types import SimpleNamespace
+from typing import Any, cast
 
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
@@ -28,7 +29,7 @@ def _make_app(
         scopes=set(scopes),
         check=lambda: None,
     )
-    app = Starlette(routes=mod.hosted_chat_provider_routes(runtime))
+    app = Starlette(routes=mod.hosted_chat_provider_routes(cast(Any, runtime)))
     return app, principal
 
 
