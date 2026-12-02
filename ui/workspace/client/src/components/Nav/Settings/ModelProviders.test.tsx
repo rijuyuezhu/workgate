@@ -262,3 +262,40 @@ it('allows nested virtual members while excluding self and channels that would c
       { channel: 'Independent', model: 'other', weight: 1 }] },
   }));
 });
+
+it('starts manual ChatGPT OAuth onboarding on non-loopback hosts and submits callback URL', async () => {
+  const openSpy = jest.spyOn(window, 'open').mockReturnValue(null);
+  post
+    .mockResolvedValueOnce({
+      flow: 'flow-1',
+      authorization_url: 'https://auth.openai.com/oauth/authorize?state=abc',
+      manual: true,
+    })
+    .mockResolvedValueOnce({ status: 'pending' });
+  get
+    .mockResolvedValueOnce({ providers: [], canManage: true })
+    .mockResolvedValueOnce({ status: 'pending' });
+  mount();
+  await screen.findByText(/No channels added yet/);
+  fireEvent.click(screen.getByRole('button', { name: 'Add channel' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Continue with ChatGPT' }));
+  expect(screen.getByRole('dialog', { name: 'Connect account' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Start authorization' }));
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith(path + '/oauth/start', {
+      method: 'chatgpt',
+      name: 'Codex',
+      reauthorize: false,
+      manual: true,
+    }),
+  );
+  const textarea = await screen.findByLabelText('Full callback URL');
+  fireEvent.change(textarea, { target: { value: 'http://127.0.0.1:1455/auth/callback?code=1&state=abc' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Complete authorization' }));
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith(path + '/oauth/status?flow=flow-1', {
+      callback_url: 'http://127.0.0.1:1455/auth/callback?code=1&state=abc',
+    }),
+  );
+  openSpy.mockRestore();
+});
