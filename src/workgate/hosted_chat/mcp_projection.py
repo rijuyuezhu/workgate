@@ -92,16 +92,25 @@ class _Accumulator:
     def __init__(self, max_chars):
         self.blocks = []
         self.has_content = False
+        self.independent_media = int(max_chars) >= HARD_MAX_TOOL_RESULT_CHARS
         self.media_remaining = _limit() * 2
         self.remaining = max(0, min(HARD_MAX_TOOL_RESULT_CHARS, int(max_chars)))
 
     def append(self, value):
         if isinstance(value, list):
             for block in value:
-                if isinstance(block, dict) and block.get("type") == "image_url":
+                if (
+                    self.independent_media
+                    and isinstance(block, dict)
+                    and block.get("type") == "image_url"
+                ):
                     self._image(block)
                 else:
                     self._segment([block])
+                    if not self.independent_media and self.remaining <= int(
+                        self.has_content
+                    ):
+                        break
         else:
             self._segment(value)
 
