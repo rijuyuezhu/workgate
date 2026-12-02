@@ -11,13 +11,18 @@ graph between the provider protocol adapters.
 import hashlib
 import json
 import re
+import re as _re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from dataclasses import replace as _replace
+from hashlib import sha256 as _sha256
 from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit as _urlsplit
 
 import httpx
 
+from .. import __version__ as _WORKGATE_VERSION
 from .model_oauth import adapter
 from .network import provider_client
 from .provider_profiles import ProviderRepository
@@ -40,6 +45,7 @@ class ProviderConfig:
     auth_method: str | None = None
     channel: str | None = None
     allow_private_http: bool = False
+    session_id: str | None = None
     account_repository: ProviderRepository | None = field(
         default=None, repr=False, compare=False
     )
@@ -384,3 +390,101 @@ def complete_tool_batch(calls: list[ModelToolCall]) -> list[ModelToolCall]:
             raise ValueError("Invalid or oversized model tool arguments")
         ids.add(call.call_id)
     return calls
+
+
+MODEL_USER_AGENT = f"workgate/{_WORKGATE_VERSION}"
+
+
+def bind_model_session(
+    config: ProviderConfig, conversation_id: str, namespace: str = ""
+) -> ProviderConfig:
+    """Keep a stable model session per conversation and independent task."""
+    session_id = (
+        _sha256(f"{conversation_id}\0{namespace}".encode()).hexdigest()
+        if namespace
+        else conversation_id
+    )
+    return _replace(config, session_id=session_id)
+
+
+def _official_endpoint(
+    config: ProviderConfig, host: str, path: str, *, prefix: bool = False
+) -> bool:
+    url = _urlsplit(config.url)
+    return (
+        url.scheme == "https"
+        and url.hostname == host
+        and url.port in (None, 443)
+        and not url.username
+        and not url.password
+        and (url.path.startswith(path) if prefix else url.path == path)
+    )
+
+
+def _chatgpt_session_endpoint(config: ProviderConfig) -> bool:
+    return config.provider == "openai-responses" and (
+        _official_endpoint(
+            config, "chatgpt.com", "/backend-api/codex/responses"
+        )
+        or (
+            config.auth_method == "chatgpt"
+            and _official_endpoint(config, "api.openai.com", "/v1/responses")
+        )
+    )
+
+
+def _cache_session_id(config: ProviderConfig) -> str | None:
+    session_id = config.session_id
+    if session_id and not _re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", session_id):
+        return _sha256(session_id.encode()).hexdigest()
+    return session_id
+
+
+def model_request_headers(config: ProviderConfig) -> dict[str, str]:
+    headers = {
+        "accept": "text/event-stream",
+        "content-type": "application/json",
+        "User-Agent": MODEL_USER_AGENT,
+    }
+    session_id = _cache_session_id(config)
+    if _official_endpoint(config, "opencode.ai", "/inference/", prefix=True):
+        headers["x-opencode-client"] = "workgate"
+        if session_id:
+            headers["x-opencode-session"] = session_id
+    elif _official_endpoint(config, "openrouter.ai", "/api/v1/", prefix=True):
+        headers["HTTP-Referer"] = "https://github.com/rijuyuezhu/workgate"
+        headers["X-OpenRouter-Title"] = "Workgate"
+        if session_id:
+            headers["x-session-id"] = session_id
+    elif session_id and _chatgpt_session_endpoint(config):
+        headers["session-id"] = session_id
+    return headers
+
+
+def _openai_legacy_cache_model(model: str) -> bool:
+    return bool(
+        _re.match(
+            r"^(?:gpt-4o|gpt-4\.1|gpt-5(?:\.[0-5])?|o[134])(?:-|$)", model
+        )
+    )
+
+
+def apply_model_cache_options(config: ProviderConfig, body: dict) -> None:
+    """Enable the official provider's cache mechanism without changing messages."""
+    session_id = _cache_session_id(config)
+    if not session_id:
+        return
+    if (
+        config.provider in {"openai", "openai-responses"}
+        and not _chatgpt_session_endpoint(config)
+        and any(
+            _official_endpoint(config, "api.openai.com", path)
+            for path in ("/v1/chat/completions", "/v1/responses")
+        )
+        and _openai_legacy_cache_model(config.model)
+    ):
+        body["prompt_cache_key"] = session_id
+    elif config.provider == "anthropic" and _official_endpoint(
+        config, "api.anthropic.com", "/v1/messages"
+    ):
+        body["cache_control"] = {"type": "ephemeral"}

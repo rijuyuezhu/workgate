@@ -10,7 +10,7 @@ from .credential_cipher import CredentialCipher
 from .database import SQLiteDatabase
 from .generations import Generation, GenerationStore, generation_model_history
 from .provider_profiles import ProviderRepository
-from .providers import provider_config, selected_provider
+from .providers import bind_model_session, provider_config, selected_provider
 from .sampling import merge_sampling
 
 
@@ -86,6 +86,7 @@ class GenerationContextResolver:
         profile = provider_config(
             self.providers, provider, model, allow_account=self.allow_account
         )
+        profile = bind_model_session(profile, generation.conversation_id)
         if use_admitted_model and (
             profile.model != generation.model
             or (profile.channel or profile.provider) != generation.provider

@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx
 
+from .. import __version__ as _WORKGATE_VERSION
 from .network import provider_client
 from .provider_profiles import (
     _CHANNEL_PREFIX,
@@ -222,7 +223,10 @@ async def _fetch_models(
     account: bool = False,
     allow_private_http: bool = False,
 ) -> dict:
-    headers = {"accept": "application/json"}
+    headers = {
+        "accept": "application/json",
+        "User-Agent": f"workgate/{_WORKGATE_VERSION}",
+    }
     if token:
         if kind == "google":
             headers["x-goog-api-key"] = token

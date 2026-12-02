@@ -25,7 +25,9 @@ from .provider_common import (
     _anthropic_omits_sampling_parameters,
     _data_frames,
     _usage_frame,
+    apply_model_cache_options,
     complete_tool_batch,
+    model_request_headers,
     provider_http_client,
     provider_scope,
 )
@@ -268,10 +270,7 @@ async def stream_native_tools(
     history, instructions = native_messages(
         messages, config.provider, scope=provider_scope(config)
     )
-    headers = {
-        "accept": "text/event-stream",
-        "content-type": "application/json",
-    }
+    headers = model_request_headers(config)
     if config.provider == "anthropic":
         headers.update(
             {"x-api-key": config.token, "anthropic-version": "2023-06-01"}
@@ -330,6 +329,7 @@ async def stream_native_tools(
     finish_reason = None
     terminal = False
     closed_tools: set[int] = set()
+    apply_model_cache_options(config, body)
     async with (
         provider_http_client(config) as client,
         client.stream(

@@ -9,8 +9,11 @@ import asyncio
 import hashlib
 import json
 import logging
+import random
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 from .provider_common import (
@@ -22,6 +25,7 @@ from .provider_common import (
     complete_tool_batch,
     provider_scope,
 )
+from .provider_errors import ProviderStreamError
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +59,32 @@ class AgentSuspended(Exception):
     """A durable human interrupt has been saved; leave the generation parked."""
 
 
-_MODEL_RETRY_DELAYS = (0.4, 0.4 * 3)
+_MODEL_RETRY_DELAYS = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0, 30.0)
+_MAX_RETRY_AFTER = 120.0
+
+
+def _model_retry_delay(error: Exception, attempt: int) -> float:
+    import httpx
+
+    delay = _MODEL_RETRY_DELAYS[min(attempt, len(_MODEL_RETRY_DELAYS) - 1)]
+    if isinstance(error, ProviderStreamError):
+        return delay * random.uniform(1.0, 1.25)
+    if isinstance(error, httpx.HTTPStatusError):
+        value = error.response.headers.get("Retry-After")
+        if value:
+            try:
+                seconds = float(int(value))
+            except ValueError:
+                try:
+                    date = parsedate_to_datetime(value)
+                    if date.tzinfo is None:
+                        date = date.replace(tzinfo=UTC)
+                    seconds = (date - datetime.now(UTC)).total_seconds()
+                except ValueError, TypeError, OverflowError:
+                    return delay
+            delay = max(delay, min(_MAX_RETRY_AFTER, seconds))
+    return delay
+
 
 # A model that keeps re-issuing the same call and receiving the same result is
 # making no progress. Stop the run instead of streaming one durable event per
@@ -88,9 +117,11 @@ def _tool_batch_signature(
 
 
 def _retryable_model_error(error: Exception) -> bool:
-    """Only retry transient transport failures and explicitly temporary HTTP statuses."""
+    """Retry transient transport failures and classified provider-side failures."""
     import httpx
 
+    if isinstance(error, ProviderStreamError):
+        return error.retryable
     if isinstance(error, httpx.HTTPStatusError):
         return error.response.status_code in {408, 429, 500, 502, 503, 504}
     return isinstance(
@@ -102,6 +133,8 @@ def _retryable_model_error(error: Exception) -> bool:
             httpx.ReadTimeout,
             httpx.RemoteProtocolError,
             httpx.PoolTimeout,
+            httpx.WriteError,
+            httpx.WriteTimeout,
         ),
     )
 
@@ -408,7 +441,7 @@ async def run_agent_loop(
                     attempt + 1,
                     context.profile.model,
                 )
-                await asyncio.sleep(_MODEL_RETRY_DELAYS[attempt])
+                await asyncio.sleep(_model_retry_delay(error, attempt))
                 continue
             finally:
                 close = getattr(source, "aclose", None)
