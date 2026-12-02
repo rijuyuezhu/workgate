@@ -178,7 +178,7 @@
           },
           "true | false",
           {
-            "code": "false"
+            "code": "true"
           },
           "Enable development-stage Hosted Chat routes; off pending acceptance."
         ],
@@ -2191,8 +2191,8 @@
         "false"
       ],
       "cli": "--hosted-chat-enabled",
-      "default": false,
-      "default_display": "false",
+      "default": true,
+      "default_display": "true",
       "description": "Enable development-stage Hosted Chat routes; off pending acceptance.",
       "env": "WORKGATE_HOSTED_CHAT_ENABLED",
       "name": "hosted_chat_enabled",
