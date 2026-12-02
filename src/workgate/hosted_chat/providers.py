@@ -25,9 +25,17 @@ from .provider_common import (
     _openai_reasoning_fragments,
     _provider_stream,
     _usage_frame,
+    apply_model_cache_options,
     complete_tool_batch,
+    model_request_headers,
     provider_http_client,
     provider_scope,
+)
+from .provider_common import (
+    MODEL_USER_AGENT as MODEL_USER_AGENT,
+)
+from .provider_common import (
+    bind_model_session as bind_model_session,
 )
 from .provider_profiles import ProviderRepository, canonical_channel
 from .provider_responses import stream_responses
@@ -150,10 +158,7 @@ async def stream_model(
             yield event
         return
 
-    headers = {
-        "accept": "text/event-stream",
-        "content-type": "application/json",
-    }
+    headers = model_request_headers(config)
     body: dict = {"model": config.model, "stream": True}
     if config.provider == "openai":
         if config.token:
@@ -331,10 +336,7 @@ async def stream_model_with_tools(
         return
 
     messages = openai_wire_messages(messages)
-    headers = {
-        "accept": "text/event-stream",
-        "content-type": "application/json",
-    }
+    headers = model_request_headers(config)
     if config.token:
         headers["Authorization"] = f"Bearer {config.token}"
     body: dict = {
@@ -353,6 +355,7 @@ async def stream_model_with_tools(
     if top_p is not None:
         body["top_p"] = top_p
     pending: dict[int, dict[str, str]] = {}
+    apply_model_cache_options(config, body)
     terminal = False
     finish_reason = None
     usage_snapshot = None

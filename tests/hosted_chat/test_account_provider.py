@@ -233,7 +233,7 @@ async def test_post_output_error_never_retries(account, transport, monkeypatch):
         )
     )
     events = []
-    with pytest.raises(RuntimeError, match="rejected"):
+    with pytest.raises(RuntimeError, match="generation failed"):
         async for event in stream_model(config, [USER]):
             events.append(event)
     assert events == ["partial"]

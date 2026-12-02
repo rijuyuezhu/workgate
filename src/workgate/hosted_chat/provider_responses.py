@@ -23,11 +23,14 @@ from .provider_common import (
     ProviderConfig,
     _data_frames,
     _usage_frame,
+    apply_model_cache_options,
     complete_tool_batch,
+    model_request_headers,
     provider_http_client,
     provider_scope,
     validate_account_config,
 )
+from .provider_errors import ResponsesStreamError
 from .provider_multimodal import inline_media
 from .result_projection import truncate_approval_result
 
@@ -330,10 +333,7 @@ async def stream_responses(
     str | ModelThought | ModelToolCall | ModelUsage | ModelFinish
 ]:
     scope = provider_scope(config)
-    headers = {
-        "accept": "text/event-stream",
-        "content-type": "application/json",
-    }
+    headers = model_request_headers(config)
     if config.token:
         headers["Authorization"] = f"Bearer {config.token}"
     body = {
@@ -367,6 +367,7 @@ async def stream_responses(
             body[key] = value
     done: dict[int, dict] = {}
     seen_text: dict[int, str] = {}
+    apply_model_cache_options(config, body)
     terminal = None
     async with (
         provider_http_client(config) as client,
@@ -384,9 +385,7 @@ async def stream_responses(
                 raise ValueError("Invalid Responses SSE event")
             kind = event.get("type")
             if kind in {"error", "response.failed", "response.cancelled"}:
-                raise RuntimeError(
-                    "Responses provider rejected or cancelled generation"
-                )
+                raise ResponsesStreamError.from_event(event)
             if kind in {"response.output_text.delta", "response.refusal.delta"}:
                 delta, index = event.get("delta"), event.get("output_index")
                 if (
@@ -421,7 +420,7 @@ async def stream_responses(
                 break
     if terminal is None:
         # A dropped stream must never execute partially observed tool calls.
-        raise RuntimeError("Responses stream ended without a terminal event")
+        raise ResponsesStreamError("stream_disconnected")
     response = terminal.get("response")
     if not isinstance(response, dict):
         raise ValueError("Responses terminal event missing response")
@@ -430,7 +429,9 @@ async def stream_responses(
         or response.get("status") == "incomplete"
     )
     if response.get("status") in {"failed", "cancelled"}:
-        raise RuntimeError("Responses provider failed generation")
+        raise ResponsesStreamError.from_event(
+            terminal, event_type=f"response.{response['status']}"
+        )
     output = response.get("output")
     if isinstance(output, list):
         # A completed tool item and terminal output must describe the same
