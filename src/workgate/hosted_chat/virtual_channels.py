@@ -18,14 +18,22 @@ from .provider_common import (
     provider_scope,
 )
 from .provider_errors import ProviderStreamError
-
-STRATEGIES = (
-    "priority",
-    "round_robin",
-    "weighted_round_robin",
-    "least_connections",
-    "least_latency",
+from .virtual_channel_graph import (
+    STRATEGIES as STRATEGIES,
 )
+from .virtual_channel_graph import (
+    context_windows as context_windows,
+)
+from .virtual_channel_graph import (
+    direct_members as direct_members,
+)
+from .virtual_channel_graph import (
+    member_key as member_key,
+)
+from .virtual_channel_graph import (
+    physical_members as physical_members,
+)
+
 _MAX_AFFINITY_ENTRIES = 8192
 
 
@@ -50,77 +58,6 @@ def reset_virtual_state() -> None:
     _health.clear()
     _cursors.clear()
     _affinity.clear()
-
-
-def member_key(member: dict[str, Any]) -> tuple[str, str]:
-    return str(member["channel"]), str(member["model"])
-
-
-def direct_members(
-    value: dict[str, Any],
-    model: str,
-    *,
-    lookup: Callable[[str], dict[str, Any]],
-) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    result: list[tuple[dict[str, Any], dict[str, Any]]] = []
-    for member in (value.get("routes") or {}).get(model, []):
-        try:
-            stored = lookup(str(member["channel"]))
-            if member["model"] in stored.get("models", ()):
-                result.append((member, stored))
-        except KeyError, ValueError:
-            continue
-    return result
-
-
-def physical_members(
-    value: dict[str, Any],
-    model: str,
-    *,
-    lookup: Callable[[str], dict[str, Any]],
-) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Visit each reachable physical model once; never follow a cyclic branch."""
-    visited: set[tuple[str, str]] = set()
-    leaves: set[tuple[str, str]] = set()
-    result: list[tuple[dict[str, Any], dict[str, Any]]] = []
-
-    def walk(node: dict[str, Any], target: str, path: frozenset[str]) -> None:
-        name = str(node["name"])
-        key = (name, target)
-        if name in path or key in visited:
-            return
-        visited.add(key)
-        for member, stored in direct_members(node, target, lookup=lookup):
-            if stored.get("provider") == "virtual":
-                walk(stored, str(member["model"]), path | {name})
-            else:
-                mk = member_key(member)
-                if mk not in leaves:
-                    leaves.add(mk)
-                    result.append((member, stored))
-
-    walk(value, model, frozenset())
-    return result
-
-
-def context_windows(
-    value: dict[str, Any],
-    *,
-    lookup: Callable[[str], dict[str, Any]],
-) -> dict[str, int]:
-    result: dict[str, int] = {}
-    for model in value.get("models", ()):
-        members = physical_members(value, str(model), lookup=lookup)
-        limits = [
-            (stored.get("model_contexts") or {}).get(member["model"])
-            for member, stored in members
-        ]
-        int_limits = [
-            limit for limit in limits if type(limit) is int and limit > 0
-        ]
-        if limits and len(int_limits) == len(limits):
-            result[str(model)] = min(int_limits)
-    return result
 
 
 def choose(
@@ -272,7 +209,7 @@ async def stream_virtual(
     *,
     lookup: Callable[[str], dict[str, Any]],
     resolve_provider: Callable[[str, str], ProviderConfig],
-    transport: Callable[..., AsyncGenerator[Any]],
+    transport: Callable[..., Any],
     session: str | None = None,
     **kwargs: Any,
 ) -> AsyncGenerator[Any]:

@@ -49,6 +49,9 @@ class ProviderConfig:
     account_repository: ProviderRepository | None = field(
         default=None, repr=False, compare=False
     )
+    virtual_repository: ProviderRepository | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 def provider_scope(config: ProviderConfig) -> str:

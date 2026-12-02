@@ -8,12 +8,22 @@ import json
 import re
 import sqlite3
 import time
+from functools import cache
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
 from .database import SQLiteDatabase
 from .network import validate_provider_endpoint
 from .sampling import validate_sampling
+from .virtual_channel_graph import (
+    STRATEGIES as _VIRTUAL_STRATEGIES,
+)
+from .virtual_channel_graph import (
+    context_windows as _virtual_context_windows,
+)
+from .virtual_channel_graph import (
+    physical_members as _virtual_physical_members,
+)
 
 if TYPE_CHECKING:
     from .credential_cipher import CredentialCipher
@@ -107,6 +117,134 @@ def validate_connection(body: dict) -> tuple[str, str, str | None]:
     return kind, base, (key.strip() or None) if key else None
 
 
+def _validate_virtual_graph(value: dict, lookup) -> None:
+    """Check channel-level cycles, including references to currently missing models."""
+    active: set[str] = set()
+    visited: set[str] = set()
+    name = value["name"]
+
+    def visit(node: dict) -> None:
+        channel = node["name"]
+        if channel in active:
+            raise ValueError("Recursive virtual channel reference: " + channel)
+        if channel in visited:
+            return
+        active.add(channel)
+        for members in node["routes"].values():
+            for member in members:
+                target = member["channel"]
+                if target == name:
+                    raise ValueError(
+                        "Recursive virtual channel reference: " + name
+                    )
+                try:
+                    child = lookup(target)
+                except ValueError:
+                    continue
+                if child["provider"] == "virtual":
+                    visit(child)
+        active.remove(channel)
+        visited.add(channel)
+
+    visit(value)
+
+
+def _validate_virtual(body: dict, *, lookup) -> dict:
+    name = body.get("name")
+    if not isinstance(name, str) or not _valid_name(name):
+        raise ValueError("Invalid or reserved channel name")
+    routes = body.get("routes")
+    strategy = body.get("strategy", "priority")
+    affinity = body.get("session_affinity", True)
+    if (
+        strategy not in _VIRTUAL_STRATEGIES
+        or type(affinity) is not bool
+        or not isinstance(routes, dict)
+        or not 1 <= len(routes) <= 128
+    ):
+        raise ValueError("Invalid virtual channel configuration")
+    normalized: dict[str, list[dict]] = {}
+    for model, members in routes.items():
+        if (
+            not isinstance(model, str)
+            or not model.strip()
+            or model != model.strip()
+            or len(model) > 200
+            or any(ord(c) < 32 for c in model)
+        ):
+            raise ValueError("Invalid virtual model identifier")
+        if not isinstance(members, list) or not 1 <= len(members) <= 128:
+            raise ValueError("Every virtual model requires members")
+        seen: set[tuple[str, str]] = set()
+        normalized[model] = []
+        for member in members:
+            if not isinstance(member, dict):
+                raise ValueError("Invalid virtual model member")
+            channel = member.get("channel")
+            target = member.get("model")
+            weight = member.get("weight", 1)
+            if (
+                not isinstance(channel, str)
+                or not isinstance(target, str)
+                or type(weight) is not int
+                or not 1 <= weight <= 10000
+            ):
+                raise ValueError("Invalid virtual model member")
+            if channel == name:
+                raise ValueError("Recursive virtual channel reference: " + name)
+            stored = lookup(channel)
+            if target not in stored["models"]:
+                raise ValueError(
+                    "Members must reference existing channel models"
+                )
+            channel = stored.get("name") or stored["provider"]
+            if channel == name or (channel, target) in seen:
+                raise ValueError("Duplicate or recursive virtual model member")
+            seen.add((channel, target))
+            normalized[model].append(
+                {"channel": channel, "model": target, "weight": weight}
+            )
+    value = {
+        "name": name,
+        "provider": "virtual",
+        "base_url": "",
+        "api_key": None,
+        "keyless": False,
+        "allow_private_http": False,
+        "models": list(normalized),
+        "routes": normalized,
+        "strategy": strategy,
+        "session_affinity": affinity,
+        "auto_discover": False,
+        "model_contexts": {},
+    }
+    _validate_virtual_graph(value, lookup)
+    sampling = body.get("model_sampling")
+    if sampling is not None:
+        if (
+            not isinstance(sampling, dict)
+            or sampling.keys() - normalized.keys()
+        ):
+            raise ValueError(
+                "Sampling defaults must belong to configured models"
+            )
+        sampling = {
+            model: validate_sampling(
+                v,
+                provider="anthropic"
+                if any(
+                    stored["provider"] == "anthropic"
+                    for _, stored in _virtual_physical_members(
+                        value, model, lookup=lookup
+                    )
+                )
+                else None,
+            )
+            for model, v in sampling.items()
+        }
+    return {**value, "model_sampling": sampling}
+
+
 def _validate(body: dict) -> dict:
     kind, base, key = validate_connection(body)
     name = body.get("name")
@@ -183,7 +321,26 @@ def _validate(body: dict) -> dict:
     }
 
 
-def configured(value: dict) -> bool:
+def _effective_profile(value: dict, *, lookup=None) -> dict:
+    if value.get("provider") == "virtual" and lookup is not None:
+        return {
+            **value,
+            "model_contexts": _virtual_context_windows(value, lookup=lookup),
+        }
+    return value
+
+
+def configured(value: dict, *, lookup=None) -> bool:
+    if value.get("provider") == "virtual":
+        if lookup is None:
+            return bool(value.get("models"))
+        return any(
+            configured(stored, lookup=lookup)
+            for model in value.get("models", ())
+            for _, stored in _virtual_physical_members(
+                value, model, lookup=lookup
+            )
+        )
     return bool(
         value["models"]
         and (
@@ -200,7 +357,8 @@ def configured(value: dict) -> bool:
     )
 
 
-def _redact(value: dict) -> dict:
+def _redact(value: dict, *, lookup=None) -> dict:
+    value = _effective_profile(value, lookup=lookup)
     parsed = urlsplit(value["base_url"])
     return {
         "provider": value["provider"],
@@ -225,7 +383,16 @@ def _redact(value: dict) -> dict:
         "model_context_overrides": value.get("model_context_overrides") or {},
         "model_sync_at": value.get("model_sync_at"),
         "model_sync_error": value.get("model_sync_error"),
-        "configured": configured(value),
+        "configured": configured(value, lookup=lookup),
+        **(
+            {
+                k: value[k]
+                for k in ("routes", "strategy", "session_affinity")
+                if k in value
+            }
+            if value.get("provider") == "virtual"
+            else {}
+        ),
         **(
             {
                 "auth_method": value["auth_method"],
@@ -262,6 +429,19 @@ def _reference_types(db, name: str, *, legacy: bool = False) -> list[str]:
             params = (name,)
         if db.execute(query, params).fetchone():
             used_by.append(label)
+    rows = db.execute(
+        "SELECT value FROM settings WHERE owner=? AND key LIKE ?",
+        (_OWNER, _CHANNEL_PREFIX + "%"),
+    ).fetchall()
+    for row in rows:
+        item = json.loads(row[0])
+        if item.get("provider") == "virtual" and any(
+            member["channel"] in (aliases if legacy else (name,))
+            for members in item.get("routes", {}).values()
+            for member in members
+        ):
+            used_by.append("virtual model channels")
+            break
     return used_by
 
 
@@ -387,10 +567,17 @@ class ProviderRepository:
                 raise ValueError("Unknown model channel")
         return value
 
-    def profile(self, channel: str) -> dict:
+    def profile(self, channel: str, *, effective: bool = True) -> dict:
         """Internal inference profile; never return this object from a public route."""
         with self.database.read_snapshot() as db:
             value = self._profile_record(db, channel)
+            if effective and value.get("provider") == "virtual":
+
+                @cache
+                def lookup(ch: str) -> dict:
+                    return self._profile_record(db, ch)
+
+                value = _effective_profile(value, lookup=lookup)
         return {
             **{k: v for k, v in value.items() if k != "api_key_ciphertext"},
             "api_key": self._secret(value),
@@ -398,17 +585,25 @@ class ProviderRepository:
 
     def public_profiles(self) -> dict:
         with self.database.read_snapshot() as db:
+
+            @cache
+            def lookup(ch: str) -> dict:
+                return self._profile_record(db, ch)
+
             entries = []
             for kind in _DEFAULTS:
                 saved = self._read(db, _PREFIX + kind)
                 entries.append(
                     {
-                        **_redact(saved or self._default_profile(kind)),
+                        **_redact(
+                            saved or self._default_profile(kind),
+                            lookup=lookup,
+                        ),
                         "source": "saved" if saved is not None else "default",
                     }
                 )
             entries.extend(
-                {**_redact(value), "source": "named"}
+                {**_redact(value, lookup=lookup), "source": "named"}
                 for value in self._stored_channels(db)
             )
         return {"providers": entries}
@@ -434,6 +629,15 @@ class ProviderRepository:
         return old_name, key, previous_key
 
     def save(self, body: dict) -> dict:
+        if body.get("provider") == "virtual":
+            with self.database.read_snapshot() as db:
+
+                @cache
+                def lookup(ch: str) -> dict:
+                    return self._profile_record(db, ch)
+
+                value = _validate_virtual(body, lookup=lookup)
+            return self._save_validated(body, value)
         value = _validate(body)
         if value["auto_discover"]:
             raise ValueError(

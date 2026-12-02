@@ -37,9 +37,11 @@ from .provider_common import (
 from .provider_common import (
     bind_model_session as bind_model_session,
 )
-from .provider_profiles import ProviderRepository, canonical_channel
+from .provider_profiles import ProviderRepository, canonical_channel, configured
 from .provider_responses import stream_responses
 from .provider_tool_protocols import native_messages, stream_native_tools
+from .virtual_channel_graph import physical_members
+from .virtual_channels import stream_virtual
 
 
 def selected_provider(payload: dict, agent: dict | None = None) -> str:
@@ -64,6 +66,26 @@ def provider_config(
 ) -> ProviderConfig:
     value = repo.profile(provider)
     kind = value["provider"]
+    if kind == "virtual":
+        if not model and not value["models"]:
+            raise ValueError("No available models in this channel")
+        name = model or value["models"][0]
+        if name not in value.get("routes", {}):
+            raise ValueError("Unknown virtual model")
+        members = physical_members(
+            value, name, lookup=lambda ch: repo.profile(ch, effective=False)
+        )
+        if not any(configured(stored) for _, stored in members):
+            raise ValueError("Virtual model has no configured members")
+        return ProviderConfig(
+            "virtual",
+            name,
+            "",
+            "",
+            sampling=(value.get("model_sampling") or {}).get(name, {}),
+            channel=value["name"],
+            virtual_repository=repo,
+        )
     token, base = value.get("api_key", ""), value["base_url"]
     private_http = value.get("allow_private_http", False)
     validate_provider_endpoint(base, allow_private_http=private_http)
@@ -143,6 +165,32 @@ async def stream_model(
     emit_finish_reason: bool = False,
 ) -> AsyncIterator[str | ModelUsage | ModelFinish | ModelThought]:
     """Stream user-visible answer text without buffering the provider response."""
+    if config.provider == "virtual":
+        repo = config.virtual_repository
+        if repo is None or not config.channel:
+            raise ValueError("Virtual channel repository is not available")
+        async for event in stream_virtual(
+            config.channel,
+            config.model,
+            messages,
+            lookup=lambda ch: repo.profile(ch, effective=False),
+            resolve_provider=lambda ch, m: (
+                bind_model_session(
+                    provider_config(repo, ch, m, allow_account=True),
+                    config.session_id,
+                )
+                if config.session_id
+                else provider_config(repo, ch, m, allow_account=True)
+            ),
+            transport=stream_model,
+            session=config.session_id,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            top_p=top_p,
+            emit_finish_reason=emit_finish_reason,
+        ):
+            yield event
+        return
     if config.provider == "openai-responses":
         async for event in stream_responses(
             config,
@@ -302,6 +350,32 @@ async def stream_model_with_tools(
     str | ModelToolCall | ModelUsage | ModelThought | ModelFinish
 ]:
     """Stream text and complete, validated tool proposals for each protocol."""
+    if config.provider == "virtual":
+        repo = config.virtual_repository
+        if repo is None or not config.channel:
+            raise ValueError("Virtual channel repository is not available")
+        async for event in stream_virtual(
+            config.channel,
+            config.model,
+            messages,
+            lookup=lambda ch: repo.profile(ch, effective=False),
+            resolve_provider=lambda ch, m: (
+                bind_model_session(
+                    provider_config(repo, ch, m, allow_account=True),
+                    config.session_id,
+                )
+                if config.session_id
+                else provider_config(repo, ch, m, allow_account=True)
+            ),
+            transport=stream_model_with_tools,
+            session=config.session_id,
+            tools=tools,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            top_p=top_p,
+        ):
+            yield event
+        return
     if config.provider == "openai-responses":
         async for event in stream_responses(
             config,
