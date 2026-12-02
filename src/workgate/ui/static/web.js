@@ -330,6 +330,10 @@ void (async () => {
     authMode: text(config.authMode),
     showSignOut: false,
   };
+  const hostedChatLink = document.getElementById("hosted-chat-link");
+  if (hostedChatLink && config.hostedChatEnabled === true) {
+    hostedChatLink.hidden = false;
+  }
   const navigation = reactNavigation.mount(
     document.getElementById("app-header-navigation"),
     navigateTo,

@@ -45,9 +45,21 @@ _ROOT_ASSETS = {
 
 
 def _packaged_assets() -> Path:
-    return (
+    packaged = (
         Path(__file__).resolve().parents[2] / "hosted_chat" / "workspace_assets"
     )
+    if (packaged / "index.html").is_file():
+        return packaged
+    source_dist = (
+        Path(__file__).resolve().parents[4]
+        / "ui"
+        / "workspace"
+        / "client"
+        / "dist"
+    )
+    if (source_dist / "index.html").is_file():
+        return source_dist
+    return packaged
 
 
 def _script_hashes(index: str) -> str:

@@ -139,3 +139,64 @@ def test_oauth_start_rejects_non_admin_and_remote_http(tmp_path, monkeypatch):
         )
         assert res.status_code == 400
         assert "HTTPS" in res.json()["error"]
+
+
+def test_virtual_channel_http_put_and_delete_protection(tmp_path, monkeypatch):
+    app, principal = _make_app(tmp_path)
+    monkeypatch.setattr(mod, "_principal", lambda runtime, request: principal)
+
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        r1 = client.put(
+            "/api/ui/chat/providers",
+            json={
+                "name": "ChanA",
+                "provider": "openai",
+                "base_url": "https://api.openai.com/v1",
+                "models": ["m1"],
+                "auto_discover": False,
+                "model_contexts": {"m1": 65536},
+            },
+        )
+        assert r1.status_code == 200
+        r2 = client.put(
+            "/api/ui/chat/providers",
+            json={
+                "name": "ChanB",
+                "provider": "openai",
+                "base_url": "https://api.openai.com/v1",
+                "models": ["m2"],
+                "auto_discover": False,
+                "model_contexts": {"m2": 32768},
+            },
+        )
+        assert r2.status_code == 200
+        rv = client.put(
+            "/api/ui/chat/providers",
+            json={
+                "name": "Pool",
+                "provider": "virtual",
+                "strategy": "weighted_round_robin",
+                "session_affinity": True,
+                "routes": {
+                    "alias": [
+                        {"channel": "ChanA", "model": "m1", "weight": 3},
+                        {"channel": "ChanB", "model": "m2", "weight": 1},
+                    ]
+                },
+                "model_sampling": {},
+            },
+        )
+        assert rv.status_code == 200
+        assert any(
+            p.get("name") == "Pool" and p.get("provider") == "virtual"
+            for p in rv.json()["providers"]
+        )
+
+        # Referenced member deletion returns 409 can_force=True
+        rd = client.request(
+            "DELETE",
+            "/api/ui/chat/providers",
+            json={"name": "ChanA", "force": False},
+        )
+        assert rd.status_code == 409
+        assert rd.json()["can_force"] is True

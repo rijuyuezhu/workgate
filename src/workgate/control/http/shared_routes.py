@@ -5,7 +5,11 @@ from starlette.routing import BaseRoute
 from ...config.control import ControlConfig
 from ...http.public_routes import public_http_routes
 from ...oauth.http.routes import oauth_public_routes
-from ...ui.http.routes import UI_API_PREFIX, human_ui_routes
+from ...ui.http.routes import (
+    UI_API_PREFIX,
+    human_ui_routes,
+    workspace_asset_routes,
+)
 from ..executor_bootstrap import executor_bootstrap_routes
 from ..runtime import ControlRuntime
 from .config_inspection import config_inspection_routes
@@ -74,6 +78,9 @@ def control_http_routes(
             event_admin, event_ingress = hosted_chat_event_routes(runtime)
             ui_routes.extend([*event_admin, *event_ingress])
             ui_public_routes.extend(event_ingress)
+            chat_assets = workspace_asset_routes(settings.ui_path)
+            ui_routes.extend(chat_assets)
+            ui_public_routes.extend(chat_assets)
         ui_routes.extend(config_inspection_routes(api_prefix=UI_API_PREFIX))
         ui_routes.extend(
             executor_admin_routes(
