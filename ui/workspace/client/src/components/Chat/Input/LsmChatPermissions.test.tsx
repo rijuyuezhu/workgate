@@ -119,7 +119,6 @@ it('shows inherited machine access in a saved chat and leaves token scopes untou
 it('renders permissions in the selected non-Chinese language', async () => {
   await changeLanguageSafely('en');
   mount('new');
-  fireEvent.click(screen.getByRole('button', { name: 'Tool permissions' }));
   expect(screen.getByRole('button', { name: 'Instance defaults' })).toBeInTheDocument();
   expect(await screen.findByRole('button', { name: 'local Read/write' })).toBeInTheDocument();
 });

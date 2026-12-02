@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronDown, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ApprovalModeSetting from '../approval/ApprovalModeSetting';
 import { request } from 'librechat-data-provider';
@@ -85,23 +83,49 @@ function MachineAccessRow({
 }
 
 /** A UI-only exposure preference. Tokens and OAuth scopes are never modified. */
+/** Keep the unsent draft alive for the lifetime of the composer, not the dialog. */
+export function useDraftMachinePermissions(
+  conversationId?: string | null,
+  projectId?: string | null,
+  index = 0,
+) {
+  const client = useQueryClient();
+  const hasChat = !!conversationId && !['new', 'new_conversation'].includes(conversationId);
+  const draftKey = useMemo(
+    () => ['lsm', 'draft-machine-permissions', index, projectId || ''],
+    [index, projectId],
+  );
+  const draftQuery = useQuery<Record<string, Access>>({
+    queryKey: draftKey,
+    enabled: false,
+    queryFn: async () => ({}),
+  });
+  useEffect(() => {
+    if (hasChat) return;
+    return () => {
+      if (client.getQueryData(draftKey) !== undefined) client.setQueryData(draftKey, {});
+    };
+  }, [client, draftKey, hasChat]);
+  return { draftKey, draftQuery };
+}
+
 export default function LsmChatPermissions({
   conversationId,
   projectId = null,
+  draft,
 }: {
   conversationId?: string | null;
   projectId?: string | null;
+  draft?: ReturnType<typeof useDraftMachinePermissions>;
 }) {
   const localize = useLocalize();
   const client = useQueryClient();
   const hasChat = !!conversationId && !['new', 'new_conversation'].includes(conversationId);
   const chatId = hasChat ? conversationId! : '';
-  const [open, setOpen] = useState(false);
+  const open = true;
+  void draft;
   const [scope, setScope] = useState<Scope>(hasChat ? 'chat' : projectId ? 'project' : 'global');
   const [selectedProjectId, setSelectedProjectId] = useState('');
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ right: 8, bottom: 80 });
 
   const chat = useQuery<ChatPolicy>({
     queryKey: ['lsm', 'native-machine-policy', chatId],
@@ -151,40 +175,8 @@ export default function LsmChatPermissions({
   useEffect(() => {
     setScope(hasChat ? 'chat' : projectId ? 'project' : 'global');
     setSelectedProjectId('');
-    setOpen(false);
   }, [chatId, hasChat, projectId]);
 
-  useEffect(() => {
-    if (!open) return;
-    const reposition = () => {
-      const bounds = trigger.current?.getBoundingClientRect();
-      if (!bounds) return;
-      setPosition({
-        right: Math.max(8, window.innerWidth - bounds.right),
-        bottom: Math.max(8, window.innerHeight - bounds.top + 8),
-      });
-    };
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    const onOutsideClick = (event: PointerEvent) => {
-      if (!panel.current?.contains(event.target as Node) &&
-          !trigger.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    reposition();
-    window.addEventListener('resize', reposition);
-    window.addEventListener('scroll', reposition, true);
-    document.addEventListener('keydown', onEscape);
-    document.addEventListener('pointerdown', onOutsideClick);
-    return () => {
-      window.removeEventListener('resize', reposition);
-      window.removeEventListener('scroll', reposition, true);
-      document.removeEventListener('keydown', onEscape);
-      document.removeEventListener('pointerdown', onOutsideClick);
-    };
-  }, [open]);
 
   const active: Scope = scope === 'chat' && !hasChat ? (projectId ? 'project' : 'global') : scope;
   const selected = active === 'global' ? global : active === 'project' ? project : chat;
@@ -232,33 +224,8 @@ export default function LsmChatPermissions({
     (active === 'project' && (project.isError || projects.isError));
 
   return (
-    <>
-      <button type="button" ref={trigger} aria-haspopup="dialog" aria-expanded={open}
-        aria-label={localize('com_lsm_permission_tool_permissions')} title={localize('com_lsm_permission_tool_permissions')}
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-text-primary ${
-          open ? 'bg-surface-hover text-text-primary' : 'text-text-secondary'
-        }`}
-        onClick={() => setOpen((wasOpen) => !wasOpen)}>
-        <ShieldCheck size={15} aria-hidden="true" />
-        <span>{localize('com_lsm_permission_permissions')}</span>
-        <ChevronDown size={12} aria-hidden="true" className={open ? 'rotate-180' : ''} />
-      </button>
-
-      {open && createPortal(
-        <div ref={panel} role="dialog" aria-label={localize('com_lsm_permission_tool_permissions')}
-          className="lsm-permissions-dialog fixed z-[1000] flex w-96 max-w-[calc(100vw-16px)] max-h-[min(70vh,650px)] flex-col overflow-hidden rounded-2xl border border-border-light bg-surface-primary text-text-primary shadow-xl"
-          style={{ right: position.right, bottom: position.bottom }}>
-          <div className="flex shrink-0 items-start justify-between gap-2 px-4 pb-3 pt-4">
-            <div>
-              <h2 className="text-sm font-semibold">{localize('com_lsm_permission_tool_permissions')}</h2>
-              <p className="mt-1 text-xs text-text-secondary">{localize('com_lsm_permission_description')}</p>
-            </div>
-            <button type="button" aria-label={localize('com_lsm_permission_close')} onClick={() => setOpen(false)}
-              className="rounded-md p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary">
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="mx-4 flex shrink-0 gap-1 rounded-lg bg-surface-secondary p-1" role="group" aria-label={localize('com_lsm_permission_scope')}>
+    <div className="space-y-2">
+      <div className="flex shrink-0 gap-1 rounded-lg bg-surface-secondary p-1" role="group" aria-label={localize('com_lsm_permission_scope')}>
             {(['chat', 'project', 'global'] as const).filter((item) => item !== 'chat' || hasChat)
               .map((item) => (
                 <button type="button" key={item} aria-pressed={active === item}
@@ -273,7 +240,7 @@ export default function LsmChatPermissions({
               ))}
           </div>
 
-          <div className="min-h-0 overflow-y-auto px-4 pb-4 pt-3">
+          <div className="min-h-0 pt-3">
             {active === 'project' && (
               associatedProject ? (
                 <div className="mb-3 rounded-lg bg-surface-secondary px-3 py-2 text-xs text-text-secondary">
@@ -330,8 +297,7 @@ export default function LsmChatPermissions({
                 active === 'project' ? localize('com_lsm_permission_project_help') :
                   localize('com_lsm_permission_chat_help')}
             </p>
-          </div>
-        </div>, document.body)}
-    </>
+
+    </div>
   );
 }
