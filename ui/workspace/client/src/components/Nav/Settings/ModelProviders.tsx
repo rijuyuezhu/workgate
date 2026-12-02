@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
+import { X } from 'lucide-react';
 import useLocalize from '~/hooks/useLocalize';
 import type { TranslationKeys } from '~/hooks/useLocalize';
 import { useQueryClient } from '@tanstack/react-query';
@@ -6,7 +8,14 @@ import { request, QueryKeys } from 'librechat-data-provider';
 import SamplingFields, { samplingDraft, parseSampling } from '~/components/Endpoints/SamplingFields';
 import type { Sampling, SamplingDraft } from '~/components/Endpoints/SamplingFields';
 
-type Kind = 'openai' | 'openai-responses' | 'anthropic' | 'google';
+type Kind = 'openai' | 'openai-responses' | 'anthropic' | 'google' | 'virtual';
+type Member = { channel: string; model: string; weight: number };
+type VirtualModel = { id: number; model: string; members: Member[] };
+const strategies = [
+  ['priority', 'com_lsm_channel_priority'], ['round_robin', 'com_lsm_channel_round_robin'],
+  ['weighted_round_robin', 'com_lsm_channel_weighted_round_robin'],
+  ['least_connections', 'com_lsm_channel_least_connections'], ['least_latency', 'com_lsm_channel_least_latency'],
+] as const;
 type Source = 'default' | 'environment' | 'saved' | 'named';
 type Profile = {
   name?: string;
@@ -24,13 +33,18 @@ type Profile = {
   auth_method?: string;
   oauth_error?: string | null;
   source: Source;
+  routes?: Record<string, Member[]>;
+  strategy?: string;
+  session_affinity?: boolean;
 };
 type Profiles = { providers: Profile[]; canManage?: boolean };
 type DiscoveredModels = { models: string[]; model_contexts: Record<string, number> };
 type Draft = { name: string; provider: Kind; base: string; models: string;
   autoDiscover: boolean; reportedContexts: Record<string, number>;
-  contexts: Record<string, string>; sampling: Record<string, SamplingDraft>; apiKey: string };
+  contexts: Record<string, string>; sampling: Record<string, SamplingDraft>; apiKey: string;
+  strategy: string; affinity: boolean; virtualModels: VirtualModel[] };
 type Editor = { original: Profile | null };
+
 const input = 'w-full rounded-lg border border-border-medium bg-surface-primary px-3 py-2 text-sm text-text-primary';
 const button = 'rounded-lg border border-border-medium px-3 py-2 text-sm text-text-primary hover:bg-surface-secondary disabled:opacity-40';
 const kinds: { value: Kind; label: TranslationKeys; defaultUrl: string }[] = [
@@ -42,7 +56,7 @@ const kinds: { value: Kind; label: TranslationKeys; defaultUrl: string }[] = [
 const channelId = (profile: Profile) => profile.name ?? 'legacy:' + profile.provider;
 const newDraft = (): Draft => ({ name: '', provider: 'openai', base: kinds[0].defaultUrl,
   autoDiscover: true, reportedContexts: {},
-  models: '', contexts: {}, sampling: {}, apiKey: '' });
+  models: '', contexts: {}, sampling: {}, apiKey: '', strategy: 'priority', affinity: true, virtualModels: [] });
 const errorMessage = (reason: unknown) => {
   const error = reason as { response?: { data?: { detail?: string; message?: string } | string }; message?: string };
   const data = error?.response?.data;
@@ -57,6 +71,7 @@ const errorMessage = (reason: unknown) => {
 export default function ModelProviders() {
   const localize = useLocalize();
   const protocolLabel = (provider: Kind) => {
+    if (provider === 'virtual') return localize('com_lsm_channel_virtual');
     const key = kinds.find((kind) => kind.value === provider)?.label;
     return key ? localize(key) : provider;
   };
@@ -66,6 +81,12 @@ export default function ModelProviders() {
   const [loading, setLoading] = useState(true);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [addMenu, setAddMenu] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (addMenu) {
+      addMenuRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [addMenu]);
   const [canManage, setCanManage] = useState(false);
   const [draft, setDraft] = useState<Draft>(newDraft);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -78,7 +99,8 @@ export default function ModelProviders() {
   const [previewRevision, setPreviewRevision] = useState(0);
   const url = '/api/ui/chat/providers';
   const channels = profiles.filter((profile) => profile.source !== 'default');
-  const draftModels = [...new Set(draft.models.split(/[\n,]/).map((model) => model.trim()).filter(Boolean))];
+  const isVirtual = draft.provider === 'virtual';
+  const draftModels = isVirtual ? draft.virtualModels.map((model) => model.model.trim()).filter(Boolean) : [...new Set(draft.models.split(/[\n,]/).map((model) => model.trim()).filter(Boolean))];
 
   useEffect(() => {
     let live = true;
@@ -99,17 +121,23 @@ export default function ModelProviders() {
     await Promise.all([QueryKeys.models, QueryKeys.endpoints, QueryKeys.tokenConfig].map((name) =>
       client.invalidateQueries({ queryKey: [name], refetchType: 'all' })));
   };
-  const beginAdd = () => {
+  const beginAdd = (virtual = false) => {
     if (!canManage) return;
     setAddMenu(false);
     setEditor({ original: null });
-    setDraft(newDraft());
+    setDraft(virtual ? { ...newDraft(), provider: 'virtual', base: '', autoDiscover: false } : newDraft());
     setPreview('idle');
     setPreviewError('');
     setConfirmDelete(null);
     setForceDelete(null);
     setError('');
     setSuccess('');
+  };
+  const closeEditor = () => {
+    if (busy) return;
+    setEditor(null);
+    setDraft(newDraft());
+    setError('');
   };
   const beginEdit = (profile: Profile) => {
     if (!canManage) return;
@@ -128,12 +156,15 @@ export default function ModelProviders() {
       ).map(([key, value]) => [key, String(value)])),
       sampling: Object.fromEntries(Object.entries(profile.model_sampling ?? {}).map(([model, value]) => [model, samplingDraft(value)])),
       apiKey: '',
+      strategy: profile.strategy ?? 'priority', affinity: profile.session_affinity ?? true,
+      virtualModels: Object.entries(profile.routes ?? {}).map(([model, members], id) => ({ id, model, members })),
     });
     setConfirmDelete(null);
     setForceDelete(null);
     setError('');
     setSuccess('');
   };
+
   const original = editor?.original;
   const base = draft.base.trim().replace(/\/+$/, '');
   const apiKey = draft.apiKey.trim();
@@ -212,7 +243,7 @@ export default function ModelProviders() {
       await refresh();
       const current = updated.providers.find((item) => channelId(item) === channelId(profile));
       if (current?.model_sync_error) setError(current.model_sync_error);
-      else setSuccess('Model information refreshed.');
+      else setSuccess(localize('com_lsm_channel_refreshed'));
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
@@ -229,6 +260,25 @@ export default function ModelProviders() {
       const name = draft.name.trim();
       if ((!original || original.name) && !name) throw new Error(localize('com_lsm_channel_name_required'));
       const models = draftModels;
+      if (isVirtual) {
+        if (draft.virtualModels.length !== models.length || new Set(models).size !== models.length ||
+            !models.length || draft.virtualModels.some((model) => !model.members.length)) {
+          throw new Error(localize('com_lsm_channel_virtual_invalid'));
+        }
+        const modelSampling = Object.fromEntries(models
+          .map((model) => [model, parseSampling(draft.sampling[model] ?? samplingDraft())] as const)
+          .filter(([, value]) => Object.keys(value).length > 0));
+        await request.put(url, {
+          name, provider: 'virtual', strategy: draft.strategy, session_affinity: draft.affinity,
+          routes: Object.fromEntries(draft.virtualModels.map((model) => [model.model.trim(), model.members])),
+          model_sampling: modelSampling,
+          ...(original?.name && name !== original.name ? { previous_name: original.name } : {}),
+        });
+        await refresh();
+        setEditor(null);
+        setSuccess(localize('com_lsm_channel_saved'));
+        return;
+      }
       const contexts = draft.contexts;
       const modelContexts: Record<string, number> = {};
       for (const model of models) {
@@ -290,42 +340,39 @@ export default function ModelProviders() {
     }
   };
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="space-y-1">
-        
-        <p className="text-sm text-text-secondary">{localize('com_lsm_channel_description')}</p>
-      </div>
-      <div className="relative">
+    <div className="space-y-3">
+      <p className="text-sm text-text-secondary">{localize('com_lsm_channel_description')}</p>
+      <div>
         <button type="button" disabled={busy || !canManage} onClick={() => setAddMenu((value) => !value)}
           aria-label={localize('com_lsm_channel_add')} aria-expanded={addMenu} aria-haspopup="menu" className={button}>{localize('com_lsm_channel_add')} ▾</button>
-        {canManage && addMenu && <div role="menu" className="absolute right-0 z-20 mt-1 min-w-52 rounded-lg border border-border-medium bg-surface-primary p-1 shadow-lg">
-          <button role="menuitem" type="button" onClick={beginAdd} className="block w-full rounded px-3 py-2 text-left text-sm hover:bg-surface-secondary">Manual configuration</button>
-
+        {canManage && addMenu && <div ref={addMenuRef} role="menu" aria-label={localize('com_lsm_channel_add')} className="mt-1 w-max min-w-0 max-w-full rounded-lg border border-border-medium bg-surface-primary p-1 shadow-lg">
+          <button role="menuitem" type="button" onClick={() => beginAdd()} className="block w-full break-words rounded px-3 py-2 text-left text-sm hover:bg-surface-secondary">{localize('com_lsm_channel_manual_config')}</button>
+          <button role="menuitem" type="button" onClick={() => beginAdd(true)}
+            className="block w-full break-words rounded px-3 py-2 text-left text-sm hover:bg-surface-secondary">{localize('com_lsm_channel_virtual')}</button>
         </div>}
       </div>
     </div>
     {!loading && !canManage && <p role="note" className="text-sm text-text-secondary">Controller administration is required to change model channels.</p>}
-    {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
-    {success && <p role="status" className="text-sm text-text-primary">{success}</p>}
+    {!editor && error && <p role="alert" className="text-sm text-status-error">{error}</p>}
+    {!editor && success && <p role="status" className="text-sm text-text-primary">{success}</p>}
     {loading ? <p className="text-sm text-text-secondary">{localize('com_lsm_channel_loading')}</p> : (
       channels.length ? <ul aria-label={localize('com_lsm_channel_configured')} className="divide-y divide-border-light rounded-lg border border-border-light">
         {channels.map((profile) => <li key={channelId(profile)} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div className="min-w-0 flex-1">
             <p className="break-words font-medium text-text-primary">{channelLabel(profile)}</p>
             <p className="text-xs text-text-secondary">{protocolLabel(profile.provider)} · {localize('com_lsm_channel_model_count', { count: profile.models.length })}
-              {profile.auth_method && ' · ' + profile.auth_method + ' account'}
               {profile.source === 'environment'  ? localize('com_lsm_channel_environment') : ''}
               {profile.source === 'saved' ? localize('com_lsm_channel_legacy') : ''}
             </p>
             {profile.oauth_error && <p className="text-xs text-status-error">Account authorization expired · reauthorization is not available in this workspace</p>}
             {profile.auto_discover && <p className="text-xs text-text-secondary">
-              {profile.model_sync_error ? 'Sync failed · using saved models' :
-                profile.model_sync_at ? 'Synced ' + new Date(profile.model_sync_at * 1000).toLocaleString() : 'Automatic discovery'}
+              {profile.model_sync_error ? localize('com_lsm_channel_sync_failed') :
+                profile.model_sync_at ? localize('com_lsm_channel_synced', { date: new Date(profile.model_sync_at * 1000).toLocaleString() }) : localize('com_lsm_channel_auto_discovery')}
             </p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {profile.auto_discover && <button type="button" className={button} disabled={busy || !canManage || editor != null}
-              onClick={() => void refreshSaved(profile)} aria-label={'Refresh ' + channelLabel(profile)}>{localize('com_ui_refresh')}</button>}
+              onClick={() => void refreshSaved(profile)} aria-label={localize('com_lsm_channel_refresh_name', { name: channelLabel(profile) })}>{localize('com_ui_refresh')}</button>}
             <button type="button" className={button} disabled={busy || !canManage} onClick={() => beginEdit(profile)} aria-label={localize('com_lsm_channel_edit_name', { name: channelLabel(profile) })}>{localize('com_ui_edit')}</button>
             {profile.source !== 'environment' && (
               confirmDelete === channelId(profile) ? <>
@@ -345,84 +392,171 @@ export default function ModelProviders() {
         </li>)}
       </ul> : <p className="rounded-lg border border-dashed border-border-medium p-5 text-sm text-text-secondary">{localize('com_lsm_channel_empty')}</p>
     )}
-    {canManage && editor && <form aria-label={localize('com_lsm_channel_configuration')} className="space-y-4 rounded-lg border border-border-medium bg-surface-secondary p-4" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      <h3 className="font-semibold text-text-primary">{editor.original ? localize('com_lsm_channel_edit_name', { name: channelLabel(editor.original) }) : localize('com_lsm_channel_add')}</h3>
-      <div inert={busy ? '' : undefined} className="grid min-w-0 gap-4 sm:grid-cols-2">
-        {(!editor.original || editor.original.name) && <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_name')}</span>
-          <input aria-label={localize('com_lsm_channel_name')} className={input} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder={localize('com_lsm_channel_name_example')} maxLength={64} required />
-        </label>}
-        <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_protocol')}</span>
-          <select aria-label={localize('com_lsm_channel_provider')} className={input} value={draft.provider} disabled={Boolean(editor.original)} onChange={(event) => {
-            const provider = event.target.value as Kind;
-            setDraft({ ...draft, provider, base: kinds.find((kind) => kind.value === provider)?.defaultUrl ?? '' });
-          }}>
-            {kinds.map((kind) => <option key={kind.value} value={kind.value}>{localize(kind.label)}</option>)}
-          </select>
-        </label>
-        <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_base_url')}</span>
-          <input aria-label={localize('com_lsm_channel_model_base_url')} className={input} value={draft.base} disabled={Boolean(original?.auth_method)} onChange={(event) => setDraft({ ...draft, base: event.target.value })} required />
-        </label>
-        {original?.auth_method ? <div className="space-y-1 text-sm text-text-primary">
-          <span>Account authorization</span>
-          <p className="text-text-secondary">{original.oauth_error ? 'Reauthorization required' : 'Connected · credentials refresh automatically'}</p>
-        </div> : <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_key')}</span>
-          <input type="password" autoComplete="new-password" aria-label={localize('com_lsm_channel_model_key')} className={input} value={draft.apiKey} onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} placeholder={editor.original?.configured ? localize('com_lsm_channel_keep_key') : localize('com_lsm_channel_optional_key')} />
-        </label>}
-        <div className="space-y-3 sm:col-span-2">
-          <label className="flex items-center justify-between gap-3 text-sm font-medium text-text-primary">
-            <span>Automatically discover model information</span>
-            <input type="checkbox" role="switch" aria-label="Automatically discover model information"
-              checked={draft.autoDiscover} onChange={(event) => toggleDiscovery(event.target.checked)} />
-          </label>
-          {draft.autoDiscover ? <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-text-secondary" role="status">
-                {preview === 'loading' ? 'Discovering models…' : preview === 'ready' ?
-                  `Discovered ${draftModels.length} models` : preview === 'error' ?
-                  'Discovery failed · keeping current models' : `${draftModels.length} models · automatic sync`}
-              </p>
-              <button type="button" disabled={busy || preview === 'loading' || !base}
-                onClick={() => setPreviewRevision((value) => value + 1)} className={button}
-                aria-label="Refresh model information">{localize('com_ui_refresh')}</button>
+    {canManage && editor && <Dialog open onClose={closeEditor} className="relative z-[60]">
+      <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-center justify-center p-2 sm:p-4">
+        <DialogPanel className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-medium bg-surface-dialog shadow-2xl">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border-light px-4 py-3">
+            <DialogTitle className="min-w-0 break-words font-semibold text-text-primary">{editor.original ? localize('com_lsm_channel_edit_name', { name: channelLabel(editor.original) }) : localize('com_lsm_channel_add')}</DialogTitle>
+            <button type="button" disabled={busy} onClick={closeEditor} aria-label={localize('com_ui_close')} className="shrink-0 rounded-lg p-1 text-text-secondary hover:bg-surface-hover disabled:opacity-40">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </header>
+          <form aria-label={localize('com_lsm_channel_configuration')} className="flex min-h-0 flex-col" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
+              {success && <p role="status" className="text-sm text-text-primary">{success}</p>}
+              <div inert={busy ? '' : undefined} className="grid min-w-0 gap-4 sm:grid-cols-2">
+                {(!editor.original || editor.original.name) && <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_name')}</span>
+                  <input aria-label={localize('com_lsm_channel_name')} className={input} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder={localize('com_lsm_channel_name_example')} maxLength={64} required />
+                </label>}
+                {isVirtual ? <>
+                  <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_strategy')}</span>
+                    <select className={input} value={draft.strategy} onChange={(event) => setDraft({ ...draft, strategy: event.target.value })}>
+                      {strategies.map(([value, label]) => <option key={value} value={value}>{localize(label)}</option>)}
+                    </select>
+                  </label>
+                  <label className="flex items-center justify-between gap-3 text-sm font-medium text-text-primary sm:col-span-2">
+                    {localize('com_lsm_channel_affinity')}
+                    <input type="checkbox" role="switch" checked={draft.affinity} onChange={(event) => setDraft({ ...draft, affinity: event.target.checked })} />
+                  </label>
+                  <div className="space-y-3 sm:col-span-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-text-primary">{localize('com_ui_model')}</span>
+                      <button type="button" className={button} onClick={() => setDraft((old) => ({
+                        ...old, virtualModels: [...old.virtualModels, { id: Math.max(-1, ...old.virtualModels.map((m) => m.id)) + 1, model: '', members: [] }],
+                      }))}>{localize('com_lsm_channel_add_model')}</button>
+                    </div>
+                    {draft.virtualModels.map((model) => {
+                      const update = (next: Partial<VirtualModel>) => setDraft((old) => ({
+                        ...old, virtualModels: old.virtualModels.map((m) => m.id === model.id ? { ...m, ...next } : m),
+                      }));
+                      // Exclude self and any channel that already reaches this channel.
+                      const blocked = new Set([draft.name.trim(), editor.original?.name]);
+                      const reachesSelf = (name: string, visited = new Set<string>()): boolean => {
+                        if (blocked.has(name)) return true;
+                        if (visited.has(name)) return false;
+                        visited.add(name);
+                        const channel = channels.find((p) => p.name === name);
+                        return Object.values(channel?.routes ?? {}).some((members) =>
+                          members.some((member) => reachesSelf(member.channel, visited)));
+                      };
+                      const candidates = channels.filter((p) => !reachesSelf(p.name ?? p.provider)).flatMap((p) =>
+                        p.models.map((m) => ({ channel: p.name ?? p.provider, model: m, weight: 1 })));
+                      const available = candidates.filter((c) => !model.members.some((m) => m.channel === c.channel && m.model === c.model));
+                      const limits = model.members.map((m) => channels.find((p) => (p.name ?? p.provider) === m.channel)?.model_contexts?.[m.model]);
+                      const limit = limits.length && limits.every((n) => typeof n === 'number') ? Math.min(...limits as number[]) : null;
+                      return <div key={model.id} className="space-y-2 rounded-lg border border-border-medium p-3">
+                        <div className="flex items-center gap-2">
+                          <input className={input} value={model.model} aria-label={localize('com_lsm_channel_identifiers')} placeholder={localize('com_lsm_channel_identifiers')} required
+                            onChange={(event) => update({ model: event.target.value })} />
+                          <button type="button" className={button} onClick={() => setDraft((old) => ({ ...old, virtualModels: old.virtualModels.filter((m) => m.id !== model.id) }))}>{localize('com_ui_delete')}</button>
+                        </div>
+                        <p className="text-xs text-text-secondary">{localize('com_ui_context_window')}: {limit ? limit.toLocaleString() : localize('com_ui_unknown')}</p>
+                        <p className="text-sm text-text-secondary">{localize('com_lsm_channel_members')}</p>
+                        {model.members.map((m, index) => <div key={JSON.stringify([m.channel, m.model])} className="flex flex-wrap items-center gap-2 rounded border border-border-light p-2">
+                          {draft.strategy === 'priority' && <button type="button" className={button} disabled={!index}
+                            aria-label={localize('com_lsm_channel_move_up')} onClick={() => {
+                              const members = [...model.members]; [members[index - 1], members[index]] = [members[index], members[index - 1]];
+                              update({ members });
+                            }}>↑</button>}
+                          <div className="min-w-0 flex-1 break-all text-sm">{m.channel}<div className="text-xs text-text-secondary">{m.model}</div></div>
+                          {draft.strategy === 'weighted_round_robin' && <input className={input + ' max-w-24'} type="number" min={1} max={10000} required
+                            aria-label={localize('com_lsm_channel_weight')} value={m.weight} onChange={(event) => update({
+                              members: model.members.map((item, i) => i === index ? { ...item, weight: Number(event.target.value) } : item),
+                            })} />}
+                          <button type="button" className={button} onClick={() => update({ members: model.members.filter((_, i) => i !== index) })}>{localize('com_ui_delete')}</button>
+                        </div>)}
+                        <select className={input} aria-label={localize('com_lsm_channel_add_member')} value="" disabled={!available.length} onChange={(event) => {
+                          const selected = available[Number(event.target.value)];
+                          if (event.target.value !== '' && selected) update({ members: [...model.members, selected] });
+                        }}>
+                          <option value="" disabled>{localize('com_lsm_channel_add_member')}</option>
+                          {available.map((m, i) => <option key={JSON.stringify([m.channel, m.model])} value={i}>{m.channel} / {m.model}</option>)}
+                        </select>
+                      </div>;
+                    })}
+                  </div>
+                </> : <>
+                <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_protocol')}</span>
+                  <select aria-label={localize('com_lsm_channel_provider')} className={input} value={draft.provider} disabled={Boolean(editor.original)} onChange={(event) => {
+                    const provider = event.target.value as Kind;
+                    setDraft({ ...draft, provider, base: kinds.find((kind) => kind.value === provider)?.defaultUrl ?? '' });
+                  }}>
+                    {kinds.map((kind) => <option key={kind.value} value={kind.value}>{localize(kind.label)}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_base_url')}</span>
+                  <input aria-label={localize('com_lsm_channel_model_base_url')} className={input} value={draft.base} disabled={Boolean(original?.auth_method)} onChange={(event) => setDraft({ ...draft, base: event.target.value })} required />
+                </label>
+                {original?.auth_method ? <div className="space-y-1 text-sm text-text-primary">
+                  <span>{localize('com_lsm_channel_oauth_authorization')}</span>
+                  <p className="text-text-secondary">{original.oauth_error ? localize('com_lsm_channel_oauth_required') : localize('com_lsm_channel_oauth_auto_refresh')}</p>
+                </div> : <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_key')}</span>
+                  <input type="password" autoComplete="new-password" aria-label={localize('com_lsm_channel_model_key')} className={input} value={draft.apiKey} onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} placeholder={editor.original?.configured ? localize('com_lsm_channel_keep_key') : localize('com_lsm_channel_optional_key')} />
+                </label>}
+                <div className="space-y-3 sm:col-span-2">
+                  <label className="flex items-center justify-between gap-3 text-sm font-medium text-text-primary">
+                    <span>{localize('com_lsm_channel_discover_toggle')}</span>
+                    <input type="checkbox" role="switch" aria-label={localize('com_lsm_channel_discover_toggle')}
+                      checked={draft.autoDiscover} onChange={(event) => toggleDiscovery(event.target.checked)} />
+                  </label>
+                  {draft.autoDiscover ? <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-text-secondary" role="status">
+                        {preview === 'loading' ? localize('com_lsm_channel_discover_loading') : preview === 'ready' ?
+                          localize('com_lsm_channel_discover_ready', { count: draftModels.length }) : preview === 'error' ?
+                          localize('com_lsm_channel_discover_failed') : localize('com_lsm_channel_discover_count', { count: draftModels.length })}
+                      </p>
+                      <button type="button" disabled={busy || preview === 'loading' || !base}
+                        onClick={() => setPreviewRevision((value) => value + 1)} className={button}
+                        aria-label={localize('com_lsm_channel_discover_refresh')}>{localize('com_ui_refresh')}</button>
+                    </div>
+                    {previewError && <p role="alert" className="text-xs text-status-error">{previewError} {localize('com_lsm_channel_discover_manual_help')}</p>}
+                    <p className="text-xs text-text-tertiary">{localize('com_lsm_channel_discover_interval')}</p>
+                  </> : <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_models')}</span>
+                    <textarea aria-label={localize('com_lsm_channel_identifiers')} className={input} value={draft.models}
+                      onChange={(event) => setDraft({ ...draft, models: event.target.value })} rows={3} required />
+                  </label>}
+                  {draftModels.length > 0 && <div className="max-h-80 space-y-2 overflow-y-auto">
+                    <p className="text-sm text-text-primary">{localize('com_lsm_channel_context_window')}</p>
+                    {draftModels.map((model) => <label key={model} className="flex items-center gap-3 text-xs text-text-secondary">
+                      <span className="min-w-0 flex-1 break-all">{model}
+                        {draft.autoDiscover && draft.reportedContexts[model] != null &&
+                          <span className="block text-text-tertiary">API: {draft.reportedContexts[model].toLocaleString()}</span>}
+                      </span>
+                      <input className={input + ' max-w-40'} type="number" min={1} max={2000000}
+                        placeholder={draft.autoDiscover && draft.reportedContexts[model] != null ?
+                          String(draft.reportedContexts[model]) : localize('com_ui_unknown')}
+                        aria-label={localize('com_lsm_channel_context_model', { model })} value={draft.contexts[model] ?? ''}
+                        onChange={(event) => setDraft({ ...draft,
+                          contexts: { ...draft.contexts, [model]: event.target.value } })} />
+                    </label>)}
+                    {draft.autoDiscover && <p className="text-xs text-text-tertiary">{localize('com_lsm_channel_discover_context_help')}</p>}
+                  </div>}
+                </div>
+                </>}
+                {draftModels.length > 0 && <details className="space-y-3 rounded-lg border border-border-light p-3 sm:col-span-2">
+                  <summary className="cursor-pointer text-sm font-medium text-text-primary">{localize('com_lsm_channel_defaults')}</summary>
+                  {draftModels.map((model) => <div key={model} className="space-y-2">
+                    <p className="break-all text-sm text-text-secondary">{model}</p>
+                    <SamplingFields provider={draft.provider} prefix={model} value={draft.sampling[model] ?? samplingDraft()}
+                      onChange={(value) => setDraft((previous) => ({ ...previous,
+                        sampling: { ...previous.sampling, [model]: value } }))} />
+                  </div>)}
+                </details>}
+              </div>
+              <p className="text-xs text-text-secondary">{editor.original?.name ? localize('com_lsm_channel_rename_help') : ''}{' '}{!isVirtual && localize('com_lsm_channel_key_help')}</p>
             </div>
-            {previewError && <p role="alert" className="text-xs text-status-error">{previewError} Turn off automatic discovery to configure models manually.</p>}
-            <p className="text-xs text-text-tertiary">Refreshed by the server every 10 minutes. Existing data is retained if a refresh fails.</p>
-          </> : <label className="space-y-1 text-sm text-text-primary"><span>{localize('com_lsm_channel_models')}</span>
-            <textarea aria-label={localize('com_lsm_channel_identifiers')} className={input} value={draft.models}
-              onChange={(event) => setDraft({ ...draft, models: event.target.value })} rows={3} required />
-          </label>}
-          {draftModels.length > 0 && <div className="max-h-80 space-y-2 overflow-y-auto">
-            <p className="text-sm text-text-primary">{localize('com_lsm_channel_context_window')}</p>
-            {draftModels.map((model) => <label key={model} className="flex items-center gap-3 text-xs text-text-secondary">
-              <span className="min-w-0 flex-1 break-all">{model}
-                {draft.autoDiscover && draft.reportedContexts[model] != null &&
-                  <span className="block text-text-tertiary">API: {draft.reportedContexts[model].toLocaleString()}</span>}
-              </span>
-              <input className={input + ' max-w-40'} type="number" min={1} max={2000000}
-                placeholder={draft.autoDiscover && draft.reportedContexts[model] != null ?
-                  String(draft.reportedContexts[model]) : localize('com_ui_unknown')}
-                aria-label={localize('com_lsm_channel_context_model', { model })} value={draft.contexts[model] ?? ''}
-                onChange={(event) => setDraft({ ...draft,
-                  contexts: { ...draft.contexts, [model]: event.target.value } })} />
-            </label>)}
-            {draft.autoDiscover && <p className="text-xs text-text-tertiary">Leave blank to use API metadata; enter a value to override it or fill in an unknown limit.</p>}
-          </div>}
-        </div>
-        {draftModels.length > 0 && <details className="space-y-3 rounded-lg border border-border-light p-3 sm:col-span-2">
-          <summary className="cursor-pointer text-sm font-medium text-text-primary">{localize('com_lsm_channel_defaults')}</summary>
-          {draftModels.map((model) => <div key={model} className="space-y-2">
-            <p className="break-all text-sm text-text-secondary">{model}</p>
-            <SamplingFields provider={draft.provider} prefix={model} value={draft.sampling[model] ?? samplingDraft()}
-              onChange={(value) => setDraft((previous) => ({ ...previous,
-                sampling: { ...previous.sampling, [model]: value } }))} />
-          </div>)}
-        </details>}
+            <footer className="shrink-0 space-y-2 border-t border-border-light p-4">
+              {error && <p role="alert" className="break-words text-sm text-status-error">{error}</p>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" disabled={busy || !canManage} className={button} onClick={closeEditor}>{localize('com_ui_cancel')}</button>
+                <button type="submit" disabled={busy || (!isVirtual && !draft.base.trim())} className={button}>{busy ? localize('com_lsm_channel_saving') : localize('com_lsm_channel_save')}</button>
+              </div>
+            </footer>
+          </form>
+        </DialogPanel>
       </div>
-      <p className="text-xs text-text-secondary">{editor.original?.name ? localize('com_lsm_channel_rename_help') : ''}{' '}{localize('com_lsm_channel_key_help')}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy || !draft.base.trim()} className={button}>{busy ? localize('com_lsm_channel_saving') : localize('com_lsm_channel_save')}</button>
-        <button type="button" disabled={busy || !canManage} className={button} onClick={() => { setEditor(null); setError(''); }}>{localize('com_ui_cancel')}</button>
-      </div>
-    </form>}
+    </Dialog>}
   </div>;
 }
