@@ -1234,6 +1234,7 @@ def test_human_ui_custom_mount_and_bootstrap(monkeypatch, tmp_path):
             "sessions": True,
             "todos": True,
             "audit": True,
+            "hosted_chat": True,
         },
     }
     assert payload["executor_counts"] == {"online": 0, "offline": 0, "total": 0}
