@@ -962,7 +962,7 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         )
                         menu.click()
                         selected = page.get_by_role(
-                            "menuitem",
+                            "menuitemcheckbox",
                             name="Browser bookmark fixture",
                             exact=True,
                         )
