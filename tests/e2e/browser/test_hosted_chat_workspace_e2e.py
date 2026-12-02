@@ -961,8 +961,10 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                             "aria-pressed", "true", timeout=15000
                         )
                         menu.click()
-                        selected = page.get_by_text(
-                            "Browser bookmark fixture", exact=True
+                        selected = page.get_by_role(
+                            "menuitem",
+                            name="Browser bookmark fixture",
+                            exact=True,
                         )
                         expect(selected).to_be_visible()
                         selected.click()
