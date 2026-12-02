@@ -127,7 +127,7 @@ export default function Breakdown({
   if (typeof view.percent === 'number' && Number.isFinite(view.percent)) {
     percent = Math.min(Math.max(view.percent, 0), 100);
   }
-  const { snapshot, snapshotActive, branchUsage, hasUsage } = view;
+  const { snapshot, snapshotActive, branchUsage, hasUsage, recordedUsage } = view;
   const providerReported = view.providerInputTokens != null;
   /** Show the all-branches total only when it (a) exceeds the active branch —
    *  epsilon guards against float summation order surfacing a spurious row in an
@@ -139,16 +139,6 @@ export default function Breakdown({
     Number.isFinite(view.branchCost) &&
     view.totalCost - view.branchCost > 1e-9;
 
-  /** Every normalized bucket of the subagent calls: a cached call reports its
-   *  prompt under `cacheRead`/`cacheWrite`, so summing input+output alone
-   *  under-reports it — and hides a fully cached call with no output entirely,
-   *  while the Totals rows above still count its cache traffic. */
-  const subagentTokens =
-    normalizeTokenCount(view.subagentUsage?.input) +
-    normalizeTokenCount(view.subagentUsage?.output) +
-    normalizeTokenCount(view.subagentUsage?.cacheRead) +
-    normalizeTokenCount(view.subagentUsage?.cacheWrite);
-
   const breakdown = snapshotActive ? snapshot?.breakdown : undefined;
   const instructionTokens = normalizeTokenCount(
     snapshot?.effectiveInstructionTokens ?? breakdown?.instructionTokens,
@@ -156,27 +146,25 @@ export default function Breakdown({
   const systemTokens =
     normalizeTokenCount(breakdown?.systemMessageTokens) +
     normalizeTokenCount(breakdown?.dynamicInstructionTokens);
-  /** Summary and tool calls have their own rows, so exclude both (they're part
-   *  of `usedTokens`) to avoid double-counting them inside the Messages row.
-   *  `toolMessageTokens` is absent on older SDK snapshots, keeping the row
-   *  unsplit. */
+  // The provider's last request is exact; the pre-invoke categories describe
+  // the estimated sent prompt independently of any output or retained results.
   const summaryTokens = normalizeTokenCount(breakdown?.summaryTokens);
-  const retainedToolTokens = normalizeTokenCount(snapshot?.retainedToolTokens);
-  const messageBudget = Math.max(0, usedTokens - instructionTokens - summaryTokens);
-  /** `toolMessageTokens` is a subset of pre-invoke messages, while retained
-   *  tool results sit outside that total. Widen both sides of the split by the
-   *  retained count, then bound the share by the current used-token remainder. */
+  const retainedToolTokens = providerReported
+    ? 0
+    : normalizeTokenCount(snapshot?.retainedToolTokens);
+  const compositionInput =
+    normalizeTokenCount(breakdown?.messageTokens) +
+    instructionTokens +
+    summaryTokens +
+    retainedToolTokens;
+  const messageBudget = Math.max(0, compositionInput - instructionTokens - summaryTokens);
   const rawToolCallTokens =
     breakdown?.toolMessageTokens != null
       ? normalizeTokenCount(breakdown.toolMessageTokens)
       : undefined;
   const toolCallTokens =
     rawToolCallTokens != null
-      ? Math.min(
-          rawToolCallTokens + retainedToolTokens,
-          normalizeTokenCount(breakdown?.messageTokens) + retainedToolTokens,
-          messageBudget,
-        )
+      ? Math.min(rawToolCallTokens + retainedToolTokens, messageBudget)
       : undefined;
   const messageTokens = Math.max(0, messageBudget - (toolCallTokens ?? 0));
   const freeTokens = maxTokens != null ? Math.max(0, maxTokens - usedTokens) : null;
@@ -192,7 +180,7 @@ export default function Breakdown({
   /** Keep the largest tool for the pressure insight, but retain every named
    *  result in the disclosure. Result counts are a subset of the tool-call
    *  share; any invocation overhead in that share remains unassigned. */
-  const { largestTool, toolBreakdown } = useMemo(() => {
+  const { largestTool, toolBreakdown: rawToolBreakdown } = useMemo(() => {
     const counts = view.toolMessageTokenCounts;
     if (counts == null) {
       return {
@@ -223,7 +211,7 @@ export default function Breakdown({
       toolBreakdown: candidates,
     };
   }, [toolCallTokens, view.toolMessageTokenCounts]);
-  const hasToolCounts = toolBreakdown.length > 0;
+  const hasToolCounts = rawToolBreakdown.length > 0;
   /** Insights shown on hovering the ⓘ button: largest tool, runway, and what a
    *  summarization could reclaim. */
   const insights: string[] = [];
@@ -257,15 +245,33 @@ export default function Breakdown({
    *  Deferred tools keep their family's slot and are hatched — same identity,
    *  held out of the active set. */
   const segments: Array<MeterSegment & { label: string }> =
-    providerReported
+    breakdown == null
       ? [
-          { id: 'provider-input', label: localize('com_ui_input'),
-            value: view.providerInputTokens ?? 0, slot: 1 },
-          { id: 'provider-output', label: localize('com_ui_output'),
-            value: view.providerOutputTokens ?? 0, slot: 2 },
+          {
+            id: 'messages',
+            label: localize('com_ui_context_messages'),
+            value: Math.max(0, view.messageTokens - normalizeTokenCount(view.toolCallTokens)),
+            slot: 1,
+          },
+          {
+            id: 'tool-calls',
+            label: localize('com_ui_context_tool_calls'),
+            value: Math.min(view.messageTokens, normalizeTokenCount(view.toolCallTokens)),
+            slot: 2,
+          },
+          {
+            id: 'system',
+            label: localize('com_ui_context_system'),
+            value: normalizeTokenCount(view.overheadTokens),
+            slot: 3,
+          },
+          {
+            id: 'summary',
+            label: localize('com_ui_context_summary'),
+            value: normalizeTokenCount(view.branchTotals.summaryBaseline),
+            slot: 8,
+          },
         ]
-      : breakdown == null
-      ? []
       : [
           {
             id: 'messages',
@@ -331,10 +337,57 @@ export default function Breakdown({
             slot: 8,
           },
         ];
-  /** The estimate path knows the total but not the composition, so it keeps a
-   *  single unsegmented fill and its rows carry no swatches. */
-  const meterSegments: MeterSegment[] =
-    segments.length > 0 ? segments : [{ id: 'used', value: usedTokens, slot: 1 }];
+  // The provider confirms the total, but category estimates are approximate.
+  // Reconcile overestimates proportionally and explicitly retain any unclassified
+  // remainder (e.g. provider-injected prompt tokens or newly generated output).
+  const categoryTotal = segments.reduce((sum, segment) => sum + segment.value, 0);
+  if (categoryTotal > usedTokens) {
+    let remaining = usedTokens;
+    let rawRemaining = categoryTotal;
+    for (const segment of segments) {
+      const original = segment.value;
+      segment.value = rawRemaining > 0 ? Math.round((remaining * original) / rawRemaining) : 0;
+      remaining -= segment.value;
+      rawRemaining -= original;
+    }
+  }
+  // Nested counts describe portions of their reconciled parent, including
+  // rounding. Preserve the unallocated portion of each parent as well.
+  const toolParent = segments.find((segment) => segment.id === 'tool-calls')?.value ?? 0;
+  const systemParent = segments.find((segment) => segment.id === 'system')?.value ?? 0;
+  let rawToolRemaining = toolCallTokens ?? rawToolBreakdown.reduce((sum, tool) => sum + tool.tokens, 0);
+  let toolRemaining = toolParent;
+  const toolBreakdown = rawToolBreakdown.map((tool) => {
+    const tokens = rawToolRemaining > 0
+      ? Math.min(toolRemaining, Math.round(toolRemaining * tool.tokens / rawToolRemaining))
+      : 0;
+    toolRemaining -= tokens;
+    rawToolRemaining -= tool.tokens;
+    return { ...tool, tokens };
+  });
+  const reconciledDynamicTokens = systemTokens > 0
+    ? Math.min(systemParent, Math.round(systemParent * dynamicInstructionTokens / systemTokens))
+    : 0;
+  const unclassified = Math.max(
+    0,
+    usedTokens - segments.reduce((sum, segment) => sum + segment.value, 0),
+  );
+  if (unclassified > 0) {
+    segments.push({
+      id: 'unclassified',
+      label: localize('com_ui_unknown'),
+      value: unclassified,
+      slot: 8,
+    });
+  }
+  const hasComposition = usedTokens > 0;
+  const meterMax = Math.max(maxTokens ?? usedTokens, usedTokens, 1);
+  const cacheHitRate =
+    recordedUsage != null &&
+    recordedUsage.inputTokens > 0 &&
+    recordedUsage.cacheKnownInputTokens === recordedUsage.inputTokens
+      ? Math.min(100, (100 * recordedUsage.cacheReadTokens) / recordedUsage.inputTokens)
+      : undefined;
 
   /** A hovered row can vanish mid-hover (live snapshot update, or the view
    *  falling back to the estimate path, whose rows carry no hover pairing);
@@ -343,9 +396,7 @@ export default function Breakdown({
    *  row reappears with the pointer elsewhere. Render-phase reset: React
    *  re-renders immediately and never commits the stale highlight. */
   const hoverIsValid = (id: string): boolean =>
-    id === 'free'
-      ? breakdown != null && freeTokens != null
-      : meterSegments.some((segment) => segment.id === id && segment.value > 0);
+    segments.some((segment) => segment.id === id && segment.value > 0);
   if (hoveredSegment != null && !hoverIsValid(hoveredSegment)) {
     setHoveredSegment(null);
   }
@@ -354,125 +405,86 @@ export default function Breakdown({
 
   return (
     <div className="w-72" role="region" aria-label={localize('com_ui_context_usage')}>
+      <div className="space-y-2" data-testid="token-usage-totals">
+        <h3 className="text-sm font-medium text-text-primary">
+          {localize('com_ui_context_totals')}
+        </h3>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xs text-text-secondary">{localize('com_ui_input')}</p>
+            <p className="text-xl font-semibold tabular-nums text-text-primary">
+              {recordedUsage == null ? '—' : formatTokens(recordedUsage.inputTokens)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-text-secondary">{localize('com_ui_output')}</p>
+            <p className="text-xl font-semibold tabular-nums text-text-primary">
+              {recordedUsage == null ? '—' : formatTokens(recordedUsage.outputTokens)}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <span className="text-text-secondary">{localize('com_ui_context_cache_hit_rate')}</span>
+          <span className="font-medium tabular-nums text-text-primary">
+            {cacheHitRate == null ? '—' : `${Number(cacheHitRate.toFixed(1))}%`}
+          </span>
+        </div>
+        <p className="text-xs text-text-tertiary">{localize('com_ui_context_recorded_only')}</p>
+      </div>
+      <div className="my-3 border-t border-border-light" role="separator" />
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 text-sm font-medium text-text-primary">
+          {localize('com_ui_context_window')}
+        </span>
+        <span className="shrink-0 text-right text-xs font-medium text-text-secondary">
+          {maxTokens != null
+            ? `${formatTokens(usedTokens)} / ${formatTokens(maxTokens)} (${Math.round(percent)}%)`
+            : formatTokens(usedTokens)}
+          {view.isEstimate && <span className="block">{localize('com_ui_estimated')}</span>}
+        </span>
+      </div>
+      <SegmentedMeter
+        className="mt-3"
+        segments={segments}
+        max={meterMax}
+        highlightId={activeSegment}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={maxTokens != null ? Math.round(percent) : undefined}
+        aria-label={localize('com_ui_context_usage')}
+      />
+      {maxTokens == null && (
+        <p className="mt-2 text-xs text-text-secondary">{localize('com_ui_context_unknown')}</p>
+      )}
       <Collapsible open={expanded} onOpenChange={setExpanded}>
         <CollapsibleTrigger
-          className="group flex w-full items-center justify-between gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
+          className="group mt-3 flex w-full items-center justify-between gap-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
           data-testid="context-breakdown-toggle"
         >
-          <span className="whitespace-nowrap text-sm font-medium text-text-primary">
-            {localize('com_ui_context_window')}
-          </span>
-          <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium text-text-secondary">
-            {maxTokens != null
-              ? `${formatTokens(usedTokens)} / ${formatTokens(maxTokens)} (${Math.round(percent)}%)`
-              : formatTokens(usedTokens)}
+          <span>{localize('com_ui_context_input_composition')}</span>
+          <span className="flex items-center gap-1 text-xs text-text-secondary">
+            {localize('com_ui_estimated')}
             <ChevronDown
               aria-hidden="true"
-              className="size-3.5 shrink-0 text-text-tertiary transition-transform duration-300 ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+              className="size-3.5 transition-transform group-data-[state=open]:rotate-180"
             />
           </span>
         </CollapsibleTrigger>
-
-        <SegmentedMeter
-          className="mt-3"
-          segments={maxTokens != null ? meterSegments : []}
-          max={maxTokens ?? 1}
-          highlightId={activeSegment}
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={maxTokens != null ? Math.round(percent) : undefined}
-          aria-label={localize('com_ui_context_usage')}
-        />
-
         {/* The gap to the meter lives INSIDE the animated element (mt-3 below),
             so it collapses with the height. On the parent it would be a margin
             outside the animation, and unmounting the content would drop it in a
             single 12px jump after the height reached zero. */}
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none">
           <div className="mt-3 space-y-3">
-            {(pressure !== 'none' || insights.length > 0) && (
-              <div className="relative flex items-center justify-between gap-2">
-                {pressure !== 'none' ? (
-                  <p
-                    className={cn(
-                      'flex min-w-0 items-center gap-1.5 text-xs',
-                      pressure === 'danger' ? 'text-text-destructive' : 'text-text-warning',
-                    )}
-                  >
-                    <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-                    {localize(
-                      pressure === 'danger'
-                        ? 'com_ui_context_pressure_danger'
-                        : 'com_ui_context_pressure_warn',
-                    )}
-                  </p>
-                ) : (
-                  <span />
-                )}
-                {insights.length > 0 && (
-                  <HoverCard open={insightsOpen} onOpenChange={setInsightsOpen}>
-                    <HoverCardTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={localize('com_ui_context_insights')}
-                        aria-expanded={insightsOpen}
-                        aria-controls={insightsOpen ? insightsId : undefined}
-                        data-testid="context-insights-toggle"
-                        className="size-6 text-text-secondary"
-                        onFocus={() => setInsightsOpen(true)}
-                        onBlur={() => setInsightsOpen(false)}
-                        onClick={() => setInsightsOpen(true)}
-                      >
-                        <Info className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    </HoverCardTrigger>
-                    <HoverCardPortal>
-                      <HoverCardContent
-                        id={insightsId}
-                        role="region"
-                        aria-label={localize('com_ui_context_insights')}
-                        data-testid="context-hints"
-                        className="max-w-[calc(100vw-2rem)] motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
-                        align="end"
-                      >
-                        {insights.map((insight, index) => (
-                          <p className="break-words text-xs text-text-secondary" key={index}>
-                            {insight}
-                          </p>
-                        ))}
-                      </HoverCardContent>
-                    </HoverCardPortal>
-                  </HoverCard>
-                )}
-              </div>
-            )}
             <div
               className="space-y-1.5"
               data-testid={breakdown ? 'context-breakdown' : 'context-estimate'}
             >
-              {providerReported ? (
-                <>
-                  {segments.map(({ id, label, value, ...segment }) => (
-                    <Row key={id} id={id} label={label} value={value}
-                      max={maxTokens} segment={segment} onHoverChange={setHoveredSegment} />
-                  ))}
-                  {freeTokens != null && <Row label={localize('com_ui_context_free')}
-                    value={freeTokens} max={maxTokens} track />}
-                  {maxTokens == null && <p className="text-xs text-text-secondary">
-                    {localize('com_ui_context_unknown')}
-                  </p>}
-                  <p className="text-xs text-text-secondary">
-                    {localize('com_ui_context_provider_reported')}
-                  </p>
-                </>
-              ) : breakdown ? (
+              {hasComposition ? (
                 <>
                   {segments.map(({ id, label, value, ...segment }) => {
-                    const shouldRender =
-                      value > 0 || (id === 'tool-calls' && toolCallTokens != null);
+                    const shouldRender = value > 0;
                     if (!shouldRender) {
                       return null;
                     }
@@ -510,139 +522,30 @@ export default function Breakdown({
                             ))}
                           </div>
                         )}
-                        {id === 'system' && dynamicInstructionTokens > 0 && (
+                        {id === 'system' && reconciledDynamicTokens > 0 && (
                           <div className="pl-6">
                             <Row
                               label={localize('com_ui_context_dynamic_instructions')}
-                              value={dynamicInstructionTokens}
+                              value={reconciledDynamicTokens}
                             />
                           </div>
                         )}
                       </Fragment>
                     );
                   })}
-                  {/** The reconciling call's cached prompt share is already inside
-                   *  the segments above (reconciliation counted it in `usedTokens`),
-                   *  so it renders indented, like the estimate path's tool-call
-                   *  share — as peer rows a fully cached prompt would show its
-                   *  tokens twice and the visible rows would sum past the meter. */}
-                  {(normalizeTokenCount(view.cacheRead) > 0 ||
-                    normalizeTokenCount(view.cacheWrite) > 0) && (
-                    <div className="space-y-1.5 pl-6">
-                      {normalizeTokenCount(view.cacheRead) > 0 && (
-                        <Row
-                          label={localize('com_ui_context_cached')}
-                          value={normalizeTokenCount(view.cacheRead)}
-                          max={maxTokens}
-                        />
-                      )}
-                      {normalizeTokenCount(view.cacheWrite) > 0 && (
-                        <Row
-                          label={localize('com_ui_context_cache_write')}
-                          value={normalizeTokenCount(view.cacheWrite)}
-                          max={maxTokens}
-                        />
-                      )}
-                    </div>
-                  )}
                   {freeTokens != null && (
                     <Row
                       label={localize('com_ui_context_free')}
                       value={freeTokens}
                       max={maxTokens}
                       track
-                      id="free"
-                      onHoverChange={setHoveredSegment}
                     />
                   )}
                 </>
               ) : (
-                <>
-                  {normalizeTokenCount(view.branchTotals.summaryBaseline) > 0 && (
-                    <Row
-                      label={localize('com_ui_context_summary')}
-                      value={view.branchTotals.summaryBaseline}
-                      max={maxTokens}
-                    />
-                  )}
-                  {view.messagesPruned ? (
-                    /** Over-window: the per-category split no longer describes what's
-                     *  sent, so show the pruned message total (incl. in-flight). */
-                    <Row
-                      label={localize('com_ui_context_messages')}
-                      value={view.messageTokens + view.liveTokens}
-                      max={maxTokens}
-                    />
-                  ) : (
-                    <>
-                      <Row label={localize('com_ui_input')} value={view.branchTotals.input} />
-                      <Row
-                        label={localize('com_ui_output')}
-                        value={view.branchTotals.output + view.liveTokens}
-                      />
-                      {normalizeTokenCount(view.estimatedTokens) > 0 && (
-                        <Row
-                          label={localize('com_ui_context_estimated')}
-                          value={view.estimatedTokens}
-                        />
-                      )}
-                    </>
-                  )}
-                  {/** Retained tool traffic is already inside the message rows above
-                   *  (their clamped tool-content share), so it renders as an indented
-                   *  subtotal — as a peer row the visible rows would sum past
-                   *  `usedTokens`. The snapshot path instead subtracts it from
-                   *  Messages, which is exact there; here the counted Input/Output
-                   *  rows are provider counts and this share is a char estimate, so
-                   *  subtracting it would corrupt them. */}
-                  {normalizeTokenCount(view.toolCallTokens) > 0 && (
-                    <div className="pl-6">
-                      <Row
-                        label={localize('com_ui_context_tool_calls')}
-                        value={normalizeTokenCount(view.toolCallTokens)}
-                      />
-                    </div>
-                  )}
-                  {view.overheadTokens > 0 && (
-                    <Row label={localize('com_ui_context_system')} value={view.overheadTokens} />
-                  )}
-                  {maxTokens == null && (
-                    <p className="text-xs text-text-secondary">
-                      {localize('com_ui_context_unknown')}
-                    </p>
-                  )}
-                  <p className="text-xs italic text-text-secondary">
-                    {localize('com_ui_estimated')}
-                  </p>
-                </>
+                <p className="text-xs text-text-secondary">—</p>
               )}
             </div>
-
-            {hasUsage && (
-              <>
-                <div className="border-t border-border-light" role="separator" />
-                <div className="space-y-1.5" data-testid="token-usage-totals">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
-                    {localize('com_ui_context_totals')}
-                  </h3>
-                  <Row label={localize('com_ui_input')} value={branchUsage.input} />
-                  <Row label={localize('com_ui_output')} value={branchUsage.output} />
-                  {normalizeTokenCount(branchUsage.cacheRead) > 0 && (
-                    <Row label={localize('com_ui_cache_read')} value={branchUsage.cacheRead} />
-                  )}
-                  {normalizeTokenCount(branchUsage.cacheWrite) > 0 && (
-                    <Row label={localize('com_ui_cache_write')} value={branchUsage.cacheWrite} />
-                  )}
-                  {/** Subagent calls are accumulated per conversation for the session
-                   *  and are not attributed to a response, so they cannot be scoped to
-                   *  the viewed branch like the rows above; label them all-branches
-                   *  rather than imply branch scope. */}
-                  {subagentTokens > 0 && (
-                    <Row label={localize('com_ui_context_subagents_all')} value={subagentTokens} />
-                  )}
-                </div>
-              </>
-            )}
 
             {showCost && hasUsage && branchUsage.costKnown && (
               <>
@@ -671,10 +574,69 @@ export default function Breakdown({
                 </div>
               </>
             )}
-
           </div>
         </CollapsibleContent>
       </Collapsible>
+      <div className="mt-2">
+        {(pressure !== 'none' || insights.length > 0) && (
+          <div className="relative flex items-center justify-between gap-2">
+            {pressure !== 'none' ? (
+              <p
+                className={cn(
+                  'flex min-w-0 items-center gap-1.5 text-xs',
+                  pressure === 'danger' ? 'text-text-destructive' : 'text-text-warning',
+                )}
+              >
+                <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+                {localize(
+                  pressure === 'danger'
+                    ? 'com_ui_context_pressure_danger'
+                    : 'com_ui_context_pressure_warn',
+                )}
+              </p>
+            ) : (
+              <span />
+            )}
+            {insights.length > 0 && (
+              <HoverCard open={insightsOpen} onOpenChange={setInsightsOpen}>
+                <HoverCardTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={localize('com_ui_context_insights')}
+                    aria-expanded={insightsOpen}
+                    aria-controls={insightsOpen ? insightsId : undefined}
+                    data-testid="context-insights-toggle"
+                    className="size-6 text-text-secondary"
+                    onFocus={() => setInsightsOpen(true)}
+                    onBlur={() => setInsightsOpen(false)}
+                    onClick={() => setInsightsOpen(true)}
+                  >
+                    <Info className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </HoverCardTrigger>
+                <HoverCardPortal>
+                  <HoverCardContent
+                    id={insightsId}
+                    role="region"
+                    aria-label={localize('com_ui_context_insights')}
+                    data-testid="context-hints"
+                    className="max-w-[calc(100vw-2rem)] motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none"
+                    align="end"
+                  >
+                    {insights.map((insight, index) => (
+                      <p className="break-words text-xs text-text-secondary" key={index}>
+                        {insight}
+                      </p>
+                    ))}
+                  </HoverCardContent>
+                </HoverCardPortal>
+              </HoverCard>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
