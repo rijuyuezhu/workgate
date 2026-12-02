@@ -30,6 +30,7 @@ from ...hosted_chat.machine_permissions import require_machine_scope
 from ...hosted_chat.managed_skill_runtime import SKILL_TOOLS
 from ...hosted_chat.memory_tools import MEMORY_TOOLS
 from ...hosted_chat.steering import SteeringStore, SteerRejection
+from ...hosted_chat.storage import WorkspaceRepository
 from ...hosted_chat.web_research import WEB_SEARCH_CAPABILITY
 from ...oauth.core.context import current_oauth_claims
 from ...oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set
@@ -635,9 +636,72 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
             },
         )
 
+    async def request_live_compaction(request: Request):
+        try:
+            principal = _principal(runtime, request)
+            payload = await request.json()
+            conversation_id = (
+                payload.get("conversationId")
+                if isinstance(payload, dict)
+                else None
+            )
+            if not isinstance(conversation_id, str) or not conversation_id:
+                raise ValueError("Invalid conversation ID")
+            repo = store()
+            endpoints = (
+                WorkspaceRepository(repo.database).setting(
+                    principal.owner, "endpoints", {}
+                )
+                or {}
+            )
+            summarization = (
+                endpoints.get("summarization")
+                if isinstance(endpoints, dict)
+                else None
+            )
+            if (
+                isinstance(summarization, dict)
+                and summarization.get("enabled") is False
+            ):
+                return JSONResponse(
+                    {"error": "Compaction is disabled"},
+                    status_code=403,
+                    headers=_HEADERS,
+                )
+            try:
+                receipt = repo.request_live_compaction(
+                    principal.owner, conversation_id
+                )
+            except ValueError as exc:
+                return JSONResponse(
+                    {"error": str(exc)}, status_code=409, headers=_HEADERS
+                )
+            return JSONResponse(receipt, status_code=202, headers=_HEADERS)
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def live_compaction_status(request: Request):
+        try:
+            principal = _principal(runtime, request)
+            repo = store()
+            current_status = repo.live_compaction_status(
+                principal.owner,
+                request.path_params["run_id"],
+                request.path_params["request_id"],
+            )
+            return JSONResponse({"status": current_status}, headers=_HEADERS)
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     return [
         Route(_PREFIX, start, methods=["POST"]),
         Route(_PREFIX + "/active", discover, methods=["GET"]),
+        Route(_PREFIX + "/compact", request_live_compaction, methods=["POST"]),
+        Route(
+            _PREFIX + "/compact/{run_id}/{request_id}",
+            live_compaction_status,
+            methods=["GET"],
+        ),
         Route(
             _PREFIX + "/conversation/{conversation_id}",
             discover,
