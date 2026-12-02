@@ -303,11 +303,39 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
     async def messages(request: Request):
         try:
             owner, workspace, payload = await repo(request)
+            if request.query_params.get("compact") == "1":
+                return response(
+                    workspace.compact_message_history(
+                        owner, request.path_params["conversation_id"]
+                    )
+                )
             query = _query(request)
             query.pop("search", None)
             return response(
                 workspace.messages(
                     owner, request.path_params["conversation_id"], **query
+                )
+            )
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
+    async def message_bodies(request: Request):
+        try:
+            owner, workspace, payload = await repo(request)
+            if not isinstance(payload, dict):
+                raise ValueError("Expected 1 to 100 message ids")
+            ids = payload.get("messageIds")
+            if (
+                not isinstance(ids, list)
+                or not 1 <= len(ids) <= 100
+                or not all(
+                    isinstance(mid, str) and 0 < len(mid) <= 256 for mid in ids
+                )
+            ):
+                raise ValueError("Expected 1 to 100 message ids")
+            return response(
+                workspace.message_bodies(
+                    owner, request.path_params["conversation_id"], ids
                 )
             )
         except (KeyError, ValueError, PermissionError) as error:
@@ -504,6 +532,12 @@ def hosted_chat_workspace_routes(runtime: ControlRuntime) -> list[Route]:
             _PREFIX + "/conversations/{conversation_id}/messages",
             messages,
             methods=["GET"],
+        ),
+        Route(
+            _PREFIX
+            + "/conversations/{conversation_id}/messages/history-bodies",
+            message_bodies,
+            methods=["POST"],
         ),
         Route(
             _PREFIX + "/conversations/{conversation_id}/messages/{message_id}",
