@@ -297,7 +297,7 @@ export default function LsmChatPermissions({
                 active === 'project' ? localize('com_lsm_permission_project_help') :
                   localize('com_lsm_permission_chat_help')}
             </p>
-
+      </div>
     </div>
   );
 }
