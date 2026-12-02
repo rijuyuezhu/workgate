@@ -4,6 +4,8 @@ import json
 import traceback
 from pathlib import Path
 
+from .provider_errors import ProviderStreamError
+
 _KNOWN_SAFETY_REASONS = frozenset(
     {
         "Assembled model context was blocked by content protection",
@@ -34,11 +36,27 @@ def _format_frames(tb: object) -> str:
 def generation_failure(exc: Exception, run_id: str) -> str:
     """Serialize a bounded, secret-free diagnostic payload for a failed run."""
     exc_type = type(exc).__name__
-    reason = str(exc) if str(exc) in _KNOWN_SAFETY_REASONS else ""
-    headline = (
-        f"{exc_type}: {reason}" if reason else f"Generation failed ({exc_type})"
-    )
+    if isinstance(exc, ProviderStreamError):
+        headline = str(exc)
+    else:
+        reason = str(exc) if str(exc) in _KNOWN_SAFETY_REASONS else ""
+        headline = (
+            f"{exc_type}: {reason}"
+            if reason
+            else f"Generation failed ({exc_type})"
+        )
     details = f"Run ID: {run_id}\nError type: {exc_type}"
+    if isinstance(exc, ProviderStreamError):
+        for field in (
+            "code",
+            "type",
+            "status",
+            "param",
+            "request_id",
+            "message",
+        ):
+            if val := exc.fields.get(field):
+                details += f"\nProvider {field}: {val}"
     status = getattr(exc, "status_code", None)
     if isinstance(status, int):
         details += f"\nHTTP status: {status}"
