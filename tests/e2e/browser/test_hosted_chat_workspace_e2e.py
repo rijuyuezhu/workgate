@@ -1090,18 +1090,16 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         expect(
                             project_chats.get_by_test_id("convo-item")
                         ).to_have_count(1)
-                        page.get_by_role(
-                            "grid", name="Conversations"
-                        ).get_by_test_id("convo-item").hover()
+                        expect(
+                            page.get_by_role(
+                                "grid", name="Conversations"
+                            ).get_by_test_id("convo-item")
+                        ).to_have_count(0)
                         project_chats.get_by_test_id("convo-item").hover()
                         project_menu = project_chats.get_by_role(
                             "button", name="Conversation Menu Options"
                         )
-                        expect(menu).to_have_count(2)
-                        ids = menu.evaluate_all(
-                            "rows => rows.map(row => row.id)"
-                        )
-                        assert all(ids) and len(set(ids)) == 2
+                        expect(menu).to_have_count(1)
                         project_menu.click()
                         page.get_by_role(
                             "menuitem", name="Remove from project", exact=True
