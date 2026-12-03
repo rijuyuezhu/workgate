@@ -12,6 +12,7 @@ from .dashboard import dashboard_snapshot
 from .dispatch import ExecutorDispatcher, build_executor_dispatcher
 from .files import files_config_from_executor_config
 from .files_service import FilesService
+from .fs_runner import BlockingFilesystemRunner
 from .gui import GuiService, build_gui_service
 from .search.composition import build_search_service
 from .search.core import SearchPaths
@@ -31,11 +32,13 @@ def build_executor_tool_dispatcher(
     agent_bridge_service: ExecutorAgentBridgeService | None = None,
     browser_service: BrowserService | None = None,
     gui_service: GuiService | None = None,
+    fs_runner: BlockingFilesystemRunner | None = None,
 ) -> ExecutorDispatcher:
     """Bind executor-local Search and Files into the final dispatcher."""
-    search_service = build_search_service(config, store)
+    runner = fs_runner if fs_runner is not None else BlockingFilesystemRunner()
+    search_service = build_search_service(config, store, fs_runner=runner)
     files_service = FilesService(
-        files_config_from_executor_config(config), store
+        files_config_from_executor_config(config), store, fs_runner=runner
     )
     connector_service = WorkspaceConnectorService(search_service, files_service)
     secret_scan_service = SecretScanService(
@@ -43,6 +46,7 @@ def build_executor_tool_dispatcher(
         store,
         config.rg_bin,
         config.max_grep_results,
+        fs_runner=runner,
     )
     if shell_service is None:
         shell_service = ShellService(config, store)

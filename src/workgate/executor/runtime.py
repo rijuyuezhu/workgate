@@ -33,6 +33,7 @@ from .browser import BrowserService
 from .dispatch import ExecutorDispatcher
 from .errors import ExecutorResourceInventoryUnavailable
 from .files import files_config_from_executor_config
+from .fs_runner import BlockingFilesystemRunner
 from .gui import GuiService, build_gui_service
 from .path import resolve_default_workdir, resolve_path
 from .peer_probe import PeerProbeManager, connect_peer_probe
@@ -116,6 +117,10 @@ class ExecutorRuntime:
     """Whether this process is owned by the native executor service manager."""
     runtime_ownership: ExecutorRuntimeOwnership | None = None
     """Install provenance supplied by the managed-service definition."""
+    fs_runner: BlockingFilesystemRunner = field(
+        default_factory=BlockingFilesystemRunner
+    )
+    """Bounded off-loop runner for synchronous executor filesystem I/O."""
     connection: ExecutorConnection | None = field(default=None, init=False)
     """Live control reconnect loop when a profile exists."""
     _terminal_stream_tasks: set[asyncio.Task[None]] = field(
@@ -1030,7 +1035,10 @@ class ExecutorRuntime:
                     finally:
                         await self.browser.aclose()
                 finally:
-                    await self.terminal_runtime.aclose()
+                    try:
+                        await self.terminal_runtime.aclose()
+                    finally:
+                        self.fs_runner.close()
 
     @asynccontextmanager
     async def lifespan(self) -> AsyncGenerator[ExecutorRuntime]:
@@ -1085,6 +1093,7 @@ def build_executor_runtime(
     from .runtime_update import ExecutorRuntimeStateStore
 
     runtime_state_store = ExecutorRuntimeStateStore(services.state_store)
+    fs_runner = BlockingFilesystemRunner()
     return ExecutorRuntime(
         config=config,
         services=services,
@@ -1101,6 +1110,7 @@ def build_executor_runtime(
             agent_bridge_service=agent_bridge,
             browser_service=browser_service,
             gui_service=gui_service,
+            fs_runner=fs_runner,
         ),
         sessions=ExecutorSessionService(
             config,
@@ -1108,10 +1118,12 @@ def build_executor_runtime(
             shell_service,
             browser_service,
             gui_service,
+            fs_runner=fs_runner,
         ),
         ui_files=UiFilesService(
             files_config_from_executor_config(config),
             services.tool_session_store,
+            fs_runner=fs_runner,
         ),
         ui_terminals=UiTerminalsService(shell_service),
         profile_store=profile_store,
@@ -1122,4 +1134,5 @@ def build_executor_runtime(
         runtime_state_store=runtime_state_store,
         managed_service=managed_service,
         runtime_ownership=runtime_ownership,
+        fs_runner=fs_runner,
     )

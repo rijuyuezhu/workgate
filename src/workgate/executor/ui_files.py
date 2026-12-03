@@ -22,6 +22,7 @@ from .files import (
     _resolve_file_path,
     _write_file_local,
 )
+from .fs_runner import BlockingFilesystemRunner
 from .tool_session.store import ToolSessionStore, file_sha256
 
 UI_FILE_UPLOAD_MAX_BYTES = 2_000_000
@@ -43,9 +44,18 @@ UI_FILE_INLINE_IMAGE_TYPES = frozenset(
 class UiFilesService:
     """Serve WebUI file operations on the executor filesystem."""
 
-    def __init__(self, config: FilesConfig, store: ToolSessionStore) -> None:
+    def __init__(
+        self,
+        config: FilesConfig,
+        store: ToolSessionStore,
+        *,
+        fs_runner: BlockingFilesystemRunner | None = None,
+    ) -> None:
         self.config = config
         self.store = store
+        self._fs_runner = (
+            fs_runner if fs_runner is not None else BlockingFilesystemRunner()
+        )
 
     def _resolve(
         self,
@@ -554,8 +564,7 @@ class UiFilesService:
             self.config, None, str(resolved), recursive
         )
 
-    async def execute(self, op: str, args: dict[str, Any]) -> Any:
-        """Execute one narrow internal UI file operation."""
+    def _execute_sync(self, op: str, args: dict[str, Any]) -> Any:
         if op == "ui.files.list":
             return self.list_payload(str(args.get("path") or "."))
         if op == "ui.files.preview":
@@ -605,3 +614,7 @@ class UiFilesService:
         raise NotImplementedError(
             f"unsupported executor UI file operation: {op}"
         )
+
+    async def execute(self, op: str, args: dict[str, Any]) -> Any:
+        """Execute one narrow internal UI file operation off the event loop."""
+        return await self._fs_runner.run(self._execute_sync, op, args, op=op)

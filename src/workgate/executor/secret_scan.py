@@ -1,10 +1,9 @@
 """Scan session-scoped text files for credential-like strings."""
 
-import asyncio
 import re
 import subprocess
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pathspec import PathSpec
@@ -17,6 +16,7 @@ from .files import (
     _read_file_local,
     _resolve_file_path,
 )
+from .fs_runner import BlockingFilesystemRunner
 from .tool_session.resolver import SessionResolver
 from .tool_session.store import ToolSessionStore
 
@@ -143,6 +143,9 @@ class SecretScanService:
     store: ToolSessionStore
     rg_bin: str
     max_findings: int
+    fs_runner: BlockingFilesystemRunner = field(
+        default_factory=BlockingFilesystemRunner
+    )
 
     def _scan_sync(
         self,
@@ -201,6 +204,11 @@ class SecretScanService:
         glob: str | None = None,
         max_results: int = 200,
     ) -> SecretScanOutput:
-        return await asyncio.to_thread(
-            self._scan_sync, session_id, cwd, glob, max_results
+        return await self.fs_runner.run(
+            self._scan_sync,
+            session_id,
+            cwd,
+            glob,
+            max_results,
+            op="secret_scan",
         )
