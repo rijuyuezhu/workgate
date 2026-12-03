@@ -11,9 +11,8 @@ until their underlying syscall actually returns, bounding total stuck threads
 and failing fast when all worker slots are occupied by blocked operations.
 """
 
-from __future__ import annotations
-
 import asyncio
+import contextvars
 import threading
 import time
 from collections.abc import Callable
@@ -175,10 +174,11 @@ class BlockingFilesystemRunner:
                 raise
 
         state = {"done": False, "abandoned": False}
+        ctx = contextvars.copy_context()
 
         def _worker() -> T:
             try:
-                return func(*args, **kwargs)
+                return ctx.run(func, *args, **kwargs)
             finally:
                 with self._lock:
                     state["done"] = True

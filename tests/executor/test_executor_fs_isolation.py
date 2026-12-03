@@ -1,8 +1,7 @@
 """Regression tests for #1444: isolate blocking filesystem I/O from executor heartbeat/poll."""
 
-from __future__ import annotations
-
 import asyncio
+import contextvars
 import threading
 import time
 from pathlib import Path
@@ -298,3 +297,18 @@ async def test_search_and_ui_files_run_off_event_loop(
         assert all(tid != main_thread for tid in observed_threads)
     finally:
         fs_runner.close()
+
+
+@pytest.mark.asyncio
+async def test_blocking_fs_runner_propagates_contextvars() -> None:
+    var: contextvars.ContextVar[str] = contextvars.ContextVar(
+        "test_fs_runner_ctx", default="unset"
+    )
+    runner = BlockingFilesystemRunner(max_workers=1, timeout_s=1.0)
+    token = var.set("bound-state-store")
+    try:
+        observed = await runner.run(var.get, op="ctx_check")
+        assert observed == "bound-state-store"
+    finally:
+        var.reset(token)
+        runner.close()
