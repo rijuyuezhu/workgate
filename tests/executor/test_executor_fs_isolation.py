@@ -312,3 +312,105 @@ async def test_blocking_fs_runner_propagates_contextvars() -> None:
     finally:
         var.reset(token)
         runner.close()
+
+
+@pytest.mark.asyncio
+async def test_blocking_fs_runner_validation_close_and_wait_paths() -> None:
+    with pytest.raises(ValueError, match="max_workers"):
+        BlockingFilesystemRunner(max_workers=0)
+    with pytest.raises(ValueError, match="timeout_s"):
+        BlockingFilesystemRunner(max_workers=1, timeout_s=0)
+
+    runner = BlockingFilesystemRunner(max_workers=1, timeout_s=1.0)
+    assert runner.max_workers == 1
+    assert runner.timeout_s == 1.0
+
+    with pytest.raises(ValueError, match="timeout_s"):
+        await runner.run(lambda: "x", timeout_s=0)
+
+    # Non-stuck busy slot: second caller waits until first finishes, then succeeds.
+    entered = threading.Event()
+    release = threading.Event()
+
+    def _hold() -> str:
+        entered.set()
+        release.wait(timeout=5.0)
+        return "first"
+
+    first_task = asyncio.create_task(runner.run(_hold, op="first"))
+    deadline = time.monotonic() + 2.0
+    while not entered.is_set() and time.monotonic() < deadline:
+        await asyncio.sleep(0.01)
+    assert entered.is_set()
+
+    # A caller with a short timeout times out while waiting for the busy slot.
+    with pytest.raises(ExecutorOperationFailure) as wait_timeout:
+        await runner.run(lambda: "never", timeout_s=0.05, op="wait_timeout")
+    assert wait_timeout.value.code == "filesystem_timeout"
+
+    # A waiter cancelled while queued cleans up its waiter cleanly.
+    queued_cancel = asyncio.create_task(
+        runner.run(lambda: "cancelled", timeout_s=1.0, op="queued_cancel")
+    )
+    await asyncio.sleep(0.02)
+    queued_cancel.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await queued_cancel
+
+    # Another waiter succeeds once the active worker finishes.
+    second_task = asyncio.create_task(
+        runner.run(lambda: "second", timeout_s=1.0, op="second")
+    )
+    await asyncio.sleep(0.02)
+    release.set()
+    assert await first_task == "first"
+    assert await second_task == "second"
+
+    # Closing rejects new work and is idempotent.
+    runner.close()
+    runner.close()
+    with pytest.raises(ExecutorOperationFailure) as closed_err:
+        await runner.run(lambda: "after_close", op="after_close")
+    assert closed_err.value.code == "filesystem_closed"
+
+
+@pytest.mark.asyncio
+async def test_blocking_fs_runner_cancellation_and_abandoned_error() -> None:
+    runner = BlockingFilesystemRunner(max_workers=1, timeout_s=1.0)
+    entered = threading.Event()
+    release = threading.Event()
+
+    def _fail_after_stall() -> str:
+        entered.set()
+        release.wait(timeout=5.0)
+        raise OSError("late fuse error")
+
+    try:
+        task = asyncio.create_task(
+            runner.run(_fail_after_stall, op="cancel_and_fail")
+        )
+        deadline = time.monotonic() + 2.0
+        while not entered.is_set() and time.monotonic() < deadline:
+            await asyncio.sleep(0.01)
+        assert entered.is_set()
+
+        # Cancelling caller marks worker as stuck until the underlying syscall returns.
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert runner.stats() == FilesystemRunnerStats(
+            max_workers=1, in_flight=1, stuck=1
+        )
+
+        # Unblocking lets the worker raise OSError (consumed without unhandled warning)
+        # and automatically clears the stuck slot.
+        release.set()
+        deadline = time.monotonic() + 2.0
+        while runner.stats().in_flight > 0 and time.monotonic() < deadline:
+            await asyncio.sleep(0.01)
+        assert runner.stats() == FilesystemRunnerStats(
+            max_workers=1, in_flight=0, stuck=0
+        )
+    finally:
+        release.set()
+        runner.close()
