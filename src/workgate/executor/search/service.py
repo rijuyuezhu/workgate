@@ -3,7 +3,7 @@
 import asyncio
 import fnmatch
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ...platform.process import noninteractive_creationflags
@@ -15,6 +15,7 @@ from ...schemas.result_models.search import (
     TreeViewOutput,
 )
 from ..files import read_file_explicit
+from ..fs_runner import BlockingFilesystemRunner
 from ..path import (
     display_path,
     resolve_default_workdir,
@@ -163,6 +164,10 @@ class LocalSearchRunner:
     """Configured executor default for sessionless path resolution."""
     grounding: SearchGrounding
     """Explicit result grounding and snapshot capability."""
+    fs_runner: BlockingFilesystemRunner = field(
+        default_factory=BlockingFilesystemRunner
+    )
+    """Bounded off-loop runner for synchronous filesystem operations."""
 
     def _split_scopes(
         self, base: Path, paths: SearchPaths
@@ -303,9 +308,20 @@ class LocalSearchRunner:
             request.max_results, self.config.max_results
         )
         skip = max(0, request.skip)
-        base = _resolve(self.default_workdir, workdir, must_exist=True)
-        path_args, glob_args, line_scopes = self._split_scopes(
-            base, request.paths
+
+        def _prepare_search() -> tuple[
+            Path, list[str], list[str], dict[str, LineRanges]
+        ]:
+            resolved_base = _resolve(
+                self.default_workdir, workdir, must_exist=True
+            )
+            p_args, g_args, scopes = self._split_scopes(
+                resolved_base, request.paths
+            )
+            return resolved_base, p_args, g_args, scopes
+
+        base, path_args, glob_args, line_scopes = await self.fs_runner.run(
+            _prepare_search, op="search.prepare"
         )
         args = build_rg_argv(
             self.config,
@@ -370,17 +386,23 @@ class LocalSearchRunner:
                     if parsed is None:
                         continue
                     read_path = search_match_path(str(base), parsed.path)
-                    if read_path is not None:
-                        try:
-                            resolved_match_path = str(
-                                _resolve(
-                                    self.default_workdir,
-                                    read_path,
-                                    must_exist=True,
+                    if read_path is not None and line_scopes:
+
+                        def _resolve_match(rp: str = read_path) -> str | None:
+                            try:
+                                return str(
+                                    _resolve(
+                                        self.default_workdir,
+                                        rp,
+                                        must_exist=True,
+                                    )
                                 )
-                            )
-                        except OSError, ValueError:
-                            resolved_match_path = None
+                            except OSError, ValueError:
+                                return None
+
+                        resolved_match_path = await self.fs_runner.run(
+                            _resolve_match, op="search.resolve_match"
+                        )
                     else:
                         resolved_match_path = None
                     scoped_ranges = (
@@ -401,7 +423,14 @@ class LocalSearchRunner:
                         column=parsed.column,
                         text=parsed.text,
                     )
-                    matches.append(self._ground_match(match, base, binding))
+                    grounded = await self.fs_runner.run(
+                        self._ground_match,
+                        match,
+                        base,
+                        binding,
+                        op="search.ground_match",
+                    )
+                    matches.append(grounded)
                     raw_matches.append(
                         _RawSearchMatch(
                             match=match,
@@ -431,8 +460,13 @@ class LocalSearchRunner:
         stderr_truncated = len(stderr_bytes) > self.config.max_output_bytes
         if stderr_truncated:
             stderr_bytes = stderr_bytes[: self.config.max_output_bytes]
-        displayed_lines, numbered_content = self._display_output(
-            raw_matches, base, binding, _SEARCH_CONTEXT_RADIUS
+        displayed_lines, numbered_content = await self.fs_runner.run(
+            self._display_output,
+            raw_matches,
+            base,
+            binding,
+            _SEARCH_CONTEXT_RADIUS,
+            op="search.display_output",
         )
         return GrepSearchOutput(
             ok=(not timed_out) and (stopped_early or proc.returncode in {0, 1}),
@@ -460,6 +494,10 @@ class SearchService:
     """Executor-owned cap for glob path discovery."""
     max_tree_entries: int
     """Executor-owned cap for tree rendering."""
+    fs_runner: BlockingFilesystemRunner = field(
+        default_factory=BlockingFilesystemRunner
+    )
+    """Bounded off-loop runner for synchronous filesystem traversal."""
 
     async def search(
         self,
@@ -489,15 +527,13 @@ class SearchService:
             binding=binding,
         )
 
-    async def glob_search(
+    def _glob_search_sync(
         self,
-        session_id: str,
+        binding: SessionBinding,
         pattern: str,
-        cwd: str = ".",
-        max_results: int = 500,
+        cwd: str,
+        max_results: int,
     ) -> GlobSearchOutput:
-        """Find paths inside one admitted session without ambient policy lookup."""
-        binding = self.sessions.resolve_active_binding(session_id)
         base = _resolve(
             self.local.default_workdir,
             cwd,
@@ -522,15 +558,31 @@ class SearchService:
                     break
         return GlobSearchOutput(paths=results)
 
-    async def tree_view(
+    async def glob_search(
         self,
         session_id: str,
+        pattern: str,
         cwd: str = ".",
-        depth: int = 3,
-        max_entries: int = 500,
-    ) -> TreeViewOutput:
-        """Render a bounded tree rooted inside one admitted session."""
+        max_results: int = 500,
+    ) -> GlobSearchOutput:
+        """Find paths inside one admitted session without ambient policy lookup."""
         binding = self.sessions.resolve_active_binding(session_id)
+        return await self.fs_runner.run(
+            self._glob_search_sync,
+            binding,
+            pattern,
+            cwd,
+            max_results,
+            op="glob_search",
+        )
+
+    def _tree_view_sync(
+        self,
+        binding: SessionBinding,
+        cwd: str,
+        depth: int,
+        max_entries: int,
+    ) -> TreeViewOutput:
         base = _resolve(
             self.local.default_workdir,
             cwd,
@@ -619,4 +671,22 @@ class SearchService:
             entries=rows,
             count=count,
             truncated=truncated,
+        )
+
+    async def tree_view(
+        self,
+        session_id: str,
+        cwd: str = ".",
+        depth: int = 3,
+        max_entries: int = 500,
+    ) -> TreeViewOutput:
+        """Render a bounded tree rooted inside one admitted session."""
+        binding = self.sessions.resolve_active_binding(session_id)
+        return await self.fs_runner.run(
+            self._tree_view_sync,
+            binding,
+            cwd,
+            depth,
+            max_entries,
+            op="tree_view",
         )

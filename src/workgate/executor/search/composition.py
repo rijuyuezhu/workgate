@@ -1,6 +1,7 @@
 """Narrow explicit composition helpers for the Search vertical."""
 
 from ...config.executor import ExecutorConfig
+from ..fs_runner import BlockingFilesystemRunner
 from ..tool_session.resolver import SessionResolver
 from ..tool_session.store import ToolSessionStore
 from .core import SearchConfig
@@ -12,9 +13,13 @@ from .service import (
 
 
 def build_local_search_runner(
-    config: ExecutorConfig, store: ToolSessionStore
+    config: ExecutorConfig,
+    store: ToolSessionStore,
+    *,
+    fs_runner: BlockingFilesystemRunner | None = None,
 ) -> LocalSearchRunner:
     """Compose a local Search runner from resolved executor config."""
+    runner = fs_runner if fs_runner is not None else BlockingFilesystemRunner()
     grounding = SearchGrounding(
         store=store,
         default_workdir=config.default_workdir,
@@ -28,17 +33,22 @@ def build_local_search_runner(
         ),
         default_workdir=config.default_workdir,
         grounding=grounding,
+        fs_runner=runner,
     )
 
 
 def build_search_service(
     config: ExecutorConfig,
     store: ToolSessionStore,
+    *,
+    fs_runner: BlockingFilesystemRunner | None = None,
 ) -> SearchService:
     """Compose executor Search without caching any session binding."""
+    runner = fs_runner if fs_runner is not None else BlockingFilesystemRunner()
     return SearchService(
         sessions=SessionResolver(store),
-        local=build_local_search_runner(config, store),
+        local=build_local_search_runner(config, store, fs_runner=runner),
         max_glob_results=config.max_glob_results,
         max_tree_entries=config.max_tree_entries,
+        fs_runner=runner,
     )

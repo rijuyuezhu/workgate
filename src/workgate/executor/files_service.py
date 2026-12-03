@@ -19,6 +19,7 @@ from .files import (
     _read_file_local,
     _write_file_local,
 )
+from .fs_runner import BlockingFilesystemRunner
 from .tool_session.bindings import SessionBinding
 from .tool_session.resolver import SessionResolver
 from .tool_session.selectors import parse_read_target
@@ -32,10 +33,15 @@ class FilesService:
         self,
         config: FilesConfig,
         store: ToolSessionStore,
+        *,
+        fs_runner: BlockingFilesystemRunner | None = None,
     ) -> None:
         self.config = config
         self.store = store
         self.sessions = SessionResolver(store)
+        self._fs_runner = (
+            fs_runner if fs_runner is not None else BlockingFilesystemRunner()
+        )
 
     def _binding(self, session_id: str) -> SessionBinding:
         return self.sessions.resolve_active_binding(session_id)
@@ -49,8 +55,14 @@ class FilesService:
     ) -> ListFilesOutput:
         """List a directory from one admitted executor binding."""
         binding = self._binding(session_id)
-        return _list_files_local(
-            self.config, binding, path, recursive, max_entries
+        return await self._fs_runner.run(
+            _list_files_local,
+            self.config,
+            binding,
+            path,
+            recursive,
+            max_entries,
+            op="list_files",
         )
 
     async def write_file(
@@ -63,13 +75,15 @@ class FilesService:
     ) -> WriteFileOutput:
         """Write a file from one admitted executor binding."""
         binding = self._binding(session_id)
-        return _write_file_local(
+        return await self._fs_runner.run(
+            _write_file_local,
             self.config,
             binding,
             path,
             content,
             overwrite,
             expected_sha256,
+            op="write_file",
         )
 
     async def edit_lines(
@@ -83,7 +97,8 @@ class FilesService:
     ) -> EditLinesOutput:
         """Edit a grounded line range from one admitted binding."""
         binding = self._binding(session_id)
-        return _edit_lines_local(
+        return await self._fs_runner.run(
+            _edit_lines_local,
             self.config,
             self.store,
             binding,
@@ -92,6 +107,7 @@ class FilesService:
             end_line,
             replacement,
             snapshot_id,
+            op="edit_lines",
         )
 
     async def hashline_edit(
@@ -99,8 +115,13 @@ class FilesService:
     ) -> HashlineEditOutput:
         """Apply grounded hashline edits from one admitted binding."""
         binding = self._binding(session_id)
-        return _hashline_edit_local(
-            self.config, self.store, binding, input_text
+        return await self._fs_runner.run(
+            _hashline_edit_local,
+            self.config,
+            self.store,
+            binding,
+            input_text,
+            op="hashline_edit",
         )
 
     async def delete_file_or_dir(
@@ -111,11 +132,16 @@ class FilesService:
     ) -> DeleteFileOrDirOutput:
         """Delete a file or directory from one admitted binding."""
         binding = self._binding(session_id)
-        return _delete_file_or_dir_local(self.config, binding, path, recursive)
+        return await self._fs_runner.run(
+            _delete_file_or_dir_local,
+            self.config,
+            binding,
+            path,
+            recursive,
+            op="delete_file_or_dir",
+        )
 
-    async def read(self, session_id: str, path: str) -> ReadOutput:
-        """Read a file or directory with selector semantics from one binding."""
-        binding = self._binding(session_id)
+    def _read_sync(self, binding: SessionBinding, path: str) -> ReadOutput:
         target = parse_read_target(path)
         listed: ListFilesOutput | None = None
         if not target.raw and not target.line_ranges:
@@ -160,7 +186,21 @@ class FilesService:
             file=ReadFileMetadata.from_read_result(file_result),
         )
 
+    async def read(self, session_id: str, path: str) -> ReadOutput:
+        """Read a file or directory with selector semantics from one binding."""
+        binding = self._binding(session_id)
+        return await self._fs_runner.run(
+            self._read_sync, binding, path, op="read"
+        )
+
     async def read_file(self, session_id: str, path: str) -> ReadFileOutput:
         """Read one UTF-8 file from an admitted executor session."""
         binding = self._binding(session_id)
-        return _read_file_local(self.config, self.store, binding, path)
+        return await self._fs_runner.run(
+            _read_file_local,
+            self.config,
+            self.store,
+            binding,
+            path,
+            op="read_file",
+        )

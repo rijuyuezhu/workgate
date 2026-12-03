@@ -1,6 +1,5 @@
 """Executor-authoritative execution-session resources for protocol v2."""
 
-import asyncio
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -8,6 +7,7 @@ from ..config.executor import ExecutorConfig
 from ..jobs.state import CONFIRMED_TERMINAL_STATUSES
 from ..protocol.executor import SessionInventorySummary
 from .errors import ExecutorOperationFailure
+from .fs_runner import BlockingFilesystemRunner
 from .path import resolve_default_workdir, resolve_path
 from .session_orientation import change_session_workdir, session_output
 from .shell_service import ShellService
@@ -29,12 +29,17 @@ class ExecutorSessionService:
         shell: ShellService,
         browser: BrowserService | None = None,
         gui: GuiService | None = None,
+        *,
+        fs_runner: BlockingFilesystemRunner | None = None,
     ) -> None:
         self._config = config
         self._store = store
         self._shell = shell
         self._browser = browser
         self._gui = gui
+        self._fs_runner = (
+            fs_runner if fs_runner is not None else BlockingFilesystemRunner()
+        )
 
     def inventory(self) -> tuple[SessionInventorySummary, ...]:
         """Return the complete final-session inventory for hello reconciliation."""
@@ -68,15 +73,20 @@ class ExecutorSessionService:
         label: str | None,
     ) -> Any:
         """Create one executor session under the control-allocated session ID."""
-        resolved = self._resolve_workdir(workdir)
+        resolved = await self._fs_runner.run(
+            self._resolve_workdir, workdir, op="session.resolve_workdir"
+        )
         try:
             session = self._store.create_session(
                 session_id=session_id,
                 workdir=resolved,
                 label=label,
             )
-            return await asyncio.to_thread(
-                session_output, self._config, session
+            return await self._fs_runner.run(
+                session_output,
+                self._config,
+                session,
+                op="session.orientation",
             )
         except BaseException as exc:
             if self._confirm_absent_after_failed_create(session_id):
@@ -139,14 +149,17 @@ class ExecutorSessionService:
 
     async def change_workdir(self, session_id: str, workdir: str) -> Any:
         """Resolve against the executor default, then mutate cwd crash-safely."""
-        resolved = self._resolve_workdir(workdir)
+        resolved = await self._fs_runner.run(
+            self._resolve_workdir, workdir, op="session.resolve_workdir"
+        )
         async with session_lifecycle_lock(session_id):
-            return await asyncio.to_thread(
+            return await self._fs_runner.run(
                 change_session_workdir,
                 self._config,
                 self._store,
                 session_id,
                 str(resolved),
+                op="session.change_workdir",
             )
 
     def _resolve_workdir(self, workdir: str | None) -> Path:
