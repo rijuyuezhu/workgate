@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Ups! Wystąpiło coś nieoczekiwanego.",
   "com_ui_error_updating_preferences": "Błąd podczas aktualizacji preferencji",
   "com_ui_essentials": "Elementy zasadnicze",
-  "com_ui_estimated": "Szacunkowo na podstawie historii wiadomości",
   "com_ui_everyone_permission_level": "Poziom uprawnień dla wszystkich",
   "com_ui_examples": "Przykłady",
   "com_ui_exit_full_screen": "Wyjdź z pełnego ekranu",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Okno kontekstowe dla {{model}}",
   "com_lsm_channel_model_count": "Modele: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Limit kolejnych niepowodzeń"
+  "com_ui_schedule_failure_limit": "Limit kolejnych niepowodzeń",
+  "com_endpoint_message_number": "Wiadomość {{0}}",
+  "com_ui_tool_name_find_memory": "Przywoływanie wspomnień"
 }

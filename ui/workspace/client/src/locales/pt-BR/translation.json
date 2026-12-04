@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Ops! Algo inesperado aconteceu",
   "com_ui_error_updating_preferences": "Erro ao atualizar preferências",
   "com_ui_essentials": "Essenciais",
-  "com_ui_estimated": "Estimado a partir do histórico de mensagens",
   "com_ui_everyone_permission_level": "Nível de permissão de todos",
   "com_ui_examples": "Exemplos",
   "com_ui_exit_full_screen": "Sair da tela inteira",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Janela de contexto para {{model}}",
   "com_lsm_channel_model_count": "Modelos: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Limite de falhas consecutivas"
+  "com_ui_schedule_failure_limit": "Limite de falhas consecutivas",
+  "com_endpoint_message_number": "Mensagem {{0}}",
+  "com_ui_tool_name_find_memory": "Recuperar memórias"
 }

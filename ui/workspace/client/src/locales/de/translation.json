@@ -369,7 +369,7 @@
   "com_endpoint_instructions_assistants": "Anweisungen überschreiben",
   "com_endpoint_instructions_assistants_placeholder": "Überschreibt die Anweisungen des Assistenten. Dies ist nützlich, um das Verhalten auf Basis einzelner Ausführungen zu modifizieren.",
   "com_endpoint_max_output_tokens": "Max. Antwort-Token",
-  "com_endpoint_message": "Nachricht an",
+  "com_endpoint_message": "Nachricht",
   "com_endpoint_message_new": "Nachricht an {{0}}",
   "com_endpoint_message_not_appendable": "Bearbeite deine Nachricht oder generiere neu.",
   "com_endpoint_my_preset": "Meine Voreinstellung",
@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Hoppla! Ein unerwarteter Fehler ist aufgetreten",
   "com_ui_error_updating_preferences": "Fehler beim Aktualisieren der Einstellungen",
   "com_ui_essentials": "Grundlagen",
-  "com_ui_estimated": "Aus dem Nachrichtenverlauf geschätzt",
   "com_ui_everyone_permission_level": "Berechtigungsstufe für Alle",
   "com_ui_examples": "Beispiele",
   "com_ui_exit_full_screen": "Vollbild verlassen",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Kontextfenster für {{model}}",
   "com_lsm_channel_model_count": "Modelle: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Limit aufeinanderfolgender Fehlschläge"
+  "com_ui_schedule_failure_limit": "Limit aufeinanderfolgender Fehlschläge",
+  "com_endpoint_message_number": "Nachricht {{0}}",
+  "com_ui_tool_name_find_memory": "Erinnern"
 }

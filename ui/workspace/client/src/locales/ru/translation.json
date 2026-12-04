@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Ой, что-то пошло не так",
   "com_ui_error_updating_preferences": "Ошибка при обновлении настроек\n",
   "com_ui_essentials": "Основы",
-  "com_ui_estimated": "Оценка на основе истории сообщений",
   "com_ui_everyone_permission_level": "Уровень разрешений для всех",
   "com_ui_examples": "Примеры",
   "com_ui_exit_full_screen": "Выйти из полноэкранного режима",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Контекстное окно для {{model}}",
   "com_lsm_channel_model_count": "Модели: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Лимит последовательных сбоев"
+  "com_ui_schedule_failure_limit": "Лимит последовательных сбоев",
+  "com_endpoint_message_number": "Сообщение {{0}}",
+  "com_ui_tool_name_find_memory": "Вспомнить"
 }

@@ -1215,7 +1215,13 @@ class GenerationStore:
             )
         run_state_snapshot = json.loads(row["state"])
         metadata = {
-            "sender": "Assistant",
+            "sender": "Assistant"
+            if generation.agent_id
+            else (
+                run_state_snapshot.get("modelLabel")
+                or run_state_snapshot.get("model")
+                or "Assistant"
+            ),
             "isCreatedByUser": False,
             "unfinished": status != "complete",
             **(
