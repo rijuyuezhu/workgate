@@ -14,6 +14,21 @@ from pydantic import (
     model_validator,
 )
 
+from .endpoint_migration import (
+    EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION as EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
+)
+from .endpoint_migration import (
+    EXECUTOR_ENDPOINT_PROOF_PATH as EXECUTOR_ENDPOINT_PROOF_PATH,
+)
+from .endpoint_migration import (
+    ExecutorEndpointMigrationOffer as ExecutorEndpointMigrationOffer,
+)
+from .endpoint_migration import (
+    ExecutorEndpointProofRequest as ExecutorEndpointProofRequest,
+)
+from .endpoint_migration import (
+    ExecutorEndpointProofResponse as ExecutorEndpointProofResponse,
+)
 from .ids import CommandId, ReservedJobId, ReservedShellId, SessionId
 
 EXECUTOR_PAIR_START_PATH = "/executor/v1/pair/start"
@@ -227,6 +242,10 @@ class ExecutorHelloRequest(BaseModel):
     sessions: tuple[SessionInventorySummary, ...]
     shells: tuple[ShellInventorySummary, ...]
     jobs: tuple[JobInventorySummary, ...]
+    connected_control_url: str | None = Field(
+        default=None, min_length=1, max_length=512
+    )
+    endpoint_migration_ready: bool = False
 
 
 class ExecutorHelloResponse(BaseModel):
@@ -239,6 +258,7 @@ class ExecutorHelloResponse(BaseModel):
     poll_timeout_s: int = Field(gt=0)
     required_workgate_version: str = Field(min_length=1, max_length=128)
     runtime_update_required: bool
+    endpoint_migration: ExecutorEndpointMigrationOffer | None = None
 
     @model_validator(mode="after")
     def _offline_threshold_exceeds_heartbeat(self) -> ExecutorHelloResponse:

@@ -470,6 +470,11 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
         "Safety and resource limits",
         metavar="SECONDS",
     ),
+    SettingSpec(
+        "executor_migration_url",
+        "Safety and resource limits",
+        metavar="URL",
+    ),
     SettingSpec("agent_bridge_enabled", "Agent capability bridge"),
     SettingSpec(
         "agent_mcp_probe_timeout_s",

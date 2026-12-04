@@ -193,6 +193,8 @@ executor_max_pending_commands: 64
 executor_pairing_max_pending: 32
 # Lifetime in seconds for one process-local executor pairing attempt.
 executor_pairing_ttl_s: 600
+# Optional HTTPS origin to which connected executors should authenticate and migrate.
+executor_migration_url: null
 
 # Cross-executor transfer.
 # S3-compatible bucket enabling the optional object-store transfer route.

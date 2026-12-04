@@ -64,7 +64,8 @@ if TYPE_CHECKING:
         ExecutorHelloResponse,
     )
     from .connection import ExecutorConnection, RuntimePolicyAction
-    from .profile import ExecutorProfileStore
+    from .endpoint_migration import EndpointMigrationController
+    from .profile import ExecutorProfile, ExecutorProfileStore
     from .runtime_update import ExecutorRuntimeState, ExecutorRuntimeStateStore
     from .sessions import ExecutorSessionService
 
@@ -139,6 +140,9 @@ class ExecutorRuntime:
     _prepared_source_version: str | None = field(
         default=None, init=False, repr=False
     )
+    _endpoint_migration: EndpointMigrationController | None = field(
+        default=None, init=False, repr=False
+    )
 
     def _runtime_state(self) -> ExecutorRuntimeState:
         from .runtime_update import (
@@ -159,6 +163,11 @@ class ExecutorRuntime:
 
         runtime_state = self._runtime_state()
         overlay = await asyncio.to_thread(detect_tailscale_overlay)
+        connected_control_url, endpoint_migration_ready = (
+            self._endpoint_migration.hello_fields()
+            if self._endpoint_migration is not None
+            else (None, False)
+        )
 
         with (
             use_role_config(self.config),
@@ -181,6 +190,8 @@ class ExecutorRuntime:
                         jobs=jobs,
                         runtime_ownership=runtime_state.ownership,
                         overlay=overlay,
+                        connected_control_url=connected_control_url,
+                        endpoint_migration_ready=endpoint_migration_ready,
                     )
         raise ExecutorResourceInventoryUnavailable(
             "session inventory changed while reconnect snapshot was built"
@@ -500,16 +511,40 @@ class ExecutorRuntime:
             await self.terminal_runtime.start()
             terminal_started = True
             profile_store = self.profile_store
-            profile = None if profile_store is None else profile_store.load()
-            if profile is not None:
+            profile: ExecutorProfile | None = None
+            migration_record = None
+            migration_store = None
+            if profile_store is not None:
+                from .endpoint_migration import (
+                    EndpointMigrationController,
+                    ExecutorEndpointMigrationStore,
+                )
+
+                migration_store = ExecutorEndpointMigrationStore(
+                    self.services.state_store, profile_store
+                )
+                profile, migration_record = migration_store.recover()
+            if profile is not None and migration_store is not None:
                 from .connection import ExecutorConnection
                 from .control_client import ExecutorControlClient
+                from .endpoint_migration import EndpointMigrationController
                 from .profile import executor_run_lock
 
                 profile_lock.enter_context(
                     executor_run_lock(self.services.state_store)
                 )
                 client = ExecutorControlClient(profile)
+                controller = EndpointMigrationController(
+                    migration_store,
+                    client,
+                    profile,
+                    retry_after=(
+                        migration_record.retry_after
+                        if migration_record is not None
+                        else 0.0
+                    ),
+                )
+                self._endpoint_migration = controller
                 from .connection_status import ExecutorConnectionStatusStore
                 from .result_outbox import ExecutorResultOutbox
 
@@ -525,6 +560,8 @@ class ExecutorRuntime:
                         self.config.state_dir, profile
                     ),
                     runtime_policy_handler=self._handle_runtime_policy,
+                    endpoint_migration_handler=controller.handle_migration,
+                    endpoint_failover_handler=controller.handle_failover,
                     status_callback=connection_status.record,
                     poll_callback=connection_status.record_poll,
                 )

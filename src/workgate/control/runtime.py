@@ -345,6 +345,7 @@ def build_control_runtime(settings: Settings) -> ControlRuntime:
     executor_transport = ExecutorTransport(
         control_state,
         max_pending_commands=config.executor_max_pending_commands,
+        executor_migration_url=config.executor_migration_url,
     )
     executor_pairing = ExecutorPairingService(
         control_state,

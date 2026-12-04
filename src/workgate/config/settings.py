@@ -278,6 +278,8 @@ class Settings(BaseSettings):
     """Maximum live process-local executor pairing attempts admitted by control."""
     executor_pairing_ttl_s: int = Field(default=600, ge=60, le=24 * 3600)
     """Lifetime in seconds for one process-local executor pairing attempt."""
+    executor_migration_url: str | None = None
+    """Optional HTTPS origin to which connected executors should authenticate and migrate."""
 
     # Native desktop automation.
     gui_niri_native_keyboard_enabled: bool = False
@@ -364,6 +366,18 @@ class Settings(BaseSettings):
     def validate_ui_path(cls, value: str) -> str:
         """Reject root, traversal, and service-reserved WebUI paths."""
         return normalize_ui_path(value)
+
+    @field_validator("executor_migration_url", mode="before")
+    @classmethod
+    def validate_executor_migration_url(cls, value: Any) -> str | None:
+        """Validate and normalize an explicit HTTPS migration origin."""
+        if value is None or value == "":
+            return None
+        if not isinstance(value, str):
+            raise ValueError("executor_migration_url must be a string")
+        from ..protocol.endpoint_migration import https_origin
+
+        return https_origin(value)
 
     @field_validator(
         "subprocess_env_blocklist",

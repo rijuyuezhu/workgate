@@ -9,6 +9,7 @@ from starlette.routing import BaseRoute, Route
 
 from ...protocol.errors import ProtocolErrorCode, ProtocolErrorResponse
 from ...protocol.executor import (
+    EXECUTOR_ENDPOINT_PROOF_PATH,
     EXECUTOR_HEARTBEAT_PATH,
     EXECUTOR_HELLO_PATH,
     EXECUTOR_PAIR_POLL_PATH,
@@ -16,6 +17,7 @@ from ...protocol.executor import (
     EXECUTOR_POLL_PATH,
     EXECUTOR_RESULT_PATH,
     EXECUTOR_VALIDATE_PATH,
+    ExecutorEndpointProofRequest,
     ExecutorHelloRequest,
     ExecutorResult,
 )
@@ -118,6 +120,19 @@ def executor_routes(
             response = await transport.hello(_bearer(request), message)
         except ExecutorTransportError as exc:
             return _error_response(exc)
+        return JSONResponse(response.model_dump(mode="json", exclude_none=True))
+
+    async def endpoint_proof(request: Request) -> Response:
+        message = await _json_model(request, ExecutorEndpointProofRequest)
+        if message is None:
+            return JSONResponse(
+                {"detail": "invalid executor endpoint proof request"},
+                status_code=422,
+            )
+        try:
+            response = transport.endpoint_proof(message)
+        except ExecutorTransportError as exc:
+            return _error_response(exc)
         return JSONResponse(response.model_dump(mode="json"))
 
     async def validate(request: Request) -> Response:
@@ -167,6 +182,7 @@ def executor_routes(
             else []
         ),
         Route(EXECUTOR_HELLO_PATH, hello, methods=["POST"]),
+        Route(EXECUTOR_ENDPOINT_PROOF_PATH, endpoint_proof, methods=["POST"]),
         Route(EXECUTOR_VALIDATE_PATH, validate, methods=["POST"]),
         Route(EXECUTOR_HEARTBEAT_PATH, heartbeat, methods=["POST"]),
         Route(EXECUTOR_POLL_PATH, poll, methods=["POST"]),
