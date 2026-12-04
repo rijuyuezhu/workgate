@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Հաջորդական ձախողումների սահմանաչափ",
   "com_endpoint_message_number": "Հաղորդագրություն {{0}}",
-  "com_ui_tool_name_find_memory": "Հիշողությունների վերհիշում"
+  "com_ui_tool_name_find_memory": "Հիշողությունների վերհիշում",
+  "com_lsm_context_open_link": "Բացել հղումը նոր ներդիրում",
+  "com_lsm_context_copy_image": "Պատճենել պատկերի հասցեն",
+  "com_lsm_context_open_image": "Բացել պատկերը նոր ներդիրում",
+  "com_lsm_context_copy_page": "Պատճենել էջի հղումը",
+  "com_lsm_context_copy_selection": "Պատճենել ընտրված տեքստը"
 }

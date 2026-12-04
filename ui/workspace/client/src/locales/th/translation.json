@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "จำนวนครั้งที่ล้มเหลวติดต่อกันสูงสุด",
   "com_endpoint_message_number": "ข้อความ {{0}}",
-  "com_ui_tool_name_find_memory": "เรียกคืนความทรงจำ"
+  "com_ui_tool_name_find_memory": "เรียกคืนความทรงจำ",
+  "com_lsm_context_open_link": "เปิดลิงก์ในแท็บใหม่",
+  "com_lsm_context_copy_image": "คัดลอกที่อยู่รูปภาพ",
+  "com_lsm_context_open_image": "เปิดรูปภาพในแท็บใหม่",
+  "com_lsm_context_copy_page": "คัดลอกลิงก์หน้า",
+  "com_lsm_context_copy_selection": "คัดลอกข้อความที่เลือก"
 }

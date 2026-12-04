@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Iš eilės įvykusių nesėkmių riba",
   "com_endpoint_message_number": "Žinutė {{0}}",
-  "com_ui_tool_name_find_memory": "Prisiminimas"
+  "com_ui_tool_name_find_memory": "Prisiminimas",
+  "com_lsm_context_open_link": "Atidaryti nuorodą naujame skirtuke",
+  "com_lsm_context_copy_image": "Kopijuoti paveikslėlio adresą",
+  "com_lsm_context_open_image": "Atidaryti paveikslėlį naujame skirtuke",
+  "com_lsm_context_copy_page": "Kopijuoti puslapio nuorodą",
+  "com_lsm_context_copy_selection": "Kopijuoti pasirinktą tekstą"
 }

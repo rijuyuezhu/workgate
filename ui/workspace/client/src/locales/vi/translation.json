@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Giới hạn số lần thất bại liên tiếp",
   "com_endpoint_message_number": "Tin nhắn {{0}}",
-  "com_ui_tool_name_find_memory": "Gợi nhớ"
+  "com_ui_tool_name_find_memory": "Gợi nhớ",
+  "com_lsm_context_open_link": "Mở liên kết trong thẻ mới",
+  "com_lsm_context_copy_image": "Sao chép địa chỉ hình ảnh",
+  "com_lsm_context_open_image": "Mở hình ảnh trong thẻ mới",
+  "com_lsm_context_copy_page": "Sao chép liên kết trang",
+  "com_lsm_context_copy_selection": "Sao chép văn bản đã chọn"
 }

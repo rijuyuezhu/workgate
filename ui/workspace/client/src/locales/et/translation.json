@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Järjestikuste tõrgete piir",
   "com_endpoint_message_number": "Sõnum {{0}}",
-  "com_ui_tool_name_find_memory": "Meenutamine"
+  "com_ui_tool_name_find_memory": "Meenutamine",
+  "com_lsm_context_open_link": "Ava link uuel vahekaardil",
+  "com_lsm_context_copy_image": "Kopeeri pildi aadress",
+  "com_lsm_context_open_image": "Ava pilt uuel vahekaardil",
+  "com_lsm_context_copy_page": "Kopeeri lehe link",
+  "com_lsm_context_copy_selection": "Kopeeri valitud tekst"
 }

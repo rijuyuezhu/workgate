@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "연속 실패 횟수 제한",
   "com_endpoint_message_number": "메시지 {{0}}",
-  "com_ui_tool_name_find_memory": "기억 불러오기"
+  "com_ui_tool_name_find_memory": "기억 불러오기",
+  "com_lsm_context_open_link": "새 탭에서 링크 열기",
+  "com_lsm_context_copy_image": "이미지 주소 복사",
+  "com_lsm_context_open_image": "새 탭에서 이미지 열기",
+  "com_lsm_context_copy_page": "페이지 링크 복사",
+  "com_lsm_context_copy_selection": "선택한 텍스트 복사"
 }

@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Limit po sebe nasledujúcich zlyhaní",
   "com_endpoint_message_number": "Správa {{0}}",
-  "com_ui_tool_name_find_memory": "Vybavenie spomienok"
+  "com_ui_tool_name_find_memory": "Vybavenie spomienok",
+  "com_lsm_context_open_link": "Otvoriť odkaz na novej karte",
+  "com_lsm_context_copy_image": "Kopírovať adresu obrázka",
+  "com_lsm_context_open_image": "Otvoriť obrázok na novej karte",
+  "com_lsm_context_copy_page": "Kopírovať odkaz na stránku",
+  "com_lsm_context_copy_selection": "Kopírovať vybraný text"
 }

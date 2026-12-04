@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Peräkkäisten virheiden raja",
   "com_endpoint_message_number": "Viesti {{0}}",
-  "com_ui_tool_name_find_memory": "Muistelu"
+  "com_ui_tool_name_find_memory": "Muistelu",
+  "com_lsm_context_open_link": "Avaa linkki uudessa välilehdessä",
+  "com_lsm_context_copy_image": "Kopioi kuvan osoite",
+  "com_lsm_context_open_image": "Avaa kuva uudessa välilehdessä",
+  "com_lsm_context_copy_page": "Kopioi sivun linkki",
+  "com_lsm_context_copy_selection": "Kopioi valittu teksti"
 }

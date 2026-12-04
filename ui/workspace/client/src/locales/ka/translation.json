@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "ზედიზედ წარუმატებლობების ზღვარი",
   "com_endpoint_message_number": "შეტყობინება {{0}}",
-  "com_ui_tool_name_find_memory": "გახსენება"
+  "com_ui_tool_name_find_memory": "გახსენება",
+  "com_lsm_context_open_link": "ბმულის ახალ ჩანართში გახსნა",
+  "com_lsm_context_copy_image": "სურათის მისამართის კოპირება",
+  "com_lsm_context_open_image": "სურათის ახალ ჩანართში გახსნა",
+  "com_lsm_context_copy_page": "გვერდის ბმულის კოპირება",
+  "com_lsm_context_copy_selection": "მონიშნული ტექსტის კოპირება"
 }
