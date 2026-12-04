@@ -1100,14 +1100,26 @@ class GenerationStore:
     def events(
         self, owner: str, run_id: str, after: int = 0, limit: int = 200
     ) -> list[tuple[int, dict]]:
+        from .generation_event_retention import hydrate_terminal_event
+
         with self.database.connect() as db:
+            db.execute("BEGIN")
             rows = db.execute(
-                "SELECT ge.seq,ge.data FROM generation_events ge JOIN runs r ON r.id=ge.run_id "
+                "SELECT ge.seq,ge.data,r.events_compacted,r.conversation_id "
+                "FROM generation_events ge JOIN runs r ON r.id=ge.run_id "
                 "JOIN conversations c ON c.id=r.conversation_id "
                 "WHERE c.owner=? AND ge.run_id=? AND ge.seq>? ORDER BY ge.seq LIMIT ?",
                 (owner, run_id, after, min(200, max(1, limit))),
             ).fetchall()
-            return [(int(row[0]), json.loads(row[1])) for row in rows]
+            result: list[tuple[int, dict]] = []
+            for row in rows:
+                event = json.loads(row["data"])
+                if row["events_compacted"] and event.get("final"):
+                    event = hydrate_terminal_event(
+                        db, str(row["conversation_id"]), event
+                    )
+                result.append((int(row["seq"]), event))
+            return result
 
     def public_delta_cursor(
         self, actor_lease: ActorLease, *, activation: str | None = None
