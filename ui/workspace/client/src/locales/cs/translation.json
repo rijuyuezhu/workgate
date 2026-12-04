@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Jejda! Stalo se něco neočekávaného",
   "com_ui_error_updating_preferences": "Při aktualizaci předvoleb došlo k chybě",
   "com_ui_essentials": "Essentials",
-  "com_ui_estimated": "Odhad z historie zpráv",
   "com_ui_everyone_permission_level": "Úroveň oprávnění všech",
   "com_ui_examples": "Příklady",
   "com_ui_exit_full_screen": "Ukončete celou obrazovku",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Kontextové okno pro {{model}}",
   "com_lsm_channel_model_count": "Modely: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Limit po sobě jdoucích selhání"
+  "com_ui_schedule_failure_limit": "Limit po sobě jdoucích selhání",
+  "com_endpoint_message_number": "Zpráva {{0}}",
+  "com_ui_tool_name_find_memory": "Vybavit si vzpomínky"
 }

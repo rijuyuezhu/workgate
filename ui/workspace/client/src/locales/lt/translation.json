@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Oj! Įvyko netikėta klaida",
   "com_ui_error_updating_preferences": "Klaida atnaujinant nuostatas",
   "com_ui_essentials": "Esminiai dalykai",
-  "com_ui_estimated": "Apskaičiuota pagal žinučių istoriją",
   "com_ui_everyone_permission_level": "Visų leidimų lygis",
   "com_ui_examples": "Pavyzdžiai",
   "com_ui_exit_full_screen": "Išeikite per visą ekraną",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Kontekstinis langas, skirtas {{model}}",
   "com_lsm_channel_model_count": "Modeliai: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Iš eilės įvykusių nesėkmių riba"
+  "com_ui_schedule_failure_limit": "Iš eilės įvykusių nesėkmių riba",
+  "com_endpoint_message_number": "Žinutė {{0}}",
+  "com_ui_tool_name_find_memory": "Prisiminimas"
 }

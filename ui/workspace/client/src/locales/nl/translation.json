@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Oeps! Er is iets onverwachts gebeurd",
   "com_ui_error_updating_preferences": "Fout bij bijwerken van voorkeuren",
   "com_ui_essentials": "Essentiële zaken",
-  "com_ui_estimated": "Geschat op basis van de berichtgeschiedenis",
   "com_ui_everyone_permission_level": "Machtigingsniveau van iedereen",
   "com_ui_examples": "Voorbeelden",
   "com_ui_exit_full_screen": "Sluit het volledige scherm af",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Contextvenster voor {{model}}",
   "com_lsm_channel_model_count": "Modellen: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Limiet voor opeenvolgende mislukkingen"
+  "com_ui_schedule_failure_limit": "Limiet voor opeenvolgende mislukkingen",
+  "com_endpoint_message_number": "Bericht {{0}}",
+  "com_ui_tool_name_find_memory": "Herinneringen ophalen"
 }

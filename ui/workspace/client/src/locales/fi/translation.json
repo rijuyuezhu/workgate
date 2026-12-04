@@ -369,7 +369,7 @@
   "com_endpoint_instructions_assistants": "Yliaja ohjeet",
   "com_endpoint_instructions_assistants_placeholder": "Yliajaa Avustajan ohjeet. Tätä voi hyödyntää käytöksen muuttamiseen keskustelukohtaisesti.",
   "com_endpoint_max_output_tokens": "Tulos-tokeneiden maksimimäärä",
-  "com_endpoint_message": "Vastaanottajana",
+  "com_endpoint_message": "Viesti",
   "com_endpoint_message_new": "Viesti {{0}}",
   "com_endpoint_message_not_appendable": "Muokkaa viestiäsi tai Luo uudestaan.",
   "com_endpoint_my_preset": "Esiasetukseni",
@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Hups! Jotain odottamatonta tapahtui",
   "com_ui_error_updating_preferences": "Virhe asetusten päivittämisessä",
   "com_ui_essentials": "Essentials",
-  "com_ui_estimated": "Arvioitu viestihistoriasta",
   "com_ui_everyone_permission_level": "Kaikkien lupataso",
   "com_ui_examples": "Esimerkkejä",
   "com_ui_exit_full_screen": "Poistu koko näytöstä",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Kontekstiikkuna mallille {{model}}",
   "com_lsm_channel_model_count": "Mallit: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Peräkkäisten virheiden raja"
+  "com_ui_schedule_failure_limit": "Peräkkäisten virheiden raja",
+  "com_endpoint_message_number": "Viesti {{0}}",
+  "com_ui_tool_name_find_memory": "Muistelu"
 }

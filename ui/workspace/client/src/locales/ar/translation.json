@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "عفوًا! حدث شيء غير متوقع",
   "com_ui_error_updating_preferences": "حدث خطأ أثناء تحديث التفضيلات",
   "com_ui_essentials": "أساسيات",
-  "com_ui_estimated": "تم تقديره من سجل الرسائل",
   "com_ui_everyone_permission_level": "مستوى إذن الجميع",
   "com_ui_examples": "أمثلة",
   "com_ui_exit_full_screen": "الخروج من وضع ملء الشاشة",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "نافذة السياق لـ {{model}}",
   "com_lsm_channel_model_count": "الموديلات: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "الحد الأقصى للإخفاقات المتتالية"
+  "com_ui_schedule_failure_limit": "الحد الأقصى للإخفاقات المتتالية",
+  "com_endpoint_message_number": "رسالة {{0}}",
+  "com_ui_tool_name_find_memory": "استرجاع الذكريات"
 }

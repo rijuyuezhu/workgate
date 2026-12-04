@@ -5,6 +5,7 @@ import AgentMarketplace from '~/components/Agents/Marketplace';
 import { AuthContextProvider } from '~/hooks/AuthContext';
 import RouteErrorBoundary from './RouteErrorBoundary';
 import ChatRoute from './ChatRoute';
+import ChatEntryRedirect from './ChatEntryRedirect';
 import LsmControl from '~/components/LSM/Control';
 import Search from './Search';
 import { OAuthError, OAuthSuccess } from '~/components/OAuth';
@@ -57,7 +58,7 @@ export const router = createBrowserRouter(
           children: [
             {
               index: true,
-              element: <Navigate to="/c/new" replace={true} />,
+              element: <ChatEntryRedirect />,
             },
             {
               path: 'control/:section?',

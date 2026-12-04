@@ -1419,7 +1419,6 @@
   "com_ui_error_unexpected": "Ups! Der skete noget uventet",
   "com_ui_error_updating_preferences": "Fejl under opdatering af præferencer",
   "com_ui_essentials": "Essentialer",
-  "com_ui_estimated": "Estimeret ud fra beskedhistorik",
   "com_ui_everyone_permission_level": "Alles tilladelsesniveau",
   "com_ui_examples": "Eksempler",
   "com_ui_exit_full_screen": "Afslut fuld skærm",
@@ -3020,5 +3019,7 @@
   "com_lsm_channel_context_model": "Kontekstvindue for {{model}}",
   "com_lsm_channel_model_count": "Modeller: {{count}}",
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
-  "com_ui_schedule_failure_limit": "Grænse for fejl i træk"
+  "com_ui_schedule_failure_limit": "Grænse for fejl i træk",
+  "com_endpoint_message_number": "Besked {{0}}",
+  "com_ui_tool_name_find_memory": "Genkald minder"
 }
