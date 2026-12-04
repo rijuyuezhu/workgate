@@ -114,7 +114,7 @@ jobs:
       - name: Build pinned Hosted Chat workspace
         working-directory: ui/workspace
         run: |
-          bun install --frozen-lockfile
+          bash ../../scripts/install-bun-dependencies.sh
           bun run frontend
           git diff --exit-code -- bun.lock
       - name: Stage Hosted Chat assets
