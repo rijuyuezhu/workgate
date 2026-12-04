@@ -45,3 +45,41 @@ def test_corrupt_rank_data_is_rejected(monkeypatch):
             count_tokens("hello")
     finally:
         tokenizer._encoding.cache_clear()
+
+
+def test_offline_tokenizer_never_downloads_and_parity(monkeypatch, tmp_path):
+    import gzip
+
+    tiktoken = pytest.importorskip("tiktoken")
+    import tiktoken_ext.openai_public as upstream
+    from tiktoken.load import load_tiktoken_bpe
+
+    # Exercise the independent upstream constructor with the official bundled
+    # ranks, including its integrity check, without requiring external DNS.
+    source = (
+        Path(tokenizer.__file__).parent / "encodings" / "o200k_base.tiktoken.gz"
+    )
+    ranks = tmp_path / "o200k_base.tiktoken"
+    ranks.write_bytes(gzip.decompress(source.read_bytes()))
+
+    def local_reference(path, *args, **kwargs):
+        assert path.endswith("/o200k_base.tiktoken")
+        return load_tiktoken_bpe(str(ranks), *args, **kwargs)
+
+    monkeypatch.setattr(upstream, "load_tiktoken_bpe", local_reference)
+    reference = tiktoken.Encoding(**upstream.o200k_base())
+
+    def no_download(*args, **kwargs):
+        pytest.fail("Bundled tokenizer attempted to download ranks")
+
+    monkeypatch.setattr("tiktoken.load.load_tiktoken_bpe", no_download)
+    monkeypatch.setattr(upstream, "load_tiktoken_bpe", no_download)
+    tokenizer._encoding.cache_clear()
+    for value in (
+        "hello world",
+        "南京大学",
+        "a" * 400,
+        "Multilingual: 你好, world!",
+    ):
+        assert count_tokens(value) == len(reference.encode(value))
+        assert tokenizer._encoding().encode(value) == reference.encode(value)
