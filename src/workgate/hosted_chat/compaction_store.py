@@ -14,7 +14,6 @@ from .content_filters import (
 )
 from .context_budget import message_token_count, split_recent_turns
 from .generation_actor_lease import ActorLease
-from .generation_protocol import EVENT_LIMIT
 from .generations import GenerationStore, generation_model_history
 from .message_media import project_message_media
 from .semantic_index_source import canonical_semantic_appendix
@@ -209,12 +208,6 @@ def commit_compaction(
             raise ValueError(
                 "Compaction checkpoint cannot replace the same or a newer prefix"
             )
-        count = db.execute(
-            "SELECT count(*) FROM generation_events WHERE run_id=?",
-            (lease.run_id,),
-        ).fetchone()[0]
-        if count >= EVENT_LIMIT:
-            raise ValueError("Generation event retention limit reached")
         state["compaction"] = record
         db.execute(
             "UPDATE runs SET state=? WHERE id=?", (_encode(state), lease.run_id)

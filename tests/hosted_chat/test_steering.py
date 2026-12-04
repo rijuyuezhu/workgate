@@ -243,17 +243,18 @@ def test_content_policy_checks_combined_submission(context):
     assert steering.pending("alice", job.run_id) == []
 
 
-def test_event_limit_rolls_back_queue_and_arm(context, monkeypatch):
+def test_event_size_limit_rolls_back_queue_and_arm(context, monkeypatch):
     from workgate.hosted_chat import steering as module
 
     generations, steering, job = context
-    monkeypatch.setattr(module, "EVENT_LIMIT", 1)
-    with pytest.raises(SteerRejection, match="STEER_EVENT_LIMIT"):
+    monkeypatch.setattr(module, "MAX_EVENT_BYTES", 1)
+    with pytest.raises(SteerRejection, match="STEER_EVENT_TOO_LARGE"):
         enqueue(steering, job)
     assert not steering.pending("alice", job.run_id)
-    monkeypatch.setattr(module, "EVENT_LIMIT", 2)
+    monkeypatch.setattr(module, "MAX_EVENT_BYTES", 256 * 1024)
     one = enqueue(steering, job)
-    with pytest.raises(SteerRejection, match="STEER_EVENT_LIMIT"):
+    monkeypatch.setattr(module, "MAX_EVENT_BYTES", 1)
+    with pytest.raises(SteerRejection, match="STEER_EVENT_TOO_LARGE"):
         steering.mutate(
             "alice",
             {"conversationId": job.conversation_id, "steerId": one["steerId"]},
@@ -327,8 +328,8 @@ def test_drain_is_fifo_owned_and_rolls_back_partial_publication(
     assert lease is not None
     assert steering.drain(lease, boundary="stream") == []
     two = enqueue(steering, job, "two", preempt=True)
-    monkeypatch.setattr(module, "EVENT_LIMIT", 4)
-    with pytest.raises(SteerRejection, match="STEER_EVENT_LIMIT"):
+    monkeypatch.setattr(module, "MAX_EVENT_BYTES", 1)
+    with pytest.raises(SteerRejection, match="STEER_EVENT_TOO_LARGE"):
         steering.drain(lease, boundary="stream")
     assert steering.applied_parts(lease) == []
     assert len(steering.pending("alice", job.run_id)) == 2
@@ -338,7 +339,7 @@ def test_drain_is_fifo_owned_and_rolls_back_partial_publication(
     assert fresh is not None
     with pytest.raises(ActorLeaseLost):
         steering.drain(lease, boundary="stream")
-    monkeypatch.setattr(module, "EVENT_LIMIT", 30000)
+    monkeypatch.setattr(module, "MAX_EVENT_BYTES", 256 * 1024)
     applied = steering.drain(fresh, boundary="stream")
     assert [part["steerId"] for part in applied] == [
         one["steerId"],

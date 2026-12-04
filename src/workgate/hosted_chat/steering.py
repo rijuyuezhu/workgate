@@ -20,7 +20,6 @@ from .content_filters import filters_from_snapshot, validate_message_submission
 from .database import SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .generation_protocol import (
-    EVENT_LIMIT,
     MAX_EVENT_BYTES,
     job_generation_protocol,
     public_content,
@@ -128,11 +127,6 @@ class SteeringStore:
         encoded = _json(event)
         if len(encoded.encode("utf-8")) > MAX_EVENT_BYTES:
             raise SteerRejection(413, "STEER_EVENT_TOO_LARGE")
-        count = db.execute(
-            "SELECT COUNT(*) FROM generation_events WHERE run_id=?", (run_id,)
-        ).fetchone()[0]
-        if count >= EVENT_LIMIT:
-            raise SteerRejection(429, "STEER_EVENT_LIMIT")
         db.execute(
             "INSERT INTO generation_events(run_id,data) VALUES(?,?)",
             (run_id, encoded),

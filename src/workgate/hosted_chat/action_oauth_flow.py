@@ -17,7 +17,7 @@ from .actions import ActionRepository
 from .approval_claims import ApprovalClaimStore
 from .checkpoints import SQLiteCheckpointSaver
 from .credential_cipher import CredentialUnavailable
-from .generation_protocol import EVENT_LIMIT, MAX_EVENT_BYTES
+from .generation_protocol import MAX_EVENT_BYTES
 from .generations import _json
 from .provider_common import ModelToolCall
 from .storage import _now
@@ -142,14 +142,7 @@ class ActionOAuthFlows:
                 db, lease.owner, row, state, pending, edge
             )
             event = _json({"event": "on_pending_action", "data": pending})
-            if (
-                len(event.encode()) > MAX_EVENT_BYTES
-                or db.execute(
-                    "SELECT count(*) FROM generation_events WHERE run_id=?",
-                    (lease.run_id,),
-                ).fetchone()[0]
-                >= EVENT_LIMIT
-            ):
+            if len(event.encode()) > MAX_EVENT_BYTES:
                 raise ValueError("OAuth interruption exceeds event limit")
             checkpoint.saver._put_writes(
                 db,

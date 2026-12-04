@@ -23,7 +23,6 @@ from .database import SQLiteDatabase
 from .event_actor_identity import live_event
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .generation_protocol import (
-    EVENT_LIMIT,
     MAX_EVENT_BYTES,
     job_generation_protocol,
     public_content,
@@ -1084,12 +1083,6 @@ class GenerationStore:
         with self.database.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             self._assert_actor(db, owner, run_id, actor_lease)
-            count = db.execute(
-                "SELECT count(*) FROM generation_events WHERE run_id=?",
-                (run_id,),
-            ).fetchone()[0]
-            if count >= EVENT_LIMIT:
-                raise ValueError("Generation event retention limit reached")
             cursor = db.execute(
                 "INSERT INTO generation_events(run_id,data) VALUES(?,?)",
                 (run_id, encoded),

@@ -132,7 +132,6 @@ def test_checkpoint_preserves_history_and_reuses_exact_branch(branch):
 def test_compaction_rejects_stale_source_and_failed_summary(
     branch, monkeypatch
 ):
-    from workgate.hosted_chat import compaction_store
 
     db, store, job, lease = branch
     plan = plan_compaction(lease)
@@ -160,12 +159,8 @@ def test_compaction_rejects_stale_source_and_failed_summary(
         commit_compaction(lease, plan, "safe", check_grant=lambda: None)
     updated = plan_compaction(lease)
     assert updated is not None
-    monkeypatch.setattr(compaction_store, "EVENT_LIMIT", 1)
-    with pytest.raises(ValueError, match="retention limit"):
-        commit_compaction(lease, updated, "safe", check_grant=lambda: None)
     original = history(db, job)
     assert project_compaction(lease, original) is original
-    monkeypatch.setattr(compaction_store, "EVENT_LIMIT", 100)
     commit_compaction(lease, updated, "safe", check_grant=lambda: None)
     with pytest.raises(ValueError, match="same or a newer"):
         commit_compaction(lease, updated, "different", check_grant=lambda: None)

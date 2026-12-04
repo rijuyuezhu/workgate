@@ -8,7 +8,6 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 GENERATION_PROTOCOL_HEADER = "x-librechat-generation-protocol"
-EVENT_LIMIT = 30000
 MAX_EVENT_BYTES = 256 * 1024
 NATIVE_TOOL_EVENT = "on_native_tool_lifecycle"
 
