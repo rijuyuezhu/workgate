@@ -3117,5 +3117,6 @@
   "com_lsm_workspace_reconnect": "重新连接",
   "com_lsm_workspace_toggle_explorer": "切换文件树",
   "com_lsm_workspace_toggle_panel": "切换底部面板",
-  "com_lsm_workspace_conflict": "机器上的文件已经发生变化，请重新打开后再保存。"
+  "com_lsm_workspace_conflict": "机器上的文件已经发生变化，请重新打开后再保存。",
+  "com_ui_schedule_failure_limit": "连续失败次数上限"
 }

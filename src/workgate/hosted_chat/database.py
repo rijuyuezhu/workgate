@@ -209,6 +209,8 @@ CREATE TABLE IF NOT EXISTS webui_schedules (
     next_run INTEGER,
     run_count INTEGER NOT NULL DEFAULT 0,
     failure_count INTEGER NOT NULL DEFAULT 0,
+    consecutive_failure_count INTEGER NOT NULL DEFAULT 0,
+    disabled_reason TEXT,
     last_run TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
@@ -706,14 +708,28 @@ class SQLiteDatabase:
                             str(row[1])
                             for row in db.execute("PRAGMA table_info(runs)")
                         }
-                        alter = (
-                            "ALTER TABLE runs ADD COLUMN events_compacted INTEGER NOT NULL DEFAULT 0;"
-                            if "events_compacted" not in run_cols
-                            else ""
-                        )
+                        sched_cols = {
+                            str(row[1])
+                            for row in db.execute(
+                                "PRAGMA table_info(webui_schedules)"
+                            )
+                        }
+                        alters = []
+                        if "events_compacted" not in run_cols:
+                            alters.append(
+                                "ALTER TABLE runs ADD COLUMN events_compacted INTEGER NOT NULL DEFAULT 0;"
+                            )
+                        if "consecutive_failure_count" not in sched_cols:
+                            alters.append(
+                                "ALTER TABLE webui_schedules ADD COLUMN consecutive_failure_count INTEGER NOT NULL DEFAULT 0;"
+                            )
+                        if "disabled_reason" not in sched_cols:
+                            alters.append(
+                                "ALTER TABLE webui_schedules ADD COLUMN disabled_reason TEXT;"
+                            )
                         db.executescript(
                             "BEGIN IMMEDIATE;"
-                            + alter
+                            + "".join(alters)
                             + "CREATE INDEX IF NOT EXISTS idx_runs_event_retention "
                             "ON runs(updated_at) WHERE events_compacted=0 "
                             "AND status IN ('complete','aborted','error','interrupted');"
