@@ -23,6 +23,7 @@ def fake_api(
     *,
     main: str = SHA,
     tagged: str | None = SHA,
+    release_exists: bool = False,
     runs: list[dict[str, str]] | None = None,
     branch: str = "main",
 ):
@@ -50,6 +51,12 @@ def fake_api(
             return {"ref": f"refs/tags/{TAG}"}
         if path == f"commits/{TAG}":
             return {"sha": tagged}
+        if path == f"releases/tags/{TAG}":
+            if not release_exists:
+                raise urllib.error.HTTPError(
+                    path, 404, "Not Found", Message(), None
+                )
+            return {"tag_name": TAG}
         if path == "actions/workflows/ci.yml/runs":
             assert query == {
                 "head_sha": SHA,
@@ -140,3 +147,13 @@ def test_release_accepts_renamed_default_branch():
     check_provenance(
         fake_api(branch="release-main"), sha=SHA, tag=TAG, event="push"
     )
+
+
+def test_release_rejects_duplicate_published_release():
+    with pytest.raises(ValueError, match="already exists"):
+        check_provenance(
+            fake_api(release_exists=True),
+            sha=SHA,
+            tag=TAG,
+            event="workflow_dispatch",
+        )
