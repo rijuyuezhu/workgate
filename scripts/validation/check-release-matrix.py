@@ -96,7 +96,7 @@ def main() -> int:
     )
     _require(
         windows,
-        "runs-on: windows-2022",
+        "runs-on: windows-latest",
         "python-version: '3.14'",
         "scripts/validation/windows-native-ci.py",
         "tests/repo/test_source_bootstrap.py",

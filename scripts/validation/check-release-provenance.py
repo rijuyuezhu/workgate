@@ -45,6 +45,19 @@ def check_provenance(
                 f"release tag {tag} points to {tag_sha}, not {sha}"
             )
 
+    # Reject duplicate publication for a tag that already has a GitHub Release.
+    release_path = f"releases/tags/{urllib.parse.quote(tag, safe='')}"
+    try:
+        fetch(release_path, None)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+    else:
+        raise ValueError(
+            f"a GitHub Release already exists for {tag}; "
+            "re-run failed jobs in the original workflow run instead"
+        )
+
     runs = fetch(
         "actions/workflows/ci.yml/runs",
         {"head_sha": sha, "branch": branch, "event": "push", "per_page": "100"},
