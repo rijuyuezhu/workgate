@@ -173,7 +173,15 @@ jobs:
       - run: uv sync --locked --group dev
       - name: Install and smoke-check locked Chromium revision
         run: |
-          uv run playwright install chromium
+          for attempt in 1 2 3; do
+            if uv run playwright install chromium; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
           uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); p.chromium.launch().close(); p.stop()'
       - name: Run branch coverage
         run: |
@@ -213,7 +221,15 @@ jobs:
       - run: uv sync --locked --group dev
       - name: Install and smoke-check locked Chromium revision
         run: |
-          uv run playwright install chromium
+          for attempt in 1 2 3; do
+            if uv run playwright install chromium; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
           uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); p.chromium.launch().close(); p.stop()'
       - name: Run structured browser tool E2E
         run: uv run pytest -q -m browser tests/webui/test_browser_service.py
@@ -315,7 +331,7 @@ jobs:
       - name: Build pinned workspace from source
         working-directory: ui/workspace
         run: |
-          bun install --frozen-lockfile
+          bash ../../scripts/install-bun-dependencies.sh
           bun run frontend
           test -s client/dist/index.html
           node --test client/sw/heal.test.cjs
@@ -329,7 +345,15 @@ jobs:
         run: |
           uv sync --locked --extra hosted-chat --group dev
           export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-${XDG_CACHE_HOME:-$HOME/.cache}/ms-playwright}"
-          uv run --locked --extra hosted-chat playwright install chromium
+          for attempt in 1 2 3; do
+            if uv run --locked --extra hosted-chat playwright install chromium; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
           uv run --locked --extra hosted-chat pytest -q tests/e2e/browser/test_hosted_chat_workspace_e2e.py
       - name: Package the pinned workspace and check assets
         run: |
