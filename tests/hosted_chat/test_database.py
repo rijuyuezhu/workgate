@@ -68,7 +68,7 @@ def test_chat_schema_is_private_and_separate_from_native_state(
             }
             & tables
         )
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
         assert conn.execute("PRAGMA application_id").fetchone()[0] == 0x57474348
         assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
@@ -145,7 +145,7 @@ def test_missing_fts_is_atomic_and_falls_back(
     db = SQLiteDatabase(tmp_path)
     assert not db.fts_enabled
     with db.connect() as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
         assert (
             conn.execute("SELECT COUNT(*) FROM conversations").fetchone()[0]
             == 0
@@ -317,7 +317,7 @@ def test_v1_migration_preserves_legacy_native_intents(tmp_path, monkeypatch):
             )
     current = SQLiteDatabase(tmp_path)
     with current.connect() as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
         row = conn.execute("SELECT * FROM agent_durable_tasks").fetchone()
         assert row["id"] == "intent"
         assert row["call_id"] == "call"

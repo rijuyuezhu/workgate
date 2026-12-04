@@ -16,7 +16,7 @@ from ..app_paths import ensure_private_directory
 from ..utils.private_files import private_file_lock
 
 DB_NAME = "chat.sqlite3"
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 3
 _APPLICATION_ID = 0x57474348  # WGCH
 
 
@@ -252,8 +252,12 @@ CREATE TABLE IF NOT EXISTS runs (
     status TEXT NOT NULL,
     state TEXT NOT NULL DEFAULT '{}',
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
-    updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+    updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    events_compacted INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX IF NOT EXISTS idx_runs_event_retention
+    ON runs(updated_at) WHERE events_compacted=0
+    AND status IN ('complete','aborted','error','interrupted');
 CREATE TABLE IF NOT EXISTS active_subagent_threads (
     owner TEXT NOT NULL,
     thread_id TEXT NOT NULL,
@@ -441,6 +445,8 @@ CREATE INDEX IF NOT EXISTS idx_agent_event_deliveries_lane
     ON agent_event_deliveries(owner,ordering_key,seq,status);
 CREATE INDEX IF NOT EXISTS idx_agent_event_deliveries_eligible
     ON agent_event_deliveries(status,available_at,lease_until);
+CREATE INDEX IF NOT EXISTS idx_event_deliveries_run
+    ON agent_event_deliveries(run_id,status);
 -- Fenced foreground HTTP chat generation owner; independent of detached
 -- internal subagent completion wakeup leases and native Job/Shell ownership.
 CREATE TABLE IF NOT EXISTS generation_actor_leases (
@@ -660,7 +666,7 @@ class SQLiteDatabase:
                 application_id = db.execute("PRAGMA application_id").fetchone()[
                     0
                 ]
-                if version not in (0, 1, _SCHEMA_VERSION):
+                if version not in (0, 1, 2, _SCHEMA_VERSION):
                     raise RuntimeError(
                         "Unsupported Hosted Chat database schema version"
                     )
@@ -687,12 +693,34 @@ class SQLiteDatabase:
                     )
                 if version == 0:
                     self._initialize(db)
-                elif version == 1:
-                    db.executescript(
-                        "BEGIN IMMEDIATE; ALTER TABLE agent_durable_tasks ADD COLUMN member_agent_id TEXT;"
-                        "ALTER TABLE agent_durable_tasks ADD COLUMN member_namespace TEXT;"
-                        "PRAGMA user_version=2; COMMIT;"
-                    )
+                else:
+                    if version == 1:
+                        db.executescript(
+                            "BEGIN IMMEDIATE; ALTER TABLE agent_durable_tasks ADD COLUMN member_agent_id TEXT;"
+                            "ALTER TABLE agent_durable_tasks ADD COLUMN member_namespace TEXT;"
+                            "PRAGMA user_version=2; COMMIT;"
+                        )
+                        version = 2
+                    if version == 2:
+                        run_cols = {
+                            str(row[1])
+                            for row in db.execute("PRAGMA table_info(runs)")
+                        }
+                        alter = (
+                            "ALTER TABLE runs ADD COLUMN events_compacted INTEGER NOT NULL DEFAULT 0;"
+                            if "events_compacted" not in run_cols
+                            else ""
+                        )
+                        db.executescript(
+                            "BEGIN IMMEDIATE;"
+                            + alter
+                            + "CREATE INDEX IF NOT EXISTS idx_runs_event_retention "
+                            "ON runs(updated_at) WHERE events_compacted=0 "
+                            "AND status IN ('complete','aborted','error','interrupted');"
+                            "CREATE INDEX IF NOT EXISTS idx_event_deliveries_run "
+                            "ON agent_event_deliveries(run_id,status);"
+                            "PRAGMA user_version=3; COMMIT;"
+                        )
                 self.fts_enabled = (
                     db.execute(
                         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='message_search'"

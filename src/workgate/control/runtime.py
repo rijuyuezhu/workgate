@@ -14,6 +14,9 @@ from ..hosted_chat.checkpoints import (
 )
 from ..hosted_chat.credential_cipher import CredentialCipher
 from ..hosted_chat.database import DB_NAME, SQLiteDatabase
+from ..hosted_chat.generation_event_retention import (
+    serve_generation_event_retention,
+)
 from ..hosted_chat.generation_supervisor import GenerationSupervisor
 from ..hosted_chat.model_discovery import (
     REFRESH_INTERVAL,
@@ -110,6 +113,9 @@ class ControlRuntime:
     _checkpoint_maintenance_task: asyncio.Task[None] | None = field(
         default=None, init=False, repr=False
     )
+    _event_retention_task: asyncio.Task[None] | None = field(
+        default=None, init=False, repr=False
+    )
     _started: bool = field(default=False, init=False, repr=False)
     _closed: bool = field(default=False, init=False, repr=False)
     _close_complete: bool = field(default=False, init=False, repr=False)
@@ -191,6 +197,10 @@ class ControlRuntime:
                 serve_checkpoint_maintenance(self.config.state_dir),
                 name="workgate-chat-checkpoint-maintenance",
             )
+            self._event_retention_task = asyncio.create_task(
+                serve_generation_event_retention(self.config.state_dir),
+                name="workgate-chat-event-retention",
+            )
         if (
             self.config.task_idle_block_after_s
             or self.config.agent_session_retention_s
@@ -261,6 +271,12 @@ class ControlRuntime:
             return
         self._closed = True
         errors: list[BaseException] = []
+
+        if self._event_retention_task is not None:
+            self._event_retention_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._event_retention_task
+            self._event_retention_task = None
 
         if self._checkpoint_maintenance_task is not None:
             self._checkpoint_maintenance_task.cancel()
