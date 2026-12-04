@@ -1707,3 +1707,59 @@ def test_posix_shell_command_environment_overrides_are_quoted_and_validated():
     )
     with pytest.raises(ValueError, match="Invalid environment variable name"):
         shell_ops._command_with_env(config, "echo ok", {"bad-name": "value"})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["shell", "exec"])
+async def test_timeout_drains_output_from_late_registered_process(
+    tmp_path, monkeypatch, mode
+):
+    from types import SimpleNamespace
+
+    from workgate.executor import shell as shell_module
+
+    config = _executor_config(
+        default_workdir=tmp_path,
+        state_dir=tmp_path / ".state",
+    )
+    stdout, stderr = asyncio.StreamReader(), asyncio.StreamReader()
+    stdout.feed_data(b"partial-out")
+    stderr.feed_data(b"partial-err")
+    process = SimpleNamespace(
+        stdout=stdout, stderr=stderr, stdin=None, returncode=None
+    )
+
+    async def spawn(*args, **kwargs):
+        return process
+
+    async def late_registration(awaitable):
+        proc = await awaitable
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            return proc, True
+
+    async def terminate(proc):
+        assert proc is process
+        proc.returncode = -15
+        stdout.feed_eof()
+        stderr.feed_eof()
+        return ""
+
+    monkeypatch.setattr(shell_module, "_spawn_process", spawn)
+    monkeypatch.setattr(shell_module, "_spawn_exec_process", spawn)
+    monkeypatch.setattr(shell_module, "_await_process_start", late_registration)
+    monkeypatch.setattr(shell_module, "_terminate_bounded_process", terminate)
+
+    if mode == "shell":
+        result = await shell_module.run_shell(
+            config, "echo unused", cwd=str(tmp_path), timeout_s=1
+        )
+    else:
+        result = await shell_module._run_exec(
+            config, ["unused"], cwd=str(tmp_path), timeout_s=1
+        )
+    assert result.timed_out is True
+    assert result.exit_code == -15
+    assert result.stdout == "partial-out"
+    assert result.stderr == "partial-err"

@@ -365,6 +365,21 @@ async def _terminate_bounded_process(proc: asyncio.subprocess.Process) -> str:
     )
 
 
+async def _await_process_start(
+    awaitable,
+) -> tuple[asyncio.subprocess.Process | None, bool]:
+    """Register the process handle before allowing cancellation to unwind."""
+    task = asyncio.create_task(awaitable)
+    cancelled = False
+    while True:
+        try:
+            return await asyncio.shield(task), cancelled
+        except asyncio.CancelledError:
+            if task.cancelled():
+                raise
+            cancelled = True
+
+
 async def _finish_reader_tasks(
     tasks: list[asyncio.Task[None]], timeout_s: float = READER_DRAIN_TIMEOUT_S
 ) -> None:
@@ -405,17 +420,25 @@ async def run_shell(
 
     async def spawn_and_wait() -> None:
         nonlocal proc
-        proc = await _spawn_process(config, command, str(resolved_cwd), env)
-        reader_tasks.extend(
-            [
-                asyncio.create_task(
-                    _read_stream_tail(proc.stdout, stdout_tail)
-                ),
-                asyncio.create_task(
-                    _read_stream_tail(proc.stderr, stderr_tail)
-                ),
-            ]
+        proc, cancelled = await _await_process_start(
+            _spawn_process(config, command, str(resolved_cwd), env)
         )
+        # A child may have produced output before its handle was registered.
+        # Start draining both pipes even if registration outlasted the deadline.
+        if proc is not None:
+            reader_tasks.extend(
+                [
+                    asyncio.create_task(
+                        _read_stream_tail(proc.stdout, stdout_tail)
+                    ),
+                    asyncio.create_task(
+                        _read_stream_tail(proc.stderr, stderr_tail)
+                    ),
+                ]
+            )
+        if cancelled:
+            raise asyncio.CancelledError
+        assert proc is not None
         try:
             await proc.wait()
         finally:
@@ -567,17 +590,25 @@ async def _run_exec(
 
     async def spawn_and_wait() -> None:
         nonlocal proc
-        proc = await _spawn_exec_process(config, argv, str(resolved_cwd), env)
-        reader_tasks.extend(
-            [
-                asyncio.create_task(
-                    _read_stream_tail(proc.stdout, stdout_tail)
-                ),
-                asyncio.create_task(
-                    _read_stream_tail(proc.stderr, stderr_tail)
-                ),
-            ]
+        proc, cancelled = await _await_process_start(
+            _spawn_exec_process(config, argv, str(resolved_cwd), env)
         )
+        # A child may have produced output before its handle was registered.
+        # Start draining both pipes even if registration outlasted the deadline.
+        if proc is not None:
+            reader_tasks.extend(
+                [
+                    asyncio.create_task(
+                        _read_stream_tail(proc.stdout, stdout_tail)
+                    ),
+                    asyncio.create_task(
+                        _read_stream_tail(proc.stderr, stderr_tail)
+                    ),
+                ]
+            )
+        if cancelled:
+            raise asyncio.CancelledError
+        assert proc is not None
         await proc.wait()
 
     semaphore = _command_semaphore(config)
