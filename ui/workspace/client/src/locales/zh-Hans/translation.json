@@ -3118,5 +3118,10 @@
   "com_lsm_workspace_conflict": "机器上的文件已经发生变化，请重新打开后再保存。",
   "com_ui_schedule_failure_limit": "连续失败次数上限",
   "com_endpoint_message_number": "消息 {{0}}",
-  "com_ui_tool_name_find_memory": "回忆"
+  "com_ui_tool_name_find_memory": "回忆",
+  "com_lsm_context_open_link": "在新标签页打开链接",
+  "com_lsm_context_copy_image": "复制图片地址",
+  "com_lsm_context_open_image": "在新标签页打开图片",
+  "com_lsm_context_copy_page": "复制页面链接",
+  "com_lsm_context_copy_selection": "复制选中文本"
 }

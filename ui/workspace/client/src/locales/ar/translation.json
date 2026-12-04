@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "الحد الأقصى للإخفاقات المتتالية",
   "com_endpoint_message_number": "رسالة {{0}}",
-  "com_ui_tool_name_find_memory": "استرجاع الذكريات"
+  "com_ui_tool_name_find_memory": "استرجاع الذكريات",
+  "com_lsm_context_open_link": "فتح الرابط في علامة تبويب جديدة",
+  "com_lsm_context_copy_image": "نسخ عنوان الصورة",
+  "com_lsm_context_open_image": "فتح الصورة في علامة تبويب جديدة",
+  "com_lsm_context_copy_page": "نسخ رابط الصفحة",
+  "com_lsm_context_copy_selection": "نسخ النص المحدد"
 }

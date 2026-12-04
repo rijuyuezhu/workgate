@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Ліміт послідовних збоїв",
   "com_endpoint_message_number": "Повідомлення {{0}}",
-  "com_ui_tool_name_find_memory": "Пригадати"
+  "com_ui_tool_name_find_memory": "Пригадати",
+  "com_lsm_context_open_link": "Відкрити посилання в новій вкладці",
+  "com_lsm_context_copy_image": "Копіювати адресу зображення",
+  "com_lsm_context_open_image": "Відкрити зображення в новій вкладці",
+  "com_lsm_context_copy_page": "Копіювати посилання на сторінку",
+  "com_lsm_context_copy_selection": "Копіювати виділений текст"
 }

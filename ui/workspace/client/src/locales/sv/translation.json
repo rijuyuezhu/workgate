@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Gräns för fel i följd",
   "com_endpoint_message_number": "Meddelande {{0}}",
-  "com_ui_tool_name_find_memory": "Återkalla minnen"
+  "com_ui_tool_name_find_memory": "Återkalla minnen",
+  "com_lsm_context_open_link": "Öppna länk i ny flik",
+  "com_lsm_context_copy_image": "Kopiera bildadress",
+  "com_lsm_context_open_image": "Öppna bild i ny flik",
+  "com_lsm_context_copy_page": "Kopiera sidlänk",
+  "com_lsm_context_copy_selection": "Kopiera markerad text"
 }

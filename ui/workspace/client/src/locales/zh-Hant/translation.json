@@ -3039,5 +3039,10 @@
   "com_lsm_workspace_job_output": "工作輸出",
   "com_ui_schedule_failure_limit": "連續失敗次數上限",
   "com_endpoint_message_number": "訊息 {{0}}",
-  "com_ui_tool_name_find_memory": "回憶"
+  "com_ui_tool_name_find_memory": "回憶",
+  "com_lsm_context_open_link": "在新分頁開啟連結",
+  "com_lsm_context_copy_image": "複製圖片網址",
+  "com_lsm_context_open_image": "在新分頁開啟圖片",
+  "com_lsm_context_copy_page": "複製頁面連結",
+  "com_lsm_context_copy_selection": "複製選取文字"
 }

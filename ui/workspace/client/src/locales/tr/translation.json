@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Art arda başarısızlık sınırı",
   "com_endpoint_message_number": "Mesaj {{0}}",
-  "com_ui_tool_name_find_memory": "Hatırlama"
+  "com_ui_tool_name_find_memory": "Hatırlama",
+  "com_lsm_context_open_link": "Bağlantıyı yeni sekmede aç",
+  "com_lsm_context_copy_image": "Görsel adresini kopyala",
+  "com_lsm_context_open_image": "Görseli yeni sekmede aç",
+  "com_lsm_context_copy_page": "Sayfa bağlantısını kopyala",
+  "com_lsm_context_copy_selection": "Seçili metni kopyala"
 }

@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Limit aufeinanderfolgender Fehlschläge",
   "com_endpoint_message_number": "Nachricht {{0}}",
-  "com_ui_tool_name_find_memory": "Erinnern"
+  "com_ui_tool_name_find_memory": "Erinnern",
+  "com_lsm_context_open_link": "Link in neuem Tab öffnen",
+  "com_lsm_context_copy_image": "Bildadresse kopieren",
+  "com_lsm_context_open_image": "Bild in neuem Tab öffnen",
+  "com_lsm_context_copy_page": "Seitenlink kopieren",
+  "com_lsm_context_copy_selection": "Ausgewählten Text kopieren"
 }

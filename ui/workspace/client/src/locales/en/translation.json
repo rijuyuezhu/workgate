@@ -3120,5 +3120,10 @@
   "com_lsm_workspace_conflict": "The file changed on the machine. Reopen it before saving.",
   "com_ui_schedule_failure_limit": "Consecutive failure limit",
   "com_endpoint_message_number": "Message {{0}}",
-  "com_ui_tool_name_find_memory": "Recall"
+  "com_ui_tool_name_find_memory": "Recall",
+  "com_lsm_context_open_link": "Open link in new tab",
+  "com_lsm_context_copy_image": "Copy image address",
+  "com_lsm_context_open_image": "Open image in new tab",
+  "com_lsm_context_copy_page": "Copy page link",
+  "com_lsm_context_copy_selection": "Copy selected text"
 }

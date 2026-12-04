@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "حد شکست‌های متوالی",
   "com_endpoint_message_number": "پیام {{0}}",
-  "com_ui_tool_name_find_memory": "یادآوری"
+  "com_ui_tool_name_find_memory": "یادآوری",
+  "com_lsm_context_open_link": "باز کردن پیوند در زبانه جدید",
+  "com_lsm_context_copy_image": "کپی نشانی تصویر",
+  "com_lsm_context_open_image": "باز کردن تصویر در زبانه جدید",
+  "com_lsm_context_copy_page": "کپی پیوند صفحه",
+  "com_lsm_context_copy_selection": "کپی متن انتخاب‌شده"
 }

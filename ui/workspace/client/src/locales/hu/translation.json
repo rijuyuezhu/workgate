@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Egymást követő hibák határa",
   "com_endpoint_message_number": "Üzenet {{0}}",
-  "com_ui_tool_name_find_memory": "Emlékek felidézése"
+  "com_ui_tool_name_find_memory": "Emlékek felidézése",
+  "com_lsm_context_open_link": "Hivatkozás megnyitása új lapon",
+  "com_lsm_context_copy_image": "Kép címének másolása",
+  "com_lsm_context_open_image": "Kép megnyitása új lapon",
+  "com_lsm_context_copy_page": "Oldal hivatkozásának másolása",
+  "com_lsm_context_copy_selection": "Kijelölt szöveg másolása"
 }

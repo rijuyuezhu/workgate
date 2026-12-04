@@ -3021,5 +3021,10 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_ui_schedule_failure_limit": "Secīgu kļūmju limits",
   "com_endpoint_message_number": "Ziņa {{0}}",
-  "com_ui_tool_name_find_memory": "Atmiņu atsaukšana"
+  "com_ui_tool_name_find_memory": "Atmiņu atsaukšana",
+  "com_lsm_context_open_link": "Atvērt saiti jaunā cilnē",
+  "com_lsm_context_copy_image": "Kopēt attēla adresi",
+  "com_lsm_context_open_image": "Atvērt attēlu jaunā cilnē",
+  "com_lsm_context_copy_page": "Kopēt lapas saiti",
+  "com_lsm_context_copy_selection": "Kopēt atlasīto tekstu"
 }
