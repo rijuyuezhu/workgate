@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from dataclasses import dataclass, field
 from time import monotonic
 from urllib.parse import urlsplit
 
@@ -75,35 +76,44 @@ def _provider(kind: str, base: str) -> str | None:
     return entry[0] if entry and kind in entry[1] else None
 
 
-def _parse_catalog(data: object) -> dict[str, dict[str, int]]:
+@dataclass
+class ModelCatalog:
+    contexts: dict[str, dict[str, int]] = field(default_factory=dict)
+    outputs: dict[str, dict[str, int]] = field(default_factory=dict)
+
+
+def _parse_catalog(data: object) -> ModelCatalog:
     if not isinstance(data, dict):
         raise ValueError("Invalid public model catalog")
-    result: dict[str, dict[str, int]] = {}
+    result = ModelCatalog()
     for provider in _PROVIDERS:
         entry = data.get(provider)
         models = entry.get("models") if isinstance(entry, dict) else None
         if not isinstance(models, dict):
             continue
-        contexts: dict[str, int] = {}
         for model, item in models.items():
-            limit = item.get("limit") if isinstance(item, dict) else None
-            context = limit.get("context") if isinstance(limit, dict) else None
-            if (
+            if not (
                 isinstance(model, str)
                 and isinstance(item, dict)
                 and item.get("id", model) == model
-                and type(context) is int
-                and 0 < context <= 2_000_000
             ):
-                contexts[model] = context
-        if contexts:
-            result[provider] = contexts
-    if not result:
+                continue
+            limit = item.get("limit")
+            if not isinstance(limit, dict):
+                continue
+            for field_name, target in (
+                ("context", result.contexts),
+                ("output", result.outputs),
+            ):
+                value = limit.get(field_name)
+                if type(value) is int and 0 < value <= 2_000_000:
+                    target.setdefault(provider, {})[model] = value
+    if not result.contexts and not result.outputs:
         raise ValueError("No supported providers in public model catalog")
     return result
 
 
-async def _download_catalog() -> dict[str, dict[str, int]]:
+async def _download_catalog() -> ModelCatalog:
     # No channel URL, model ID or credential is sent to this public endpoint.
     async with (
         asyncio.timeout(20),
@@ -124,10 +134,10 @@ async def _download_catalog() -> dict[str, dict[str, int]]:
 class _CatalogCache:
     def __init__(self) -> None:
         self._lock = asyncio.Lock()
-        self._catalog: dict[str, dict[str, int]] = {}
+        self._catalog = ModelCatalog()
         self._next_refresh = 0.0
 
-    async def get(self) -> dict[str, dict[str, int]]:
+    async def get(self) -> ModelCatalog:
         if monotonic() < self._next_refresh:
             return self._catalog
         async with self._lock:
@@ -158,15 +168,29 @@ _cache = _CatalogCache()
 
 
 async def fill_missing_contexts(
-    kind: str, base: str, models: dict[str, int | None]
+    kind: str,
+    base: str,
+    models: dict[str, int | None],
+    *,
+    outputs: dict[str, int] | None = None,
 ) -> None:
-    """Fill missing model context windows from models.dev for recognized endpoints."""
+    """Fill missing model context and output limits from models.dev for recognized endpoints."""
     provider = _provider(kind, base)
     missing = [model for model, limit in models.items() if limit is None]
-    if not provider or not missing:
+    missing_outputs = (
+        [model for model in models if model not in outputs]
+        if outputs is not None
+        else []
+    )
+    if not provider or not (missing or missing_outputs):
         return
     catalog = await _cache.get()
-    contexts = catalog.get(provider, {})
+    contexts = catalog.contexts.get(provider, {})
     for model in missing:
         if model in contexts:
             models[model] = contexts[model]
+    if outputs is not None:
+        output_limits = catalog.outputs.get(provider, {})
+        for model in missing_outputs:
+            if model in output_limits:
+                outputs[model] = output_limits[model]

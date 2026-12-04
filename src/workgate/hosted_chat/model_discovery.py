@@ -163,7 +163,37 @@ def _context_limit(kind: str, item: dict) -> int | None:
     return None
 
 
-def _parse_page(kind: str, data: dict, models: dict[str, int | None]) -> dict:
+def _output_limit(item: dict) -> int | None:
+    """Only explicit output ceilings; never confuse them with context size."""
+    fields = (
+        "max_output_tokens",
+        "max_completion_tokens",
+        "outputTokenLimit",
+        "maxOutputTokens",
+        "output_token_limit",
+        "maxOutputLength",
+    )
+    for source, keys in [
+        (item, fields),
+        *(
+            (item.get(key), ("output", *fields))
+            for key in ("limit", "limits", "top_provider")
+        ),
+    ]:
+        if isinstance(source, dict):
+            for key in keys:
+                value = source.get(key)
+                if type(value) is int and 0 < value <= 2_000_000:
+                    return value
+    return None
+
+
+def _parse_page(
+    kind: str,
+    data: dict,
+    models: dict[str, int | None],
+    outputs: dict[str, int] | None = None,
+) -> dict:
     items = data.get("models" if kind == "google" else "data")
     if not isinstance(items, list):
         raise ValueError("Invalid provider model list")
@@ -197,6 +227,9 @@ def _parse_page(kind: str, data: dict, models: dict[str, int | None]) -> dict:
         limit = _context_limit(kind, item)
         if model not in models or limit is not None:
             models[model] = limit
+        output = _output_limit(item)
+        if outputs is not None and output is not None:
+            outputs[model] = output
         if len(models) > _MAX_MODELS:
             raise ValueError(
                 "Provider lists more than 128 models; enter the desired models manually"
@@ -237,6 +270,7 @@ async def _fetch_models(
     if kind == "anthropic":
         headers["anthropic-version"] = "2023-06-01"
     models: dict[str, int | None] = {}
+    outputs: dict[str, int] = {}
     params: dict = {}
     seen: set[tuple] = set()
     # Do not follow redirects, expose upstream errors, or send saved keys to an
@@ -271,7 +305,7 @@ async def _fetch_models(
                         and item.get("visibility") == "list"
                     ]
                 }
-            params = _parse_page(kind, data, models)
+            params = _parse_page(kind, data, models, outputs)
             if not params:
                 break
             cursor = tuple(params.items())
@@ -286,10 +320,11 @@ async def _fetch_models(
         )
     from .model_metadata import fill_missing_contexts
 
-    await fill_missing_contexts(kind, base, models)
+    await fill_missing_contexts(kind, base, models, outputs=outputs)
     return {
         "models": list(models),
         "model_contexts": {m: n for m, n in models.items() if n is not None},
+        **({"model_output_limits": outputs} if outputs else {}),
     }
 
 
