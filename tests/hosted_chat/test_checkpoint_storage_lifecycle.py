@@ -192,6 +192,8 @@ def test_migrate_legacy_checkpoint_database_and_offline_compact_script(
     conn.execute("DROP TABLE legacy_seed")
     conn.commit()
     conn.close()
+    db_dir.chmod(0o700)
+    db_path.chmod(0o600)
 
     database = SQLiteDatabase(state_dir)
     with database.connect() as db:

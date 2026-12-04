@@ -207,7 +207,7 @@ async def test_pause_rollback_and_expired_edge(tmp_path, monkeypatch):
         db.execute("DROP TRIGGER reject_pending")
     pending = store.pause(checkpoint, calls)
     with database.connect() as db:
-        db.execute("UPDATE agent_checkpoints SET expires_at=0")
+        db.execute("DELETE FROM agent_checkpoints")
     decisions = [
         {"tool_call_id": call.call_id, "decision": "approve"} for call in calls
     ]
@@ -297,7 +297,7 @@ async def test_expire_pending_only_unavailable_review(tmp_path, damage):
     assert not store.expire_pending("alice", job.run_id, action)
     with database.connect() as db:
         if damage == "expiry":
-            db.execute("UPDATE agent_checkpoints SET expires_at=0")
+            db.execute("DELETE FROM agent_checkpoints")
         elif damage == "marker":
             db.execute(
                 "DELETE FROM agent_checkpoint_writes WHERE channel='__interrupt__'"
