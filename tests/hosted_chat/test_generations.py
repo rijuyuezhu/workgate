@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat import generations
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.credential_cipher import CredentialCipher
 from workgate.hosted_chat.database import SQLiteDatabase
@@ -388,9 +387,6 @@ def test_admission_races_and_event_limits(database, monkeypatch):
             {"event": "on_native_tool_lifecycle", "data": {}},
             actor_lease=lease,
         )
-    monkeypatch.setattr(generations, "EVENT_LIMIT", 1)
-    with pytest.raises(ValueError, match="retention"):
-        store.append("alice", job.run_id, delta("overflow"), actor_lease=lease)
     assert store.finish(
         "alice", job.run_id, status="aborted", actor_lease=lease
     )
@@ -486,3 +482,48 @@ def test_browser_discovery_only_observes_owned_root_runs(database):
     assert store.latest_observable("alice", internal.conversation_id) is None
     with pytest.raises(KeyError):
         store.latest_observable("bob", native.conversation_id)
+
+
+def test_long_generation_can_continue_and_finish_past_old_event_limit(database):
+    store = GenerationStore(database)
+    job, _ = store.begin("alice", {"text": "long run"})
+    lease = claim(database, job)
+    thought = {
+        "event": "on_reasoning_delta",
+        "data": {
+            "id": "thought-step",
+            "delta": {"content": {"type": "think", "think": "x"}},
+        },
+    }
+    encoded = json.dumps(thought)
+    with store.database.connect() as conn:
+        conn.executemany(
+            "INSERT INTO generation_events(run_id,data) VALUES(?,?)",
+            ((job.run_id, encoded) for _ in range(29998)),
+        )
+    last_before_limit = store.append(
+        "alice", job.run_id, thought, actor_lease=lease
+    )
+    with store.database.read_snapshot() as conn:
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM generation_events WHERE run_id=?",
+                (job.run_id,),
+            ).fetchone()[0]
+            == 30000
+        )
+    next_thought = store.append("alice", job.run_id, thought, actor_lease=lease)
+    answer = delta("Done")
+    answer_seq = store.append("alice", job.run_id, answer, actor_lease=lease)
+    assert store.events("alice", job.run_id, last_before_limit) == [
+        (next_thought, thought),
+        (answer_seq, answer),
+    ]
+    assert store.finish(
+        "alice", job.run_id, status="complete", text="Done", actor_lease=lease
+    )
+    terminal = store.events("alice", job.run_id, answer_seq)
+    assert len(terminal) == 1 and terminal[0][1]["final"] is True
+    latest = store.latest("alice", job.conversation_id)
+    assert latest is not None
+    assert latest.status == "complete"

@@ -33,7 +33,7 @@ from .content_filters import (
 from .database import SQLiteDatabase
 from .durable_tasks import DurableTaskRepository
 from .generation_actor_lease import ActorLease, ActorLeaseLost
-from .generation_protocol import EVENT_LIMIT, MAX_EVENT_BYTES
+from .generation_protocol import MAX_EVENT_BYTES
 from .generations import GenerationStore, _json
 from .graph_human_request import GraphHumanRequest
 from .graph_member_scope import GraphMemberScope
@@ -306,14 +306,6 @@ class ApprovalClaimStore:
                 raise ValueError(
                     "Approval event exceeds generation event limit"
                 )
-            if (
-                db.execute(
-                    "SELECT count(*) FROM generation_events WHERE run_id=?",
-                    (lease.run_id,),
-                ).fetchone()[0]
-                >= EVENT_LIMIT
-            ):
-                raise ValueError("Generation event retention limit reached")
             checkpoint.saver._put_writes(
                 db,
                 checkpoint.active,

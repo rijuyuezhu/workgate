@@ -437,10 +437,7 @@ async def test_apply_memory_atomic_denials(tmp_path, mode):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("fail_at", ["events", "grant"])
-async def test_memory_apply_rolls_back_on_late_failure(
-    tmp_path, monkeypatch, fail_at
-):
+async def test_memory_apply_rolls_back_on_late_failure(tmp_path):
     from workgate.hosted_chat import memory_application
 
     repo, generation, lease = setup(tmp_path)
@@ -460,12 +457,10 @@ async def test_memory_apply_rolls_back_on_late_failure(
     def check():
         nonlocal checked
         checked += 1
-        if fail_at == "grant" and checked == 3:
+        if checked == 3:
             raise PermissionError("Revoked at commit")
 
-    if fail_at == "events":
-        monkeypatch.setattr(memory_application, "EVENT_LIMIT", 0)
-    with pytest.raises(ValueError if fail_at == "events" else PermissionError):
+    with pytest.raises(PermissionError):
         memory_application.apply_memory_proposals(
             lease, proposals, expires=None, check_grant=check
         )

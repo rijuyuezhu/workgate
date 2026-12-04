@@ -3,7 +3,7 @@
 import json
 import sqlite3
 
-from .generation_protocol import EVENT_LIMIT, NATIVE_TOOL_EVENT
+from .generation_protocol import NATIVE_TOOL_EVENT
 
 
 def publish_checkpoint_tools(
@@ -45,11 +45,6 @@ def publish_checkpoint_tools(
         calls, settled = before, True
     else:
         return
-    count = db.execute(
-        "SELECT count(*) FROM generation_events WHERE run_id=?", (run_id,)
-    ).fetchone()[0]
-    if count + len(calls) > EVENT_LIMIT:
-        return  # Presentation cannot prevent durable effect settlement.
     for index, call in enumerate(calls):
         if settled and call["call_id"] not in results:
             continue

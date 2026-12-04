@@ -19,7 +19,7 @@ from .attachment_uploads import (
     _safe_path,
 )
 from .checkpoint_types import LoopSnapshot
-from .generation_protocol import EVENT_LIMIT, MAX_EVENT_BYTES
+from .generation_protocol import MAX_EVENT_BYTES
 from .loop_checkpoint import OwnedLoopCheckpoint
 from .provider_common import ModelToolCall
 
@@ -208,14 +208,7 @@ class ToolAttachmentPublication:
         event = json.dumps(
             {"event": "attachment", "data": record}, separators=(",", ":")
         )
-        if (
-            len(event.encode()) > MAX_EVENT_BYTES
-            or db.execute(
-                "SELECT count(*) FROM generation_events WHERE run_id=?",
-                (self.lease.run_id,),
-            ).fetchone()[0]
-            >= EVENT_LIMIT
-        ):
+        if len(event.encode()) > MAX_EVENT_BYTES:
             raise ValueError("Tool attachment event retention limit reached")
         db.execute(
             "INSERT INTO tool_attachment_links(run_id,response_message_id,tool_call_id,file_id) VALUES(?,?,?,?)",

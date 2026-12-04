@@ -7,7 +7,7 @@ from .agent_runtime import AgentLoopState
 from .context_budget import calculate_budget, provider_usage_snapshot
 from .context_calibration import MAX_CUMULATIVE_TOKENS, TokenCalibration
 from .generation_actor_lease import ActorLease
-from .generation_protocol import EVENT_LIMIT, MAX_EVENT_BYTES
+from .generation_protocol import MAX_EVENT_BYTES
 from .provider_common import ModelUsage
 from .provider_profiles import ProviderRepository
 
@@ -125,12 +125,6 @@ def record_root_context_usage(
         )
         if len(event.encode()) > MAX_EVENT_BYTES:
             raise ValueError("Context usage event exceeds retention limit")
-        count = db.execute(
-            "SELECT count(*) FROM generation_events WHERE run_id=?",
-            (lease.run_id,),
-        ).fetchone()[0]
-        if count >= EVENT_LIMIT:
-            raise ValueError("Generation event retention limit reached")
         run.update(
             contextUsage=snapshot,
             contextUsageTurn=state.model_turn,

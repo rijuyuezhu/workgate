@@ -9,7 +9,6 @@ from dataclasses import asdict
 from .content_filters import filters_from_snapshot, validate_tool_arguments
 from .credential_cipher import CredentialCipher
 from .generation_actor_lease import ActorLease
-from .generation_protocol import EVENT_LIMIT
 from .memory import MemoryRepository
 from .memory_extraction import _MAX_PROPOSALS, MemoryProposals, _plan_snapshot
 from .memory_protection import assert_memory_content_allowed
@@ -119,12 +118,6 @@ def apply_memory_proposals(
             (json.dumps(state, separators=(",", ":")), lease.run_id),
         )
         if updated or deleted:
-            count = db.execute(
-                "SELECT count(*) FROM generation_events WHERE run_id=?",
-                (lease.run_id,),
-            ).fetchone()[0]
-            if count >= EVENT_LIMIT:
-                raise ValueError("Generation event retention limit reached")
             event = {
                 "event": "on_memory_update",
                 "data": {

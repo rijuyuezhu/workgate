@@ -138,18 +138,6 @@ def test_usage_setting_limit_and_atomic_failure(bound, monkeypatch):
     snap = store.events("alice", job.run_id)[-1][1]["data"]
     assert snap["breakdown"]["maxContextTokens"] == 1024
     state.model_turn += 1
-    monkeypatch.setattr(context_usage, "EVENT_LIMIT", 1)
-    with pytest.raises(ValueError, match="retention limit"):
-        record_root_context_usage(lease, state, ModelUsage("openai", 100, 20))
-    with store.database.read_snapshot() as db:
-        run = json.loads(
-            db.execute(
-                "SELECT state FROM runs WHERE id=?", (job.run_id,)
-            ).fetchone()[0]
-        )
-    assert run["contextUsageTurn"] == 1
-    assert run["contextUsage"] == snap
-    monkeypatch.setattr(context_usage, "EVENT_LIMIT", 100)
     monkeypatch.setattr(context_usage, "MAX_EVENT_BYTES", 1)
     with pytest.raises(ValueError, match="retention limit"):
         record_root_context_usage(lease, state, ModelUsage("openai", 100, 20))
