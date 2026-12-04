@@ -1870,13 +1870,32 @@ export async function getConversationGeneration(id: string): Promise<NativeStrea
 
 export type LiveCompactionReceipt = { runId: string; requestId: string };
 
-export function requestLiveCompaction(conversationId: string): Promise<LiveCompactionReceipt> {
-  return request.post(endpoints.liveCompaction(), { conversationId });
+export function getActiveCompaction(
+  conversationId: string,
+): Promise<{ active: boolean; receipt?: LiveCompactionReceipt }> {
+  return request.get(
+    `${endpoints.liveCompaction()}?conversationId=${encodeURIComponent(conversationId)}`,
+  );
 }
 
-export function getLiveCompactionStatus(
-  receipt: LiveCompactionReceipt,
-): Promise<{ status: 'pending' | 'complete' | 'failed' }> {
+export function requestLiveCompaction(
+  conversationId: string,
+  parentMessageId?: string | null,
+  clientRequestId?: string,
+): Promise<LiveCompactionReceipt> {
+  return request.post(endpoints.liveCompaction(), {
+    conversationId,
+    parentMessageId,
+    clientRequestId,
+  });
+}
+
+export function getLiveCompactionStatus(receipt: LiveCompactionReceipt): Promise<{
+  status: 'pending' | 'complete' | 'failed';
+  responseMessageId?: string;
+  generationCreatedAt?: number;
+  responseMessage?: s.TMessage;
+}> {
   return request.get(endpoints.liveCompactionStatus(receipt.runId, receipt.requestId));
 }
 
