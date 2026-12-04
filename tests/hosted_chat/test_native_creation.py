@@ -4576,7 +4576,7 @@ async def test_pending_approval_terminal_preserves_native_cancellation_boundary(
     else:
         with repo.database.connect() as db:
             db.execute(
-                "UPDATE agent_checkpoints SET expires_at=0 WHERE checkpoint_ns=?",
+                "DELETE FROM agent_checkpoints WHERE checkpoint_ns=?",
                 (lease.run_id,),
             )
         assert store.expire_pending(
@@ -5620,7 +5620,7 @@ async def test_native_graph_parallel_approval_preserves_completed_siblings(
             if recovery == "lost-graph":
                 with repo.database.connect() as db:
                     db.execute(
-                        "UPDATE agent_checkpoints SET expires_at=0 WHERE checkpoint_ns=?",
+                        "DELETE FROM agent_checkpoints WHERE checkpoint_ns=?",
                         (generation.run_id + ":graph:foreground",),
                     )
             else:

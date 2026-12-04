@@ -7,17 +7,22 @@ It does not implement the graph scheduler or promise exactly-once side effects.
 The Python runtime supplies JSON message/state values at this storage boundary.
 """
 
+import asyncio
 import copy
 import json
 import logging
 import math
+import shutil
 import sqlite3
+import tempfile
+import threading
 import time
 from collections.abc import Iterator, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 from .checkpoint_types import NAMESPACE_KEY as NAMESPACE_KEY
-from .database import SQLiteDatabase
+from .database import DB_NAME, SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .graph_member_scope import GraphMemberScope
 from .public_tool_lifecycle import publish_checkpoint_tools
@@ -39,7 +44,303 @@ WRITES_IDX_MAP = {
 DEFAULT_TTL_SECONDS = 24 * 60 * 60
 CHECKPOINT_HARD_LIMIT_BYTES = 15 * 1024 * 1024
 CHECKPOINT_WARN_BYTES = 8 * 1024 * 1024
+# Runtime recovery needs the current head and recent predecessors, not a time-travel log.
+RUNTIME_HISTORY = 3
+PRUNE_BATCH = 8
+MAINTENANCE_BATCHES = 64
+MAX_PENDING_WAL_BYTES = 128 * 1024 * 1024
+TERMINAL_GRACE_SECONDS = 300
+_VACUUM_RESERVE_BYTES = 64 * 1024 * 1024
+_PRUNE_RESERVE_BYTES = 2 * MAX_PENDING_WAL_BYTES
+_ACTIVE_RUN_STATUSES = frozenset({"running", "requires_action"})
+_TERMINAL_RUN_STATUSES = frozenset(
+    {"complete", "aborted", "error", "interrupted"}
+)
 log = logging.getLogger(__name__)
+
+
+def _run_id(namespace: str) -> str:
+    return (
+        namespace.split("|", 1)[0].split(":graph:", 1)[0].split(":child:", 1)[0]
+    )
+
+
+def _run_status(
+    db: sqlite3.Connection, owner: str, thread: str, namespace: str
+) -> sqlite3.Row | None:
+    return db.execute(
+        "SELECT r.status,r.updated_at FROM runs r "
+        "JOIN conversations c ON c.id=r.conversation_id "
+        "WHERE r.id=? AND r.conversation_id=? AND c.owner=?",
+        (_run_id(namespace), thread, owner),
+    ).fetchone()
+
+
+def _history_cutoff(
+    db: sqlite3.Connection, scope: tuple[str, str, str], keep: int
+) -> str | None:
+    row = db.execute(
+        "SELECT checkpoint_id FROM agent_checkpoints "
+        "WHERE owner=? AND thread_id=? AND checkpoint_ns=? "
+        "AND checkpoint IS NOT NULL ORDER BY checkpoint_id DESC LIMIT 1 OFFSET ?",
+        (*scope, keep - 1),
+    ).fetchone()
+    return str(row[0]) if row else None
+
+
+def _delete_batch(
+    db: sqlite3.Connection,
+    scope: tuple[str, str, str],
+    predicate: str,
+    args: tuple[Any, ...] = (),
+) -> int:
+    # Small transactions bound WAL growth and avoid holding the writer lock for
+    # the entire legacy checkpoint table. FK cascades pending writes.
+    return db.execute(
+        "DELETE FROM agent_checkpoints WHERE rowid IN ("
+        "SELECT rowid FROM agent_checkpoints "
+        "WHERE owner=? AND thread_id=? AND checkpoint_ns=? AND "
+        + predicate
+        + " ORDER BY checkpoint_id LIMIT ?)",
+        (*scope, *args, PRUNE_BATCH),
+    ).rowcount
+
+
+def _trim_history(
+    db: sqlite3.Connection, scope: tuple[str, str, str], keep: int
+) -> int:
+    cutoff = _history_cutoff(db, scope, keep)
+    return (
+        _delete_batch(db, scope, "checkpoint_id<?", (cutoff,))
+        if cutoff is not None
+        else 0
+    )
+
+
+def _wal_backlogged(database: SQLiteDatabase) -> bool:
+    # PASSIVE never waits for readers. Bound the uncheckpointed WAL, not
+    # the reusable file length.
+    with database.connect() as db:
+        _, frames, checkpointed = db.execute(
+            "PRAGMA wal_checkpoint(PASSIVE)"
+        ).fetchone()
+        page_size = db.execute("PRAGMA page_size").fetchone()[0]
+        return (frames - checkpointed) * page_size >= MAX_PENDING_WAL_BYTES
+
+
+def maintain_checkpoints(
+    database: SQLiteDatabase,
+    *,
+    now: float | None = None,
+    stop: threading.Event | None = None,
+    max_batches: int | None = None,
+) -> int:
+    """Reclaim retired snapshots; never expire the head of a resumable run."""
+    now = time.time() if now is None else now
+    if max_batches is not None and _wal_backlogged(database):
+        return 0
+    with database.connect() as db:
+        if not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_checkpoints'"
+        ).fetchone():
+            return 0
+        scopes = [
+            (str(row[0]), str(row[1]), str(row[2]))
+            for row in db.execute(
+                "SELECT DISTINCT owner,thread_id,checkpoint_ns FROM agent_checkpoints"
+            )
+        ]
+    removed = 0
+    batches = 0
+    for scope in scopes:
+        while True:
+            if stop is not None and stop.is_set():
+                return removed
+            with database.connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                run = _run_status(db, *scope)
+                if run is not None and run["status"] in _ACTIVE_RUN_STATUSES:
+                    count = _trim_history(db, scope, RUNTIME_HISTORY)
+                elif (
+                    run is not None
+                    and run["status"] in _TERMINAL_RUN_STATUSES
+                    and run["updated_at"] is not None
+                    and (
+                        run["updated_at"] / 1_000_000.0
+                        if run["updated_at"] >= 1_000_000_000_000
+                        else float(run["updated_at"])
+                    )
+                    <= now - TERMINAL_GRACE_SECONDS
+                ):
+                    count = _delete_batch(db, scope, "1=1")
+                elif run is None:
+                    count = _delete_batch(db, scope, "expires_at<=?", (now,))
+                else:
+                    count = 0
+            removed += count
+            if count:
+                batches += 1
+                if max_batches is not None and (
+                    batches >= max_batches or _wal_backlogged(database)
+                ):
+                    return removed
+            if count < PRUNE_BATCH:
+                break
+    return removed
+
+
+def _vacuum_space_required(db: sqlite3.Connection) -> int:
+    page_size = db.execute("PRAGMA page_size").fetchone()[0]
+    page_count = db.execute("PRAGMA page_count").fetchone()[0]
+    free_pages = db.execute("PRAGMA freelist_count").fetchone()[0]
+    return 3 * (page_count - free_pages) * page_size + _VACUUM_RESERVE_BYTES
+
+
+def _check_database(db: sqlite3.Connection) -> None:
+    if [tuple(row) for row in db.execute("PRAGMA quick_check")] != [("ok",)]:
+        raise sqlite3.DatabaseError("SQLite quick_check failed")
+    if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise sqlite3.DatabaseError("SQLite foreign_key_check failed")
+
+
+def migrate_legacy_checkpoint_database(database: SQLiteDatabase) -> bool:
+    """Reclaim physical space once, before Control accepts requests."""
+    try:
+        with database.connect() as db:
+            if db.execute("PRAGMA auto_vacuum").fetchone()[0] != 0:
+                return False
+
+        removed = 0
+        while (
+            shutil.disk_usage(database.path.parent).free >= _PRUNE_RESERVE_BYTES
+        ):
+            count = maintain_checkpoints(
+                database, max_batches=MAINTENANCE_BATCHES
+            )
+            removed += count
+            if count == 0:
+                break
+        if removed:
+            log.info(
+                "Pruned %s legacy checkpoints before SQLite migration", removed
+            )
+
+        db = sqlite3.connect(database.path, timeout=0.25, isolation_level=None)
+        restore_wal = False
+        try:
+            if db.execute("PRAGMA auto_vacuum").fetchone()[0] != 0:
+                return False
+            required = _vacuum_space_required(db)
+            if (
+                min(
+                    shutil.disk_usage(database.path.parent).free,
+                    shutil.disk_usage(tempfile.gettempdir()).free,
+                )
+                < required
+            ):
+                log.warning(
+                    "Deferring legacy SQLite compaction: insufficient disk space "
+                    "(need approximately %s bytes); will retry on next startup",
+                    required,
+                )
+                return False
+            if db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]:
+                log.warning("Deferring legacy SQLite compaction: WAL is busy")
+                return False
+            original_mode = db.execute("PRAGMA journal_mode").fetchone()[0]
+            if (
+                db.execute("PRAGMA journal_mode=DELETE").fetchone()[0]
+                != "delete"
+            ):
+                log.warning(
+                    "Deferring legacy SQLite compaction: cannot acquire rollback journal"
+                )
+                return False
+            restore_wal = original_mode == "wal"
+            db.execute("PRAGMA locking_mode=EXCLUSIVE")
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("BEGIN EXCLUSIVE")
+            db.execute("COMMIT")
+            if db.execute("PRAGMA auto_vacuum").fetchone()[0] != 0:
+                return False
+            required = _vacuum_space_required(db)
+            if (
+                min(
+                    shutil.disk_usage(database.path.parent).free,
+                    shutil.disk_usage(tempfile.gettempdir()).free,
+                )
+                < required
+            ):
+                log.warning(
+                    "Deferring legacy SQLite compaction: insufficient disk space"
+                )
+                return False
+            _check_database(db)
+            before = database.path.stat().st_size
+            db.execute("PRAGMA auto_vacuum=INCREMENTAL")
+            db.execute("VACUUM")
+            _check_database(db)
+            if db.execute("PRAGMA auto_vacuum").fetchone()[0] != 2:
+                raise sqlite3.DatabaseError(
+                    "SQLite incremental vacuum migration failed"
+                )
+            log.info(
+                "Legacy SQLite compaction complete: %s -> %s bytes",
+                before,
+                database.path.stat().st_size,
+            )
+            return True
+        finally:
+            db.close()
+            if restore_wal:
+                with database.connect() as connection:
+                    connection.execute("PRAGMA journal_mode=WAL").fetchone()
+    except OSError, sqlite3.Error:
+        log.warning(
+            "Legacy SQLite compaction deferred; will retry on next startup",
+            exc_info=True,
+        )
+        return False
+
+
+def reclaim_free_pages(database: SQLiteDatabase, *, pages: int = 1024) -> None:
+    """Incremental vacuum is safe for new or explicitly rebuilt databases."""
+    with database.connect() as db:
+        if (
+            db.execute("PRAGMA auto_vacuum").fetchone()[0] == 2
+            and db.execute("PRAGMA freelist_count").fetchone()[0] >= pages
+        ):
+            db.execute(f"PRAGMA incremental_vacuum({int(pages)})").fetchall()
+
+
+async def serve_checkpoint_maintenance(state_dir: Path) -> None:
+    """Run checkpoint cleanup outside the event loop without creating an unused DB."""
+    db_path = state_dir / "hosted-chat" / DB_NAME
+    while True:
+        removed = 0
+        if db_path.is_file():
+            stop = threading.Event()
+
+            def _maintain(cancel: threading.Event) -> int:
+                database = SQLiteDatabase(state_dir)
+                count = maintain_checkpoints(
+                    database, stop=cancel, max_batches=MAINTENANCE_BATCHES
+                )
+                if not cancel.is_set() and not _wal_backlogged(database):
+                    reclaim_free_pages(database)
+                return count
+
+            task = asyncio.create_task(asyncio.to_thread(_maintain, stop))
+            try:
+                removed = await asyncio.shield(task)
+            except asyncio.CancelledError:
+                stop.set()
+                await asyncio.gather(task, return_exceptions=True)
+                raise
+            except Exception:
+                log.exception("Checkpoint maintenance failed")
+        await asyncio.sleep(10 if removed >= PRUNE_BATCH else 60)
+
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_checkpoints (
@@ -118,6 +419,7 @@ class SQLiteCheckpointSaver:
         | SubagentGraphScope
         | DetachedExecutionScope
         | None = None,
+        history_limit: int | None = None,
     ):
         if not isinstance(owner, str) or not owner:
             raise ValueError("Checkpoint owner is required")
@@ -136,6 +438,13 @@ class SQLiteCheckpointSaver:
             or actor_lease.database.path != database.path
         ):
             raise PermissionError("Checkpoint actor lease owner mismatch")
+        if history_limit is not None and (
+            type(history_limit) is not int or history_limit < 2
+        ):
+            raise ValueError(
+                "Runtime checkpoint history must retain a predecessor"
+            )
+        self.history_limit = history_limit
         self.database = database
         self.owner = owner
         if member_scope is not None and actor_lease is None:
@@ -352,10 +661,18 @@ class SQLiteCheckpointSaver:
         anchored = int(has_resumable_write(writes))
         all_special = all(channel in WRITES_IDX_MAP for channel, _ in writes)
         self._assert_write(db, thread, namespace)
+        if self.history_limit is not None:
+            cutoff = _history_cutoff(
+                db, (self.owner, thread, namespace), self.history_limit
+            )
+            if cutoff is not None and checkpoint_id < cutoff:
+                # A late graph write for a retired superstep is already
+                # represented by a committed successor. Do not resurrect it.
+                return
         db.execute(
             "INSERT INTO agent_checkpoints(owner,thread_id,checkpoint_ns,checkpoint_id,anchored,expires_at) "
             "VALUES(?,?,?,?,?,?) ON CONFLICT(owner,thread_id,checkpoint_ns,checkpoint_id) DO UPDATE SET "
-            "anchored=max(anchored,excluded.anchored)",
+            "anchored=max(anchored,excluded.anchored),expires_at=max(expires_at,excluded.expires_at)",
             (
                 self.owner,
                 thread,
@@ -446,6 +763,8 @@ class SQLiteCheckpointSaver:
                     ),
                 )
                 self._check_size(db, key)
+                if self.history_limit is not None:
+                    _trim_history(db, key[:3], self.history_limit)
                 if public_tools and existing is None:
                     prior = (
                         db.execute(
@@ -514,9 +833,13 @@ class SQLiteCheckpointSaver:
             or ":child:" in namespace.split("|", 1)[0]
         ):
             self._assert_write(db, thread, namespace)
-        parameters: list[Any] = [self.owner, thread, namespace, time.time()]
+        run = _run_status(db, self.owner, thread, namespace)
+        parameters: list[Any] = [self.owner, thread, namespace]
         query = "SELECT * FROM agent_checkpoints WHERE owner=? AND thread_id=? AND checkpoint_ns=? "
-        query += "AND expires_at>? AND checkpoint IS NOT NULL"
+        query += "AND checkpoint IS NOT NULL"
+        if run is None or run["status"] not in _ACTIVE_RUN_STATUSES:
+            query += " AND expires_at>?"
+            parameters.append(time.time())
         if checkpoint_id is not None:
             query += " AND checkpoint_id=?"
             parameters.append(checkpoint_id)
@@ -560,15 +883,26 @@ class SQLiteCheckpointSaver:
                 or ":child:" in namespace.split("|", 1)[0]
             ):
                 self._assert_write(db, thread, namespace)
-            rows = db.execute(
-                "SELECT * FROM agent_checkpoints WHERE owner=? AND thread_id=? AND checkpoint_ns=? "
-                "AND expires_at>? AND checkpoint IS NOT NULL ORDER BY checkpoint_id DESC",
-                (self.owner, thread, namespace, time.time()),
+            run = _run_status(db, self.owner, thread, namespace)
+            query = (
+                "SELECT * FROM agent_checkpoints WHERE owner=? AND thread_id=? "
+                "AND checkpoint_ns=? AND checkpoint IS NOT NULL"
             )
+            args: list[Any] = [self.owner, thread, namespace]
+            if run is None or run["status"] not in _ACTIVE_RUN_STATUSES:
+                query += " AND expires_at>?"
+                args.append(time.time())
+            if boundary is not None:
+                query += " AND checkpoint_id<?"
+                args.append(boundary)
+            if limit == 0:
+                return
+            query += " ORDER BY checkpoint_id DESC"
+            if limit is not None and not filters:
+                query += " LIMIT ?"
+                args.append(limit)
             results = []
-            for row in rows:
-                if boundary is not None and row["checkpoint_id"] >= boundary:
-                    continue
+            for row in db.execute(query, args):
                 metadata = json.loads(row["metadata"])
                 if not all(
                     metadata.get(key) == value for key, value in filters.items()
@@ -616,7 +950,22 @@ class SQLiteCheckpointSaver:
 
     def prune_expired(self) -> int:
         with self.database.connect() as db:
-            return db.execute(
-                "DELETE FROM agent_checkpoints WHERE owner=? AND expires_at<=?",
-                (self.owner, time.time()),
-            ).rowcount
+            db.execute("BEGIN IMMEDIATE")
+            scopes = [
+                (str(row[0]), str(row[1]), str(row[2]))
+                for row in db.execute(
+                    "SELECT DISTINCT owner,thread_id,checkpoint_ns FROM agent_checkpoints WHERE owner=?",
+                    (self.owner,),
+                )
+            ]
+            removed = 0
+            now = time.time()
+            for scope in scopes:
+                run = _run_status(db, *scope)
+                if run is None or run["status"] not in _ACTIVE_RUN_STATUSES:
+                    removed += db.execute(
+                        "DELETE FROM agent_checkpoints WHERE owner=? AND thread_id=? "
+                        "AND checkpoint_ns=? AND expires_at<=?",
+                        (*scope, now),
+                    ).rowcount
+            return removed

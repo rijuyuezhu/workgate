@@ -8,6 +8,10 @@ from dataclasses import dataclass, field
 
 from ..config.control import ControlConfig, resolve_control_config
 from ..config.settings import Settings
+from ..hosted_chat.checkpoints import (
+    migrate_legacy_checkpoint_database,
+    serve_checkpoint_maintenance,
+)
 from ..hosted_chat.credential_cipher import CredentialCipher
 from ..hosted_chat.database import DB_NAME, SQLiteDatabase
 from ..hosted_chat.generation_supervisor import GenerationSupervisor
@@ -103,6 +107,9 @@ class ControlRuntime:
     _model_refresh_task: asyncio.Task[None] | None = field(
         default=None, init=False, repr=False
     )
+    _checkpoint_maintenance_task: asyncio.Task[None] | None = field(
+        default=None, init=False, repr=False
+    )
     _started: bool = field(default=False, init=False, repr=False)
     _closed: bool = field(default=False, init=False, repr=False)
     _close_complete: bool = field(default=False, init=False, repr=False)
@@ -172,8 +179,17 @@ class ControlRuntime:
         self._started = True
         self.generation_supervisor.start_cleanup()
         if self.config.ui_enabled and self.config.hosted_chat_enabled:
+            if (self.config.state_dir / "hosted-chat" / DB_NAME).is_file():
+                await asyncio.to_thread(
+                    migrate_legacy_checkpoint_database,
+                    SQLiteDatabase(self.config.state_dir),
+                )
             self._model_refresh_task = asyncio.create_task(
                 self._run_model_refresh(), name="workgate-chat-model-refresh"
+            )
+            self._checkpoint_maintenance_task = asyncio.create_task(
+                serve_checkpoint_maintenance(self.config.state_dir),
+                name="workgate-chat-checkpoint-maintenance",
             )
         if (
             self.config.task_idle_block_after_s
@@ -245,6 +261,12 @@ class ControlRuntime:
             return
         self._closed = True
         errors: list[BaseException] = []
+
+        if self._checkpoint_maintenance_task is not None:
+            self._checkpoint_maintenance_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._checkpoint_maintenance_task
+            self._checkpoint_maintenance_task = None
 
         if self._model_refresh_task is not None:
             self._model_refresh_task.cancel()

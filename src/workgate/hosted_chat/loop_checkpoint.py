@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 
 from .agent_runtime import AgentContext, AgentLoopState, RuntimeSafetyError
 from .checkpoint_types import LoopSnapshot
-from .checkpoints import SQLiteCheckpointSaver
+from .checkpoints import RUNTIME_HISTORY, SQLiteCheckpointSaver
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .graph_member_scope import GraphMemberScope
 from .model_history import history_boundary
@@ -92,7 +92,11 @@ class OwnedLoopCheckpoint:
                     )
                 started = marker is not None
         self.saver = SQLiteCheckpointSaver(
-            lease.database, lease.owner, actor_lease=lease, member_scope=scope
+            lease.database,
+            lease.owner,
+            actor_lease=lease,
+            member_scope=scope,
+            history_limit=RUNTIME_HISTORY,
         )
         self.base = self.saver.config(
             conversation,
