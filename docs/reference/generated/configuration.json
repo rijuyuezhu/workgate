@@ -1295,7 +1295,7 @@
           },
           "integer",
           {
-            "code": "128000000"
+            "code": "1000000000"
           },
           "Total compressed cold Audit archive budget; zero disables cold retention."
         ],
@@ -2892,8 +2892,8 @@
     {
       "choices": [],
       "cli": "--max-audit-archive-bytes",
-      "default": 128000000,
-      "default_display": "128000000",
+      "default": 1000000000,
+      "default_display": "1000000000",
       "description": "Total compressed cold Audit archive budget; zero disables cold retention.",
       "env": "WORKGATE_MAX_AUDIT_ARCHIVE_BYTES",
       "name": "max_audit_archive_bytes",
