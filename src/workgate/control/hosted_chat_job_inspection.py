@@ -14,7 +14,12 @@ from ..audit import (
     audit_tool_call_start,
     new_audit_call_id,
 )
-from ..hosted_chat.durable_tasks import DurableTaskRepository, Intent
+from ..hosted_chat.durable_tasks import (
+    DurableTaskRepository,
+    Intent,
+    NativeTaskOwnershipError,
+    NativeTaskPreDispatchDenied,
+)
 from ..hosted_chat.generation_actor_lease import ActorLease
 from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
 from ..jobs.managed import lookup_managed_job_attempt, managed_job_tail_execute
@@ -242,7 +247,12 @@ async def inspect_native_jobs(
             registered=_registered(runtime),
         )
 
-    intents = authorize()
+    try:
+        intents = authorize()
+    except NativeTaskOwnershipError as error:
+        raise NativeTaskPreDispatchDenied(
+            f"{error}. No operation was dispatched."
+        ) from error
     with control_execution_context(
         config=runtime.config,
         state_store=runtime.state_store,

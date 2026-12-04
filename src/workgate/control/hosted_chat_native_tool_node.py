@@ -47,7 +47,10 @@ from ..hosted_chat.content_filters import (
     validate_tool_arguments,
 )
 from ..hosted_chat.detached_task_controls import CHECK_BACKGROUND_TASK
-from ..hosted_chat.durable_tasks import DurableTaskRepository
+from ..hosted_chat.durable_tasks import (
+    DurableTaskRepository,
+    NativeTaskPreDispatchDenied,
+)
 from ..hosted_chat.graph_human_request import (
     GraphHumanActionRequested,
     GraphHumanRequest,
@@ -1326,15 +1329,18 @@ class NativeLoopToolNode:
                     return rejected("Memory content blocked by policy")
                 except ValueError, OverflowError:
                     return rejected("Invalid memory request or quota exceeded")
-            return await self.native.dispatch_model_call(
-                self.repository,
-                self.checkpoint.lease,
-                prepared,
-                allowed_tools=self.allowed_tools,
-                scopes=scopes,
-                expires=expires,
-                task_machine=self.task_machine,
-            )
+            try:
+                return await self.native.dispatch_model_call(
+                    self.repository,
+                    self.checkpoint.lease,
+                    prepared,
+                    allowed_tools=self.allowed_tools,
+                    scopes=scopes,
+                    expires=expires,
+                    task_machine=self.task_machine,
+                )
+            except NativeTaskPreDispatchDenied as error:
+                return rejected(str(error))
 
         async def execute(call: ModelToolCall) -> dict:
             access = self._receipt_access()

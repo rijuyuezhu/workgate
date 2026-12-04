@@ -14,7 +14,11 @@ from ..audit import (
     new_audit_call_id,
 )
 from ..errors import PublicToolValueError
-from ..hosted_chat.durable_tasks import DurableTaskRepository
+from ..hosted_chat.durable_tasks import (
+    DurableTaskRepository,
+    NativeTaskOwnershipError,
+    NativeTaskPreDispatchDenied,
+)
 from ..hosted_chat.generation_actor_lease import ActorLease
 from ..hosted_chat.provider_common import ModelToolCall
 from ..jobs.managed import (
@@ -331,7 +335,14 @@ async def _cancel_native(
             registered=_registered(runtime),
         )
 
-    rows = authorize()
+    try:
+        rows = authorize()
+    except NativeTaskOwnershipError as error:
+        # A stale, foreign, or mistyped task ID is recoverable before dispatch.
+        # Live ownership revocation after dispatch stays fatal.
+        raise NativeTaskPreDispatchDenied(
+            f"{error}. No operation was dispatched."
+        ) from error
 
     async def stop_all():
         if call.name == "session_end":
