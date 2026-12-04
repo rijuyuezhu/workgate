@@ -17,6 +17,8 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, model_validator
 
 from ..hosted_chat.durable_tasks import (
     DurableTaskRepository,
+    NativeTaskOwnershipError,
+    NativeTaskPreDispatchDenied,
 )
 from ..hosted_chat.generation_actor_lease import ActorLease
 from ..hosted_chat.native_tool_kinds import (
@@ -266,7 +268,7 @@ class NativeSessionDispatcher:
                 inspect_shells=inspect_shells,
             )
             if shell_id is not None and shell_id not in authorized_shells:
-                raise PermissionError(
+                raise NativeTaskOwnershipError(
                     "Native Shell does not belong to this conversation"
                 )
             record = runtime.session_coordinator.require_session_status(
@@ -275,7 +277,12 @@ class NativeSessionDispatcher:
             if str(record.executor_id) != machine:
                 raise PermissionError("Native Session binding mismatch")
 
-        authorize()
+        try:
+            authorize()
+        except NativeTaskOwnershipError as error:
+            raise NativeTaskPreDispatchDenied(
+                f"{error}. No operation was dispatched."
+            ) from error
         initial_shells = authorized_shells
         result = await _await_authorized(
             self._mcp.call_tool(call.name, call.arguments), authorize
@@ -365,7 +372,12 @@ class NativeSessionDispatcher:
             check_native_session()
             return effect
 
-        fresh, receipt = check_effect(claim=True)
+        try:
+            fresh, receipt = check_effect(claim=True)
+        except NativeTaskOwnershipError as error:
+            raise NativeTaskPreDispatchDenied(
+                f"{error}. No operation was dispatched."
+            ) from error
         if not fresh:
             if receipt is None:
                 raise NativeCreationUncertain(
@@ -376,7 +388,12 @@ class NativeSessionDispatcher:
         def authorize() -> None:
             check_effect()
 
-        authorize()
+        try:
+            authorize()
+        except NativeTaskOwnershipError as error:
+            raise NativeTaskPreDispatchDenied(
+                f"{error}. No operation was dispatched."
+            ) from error
         result = await _await_authorized(
             self._mcp.call_tool(call.name, call.arguments),
             authorize,

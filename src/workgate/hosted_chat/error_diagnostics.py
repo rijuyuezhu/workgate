@@ -17,6 +17,12 @@ _KNOWN_SAFETY_REASONS = frozenset(
         "Agent session authorization has expired",
         "Agent generation has been cancelled",
         "Agent authorization is no longer available",
+        "Native Task does not belong to this conversation",
+        "Native Session does not belong to this conversation",
+        "Native Session does not belong to this conversation and Executor",
+        "Native Job does not belong to this conversation",
+        "Native Shell does not belong to this conversation",
+        "Managed copy Session does not belong to this conversation and Executor",
         "Approved tool checkpoint is missing persisted outcomes",
         "Handoff commands require an active StateGraph node",
     }

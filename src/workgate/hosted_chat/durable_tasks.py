@@ -186,6 +186,14 @@ def _requirements(
     return {machine: "execute" if kind in {"job", "shell", "retry"} else "read"}
 
 
+class NativeTaskOwnershipError(PermissionError):
+    """The requested native task is not controllable in this conversation."""
+
+
+class NativeTaskPreDispatchDenied(PermissionError):
+    """Pre-dispatch recoverable native task ownership denial."""
+
+
 @dataclass(frozen=True)
 class Intent:
     id: str
@@ -570,7 +578,7 @@ class DurableTaskRepository:
             "task",
             arguments["task_id"],
         ):
-            raise PermissionError(
+            raise NativeTaskOwnershipError(
                 "Native Task does not belong to this conversation"
             )
         if kind in {"job", "shell", "retry", "copy"}:
@@ -587,7 +595,7 @@ class DurableTaskRepository:
                 source,
                 machine,
             ):
-                raise PermissionError(
+                raise NativeTaskOwnershipError(
                     "Native Session does not belong to this conversation and Executor"
                 )
         if kind == "copy" or (
@@ -603,7 +611,7 @@ class DurableTaskRepository:
                 destination_session_id,
                 destination_machine,
             ):
-                raise PermissionError(
+                raise NativeTaskOwnershipError(
                     "Managed copy Session does not belong to this conversation and Executor"
                 )
 
@@ -617,7 +625,7 @@ class DurableTaskRepository:
             (run["owner"], run["conversation_id"], machine, session_id, job_id),
         ).fetchone()
         if row is None or row["native_attempt"] is None:
-            raise PermissionError(
+            raise NativeTaskOwnershipError(
                 "Native Job does not belong to this conversation"
             )
         return row
@@ -645,7 +653,7 @@ class DurableTaskRepository:
                 (lease.owner, run["conversation_id"], session_id, *states),
             ).fetchall()
             if len(rows) != 1:
-                raise PermissionError(
+                raise NativeTaskOwnershipError(
                     "Native Session does not belong to this conversation"
                 )
             return rows[0]["machine"]
@@ -673,7 +681,7 @@ class DurableTaskRepository:
                 session_id,
                 machine,
             ):
-                raise PermissionError(
+                raise NativeTaskOwnershipError(
                     "Native Session does not belong to this conversation and Executor"
                 )
             self._authorize(
@@ -815,7 +823,7 @@ class DurableTaskRepository:
         if not self._owned(
             db, run["owner"], run["conversation_id"], "task", task_id
         ):
-            raise PermissionError(
+            raise NativeTaskOwnershipError(
                 "Native Task does not belong to this conversation"
             )
         require_machine_scope(
@@ -974,7 +982,7 @@ class DurableTaskRepository:
                     machine,
                     session_id,
                 ):
-                    raise PermissionError(
+                    raise NativeTaskOwnershipError(
                         "Native Shell does not belong to this conversation"
                     )
                 self._authorize(
@@ -1277,7 +1285,7 @@ class DurableTaskRepository:
                     or row["state"]
                     not in {"active", "stopped", "cancel_pending"}
                 ):
-                    raise PermissionError(
+                    raise NativeTaskOwnershipError(
                         f"Native {'Session' if session else ('Shell' if shell else 'Job')} does not belong to this conversation"
                     )
                 if not session:

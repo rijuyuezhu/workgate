@@ -8,7 +8,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from ..hosted_chat.durable_tasks import DurableTaskRepository
+from ..hosted_chat.durable_tasks import (
+    DurableTaskRepository,
+    NativeTaskOwnershipError,
+    NativeTaskPreDispatchDenied,
+)
 from ..hosted_chat.generation_actor_lease import ActorLease
 from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
 from ..protocol.ids import TaskId
@@ -207,7 +211,12 @@ class NativeTaskDispatcher:
             ).model_dump(mode="json", by_alias=True, exclude_none=True)
 
         if mutation:
-            fresh, receipt = check_effect(claim=True)
+            try:
+                fresh, receipt = check_effect(claim=True)
+            except NativeTaskOwnershipError as error:
+                raise NativeTaskPreDispatchDenied(
+                    f"{error}. No operation was dispatched."
+                ) from error
             if not fresh:
                 if receipt is None:
                     raise NativeCreationUncertain(
@@ -215,7 +224,12 @@ class NativeTaskDispatcher:
                     )
                 authorize()
                 return project(receipt["structuredContent"])
-        authorize()
+        try:
+            authorize()
+        except NativeTaskOwnershipError as error:
+            raise NativeTaskPreDispatchDenied(
+                f"{error}. No operation was dispatched."
+            ) from error
         result = await _await_authorized(
             self._mcp.call_tool(call.name, call.arguments), authorize
         )

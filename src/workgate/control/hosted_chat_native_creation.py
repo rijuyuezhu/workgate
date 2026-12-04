@@ -15,6 +15,8 @@ from ..errors import PublicToolError, PublicToolValueError
 from ..hosted_chat.durable_tasks import (
     DurableTaskRepository,
     Intent,
+    NativeTaskOwnershipError,
+    NativeTaskPreDispatchDenied,
     ReservedCopyRequest,
     reserved_job_request,
     reserved_shell_request,
@@ -603,15 +605,20 @@ async def create_native(
                 "Managed copy source Executor binding mismatch"
             )
         destination_machine = str(destination.executor_id)
-    intents = repository.reserve_all(
-        lease,
-        call,
-        machine=machine,
-        scopes=scopes,
-        expires=expires,
-        registered=_registered(runtime),
-        destination_machine=destination_machine,
-    )
+    try:
+        intents = repository.reserve_all(
+            lease,
+            call,
+            machine=machine,
+            scopes=scopes,
+            expires=expires,
+            registered=_registered(runtime),
+            destination_machine=destination_machine,
+        )
+    except NativeTaskOwnershipError as error:
+        raise NativeTaskPreDispatchDenied(
+            f"{error}. No operation was dispatched."
+        ) from error
     with control_execution_context(
         config=runtime.config,
         state_store=runtime.state_store,
