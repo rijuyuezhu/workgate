@@ -165,7 +165,12 @@ def maintain_checkpoints(
                     run is not None
                     and run["status"] in _TERMINAL_RUN_STATUSES
                     and run["updated_at"] is not None
-                    and float(run["updated_at"]) <= now - TERMINAL_GRACE_SECONDS
+                    and (
+                        run["updated_at"] / 1_000_000.0
+                        if run["updated_at"] >= 1_000_000_000_000
+                        else float(run["updated_at"])
+                    )
+                    <= now - TERMINAL_GRACE_SECONDS
                 ):
                     count = _delete_batch(db, scope, "1=1")
                 elif run is None:
