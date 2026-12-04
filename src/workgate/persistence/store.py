@@ -194,6 +194,11 @@ class StateLayout:
         return self.executor_dir / "profile.json"
 
     @property
+    def executor_endpoint_migration_path(self) -> Path:
+        """Return the durable executor endpoint migration decision record."""
+        return self.executor_dir / "endpoint-migration.json"
+
+    @property
     def executor_runtime_path(self) -> Path:
         """Return executor-local runtime ownership/update state."""
         return self.executor_dir / "runtime.json"

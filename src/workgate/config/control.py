@@ -46,6 +46,7 @@ class ControlConfig(SharedRoleConfig):
     executor_max_pending_commands: int
     executor_pairing_max_pending: int
     executor_pairing_ttl_s: int
+    executor_migration_url: str | None
     max_agent_sessions: int | None
     agent_session_retention_s: int
 
@@ -125,6 +126,7 @@ def resolve_control_config(settings: Settings) -> ControlConfig:
         executor_max_pending_commands=settings.executor_max_pending_commands,
         executor_pairing_max_pending=settings.executor_pairing_max_pending,
         executor_pairing_ttl_s=settings.executor_pairing_ttl_s,
+        executor_migration_url=settings.executor_migration_url,
         max_agent_sessions=settings.max_agent_sessions,
         agent_session_retention_s=settings.agent_session_retention_s,
         tool_timeout_s=settings.tool_timeout_s,

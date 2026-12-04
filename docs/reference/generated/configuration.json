@@ -1778,6 +1778,29 @@
             "code": "600"
           },
           "Lifetime in seconds for one process-local executor pairing attempt."
+        ],
+        [
+          {
+            "code": "executor_migration_url"
+          },
+          {
+            "lines": [
+              {
+                "code": "--executor-migration-url"
+              },
+              {
+                "code": "--unset-executor-migration-url clears the value"
+              }
+            ]
+          },
+          {
+            "code": "WORKGATE_EXECUTOR_MIGRATION_URL"
+          },
+          "string",
+          {
+            "code": "unset"
+          },
+          "Optional HTTPS origin to which connected executors should authenticate and migrate."
         ]
       ]
     },
@@ -3284,6 +3307,19 @@
       "section": "Safety and resource limits",
       "type": "integer",
       "unset_cli": null
+    },
+    {
+      "choices": [],
+      "cli": "--executor-migration-url",
+      "default": null,
+      "default_display": "unset",
+      "description": "Optional HTTPS origin to which connected executors should authenticate and migrate.",
+      "env": "WORKGATE_EXECUTOR_MIGRATION_URL",
+      "name": "executor_migration_url",
+      "nullable": true,
+      "section": "Safety and resource limits",
+      "type": "string",
+      "unset_cli": "--unset-executor-migration-url"
     },
     {
       "choices": [

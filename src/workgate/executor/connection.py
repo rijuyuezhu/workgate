@@ -21,6 +21,7 @@ from ..protocol.executor import (
     JOB_START_RESERVED_OP,
     SHELL_START_RESERVED_OP,
     ExecutorCommand,
+    ExecutorEndpointMigrationOffer,
     ExecutorHeartbeatResponse,
     ExecutorHelloRequest,
     ExecutorHelloResponse,
@@ -93,6 +94,10 @@ class RuntimePolicyAction(StrEnum):
 type RuntimePolicyHandler = Callable[
     [ExecutorHelloResponse], Awaitable[RuntimePolicyAction]
 ]
+type EndpointMigrationHandler = Callable[
+    [ExecutorEndpointMigrationOffer], Awaitable[bool]
+]
+type EndpointFailoverHandler = Callable[[ExecutorControlError], Awaitable[bool]]
 type _CommandOrderKey = tuple[str, str]
 
 
@@ -186,6 +191,8 @@ class ExecutorConnection:
         execute: CommandExecutor,
         max_concurrent_commands: int,
         runtime_policy_handler: RuntimePolicyHandler | None = None,
+        endpoint_migration_handler: EndpointMigrationHandler | None = None,
+        endpoint_failover_handler: EndpointFailoverHandler | None = None,
         sleep: Sleep = asyncio.sleep,
         random_value: Callable[[], float] = random.random,
         status_callback: ConnectionStatusCallback | None = None,
@@ -199,6 +206,8 @@ class ExecutorConnection:
         self._execute = execute
         self._max_concurrent_commands = max_concurrent_commands
         self._runtime_policy_handler = runtime_policy_handler
+        self._endpoint_migration_handler = endpoint_migration_handler
+        self._endpoint_failover_handler = endpoint_failover_handler
         self._sleep = sleep
         self._random_value = random_value
         self._status_callback = status_callback
@@ -228,6 +237,8 @@ class ExecutorConnection:
         execute: CommandExecutor,
         max_concurrent_commands: int,
         runtime_policy_handler: RuntimePolicyHandler | None = None,
+        endpoint_migration_handler: EndpointMigrationHandler | None = None,
+        endpoint_failover_handler: EndpointFailoverHandler | None = None,
         status_callback: ConnectionStatusCallback | None = None,
         poll_callback: Callable[[], None] | None = None,
         result_outbox: ExecutorResultOutbox | None = None,
@@ -239,6 +250,8 @@ class ExecutorConnection:
             execute=execute,
             max_concurrent_commands=max_concurrent_commands,
             runtime_policy_handler=runtime_policy_handler,
+            endpoint_migration_handler=endpoint_migration_handler,
+            endpoint_failover_handler=endpoint_failover_handler,
             status_callback=status_callback,
             poll_callback=poll_callback,
             result_outbox=result_outbox,
@@ -323,6 +336,16 @@ class ExecutorConnection:
                         )
                         await self._stop.wait()
                         break
+                if (
+                    policy.endpoint_migration is not None
+                    and self._endpoint_migration_handler is not None
+                ):
+                    await self._wait_for_active_commands()
+                    if await self._endpoint_migration_handler(
+                        policy.endpoint_migration
+                    ):
+                        attempt = 0
+                        continue
                 self._report_status("connected")
                 self._first_hello.set()
                 await self._run_connected(
@@ -341,6 +364,12 @@ class ExecutorConnection:
                 await self._sleep(self._retry_delay(attempt))
                 attempt += 1
             except ExecutorControlError as exc:
+                if (
+                    self._endpoint_failover_handler is not None
+                    and await self._endpoint_failover_handler(exc)
+                ):
+                    attempt = 0
+                    continue
                 reconnectable = exc.retryable or exc.code in (
                     ProtocolErrorCode.EXECUTOR_OVERLOADED,
                     # Control might have restarted without this Executor's
@@ -446,8 +475,12 @@ class ExecutorConnection:
                 attempt = 0
             except ExecutorControlError as exc:
                 if not exc.retryable:
+                    if self._endpoint_failover_handler is not None:
+                        raise
                     self._require_owner_action(exc)
                     return
+                if attempt >= 2 and self._endpoint_failover_handler is not None:
+                    raise
                 self._report_status(
                     "reconnecting", type(exc).__name__, control_error=exc
                 )

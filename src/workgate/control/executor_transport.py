@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import hmac
 import logging
 import math
 import time
@@ -14,6 +15,15 @@ from pydantic import JsonValue
 
 from .. import __version__
 from ..protocol.credentials import executor_credential_matches
+from ..protocol.endpoint_migration import (
+    EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
+    ExecutorEndpointMigrationOffer,
+    ExecutorEndpointProofRequest,
+    ExecutorEndpointProofResponse,
+    endpoint_identity_proof,
+    https_origin,
+    valid_proof_field,
+)
 from ..protocol.errors import ProtocolError, ProtocolErrorCode
 from ..protocol.executor import (
     ExecutorCommand,
@@ -92,6 +102,7 @@ class ExecutorTransport:
         heartbeat_interval_s: int = 15,
         offline_after_s: int = 60,
         poll_timeout_s: int = 25,
+        executor_migration_url: str | None = None,
         clock: Callable[[], float] = time.monotonic,
         wall_clock: Callable[[], float] = time.time,
     ) -> None:
@@ -106,6 +117,11 @@ class ExecutorTransport:
         self._heartbeat_interval_s = heartbeat_interval_s
         self._offline_after_s = offline_after_s
         self._poll_timeout_s = poll_timeout_s
+        self._executor_migration_url = (
+            https_origin(executor_migration_url)
+            if executor_migration_url
+            else None
+        )
         self._clock = clock
         self._wall_clock = wall_clock
         self._channels: dict[str, _ExecutorChannel] = {}
@@ -298,6 +314,78 @@ class ExecutorTransport:
                     cls._runtime_incompatible_error(delivery_state="queued")
                 )
 
+    def _migration_offer_for_hello(
+        self,
+        executor_id: str,
+        request: ExecutorHelloRequest,
+        *,
+        runtime_update_required: bool,
+    ) -> ExecutorEndpointMigrationOffer | None:
+        target = self._executor_migration_url
+        if (
+            target is None
+            or runtime_update_required
+            or not request.endpoint_migration_ready
+            or EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION
+            not in request.capabilities
+            or request.connected_control_url is None
+        ):
+            return None
+        try:
+            connected = https_origin(request.connected_control_url)
+        except ValueError:
+            return None
+        if connected == target:
+            return None
+        return ExecutorEndpointMigrationOffer(
+            target=target, executor_id=executor_id
+        )
+
+    def endpoint_proof(
+        self, request: ExecutorEndpointProofRequest
+    ) -> ExecutorEndpointProofResponse:
+        """Verify an executor's identity proof and return control's mutual proof."""
+        self._require_running()
+        target = self._executor_migration_url
+        if (
+            target is None
+            or request.origin != target
+            or not valid_proof_field(request.nonce)
+            or not valid_proof_field(request.proof)
+        ):
+            raise ExecutorTransportError(
+                ProtocolErrorCode.UNAUTHORIZED_EXECUTOR,
+                "executor endpoint verification rejected",
+            )
+        record = self._control_state.snapshot_executors().get(
+            request.executor_id
+        )
+        if record is None or record.revoked_at is not None:
+            raise ExecutorTransportError(
+                ProtocolErrorCode.UNAUTHORIZED_EXECUTOR,
+                "executor endpoint verification rejected",
+            )
+        expected = endpoint_identity_proof(
+            record.credential_verifier,
+            record.executor_id,
+            request.origin,
+            request.nonce,
+            "executor",
+        )
+        if not hmac.compare_digest(request.proof, expected):
+            raise ExecutorTransportError(
+                ProtocolErrorCode.UNAUTHORIZED_EXECUTOR,
+                "executor endpoint verification rejected",
+            )
+        control_proof = endpoint_identity_proof(
+            record.credential_verifier,
+            record.executor_id,
+            request.origin,
+            request.nonce,
+            "control",
+        )
+        return ExecutorEndpointProofResponse(proof=control_proof)
+
     async def hello(
         self, credential: str, request: ExecutorHelloRequest
     ) -> ExecutorHelloResponse:
@@ -325,13 +413,21 @@ class ExecutorTransport:
         hello_callback = self._authenticated_hello_callback
         if hello_callback is not None:
             await hello_callback(record.executor_id, credential)
+        runtime_update_required = (
+            request.runtime.workgate_version != __version__
+        )
+        migration_offer = self._migration_offer_for_hello(
+            record.executor_id,
+            request,
+            runtime_update_required=runtime_update_required,
+        )
         return ExecutorHelloResponse(
             heartbeat_interval_s=self._heartbeat_interval_s,
             offline_after_s=self._offline_after_s,
             poll_timeout_s=self._poll_timeout_s,
             required_workgate_version=__version__,
-            runtime_update_required=request.runtime.workgate_version
-            != __version__,
+            runtime_update_required=runtime_update_required,
+            endpoint_migration=migration_offer,
         )
 
     def authenticate_live_bearer(self, credential: str) -> str:
@@ -361,6 +457,14 @@ class ExecutorTransport:
             if (
                 channel.hello is None
                 or channel.hello.runtime.workgate_version != __version__
+                or (
+                    self._migration_offer_for_hello(
+                        record.executor_id,
+                        channel.hello,
+                        runtime_update_required=False,
+                    )
+                    is not None
+                )
             ):
                 return ExecutorHeartbeatResponse(
                     required_workgate_version=__version__
