@@ -287,8 +287,10 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         expect(compact).to_be_enabled(timeout=15000)
                         compact.click()
                         expect(
-                            page.get_by_text(
-                                "You compacted the context", exact=True
+                            page.get_by_role(
+                                "button",
+                                name="You compacted the context",
+                                exact=True,
                             )
                         ).to_be_visible(timeout=15000)
                         after = repo.messages("local-user", cid)["messages"]
@@ -302,8 +304,10 @@ def test_hosted_chat_workspace_roundtrip(tmp_path, monkeypatch, scenario):
                         assert after[-1]["content"][0]["type"] == "summary"
                         page.reload()
                         expect(
-                            page.get_by_text(
-                                "You compacted the context", exact=True
+                            page.get_by_role(
+                                "button",
+                                name="You compacted the context",
+                                exact=True,
                             )
                         ).to_be_visible(timeout=15000)
                         assert calls == ["answer", "summary"]

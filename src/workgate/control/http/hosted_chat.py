@@ -275,10 +275,30 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
             headers=_HEADERS,
         )
 
-    async def start(request: Request):
+    def active_compaction_receipt(
+        owner: str, repo: GenerationStore, generation: Generation
+    ) -> JSONResponse:
+        if generation.manual_compaction:
+            return JSONResponse(
+                {"runId": generation.run_id, "requestId": "manual"},
+                status_code=202,
+                headers=_HEADERS,
+            )
+        try:
+            receipt = repo.request_live_compaction(
+                owner, generation.conversation_id
+            )
+        except ValueError as exc:
+            return JSONResponse(
+                {"error": str(exc)}, status_code=409, headers=_HEADERS
+            )
+        return JSONResponse(receipt, status_code=202, headers=_HEADERS)
+
+    async def admit_generation(
+        request: Request, payload: dict, *, compaction_receipt: bool = False
+    ) -> JSONResponse:
         try:
             principal = _principal(runtime, request)
-            payload = await request.json()
             if not isinstance(payload, dict):
                 raise ValueError("Expected object")
             machine = payload.get("taskMachine")
@@ -288,15 +308,22 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
             ):
                 raise ValueError("Unknown native Executor")
             repo = store()
-            generation, fresh = repo.begin(
-                principal.owner,
-                payload,
-                protocol_version=request_protocol(request, payload),
-                native_admission={
-                    "scopes": sorted(principal.scopes),
-                    "task_machine": machine,
-                },
-            )
+            try:
+                generation, fresh = repo.begin(
+                    principal.owner,
+                    payload,
+                    protocol_version=request_protocol(request, payload),
+                    native_admission={
+                        "scopes": sorted(principal.scopes),
+                        "task_machine": machine,
+                    },
+                )
+            except GenerationConflict as exc:
+                if compaction_receipt:
+                    return active_compaction_receipt(
+                        principal.owner, repo, exc.existing
+                    )
+                raise
             admission = repo.native_admission(
                 principal.owner, generation.run_id
             )
@@ -311,6 +338,12 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
                         "error": "Generation host capacity reached",
                     },
                     status_code=429,
+                    headers=_HEADERS,
+                )
+            if compaction_receipt:
+                return JSONResponse(
+                    {"runId": generation.run_id, "requestId": "manual"},
+                    status_code=202,
                     headers=_HEADERS,
                 )
             protocol = request_protocol(
@@ -329,6 +362,13 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
             GenerationConflict,
         ) as error:
             return failure(error)
+
+    async def start(request: Request):
+        try:
+            payload = await request.json()
+        except ValueError as error:
+            return failure(error)
+        return await admit_generation(request, payload)
 
     async def attach(request: Request):
         try:
@@ -668,6 +708,36 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
                     status_code=403,
                     headers=_HEADERS,
                 )
+            if "parentMessageId" in payload:
+                conversation = WorkspaceRepository(repo.database).conversation(
+                    principal.owner, conversation_id
+                )
+                if conversation is None:
+                    raise KeyError("Conversation not found")
+                current = repo.latest(principal.owner, conversation_id)
+                if current is not None and current.status in {
+                    "running",
+                    "requires_action",
+                }:
+                    return active_compaction_receipt(
+                        principal.owner, repo, current
+                    )
+                anchor = payload["parentMessageId"]
+                if not isinstance(anchor, str) or not anchor:
+                    raise ValueError("Compaction requires an existing message")
+                manual_payload = {
+                    "conversationId": conversation_id,
+                    "parentMessageId": anchor,
+                    "compact": True,
+                    "text": "",
+                    "endpoint": conversation.get("endpoint") or "agents",
+                    "model": conversation.get("model"),
+                    "agent_id": conversation.get("agent_id"),
+                    "clientRequestId": payload.get("clientRequestId"),
+                }
+                return await admit_generation(
+                    request, manual_payload, compaction_receipt=True
+                )
             try:
                 receipt = repo.request_live_compaction(
                     principal.owner, conversation_id
@@ -680,16 +750,30 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
+    async def active_compaction_status(request: Request):
+        try:
+            principal = _principal(runtime, request)
+            conversation_id = request.query_params.get("conversationId")
+            if not conversation_id:
+                raise ValueError("Invalid conversation ID")
+            repo = store()
+            return JSONResponse(
+                repo.active_compaction(principal.owner, conversation_id),
+                headers=_HEADERS,
+            )
+        except (KeyError, ValueError, PermissionError) as error:
+            return failure(error)
+
     async def live_compaction_status(request: Request):
         try:
             principal = _principal(runtime, request)
             repo = store()
-            current_status = repo.live_compaction_status(
+            result = repo.compaction_result(
                 principal.owner,
                 request.path_params["run_id"],
                 request.path_params["request_id"],
             )
-            return JSONResponse({"status": current_status}, headers=_HEADERS)
+            return JSONResponse(result, headers=_HEADERS)
         except (KeyError, ValueError, PermissionError) as error:
             return failure(error)
 
@@ -697,6 +781,7 @@ def hosted_chat_generation_routes(runtime: ControlRuntime) -> list[Route]:
         Route(_PREFIX, start, methods=["POST"]),
         Route(_PREFIX + "/active", discover, methods=["GET"]),
         Route(_PREFIX + "/compact", request_live_compaction, methods=["POST"]),
+        Route(_PREFIX + "/compact", active_compaction_status, methods=["GET"]),
         Route(
             _PREFIX + "/compact/{run_id}/{request_id}",
             live_compaction_status,
