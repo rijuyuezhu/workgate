@@ -7,6 +7,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 MIN_INTERVAL_MINUTES = 5
 _DAY_MS = 86_400_000
 MAX_CONTINUOUS_DELAY_MINUTES = 525_600
+DEFAULT_CONTINUOUS_FAILURE_LIMIT = 5
+MAX_CONTINUOUS_FAILURE_LIMIT = 1000
+
+
+def continuous_failure_limit(cadence: dict) -> int:
+    return cadence.get(
+        "maxConsecutiveFailures", DEFAULT_CONTINUOUS_FAILURE_LIMIT
+    )
 
 
 def _zone(value):
@@ -53,7 +61,11 @@ def _parse_cadence(value):
         raise ValueError("Invalid schedule cadence")
     frequency = value.get("frequency")
     if frequency == "continuous":
-        if set(value) != {"frequency", "delayMinutes"}:
+        if not {"frequency", "delayMinutes"} <= set(value) or set(value) - {
+            "frequency",
+            "delayMinutes",
+            "maxConsecutiveFailures",
+        }:
             raise ValueError("Invalid continuous cadence fields")
         delay = value.get("delayMinutes")
         if (
@@ -61,6 +73,12 @@ def _parse_cadence(value):
             or not 0 <= delay <= MAX_CONTINUOUS_DELAY_MINUTES
         ):
             raise ValueError("Invalid continuous schedule delay")
+        limit = continuous_failure_limit(value)
+        if (
+            type(limit) is not int
+            or not 0 <= limit <= MAX_CONTINUOUS_FAILURE_LIMIT
+        ):
+            raise ValueError("Invalid continuous schedule failure limit")
         return frequency, delay
     if frequency == "cron":
         if set(value) != {"frequency", "expression"}:

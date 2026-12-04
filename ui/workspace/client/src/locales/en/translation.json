@@ -3119,5 +3119,6 @@
   "com_lsm_workspace_reconnect": "Reconnect",
   "com_lsm_workspace_toggle_explorer": "Toggle file tree",
   "com_lsm_workspace_toggle_panel": "Toggle bottom panel",
-  "com_lsm_workspace_conflict": "The file changed on the machine. Reopen it before saving."
+  "com_lsm_workspace_conflict": "The file changed on the machine. Reopen it before saving.",
+  "com_ui_schedule_failure_limit": "Consecutive failure limit"
 }

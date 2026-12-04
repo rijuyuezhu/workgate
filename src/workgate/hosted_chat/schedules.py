@@ -7,6 +7,7 @@ from .database import SQLiteDatabase
 from .schedule_cadence import (
     MIN_INTERVAL_MINUTES,
     _zone,
+    continuous_failure_limit,
     next_run,
     validate_cadence_interval,
 )
@@ -121,6 +122,12 @@ def _present(db, row):
         "configRevision": row["revision"],
         "runCount": row["run_count"],
         "failureCount": row["failure_count"],
+        "consecutiveFailureCount": row["consecutive_failure_count"],
+        **(
+            {"disabledReason": row["disabled_reason"]}
+            if row["disabled_reason"]
+            else {}
+        ),
         "lastRun": json.loads(row["last_run"]) if row["last_run"] else None,
         "nextRunAt": _iso(row["next_run"]) if row["enabled"] else None,
         "inFlight": [
@@ -239,9 +246,41 @@ class ScheduleRepository:
                 upcoming = next_run(
                     config["cadence"], config["timezone"], after_ms=now // 1000
                 )
+            continuous = config["cadence"]["frequency"] == "continuous"
+            reset_failures = (enabled and not row["enabled"]) or (
+                continuous != (previous["cadence"]["frequency"] == "continuous")
+            )
+            consecutive = (
+                0 if reset_failures else row["consecutive_failure_count"]
+            )
+            reason = row["disabled_reason"] if not reset_failures else None
+            if enabled:
+                reason = None
+                limit = (
+                    continuous_failure_limit(config["cadence"])
+                    if continuous
+                    else 0
+                )
+                if limit and consecutive >= limit:
+                    enabled, upcoming, reason = (
+                        False,
+                        None,
+                        "too_many_failures",
+                    )
             db.execute(
-                "UPDATE webui_schedules SET config=?,enabled=?,next_run=?,revision=revision+1,updated_at=? WHERE id=? AND owner=?",
-                (_json(config), int(enabled), upcoming, now, sid, owner),
+                "UPDATE webui_schedules SET config=?,enabled=?,next_run=?,"
+                "consecutive_failure_count=?,disabled_reason=?,revision=revision+1,updated_at=? "
+                "WHERE id=? AND owner=?",
+                (
+                    _json(config),
+                    int(enabled),
+                    upcoming,
+                    consecutive,
+                    reason,
+                    now,
+                    sid,
+                    owner,
+                ),
             )
             return _present(db, _find(db, owner, sid))
 

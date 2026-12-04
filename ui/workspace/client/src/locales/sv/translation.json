@@ -3019,5 +3019,6 @@
   "com_lsm_channel_delete_name": "Ta bort {{name}}",
   "com_lsm_channel_context_model": "Kontextfönster för {{model}}",
   "com_lsm_channel_model_count": "Modeller: {{count}}",
-  "com_lsm_channel_protocol_responses": "OpenAI Responses"
+  "com_lsm_channel_protocol_responses": "OpenAI Responses",
+  "com_ui_schedule_failure_limit": "Gräns för fel i följd"
 }

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .content_filters import ContentFilterBlocked
 from .database import SQLiteDatabase
 from .generations import GenerationStore
-from .schedule_cadence import next_run
+from .schedule_cadence import continuous_failure_limit, next_run
 from .schedules import _dependencies, _find, _iso
 from .storage import _json, _now
 
@@ -40,23 +40,41 @@ def _settle(db, row, status: str, error: str | None = None) -> None:
     }
     if error:
         details["error"] = error
+    schedule = db.execute(
+        "SELECT * FROM webui_schedules WHERE id=? AND owner=?",
+        (row["schedule_id"], row["owner"]),
+    ).fetchone()
+    if schedule is None:
+        return
+    cadence = json.loads(schedule["config"]).get("cadence") or {}
+    continuous = cadence.get("frequency") == "continuous"
+    consecutive = (
+        schedule["consecutive_failure_count"] + 1
+        if continuous and status == "error"
+        else 0
+    )
     db.execute(
-        "UPDATE webui_schedules SET run_count=run_count+1,failure_count=failure_count+?,last_run=?,updated_at=? WHERE id=? AND owner=?",
+        "UPDATE webui_schedules SET run_count=run_count+1,failure_count=failure_count+?,"
+        "consecutive_failure_count=?,last_run=?,updated_at=? WHERE id=? AND owner=?",
         (
             int(status != "success"),
+            consecutive,
             _json(details),
             now,
             row["schedule_id"],
             row["owner"],
         ),
     )
-    schedule = db.execute(
-        "SELECT config,enabled FROM webui_schedules WHERE id=? AND owner=?",
-        (row["schedule_id"], row["owner"]),
-    ).fetchone()
-    if schedule is not None and schedule["enabled"]:
-        cadence = json.loads(schedule["config"]).get("cadence") or {}
-        if cadence.get("frequency") == "continuous":
+    if schedule["enabled"] and continuous:
+        limit = continuous_failure_limit(cadence)
+        if limit and consecutive >= limit:
+            db.execute(
+                "UPDATE webui_schedules SET enabled=0,next_run=NULL,"
+                "disabled_reason='too_many_failures',revision=revision+1,updated_at=? "
+                "WHERE id=? AND owner=?",
+                (now, row["schedule_id"], row["owner"]),
+            )
+        else:
             delay = int(cadence.get("delayMinutes", 0))
             if status != "success":
                 delay = max(delay, 5)

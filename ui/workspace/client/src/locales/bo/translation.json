@@ -3019,5 +3019,6 @@
   "com_lsm_channel_delete_name": "{{name}} བསུབས་དགོས།",
   "com_lsm_channel_context_model": "{{model}} ཡི་སྐབས་དོན་སྒེའུ་ཁུང་།",
   "com_lsm_channel_model_count": "དཔེ་གཟུགས་: {{count}}",
-  "com_lsm_channel_protocol_responses": "OpenAI Responses"
+  "com_lsm_channel_protocol_responses": "OpenAI Responses",
+  "com_ui_schedule_failure_limit": "བསྟུད་མར་ཕམ་པའི་གྲངས་ཀྱི་ཚད།"
 }

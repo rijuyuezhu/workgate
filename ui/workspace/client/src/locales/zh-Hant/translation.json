@@ -3037,5 +3037,6 @@
   "com_lsm_channel_protocol_responses": "OpenAI Responses",
   "com_lsm_workspace": "工作區",
   "com_lsm_workspace_jobs": "背景工作",
-  "com_lsm_workspace_job_output": "工作輸出"
+  "com_lsm_workspace_job_output": "工作輸出",
+  "com_ui_schedule_failure_limit": "連續失敗次數上限"
 }
