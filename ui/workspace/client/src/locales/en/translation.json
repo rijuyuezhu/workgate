@@ -3125,5 +3125,8 @@
   "com_lsm_context_copy_image": "Copy image address",
   "com_lsm_context_open_image": "Open image in new tab",
   "com_lsm_context_copy_page": "Copy page link",
-  "com_lsm_context_copy_selection": "Copy selected text"
+  "com_lsm_context_copy_selection": "Copy selected text",
+  "com_lsm_channel_plugin_trust": "Plugins execute code on your controller. Install only plugins you trust and use authorized provider access.",
+  "com_lsm_channel_plugin_install": "Install plugin",
+  "com_lsm_channel_plugin_code": "Authorization code"
 }

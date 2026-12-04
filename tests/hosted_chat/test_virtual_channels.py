@@ -3,7 +3,6 @@
 import httpx
 import pytest
 
-from workgate.hosted_chat.model_oauth import ReauthorizationRequired
 from workgate.hosted_chat.provider_common import (
     ModelThought,
     ModelToolCall,
@@ -137,7 +136,6 @@ def test_dag_physical_members_context_windows_and_strategies() -> None:
 
 
 def test_cooldown_for_and_scoped_messages() -> None:
-    assert cooldown_for(ReauthorizationRequired("reauth")) == 300.0
     assert cooldown_for(_http_err(429, {"Retry-After": "12"})) == 12.0
     assert cooldown_for(_http_err(429)) == 60.0
     assert cooldown_for(_http_err(401)) == 300.0

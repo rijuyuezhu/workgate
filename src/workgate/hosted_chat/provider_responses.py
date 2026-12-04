@@ -7,9 +7,7 @@ See LICENSE.upstream.
 
 import json
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 
-from .account_credentials import access_token
 from .mcp_projection import (
     HARD_MAX_TOOL_RESULT_CHARS,
     project_artifact_messages,
@@ -31,7 +29,6 @@ from .provider_common import (
     model_request_headers,
     provider_http_client,
     provider_scope,
-    validate_account_config,
 )
 from .provider_errors import ResponsesStreamError
 from .provider_multimodal import inline_media
@@ -223,28 +220,9 @@ def responses_input(config: ProviderConfig, messages: list[dict]) -> list[dict]:
         elif role in {"system", "developer", "user"}:
             content = _parts(message.get("content"))
             if content:
-                result.append(
-                    {
-                        "role": "developer"
-                        if role == "system" and config.auth_method == "chatgpt"
-                        else role,
-                        "content": content,
-                    }
-                )
+                result.append({"role": role, "content": content})
         else:
             raise ValueError("Unsupported Responses message role")
-    if config.auth_method == "chatgpt":
-        calls = {}
-        for item in result:
-            if item.get("type") == "function_call":
-                item["namespace"] = "lsm"
-                calls[item["call_id"]] = item["name"]
-            elif (
-                item.get("type") == "function_call_output"
-                and item.get("call_id") in calls
-            ):
-                item["namespace"] = "lsm"
-                item["name"] = calls[item["call_id"]]
     return result
 
 
@@ -294,35 +272,6 @@ def _metadata_item(item: dict) -> dict | None:
     return None
 
 
-@asynccontextmanager
-async def _response_stream(client, config, body, headers):
-    """Pinned account request contract: resolve at dispatch, retry pre-stream 401 once."""
-    if not validate_account_config(config):
-        async with client.stream(
-            "POST", config.url, json=body, headers=headers
-        ) as response:
-            yield response
-        return
-    repo, name, identity = (
-        config.account_repository,
-        config.account_channel,
-        config.account_id,
-    )
-    assert repo is not None and name is not None and identity is not None
-    token = await access_token(repo, name, identity)
-    for attempt in range(2):
-        async with client.stream(
-            "POST",
-            config.url,
-            json=body,
-            headers={**headers, "Authorization": "Bearer " + token},
-        ) as response:
-            if response.status_code != 401 or attempt:
-                yield response
-                return
-        token = await access_token(repo, name, identity, rejected=token)
-
-
 async def stream_responses(
     config: ProviderConfig,
     messages: list[dict],
@@ -348,16 +297,6 @@ async def stream_responses(
     }
     if tools:
         wire_tools = _tools(tools)
-        if config.auth_method == "chatgpt":
-            # Namespaces are required by ChatGPT plan usage; keep function names stable.
-            wire_tools = [
-                {
-                    "type": "namespace",
-                    "name": "lsm",
-                    "description": "Local tools",
-                    "tools": wire_tools,
-                }
-            ]
         body.update(
             tools=wire_tools, tool_choice="auto", parallel_tool_calls=True
         )
@@ -366,7 +305,7 @@ async def stream_responses(
         ("temperature", temperature),
         ("top_p", top_p),
     ):
-        if value is not None and config.auth_method != "chatgpt":
+        if value is not None:
             body[key] = value
     done: dict[int, dict] = {}
     seen_text: dict[int, str] = {}
@@ -374,7 +313,9 @@ async def stream_responses(
     terminal = None
     async with (
         provider_http_client(config) as client,
-        _response_stream(client, config, body, headers) as response,
+        client.stream(
+            "POST", config.url, json=body, headers=headers
+        ) as response,
     ):
         await check_image_response(response)
         async for frame in _data_frames(response):
@@ -491,10 +432,6 @@ async def stream_responses(
                 item.get("name"),
                 item.get("arguments"),
             )
-            if config.auth_method == "chatgpt" and item.get(
-                "namespace"
-            ) not in {None, "lsm"}:
-                raise ValueError("Invalid Responses function namespace")
             if (
                 not tools
                 or not isinstance(identity, str)

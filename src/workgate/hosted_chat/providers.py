@@ -9,7 +9,6 @@ import json
 from collections.abc import AsyncIterator
 from urllib.parse import quote, urlsplit
 
-from .account_credentials import check_binding
 from .mcp_projection import openai_wire_messages
 from .network import validate_provider_endpoint
 from .provider_common import (
@@ -110,17 +109,11 @@ def provider_config(
     token, base = value.get("api_key", ""), value["base_url"]
     private_http = value.get("allow_private_http", False)
     validate_provider_endpoint(base, allow_private_http=private_http)
-    account_id = value.get("oauth_id")
-    account_repository = None
-    if account_id:
-        if not allow_account:
-            raise ValueError("Account authorization service is not available")
-        check_binding(value)
-        if value.get("oauth_error"):
-            raise ValueError("Account authorization expired; sign in again")
-        if token or private_http or value.get("keyless"):
-            raise ValueError("Invalid account channel configuration")
-        account_repository = repo
+    plugin = value.get("provider_plugin")
+    if value.get("oauth_id") and not plugin:
+        raise ValueError(
+            "Legacy account channel: reconnect with a provider plugin"
+        )
     if not model and not value["models"]:
         raise ValueError("No available models in this channel")
     name = model or value["models"][0]
@@ -131,10 +124,24 @@ def provider_config(
         or any(ord(c) < 32 for c in name)
     ):
         raise ValueError("Invalid model identifier")
+    binding = None
+    wire_name = name
+    if plugin:
+        if name not in plugin["models"]:
+            raise ValueError("Model is not available in the provider plugin")
+        wire_name = plugin["models"][name]
+        binding = {
+            "plugin": plugin["plugin"],
+            "provider": plugin["provider"],
+            "identity": plugin.get("identity"),
+            "channel": value["name"],
+            "model": name,
+            "wire_model": wire_name,
+        }
     if kind in {"openai", "openai-responses"}:
         if (
             not token
-            and account_repository is None
+            and not binding
             and not value.get("keyless")
             and urlsplit(base).hostname not in {"localhost", "127.0.0.1", "::1"}
         ):
@@ -143,21 +150,21 @@ def provider_config(
             "/responses" if kind == "openai-responses" else "/chat/completions"
         )
     elif kind == "anthropic":
-        if not token:
+        if not token and not binding:
             raise ValueError("An Anthropic model API key is required")
         url = base.rstrip("/") + "/messages"
     elif kind == "google":
-        if not token:
+        if not token and not binding:
             raise ValueError("A Gemini model API key is required")
         if any(
             char
             not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_."
-            for char in name
+            for char in wire_name
         ):
             raise ValueError("Unsupported Gemini model identifier")
         url = (
             base.rstrip("/")
-            + f"/models/{quote(name)}:streamGenerateContent?alt=sse"
+            + f"/models/{quote(wire_name)}:streamGenerateContent?alt=sse"
         )
     else:
         raise ValueError("Unsupported model provider")
@@ -167,13 +174,12 @@ def provider_config(
         url,
         token,
         sampling=(value.get("model_sampling") or {}).get(name, {}),
-        account_channel=value.get("name") if value.get("oauth_id") else None,
-        account_id=value.get("oauth_id"),
-        auth_method=value.get("auth_method"),
+        account_id=plugin.get("identity") if plugin else None,
         channel=value.get("name", kind),
         allow_private_http=private_http,
-        account_repository=account_repository,
         max_output_tokens=(value.get("model_output_limits") or {}).get(name),
+        plugin=binding,
+        plugin_repository=repo if binding else None,
     )
 
 

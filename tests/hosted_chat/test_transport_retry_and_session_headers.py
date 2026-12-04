@@ -127,16 +127,3 @@ def test_bind_model_session_headers_and_cache_options() -> None:
     )
     assert oc_headers["x-opencode-client"] == "workgate"
     assert oc_headers["x-opencode-session"] == "conv-1"
-
-    cg_headers = model_request_headers(
-        bind_model_session(
-            ProviderConfig(
-                "openai-responses",
-                "gpt-5",
-                "https://chatgpt.com/backend-api/codex/responses",
-                "tok",
-            ),
-            "conv-1",
-        )
-    )
-    assert cg_headers["session-id"] == "conv-1"

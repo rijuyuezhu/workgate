@@ -3026,5 +3026,8 @@
   "com_lsm_context_copy_image": "Copier l’adresse de l’image",
   "com_lsm_context_open_image": "Ouvrir l’image dans un nouvel onglet",
   "com_lsm_context_copy_page": "Copier le lien de la page",
-  "com_lsm_context_copy_selection": "Copier le texte sélectionné"
+  "com_lsm_context_copy_selection": "Copier le texte sélectionné",
+  "com_lsm_channel_plugin_trust": "Plugins execute code on your controller. Install only plugins you trust and use authorized provider access.",
+  "com_lsm_channel_plugin_install": "Install plugin",
+  "com_lsm_channel_plugin_code": "Authorization code"
 }
