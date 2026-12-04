@@ -343,7 +343,7 @@ async def test_checkpoint_expiry_cannot_restart_effects(owned):
 
     await run(owned, execute)
     with repo.database.connect() as conn:
-        conn.execute("UPDATE agent_checkpoints SET expires_at=0")
+        conn.execute("DELETE FROM agent_checkpoints")
     with pytest.raises(RuntimeSafetyError, match="checkpoint or definition"):
         await run(owned, execute)
     assert seen == ["root", "left"]
@@ -634,7 +634,7 @@ async def test_member_checkpoint_and_receipts_are_isolated_and_recover_exact_act
     # Expiration cannot turn one old member into a new model/native activation.
     with repo.database.connect() as conn:
         conn.execute(
-            "UPDATE agent_checkpoints SET expires_at=0 WHERE checkpoint_ns=?",
+            "DELETE FROM agent_checkpoints WHERE checkpoint_ns=?",
             (scopes["left"].checkpoint_namespace,),
         )
     context = AgentContext(

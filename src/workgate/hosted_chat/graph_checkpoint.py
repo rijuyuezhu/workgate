@@ -68,13 +68,18 @@ class OwnedGraphCheckpointer(BaseCheckpointSaver):
         *,
         actor_lease: ActorLease,
         scope: SubagentGraphScope | None = None,
+        history_limit: int | None = None,
     ):
         super().__init__()
         if scope is not None and scope.member_id is not None:
             raise PermissionError("Team member cannot own graph scheduler")
         self.scope = scope
         self.storage = SQLiteCheckpointSaver(
-            database, owner, actor_lease=actor_lease, member_scope=scope
+            database,
+            owner,
+            actor_lease=actor_lease,
+            member_scope=scope,
+            history_limit=history_limit,
         )
         self.lease = actor_lease
         with database.read_snapshot() as db:

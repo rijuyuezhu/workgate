@@ -676,6 +676,11 @@ class SQLiteDatabase:
                     raise RuntimeError(
                         "Unrecognized Hosted Chat database schema"
                     )
+                # Enable bounded physical reclamation before the first schema is
+                # allocated. Existing databases are converted by Control's
+                # startup migration, not during ordinary database opens.
+                if db.execute("PRAGMA page_count").fetchone()[0] == 0:
+                    db.execute("PRAGMA auto_vacuum=INCREMENTAL")
                 if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
                     raise RuntimeError(
                         "Hosted Chat database requires WAL support"

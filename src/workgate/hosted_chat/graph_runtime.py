@@ -363,8 +363,14 @@ async def run_multi_agent_graph(
     graph_scope = (
         SubagentGraphScope(team_scope) if team_scope is not None else None
     )
+    from .checkpoints import RUNTIME_HISTORY
+
     saver = OwnedGraphCheckpointer(
-        lease.database, lease.owner, actor_lease=lease, scope=graph_scope
+        lease.database,
+        lease.owner,
+        actor_lease=lease,
+        scope=graph_scope,
+        history_limit=RUNTIME_HISTORY,
     )
     graph_namespace = (
         graph_scope.graph_namespace
