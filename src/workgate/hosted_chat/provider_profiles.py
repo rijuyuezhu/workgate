@@ -469,6 +469,11 @@ def _apply_catalog(value: dict, catalog: dict, overrides: dict) -> None:
     value.update(
         models=models,
         discovered_model_contexts=reported,
+        model_output_limits={
+            m: n
+            for m, n in (catalog.get("model_output_limits") or {}).items()
+            if m in models
+        },
         model_context_overrides=overrides,
         model_contexts={**reported, **overrides},
         model_sync_at=time.time(),
@@ -496,7 +501,11 @@ def apply_auto_save(value: dict, previous: dict, catalog: dict | None) -> None:
         overrides = {**(previous.get("model_contexts") or {}), **overrides}
     _apply_catalog(
         value,
-        {"models": previous["models"], "model_contexts": reported},
+        {
+            "models": previous["models"],
+            "model_contexts": reported,
+            "model_output_limits": previous.get("model_output_limits") or {},
+        },
         overrides,
     )
     value["model_sync_at"] = previous.get("model_sync_at")

@@ -86,6 +86,17 @@ def provider_config(
         )
         if not any(configured(stored) for _, stored in members):
             raise ValueError("Virtual model has no configured members")
+        output_limits = [
+            n
+            for member, stored in members
+            if type(
+                n := (stored.get("model_output_limits") or {}).get(
+                    member["model"]
+                )
+            )
+            is int
+            and n > 0
+        ]
         return ProviderConfig(
             "virtual",
             name,
@@ -94,6 +105,7 @@ def provider_config(
             sampling=(value.get("model_sampling") or {}).get(name, {}),
             channel=value["name"],
             virtual_repository=repo,
+            max_output_tokens=min(output_limits, default=None),
         )
     token, base = value.get("api_key", ""), value["base_url"]
     private_http = value.get("allow_private_http", False)
@@ -161,6 +173,7 @@ def provider_config(
         channel=value.get("name", kind),
         allow_private_http=private_http,
         account_repository=account_repository,
+        max_output_tokens=(value.get("model_output_limits") or {}).get(name),
     )
 
 

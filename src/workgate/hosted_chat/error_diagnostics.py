@@ -4,6 +4,7 @@ import json
 import traceback
 from pathlib import Path
 
+from .compaction import SummaryResponseError
 from .provider_errors import ProviderStreamError
 
 _KNOWN_SAFETY_REASONS = frozenset(
@@ -52,6 +53,8 @@ def generation_failure(exc: Exception, run_id: str) -> str:
             else f"Generation failed ({exc_type})"
         )
     details = f"Run ID: {run_id}\nError type: {exc_type}"
+    if isinstance(exc, SummaryResponseError) and exc.diagnostics:
+        details += "\n" + "\n".join(exc.diagnostics)
     if isinstance(exc, ProviderStreamError):
         for field in (
             "code",

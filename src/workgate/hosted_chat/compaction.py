@@ -15,6 +15,138 @@ class CompactionFailed(ValueError):
     code = "COMPACTION_FAILED"
 
 
+class SummaryResponseError(ValueError):
+    """An uncommitted summary response that can safely be requested again."""
+
+    def __init__(self, message: str, *, diagnostics: tuple[str, ...] = ()):
+        super().__init__(message)
+        self.diagnostics = diagnostics
+
+
+def _provider_capacity_problem(error: Exception) -> str:
+    """Inspect only explicit request errors, never transport/authentication errors."""
+    import httpx
+
+    from .provider_errors import ProviderStreamError
+
+    if isinstance(error, httpx.HTTPStatusError):
+        if error.response.status_code == 413:
+            return "request too large"
+        if error.response.status_code not in (400, 422):
+            return ""
+        try:
+            fields = error.response.json()
+        except ValueError, httpx.ResponseNotRead:
+            fields = {}
+        return (str(fields) + " " + str(error)).lower().replace("_", " ")
+    if isinstance(error, ProviderStreamError):
+        return str(error.fields).lower().replace("_", " ")
+    if isinstance(error, ValueError):
+        return str(error).lower().replace("_", " ")
+    return ""
+
+
+def summary_context_rejected(error: Exception) -> bool:
+    if isinstance(error, SummaryResponseError):
+        return False
+    text = _provider_capacity_problem(error)
+    return any(
+        word in text
+        for word in (
+            "context length",
+            "context window",
+            "maximum context",
+            "request too large",
+            "prompt too long",
+            "input too long",
+            "input token limit",
+            "too many input tokens",
+        )
+    )
+
+
+def summary_capacity_error(error: Exception) -> bool:
+    if isinstance(error, SummaryResponseError):
+        return any(
+            word in str(error).lower()
+            for word in (
+                "empty output",
+                "truncated",
+                "near output token limit",
+                "insufficient context",
+            )
+        )
+    return summary_context_rejected(error)
+
+
+def rejected_summary_context_usage(
+    error: Exception, requested: int | None
+) -> tuple[int, int] | None:
+    """Recover the provider's reported window and input count (or lower bound).
+
+    A context error without explicit counts is not evidence of a particular
+    tokenizer ratio. Only subtract the requested completion allowance when
+    the provider explicitly reports the combined input and output limit.
+    """
+    import re
+
+    if not summary_context_rejected(error):
+        return None
+    problem = _provider_capacity_problem(error)
+    window = re.search(
+        r"maximum context (?:length|window)(?: is| of|:)?\s*([0-9][0-9,]*)\s*tokens",
+        problem,
+    )
+    if window is None:
+        return None
+    capacity = int(window.group(1).replace(",", ""))
+    direct = re.search(
+        r"([0-9][0-9,]*)\s*(?:tokens\s+)?in the messages", problem
+    )
+    if direct is not None:
+        actual = int(direct.group(1).replace(",", ""))
+    else:
+        combined = re.search(
+            r"input and output limit come to (?:at least )?([0-9][0-9,]*)\s*tokens",
+            problem,
+        )
+        if combined is None or requested is None or requested <= 0:
+            return None
+        actual = int(combined.group(1).replace(",", "")) - requested
+    if not 0 < capacity <= 10**12 or not 0 < actual <= 10**12:
+        return None
+    return capacity, actual
+
+
+def rejected_summary_output_limit(
+    error: Exception, requested: int | None
+) -> int | None:
+    """Learn an explicit provider output ceiling without adding a summary cap."""
+    import re
+
+    if requested is None or requested <= 1 or summary_context_rejected(error):
+        return None
+    problem = _provider_capacity_problem(error)
+    if not re.search(
+        r"max (?:completion |output )?tokens|maxoutputtokens|maximum output|output token limit|completion token limit",
+        problem,
+    ):
+        return None
+    if not re.search(
+        r"must be|at most|less than|exceed|too (?:large|high)|maximum|upper bound|range|invalid value",
+        problem,
+    ):
+        return None
+    for match in re.finditer(
+        r"(?:at most|less than or equal to|<=|maximum(?: allowed)?(?: of| is|:)?|upper bound(?: is|:)?|between\s+\d+\s+and)\s*[\"\']?([0-9][0-9,]*)",
+        problem,
+    ):
+        bound = int(match.group(1).replace(",", ""))
+        if 0 < bound < requested:
+            return bound
+    return max(1, requested // 2)
+
+
 COMPACTION_FAILED_ERROR = '{"type":"compaction_failed"}'
 SUMMARY_CARRIER_INSTRUCTION = "This is your own checkpoint: you wrote it to preserve context after compaction. Pick up where you left off based on the summary above. Do not repeat prior tasks, information or acknowledge this checkpoint message directly."
 
@@ -195,24 +327,6 @@ def build_summary_carrier_text(summary_text: str) -> str:
         + "\n</summary>\n\n"
         + SUMMARY_CARRIER_INSTRUCTION
     )
-
-
-def separate_summarization_parameters(parameters: dict) -> dict:
-    result: dict[str, Any] = {
-        "llmParams": {
-            key: value
-            for key, value in parameters.items()
-            if key != "maxSummaryTokens"
-        }
-    }
-    count = parameters.get("maxSummaryTokens")
-    if (
-        isinstance(count, (int, float))
-        and not isinstance(count, bool)
-        and count > 0
-    ):
-        result["maxSummaryTokens"] = count
-    return result
 
 
 def build_summarization_instruction(

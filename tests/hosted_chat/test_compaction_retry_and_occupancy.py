@@ -13,6 +13,7 @@ from workgate.hosted_chat import agent_runtime
 from workgate.hosted_chat.compaction import CompactionFailed
 from workgate.hosted_chat.context_budget import (
     DEFAULT_COMPACTION_RATIO,
+    SummaryRequestLimits,
     should_trigger_summarization,
 )
 from workgate.hosted_chat.provider_common import ModelFinish
@@ -91,7 +92,7 @@ async def test_request_summary_retries_transient_empty_and_succeeds(
     summary = await compaction._request_summary(
         SimpleNamespace(provider="openai", model="gpt-5"),
         [{"role": "user", "content": "summarize"}],
-        256,
+        SummaryRequestLimits(None, output_limit=256),
     )
     assert summary == "Compact summary of prior work."
     assert attempts == 2

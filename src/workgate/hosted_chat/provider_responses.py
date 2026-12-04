@@ -549,6 +549,7 @@ async def stream_responses(
             usage.output_tokens,
             usage.cache_read,
             usage.cache_write,
+            reasoning_tokens=usage.reasoning_tokens,
         )
     if incomplete and not emit_finish_reason:
         raise RuntimeError("Responses generation was incomplete")

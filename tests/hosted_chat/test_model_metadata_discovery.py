@@ -76,7 +76,9 @@ def test_provider_recognition_and_catalog_parsing() -> None:
             }
         }
     )
-    assert parsed == {"openai": {"gpt-5": 400_000}}
+    assert parsed == model_metadata.ModelCatalog(
+        contexts={"openai": {"gpt-5": 400_000}}, outputs={}
+    )
 
     with pytest.raises(ValueError):
         model_metadata._parse_catalog(["not-a-dict"])
@@ -92,10 +94,13 @@ async def test_fill_missing_contexts_caches_and_degrades_gracefully(
     monkeypatch.setattr(model_metadata, "_cache", cache)
     calls = 0
 
-    async def ok_download() -> dict[str, dict[str, int]]:
+    async def ok_download() -> model_metadata.ModelCatalog:
         nonlocal calls
         calls += 1
-        return {"openai": {"gpt-5": 400_000, "gpt-4.1": 1_000_000}}
+        return model_metadata.ModelCatalog(
+            contexts={"openai": {"gpt-5": 400_000, "gpt-4.1": 1_000_000}},
+            outputs={"openai": {"gpt-5": 16_384}},
+        )
 
     monkeypatch.setattr(model_metadata, "_download_catalog", ok_download)
 
@@ -104,14 +109,16 @@ async def test_fill_missing_contexts_caches_and_degrades_gracefully(
         "gpt-4.1": 128_000,  # Existing upstream value must not be overwritten.
         "unknown-model": None,
     }
+    outputs: dict[str, int] = {"gpt-4.1": 8_192}
     await model_metadata.fill_missing_contexts(
-        "openai", "https://api.openai.com/v1", models
+        "openai", "https://api.openai.com/v1", models, outputs=outputs
     )
     assert models == {
         "gpt-5": 400_000,
         "gpt-4.1": 128_000,
         "unknown-model": None,
     }
+    assert outputs == {"gpt-4.1": 8_192, "gpt-5": 16_384}
     assert calls == 1
 
     # Cached response does not re-download.

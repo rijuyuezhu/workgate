@@ -127,14 +127,13 @@ def test_automatic_compaction_http(tmp_path, monkeypatch, mode):
                     events[-1]["final"]
                     and "Answer" in events[-1]["responseMessage"]["text"]
                 )
-        expected_summaries = (
-            0
-            if mode == "disabled"
-            else 3
-            if mode in {"truncated", "tool", "empty", "oversized"}
-            else 1
-        )
-        assert len(summaries) == expected_summaries
+        if mode in {"truncated", "empty"}:
+            assert len(summaries) >= 4
+        else:
+            expected_summaries = (
+                0 if mode == "disabled" else 3 if mode == "tool" else 1
+            )
+            assert len(summaries) == expected_summaries
         assert len(primary) == (2 if mode in {"success", "disabled"} else 1)
         if mode == "success":
             assert any(

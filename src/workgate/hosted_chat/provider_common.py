@@ -52,6 +52,7 @@ class ProviderConfig:
     virtual_repository: ProviderRepository | None = field(
         default=None, repr=False, compare=False
     )
+    max_output_tokens: int | None = None
 
 
 def provider_scope(config: ProviderConfig) -> str:
@@ -253,6 +254,7 @@ class ModelUsage:
     cache_write: int | None = None
     channel: str | None = None
     model: str | None = None
+    reasoning_tokens: int | None = None
 
 
 def _usage_count(value: object) -> int | None:
@@ -264,12 +266,20 @@ def _usage_frame(
 ) -> ModelUsage | None:
     cached_read: int | None = None
     cached_write: int | None = None
+    reasoning_tokens: int | None = None
     if provider == "openai":
         usage = event.get("usage")
         if not isinstance(usage, dict):
             return previous
         raw_input = usage.get("prompt_tokens", usage.get("input_tokens"))
         raw_output = usage.get("completion_tokens", usage.get("output_tokens"))
+        output_details = usage.get(
+            "completion_tokens_details", usage.get("output_tokens_details")
+        )
+        if isinstance(output_details, dict):
+            reasoning_tokens = _usage_count(
+                output_details.get("reasoning_tokens")
+            )
         details = usage.get(
             "prompt_tokens_details", usage.get("input_tokens_details")
         )
@@ -334,6 +344,7 @@ def _usage_frame(
             return previous
         raw_input = usage.get("promptTokenCount")
         raw_output = usage.get("candidatesTokenCount")
+        reasoning_tokens = _usage_count(usage.get("thoughtsTokenCount"))
         cached_read = _usage_count(usage.get("cachedContentTokenCount"))
     confirmed_input = _usage_count(raw_input)
     confirmed_output = _usage_count(raw_output)
@@ -342,7 +353,12 @@ def _usage_frame(
     if (cached_read or 0) + (cached_write or 0) > confirmed_input:
         cached_read = cached_write = None
     return ModelUsage(
-        provider, confirmed_input, confirmed_output, cached_read, cached_write
+        provider,
+        confirmed_input,
+        confirmed_output,
+        cached_read,
+        cached_write,
+        reasoning_tokens=reasoning_tokens,
     )
 
 

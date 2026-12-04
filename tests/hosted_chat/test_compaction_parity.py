@@ -41,7 +41,9 @@ def _apply(case):
         if op == "buildSummarizationInstruction":
             return cp.build_summarization_instruction(*arg)
         if op == "separateSummarizationParameters":
-            return cp.separate_summarization_parameters(arg)
+            pytest.skip(
+                "maxSummaryTokens was removed in adaptive compaction (#527)"
+            )
         if op == "buildSummaryCarrierText":
             return cp.build_summary_carrier_text(arg)
         raise AssertionError(op)
