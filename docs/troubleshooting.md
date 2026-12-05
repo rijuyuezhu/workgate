@@ -9,7 +9,7 @@ Start with the symptom, then check the component closest to it.
 3. If local access works but the public address fails, check the HTTPS proxy and public hostname.
 4. Check the MCP URL ends in **/mcp**. ChatGPT needs a reachable HTTPS endpoint.
 
-See [Connect ChatGPT](getting-started/chatgpt-connector.md) or [VPS deployment](getting-started/vps.md).
+See [Connect a client](getting-started/clients.md) or [VPS deployment](getting-started/vps.md).
 
 ## OAuth or approval fails
 

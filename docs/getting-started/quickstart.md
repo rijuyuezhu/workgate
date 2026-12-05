@@ -1,28 +1,23 @@
 # Quickstart
 
-Start with Workgate on one computer, then connect your MCP client.
+Get Workgate running on one computer and make your first MCP tool call.
 
-## 1. Install
+## 1. Install Colocate
 
-On **Linux**, install **Colocate** (Control and Executor together) from the latest stable release:
+On **Linux**, install **Colocate** (Control + Executor together) from the latest stable release:
 
-~~~sh
+```sh
 curl -fsSL https://raw.githubusercontent.com/rijuyuezhu/workgate/main/deploy/source/bootstrap.sh | sh -s -- --stable --role colocate --name workstation
-~~~
+```
 
-You need Git, curl and an interactive terminal. The installer sets up the runtime and shows you how to approve the local Executor in the WebUI.
+The installer sets up a managed user service and guides you through approving the local Executor in the WebUI. For Windows PowerShell, prerelease channels, or multi-machine installs, see [Install & deployment options](install-options.md).
 
-On **Windows**, use the [PowerShell installation instructions](install-options.md#windows-powershell). For a different layout, see [Install Workgate](install-options.md).
+## 2. Connect your client
 
-## 2. Connect
+- **WebUI**: `http://127.0.0.1:8765/ui`
+- **Local MCP endpoint**: `http://127.0.0.1:8765/mcp`
 
-After installation, open your local [WebUI](http://127.0.0.1:8765/ui). For an MCP client running on the **same computer**, use:
-
-~~~text
-http://127.0.0.1:8765/mcp
-~~~
-
-For **ChatGPT** or an MCP client running on another computer, set up a reachable HTTPS endpoint with [VPS deployment](vps.md), then follow [Connect ChatGPT](chatgpt-connector.md) or [Connect an MCP client](mcp-clients.md). Cloud-hosted clients cannot use your computer's localhost address.
+For cloud-hosted clients (ChatGPT, Gemini Task mode) or remote machines, publish Control over HTTPS with [VPS & HTTPS](vps.md), then follow [Connect a client](clients.md).
 
 ## 3. Try it
 
@@ -30,10 +25,4 @@ Ask your client:
 
 > Use Workgate to start a session in my project directory, show the Git status, and summarize the project.
 
-See [Common workflows](../guides/common-workflows.md) for more examples.
-
-## What's next?
-
-[Add another Executor](../guides/executors.md), [choose a multi-machine deployment](deployment.md), or [explore the WebUI](../guides/webui.md).
-
-Working on Workgate itself? Start with [Development](../development.md).
+Next: [Common workflows](../guides/common-workflows.md) · [Add another Executor](../guides/executors.md) · [WebUI](../guides/webui.md).
