@@ -117,7 +117,7 @@ class Settings(BaseSettings):
     """Authentication mode. Do not expose public services with none."""
     auth_bypass_localhost: bool = False
     """Allow direct loopback HTTP requests without bearer authentication. Forwarded or non-loopback Host requests still require OAuth."""
-    mcp_session_idle_timeout_s: _PositiveInt = 180
+    mcp_session_idle_timeout_s: _PositiveInt = 1800
     """Idle timeout for stateful Streamable HTTP MCP sessions in seconds."""
     mcp_max_sessions: _PositiveInt = 1024
     """Maximum concurrent stateful Streamable HTTP MCP sessions."""
