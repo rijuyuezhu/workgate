@@ -1,6 +1,7 @@
 """Opt-in wait-then-detach must use one existing session-owned tracked job."""
 
 import asyncio
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -345,43 +346,46 @@ def test_durable_script_cleanup_ignores_unowned_metadata(tmp_path: Path):
 async def test_real_control_dispatches_persisted_bash_and_python(
     tmp_path: Path, monkeypatch
 ):
-    # This real tmux job test must not share the runner's default tmux server.
-    tmux_dir = tmp_path / "tmux"
-    tmux_dir.mkdir()
-    monkeypatch.setenv("TMUX_TMPDIR", str(tmux_dir))
-    from tests.support.paired import build_paired_control_harness
-    from tests.support.responses import mcp_structured
-    from workgate.control.mcp.app import build_mcp
+    # Use a short per-test directory so Unix socket paths stay under macOS's
+    # 104-byte sun_path limit without sharing the runner's default tmux server.
+    short_root = "/tmp" if Path("/tmp").is_dir() else None
+    with tempfile.TemporaryDirectory(
+        prefix="wg-tmux-", dir=short_root
+    ) as tmux_dir:
+        monkeypatch.setenv("TMUX_TMPDIR", tmux_dir)
+        from tests.support.paired import build_paired_control_harness
+        from tests.support.responses import mcp_structured
+        from workgate.control.mcp.app import build_mcp
 
-    monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
-    from workgate.config.settings import clear_settings_cache
+        monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
+        from workgate.config.settings import clear_settings_cache
 
-    clear_settings_cache()
-    harness = build_paired_control_harness(get_settings())
-    mcp = build_mcp(runtime=harness.control)
-    session = mcp_structured(
-        await mcp.call_tool("session_start", {"workdir": "."})
-    )
-    session_id = session["session_id"]
-    for tool, arguments in (
-        ("bash", {"command": python_shell_command("print('shell ready')")}),
-        ("run_python_code", {"code": "print('python ready')"}),
-    ):
-        value = mcp_structured(
-            await mcp.call_tool(
-                tool,
-                {
-                    "session_id": session_id,
-                    "timeout_s": 10,
-                    "persist_on_timeout": True,
-                    **arguments,
-                },
-            )
+        clear_settings_cache()
+        harness = build_paired_control_harness(get_settings())
+        mcp = build_mcp(runtime=harness.control)
+        session = mcp_structured(
+            await mcp.call_tool("session_start", {"workdir": "."})
         )
-        assert value["mode"] == "job", value
-        assert value["result"]["timed_out"] is False
-        assert "ready" in value["result"]["stdout"]
-        assert value["result"]["job_id"].startswith("job_")
+        session_id = session["session_id"]
+        for tool, arguments in (
+            ("bash", {"command": python_shell_command("print('shell ready')")}),
+            ("run_python_code", {"code": "print('python ready')"}),
+        ):
+            value = mcp_structured(
+                await mcp.call_tool(
+                    tool,
+                    {
+                        "session_id": session_id,
+                        "timeout_s": 10,
+                        "persist_on_timeout": True,
+                        **arguments,
+                    },
+                )
+            )
+            assert value["mode"] == "job", value
+            assert value["result"]["timed_out"] is False
+            assert "ready" in value["result"]["stdout"]
+            assert value["result"]["job_id"].startswith("job_")
 
 
 @pytest.mark.asyncio
