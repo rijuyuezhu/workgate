@@ -2,9 +2,9 @@
 
 from starlette.routing import Route
 
-from ..config.control import ControlConfig
+from ...config.control import ControlConfig
+from ...http.health import health_routes
 from .downloads import download_routes
-from .health import health_routes
 
 
 def public_http_routes(settings: ControlConfig) -> list[Route]:

@@ -16,6 +16,7 @@ from ...oauth.core.security import validate_public_oauth_configuration
 from ...oauth.http.middleware import AuthMiddleware
 from ...protocol.executor import EXECUTOR_TRANSFER_PREFIX
 from ...tools.catalog import ToolCatalog
+from ...ui.http.routes import ui_browser_session_authenticator
 from ..execution_context import (
     ControlExecutionContextMiddleware,
     control_execution_context,
@@ -116,7 +117,11 @@ def _build_authenticated_mcp_http_app(
         ),
     )
     if active_settings.auth_mode != "none":
-        app.add_middleware(AuthMiddleware, public_routes=public_routes)
+        app.add_middleware(
+            AuthMiddleware,
+            public_routes=public_routes,
+            browser_auth=ui_browser_session_authenticator(),
+        )
     state_store = _control_state_store(runtime, active_settings)
     app.add_middleware(
         ControlExecutionContextMiddleware,

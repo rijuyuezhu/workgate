@@ -4,8 +4,8 @@ from typing import Any, cast
 
 import pytest
 
-import workgate.utils.runtime_identity as runtime_identity
-from workgate.utils.runtime_identity import (
+import workgate.persistence.runtime_identity as runtime_identity
+from workgate.persistence.runtime_identity import (
     MANAGED_JOB_LEASE_VERSION,
     ManagedJobLease,
     managed_job_lease_path,

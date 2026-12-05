@@ -7,8 +7,8 @@ import threading
 from pathlib import Path
 from typing import Literal
 
-from ..persistence import get_state_store
-from .private_files import private_file_lock
+from ..utils.private_files import private_file_lock
+from . import get_state_store
 
 PROCESS_INSTANCE_ID = secrets.token_hex(16)
 """Opaque id that changes whenever the server process starts."""

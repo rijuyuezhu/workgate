@@ -1,8 +1,9 @@
 """Run a direct, unsupervised Control for local first-run pairing only."""
 
+import argparse
 import sys
 
-from ..main import _build_parser
+from ..control.cli import register_control_cli
 
 
 def main() -> None:
@@ -10,7 +11,10 @@ def main() -> None:
         raise SystemExit("temporary Control requires one config path")
     # Invoking a parsed handler directly deliberately skips the normal
     # Parent/Child supervisor; the setup command owns this exact process.
-    args = _build_parser().parse_args(["control", "--config", sys.argv[1]])
+    parser = argparse.ArgumentParser(prog="workgate")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    register_control_cli(subparsers)
+    args = parser.parse_args(["control", "--config", sys.argv[1]])
     args.handler(args)
 
 

@@ -30,11 +30,11 @@ from workgate.control.downloads import (
     _revoke_file_link_owned,
     download_token_fingerprint,
 )
+from workgate.control.http.downloads import _token_fingerprint, download_routes
 from workgate.control.mcp.app import build_mcp
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.control_client import ExecutorControlClient
 from workgate.executor.profile import ExecutorProfile
-from workgate.http.downloads import _token_fingerprint, download_routes
 from workgate.protocol.credentials import new_executor_credential
 from workgate.protocol.executor import (
     EXECUTOR_RESULT_PATH,

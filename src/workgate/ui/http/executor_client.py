@@ -1,22 +1,51 @@
-"""Narrow control-side routing for WebUI operations owned by executors."""
+"""Narrow WebUI helper for invoking internal operations on an eligible executor."""
 
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 from pydantic import JsonValue
 
-from ..errors import exception_from_tool_error
-from .runtime_types import ControlRuntimeLike
+from ...errors import exception_from_tool_error
+
+
+class _SessionCoordinatorLike(Protocol):
+    async def select_executor(self, executor_id: str | None) -> str: ...
+
+
+class _ExecutorCallErrorLike(Protocol):
+    code: str
+    message: str
+    data: Any
+
+
+class _ExecutorCallResultLike(Protocol):
+    ok: bool
+    result: JsonValue
+    error: _ExecutorCallErrorLike | None
+
+
+class _ExecutorTransportLike(Protocol):
+    async def call(
+        self,
+        executor_id: str,
+        op: str,
+        args: dict[str, JsonValue],
+    ) -> _ExecutorCallResultLike: ...
+
+
+class _UIExecutorRuntimeLike(Protocol):
+    session_coordinator: _SessionCoordinatorLike
+    executor_transport: _ExecutorTransportLike
 
 
 async def resolve_ui_executor(
-    runtime: ControlRuntimeLike, executor_id: str | None
+    runtime: _UIExecutorRuntimeLike, executor_id: str | None
 ) -> str:
     """Resolve an explicit or uniquely eligible executor for a WebUI call."""
     return await runtime.session_coordinator.select_executor(executor_id)
 
 
 async def call_ui_executor(
-    runtime: ControlRuntimeLike,
+    runtime: _UIExecutorRuntimeLike,
     executor_id: str | None,
     op: str,
     args: dict[str, JsonValue] | None = None,

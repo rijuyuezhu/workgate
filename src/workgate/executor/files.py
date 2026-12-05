@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..config.executor import ExecutorConfig
+from ..persistence.path_locks import path_lock, path_locks
 from ..schemas.result_models.files import (
     DeleteFileOrDirOutput,
     EditContextOutput,
@@ -25,7 +26,6 @@ from ..schemas.result_models.files import (
     ReadLine,
     WriteFileOutput,
 )
-from ..utils.path_locks import path_lock, path_locks
 from .path import (
     display_path,
     resolve_default_workdir,

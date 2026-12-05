@@ -111,7 +111,7 @@ def _policy() -> dict[str, Any]:
                 "src/workgate/protocol/credentials.py",
                 "src/workgate/executor/tool_session/store.py",
                 "src/workgate/ui/security.py",
-                "src/workgate/utils/path_locks.py",
+                "src/workgate/persistence/path_locks.py",
                 "src/workgate/utils/private_files.py",
             ]
         ),
