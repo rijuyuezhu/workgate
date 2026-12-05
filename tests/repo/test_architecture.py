@@ -662,3 +662,107 @@ def test_top_level_packages_have_no_untracked_mutual_cycles() -> None:
         f"New package 2-cycles: {sorted(cycles - _KNOWN_PACKAGE_2CYCLES)}; "
         f"fixed cycles to remove: {sorted(_KNOWN_PACKAGE_2CYCLES - cycles)}"
     )
+
+
+_FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
+    # workgate-core (L0 + shared L1)
+    "protocol": "workgate-core",
+    "schemas": "workgate-core",
+    "errors": "workgate-core",
+    "platform": "workgate-core",
+    "persistence": "workgate-core",
+    "app_paths": "workgate-core",
+    "build_info": "workgate-core",
+    "version": "workgate-core",
+    "utils": "workgate-core",
+    "config": "workgate-core",
+    "supervisor": "workgate-core",
+    "audit": "workgate-core",
+    "jobs": "workgate-core",
+    "oauth": "workgate-core",
+    "agent_bridge": "workgate-core",
+    "tools": "workgate-core",
+    # L2 distribution packages
+    "executor": "workgate-executor",
+    "hosted_chat": "workgate-hosted-chat",
+    "control": "workgate-control",
+    "ui": "workgate-control",
+    # L3 meta/CLI entrypoint package
+    "main": "workgate-cli",
+    "cli": "workgate-cli",
+    "colocate": "workgate-cli",
+}
+
+_ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("workgate-cli", "workgate-control"),
+        ("workgate-cli", "workgate-executor"),
+        ("workgate-cli", "workgate-hosted-chat"),
+        ("workgate-cli", "workgate-core"),
+        ("workgate-control", "workgate-hosted-chat"),
+        ("workgate-control", "workgate-core"),
+        ("workgate-executor", "workgate-core"),
+        ("workgate-hosted-chat", "workgate-core"),
+    }
+)
+
+_KNOWN_SUBPACKAGE_2CYCLES: dict[str, frozenset[tuple[str, str]]] = {
+    "control": frozenset({("http", "mcp")}),
+    "executor": frozenset(
+        {
+            ("fs", "search"),
+            ("fs", "tool_session"),
+            ("jobs", "shell"),
+        }
+    ),
+    "hosted_chat": frozenset(
+        {
+            ("actions", "approvals"),
+            ("checkpoint_types", "providers"),
+            ("events", "generations"),
+            ("loop_checkpoint", "subagents"),
+            ("mcp_projection", "providers"),
+            ("provider_plugins", "providers"),
+            ("providers", "subagents"),
+        }
+    ),
+}
+
+
+def test_future_workspace_package_boundaries() -> None:
+    """Enforce zero-violation DAG boundaries for the target uv workspace split."""
+    assert set(_FUTURE_WORKSPACE_PACKAGE_MAP) == set(_MALH_LAYERS)
+    violations: list[tuple[str, str, str, str]] = []
+    for importer, target in sorted(_local_imports()):
+        src_pkg = _top_level_package(importer)
+        dst_pkg = _top_level_package(target)
+        if not src_pkg or not dst_pkg:
+            continue
+        src_ws = _FUTURE_WORKSPACE_PACKAGE_MAP[src_pkg]
+        dst_ws = _FUTURE_WORKSPACE_PACKAGE_MAP[dst_pkg]
+        if (
+            src_ws != dst_ws
+            and (src_ws, dst_ws) not in _ALLOWED_WORKSPACE_EDGES
+        ):
+            violations.append((src_ws, dst_ws, importer, target))
+    assert violations == [], f"Workspace boundary violations: {violations}"
+
+
+def test_runtime_subpackages_have_no_untracked_mutual_cycles() -> None:
+    """Ratchet subpackage 2-cycles inside large L2 runtimes toward zero."""
+    edges = _local_imports()
+    for runtime, known in _KNOWN_SUBPACKAGE_2CYCLES.items():
+        prefix = f"{_PACKAGE_NAME}.{runtime}."
+        sub_edges: set[tuple[str, str]] = set()
+        for importer, target in edges:
+            if importer.startswith(prefix) and target.startswith(prefix):
+                src_sub = importer[len(prefix) :].split(".", 1)[0]
+                dst_sub = target[len(prefix) :].split(".", 1)[0]
+                if src_sub != dst_sub:
+                    sub_edges.add((src_sub, dst_sub))
+        cycles = {(a, b) for a, b in sub_edges if a < b and (b, a) in sub_edges}
+        assert cycles == known, (
+            f"{runtime} subpackage 2-cycles drift — "
+            f"new: {sorted(cycles - known)}; "
+            f"fixed to remove: {sorted(known - cycles)}"
+        )
