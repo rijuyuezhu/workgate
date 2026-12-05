@@ -477,7 +477,14 @@ def test_protocol_error_taxonomy_is_intentionally_small() -> None:
 
 
 def test_protocol_package_has_no_runtime_or_persistence_imports() -> None:
-    protocol_dir = Path(__file__).parents[2] / "src" / "workgate" / "protocol"
+    protocol_dir = (
+        Path(__file__).parents[2]
+        / "packages"
+        / "workgate-core"
+        / "src"
+        / "workgate"
+        / "protocol"
+    )
     forbidden_roots = {
         "fastapi",
         "httpx",

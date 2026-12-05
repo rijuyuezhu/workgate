@@ -55,6 +55,15 @@ def hosted_chat_installed() -> bool:
     return importlib.util.find_spec("workgate.hosted_chat") is not None
 
 
+async def refresh_model_channels(repository: object) -> object:
+    """Lazily delegate Hosted Chat model-channel refresh when installed."""
+    from workgate.hosted_chat.providers.model_discovery import (
+        refresh_model_channels as _refresh_model_channels,
+    )
+
+    return await _refresh_model_channels(repository)  # type: ignore[arg-type]
+
+
 @dataclass
 class ControlRuntime:
     """Own the control process's composed services and lifecycle."""
@@ -247,7 +256,6 @@ class ControlRuntime:
     async def _run_model_refresh(self) -> None:
         from workgate.hosted_chat.providers.model_discovery import (
             REFRESH_INTERVAL,
-            refresh_model_channels,
         )
         from workgate.hosted_chat.providers.provider_profiles import (
             ProviderRepository,
