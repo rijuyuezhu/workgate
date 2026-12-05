@@ -13,15 +13,15 @@ from .dispatch import ExecutorDispatcher, build_executor_dispatcher
 from .fs.files import files_config_from_executor_config
 from .fs.files_service import FilesService
 from .fs.fs_runner import BlockingFilesystemRunner
-from .fs.workspace_connector import WorkspaceConnectorService
 from .gui import GuiService, build_gui_service
 from .search.composition import build_search_service
 from .search.core import SearchPaths
 from .secret_scan import SecretScanService
-from .shell.shell_service import ShellService
+from .shell_service import ShellService
 from .tool_session.lifecycle import session_lifecycle_lock
 from .tool_session.store import ToolSessionStore
 from .transfers.transfer_composition import build_transfer_handlers
+from .workspace_connector import WorkspaceConnectorService
 
 
 def build_executor_tool_dispatcher(

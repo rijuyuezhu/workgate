@@ -18,8 +18,8 @@ from ..protocol.executor import (
     TrustedOverlay,
 )
 from .browser import browser_capability_available
-from .fs.path import resolve_default_workdir
 from .gui import gui_capability_available
+from .path import resolve_default_workdir
 
 
 def build_executor_hello(

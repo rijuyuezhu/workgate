@@ -23,7 +23,7 @@ from workgate.executor.fs.files import (
     parse_hashline_edit_input,
 )
 from workgate.executor.fs.files_service import FilesService
-from workgate.executor.fs.path import resolve_path
+from workgate.executor.path import resolve_path
 from workgate.executor.tool_session.bindings import SessionBinding
 from workgate.executor.tool_session.resolver import SessionResolver
 from workgate.persistence import get_state_store, use_state_store

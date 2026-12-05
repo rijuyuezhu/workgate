@@ -10,8 +10,8 @@ from tests.support.responses import python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import get_settings
-from workgate.executor.fs.path import prune_temp_dir
-from workgate.executor.shell.shell_service import ShellService
+from workgate.executor.path import prune_temp_dir
+from workgate.executor.shell_service import ShellService
 from workgate.jobs.persistence import job_runtime_dir, prune_store
 from workgate.jobs.recovery import store_transaction
 from workgate.protocol.ids import new_session_id

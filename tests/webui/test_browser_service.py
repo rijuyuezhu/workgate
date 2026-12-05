@@ -40,7 +40,7 @@ from workgate.executor.hello import build_executor_hello
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.sessions import ExecutorSessionService
-from workgate.executor.shell.shell_service import ShellService
+from workgate.executor.shell_service import ShellService
 from workgate.executor.tool_composition import build_executor_tool_dispatcher
 from workgate.executor.tool_session.store import UnknownAgentSessionError
 from workgate.protocol.credentials import (

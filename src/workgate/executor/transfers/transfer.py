@@ -45,7 +45,7 @@ from ...schemas.result_models.transfer import (
     TransferWriteChunkOutput,
 )
 from ...utils.private_files import atomic_write_private_text
-from ..fs.path import (
+from ..path import (
     display_path,
     prune_temp_dir,
     resolve_default_workdir,

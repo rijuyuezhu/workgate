@@ -19,9 +19,9 @@ from workgate.control.hosted_chat.native_creation import (
     NativeRetryRejected,
     create_native,
 )
+from workgate.executor import shell_service
 from workgate.executor.jobs import shell as job_shell
 from workgate.executor.shell import shell as shell_ops
-from workgate.executor.shell import shell_service
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.hosted_chat.providers.provider_common import ModelToolCall

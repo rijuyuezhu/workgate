@@ -26,15 +26,15 @@ from ...schemas.result_models.files import (
     ReadLine,
     WriteFileOutput,
 )
+from ..path import (
+    display_path,
+    resolve_default_workdir,
+    resolve_path,
+)
 from ..tool_session.bindings import SessionBinding
 from ..tool_session.store import (
     ToolSessionStore,
     file_sha256,
-)
-from .path import (
-    display_path,
-    resolve_default_workdir,
-    resolve_path,
 )
 
 
