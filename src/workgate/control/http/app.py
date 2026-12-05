@@ -13,7 +13,6 @@ from starlette.routing import BaseRoute
 from ... import __version__
 from ...config.control import resolve_control_config
 from ...config.settings import get_settings
-from ...http.request_limits import install_request_body_limit
 from ...oauth.core.security import validate_public_oauth_configuration
 from ...oauth.http.middleware import AuthMiddleware
 from ...persistence import FileStateStore
@@ -28,6 +27,7 @@ from ..mcp.app import build_mcp
 from ..runtime import ControlRuntime, build_control_runtime
 from ..server import run_uvicorn
 from .errors import install_error_handlers
+from .request_limits import install_request_body_limit
 from .shared_routes import control_http_routes
 
 

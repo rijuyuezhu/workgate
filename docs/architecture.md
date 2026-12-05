@@ -11,7 +11,7 @@ graph LR
     MCP["MCP Clients (ChatGPT / Gemini / IDE / CLI)"] -->|HTTPS / Streamable MCP + OAuth| Control
     Browser["Web Browser"] -->|HTTPS / WebSocket| Control
     subgraph ControlHost["Control Host (or Colocate)"]
-        Control["Control Runtime (control / http / ui)"]
+        Control["Control Runtime (control / ui)"]
         Chat["Hosted Chat (optional, hosted_chat)"]
         State[("SQLite State & Audit")]
         Control <--> State
@@ -38,10 +38,10 @@ Workgate organizes `src/workgate/` according to **MALH**:
 ```mermaid
 graph TD
     L3["L3 Entrypoints & Composition Root<br/>cli · colocate · main"]
-    L2A["L2 Control & Web<br/>control · http · ui"]
+    L2A["L2 Control & Web<br/>control · ui"]
     L2B["L2 Executor Runtime<br/>executor"]
     L2C["L2 Hosted Chat<br/>hosted_chat"]
-    L1["L1 Shared Services & Mechanisms<br/>config · oauth · audit · jobs · agent_bridge · tools · supervisor · telemetry"]
+    L1["L1 Shared Services & Mechanisms<br/>config · oauth · audit · jobs · agent_bridge · tools · supervisor"]
     L0["L0 Core Primitives (Zero Business Logic)<br/>protocol · schemas · errors · platform · persistence · app_paths · version · build_info · utils"]
 
     L3 --> L2A
@@ -58,8 +58,8 @@ graph TD
 | Layer | Packages / Modules | Responsibility |
 | :--- | :--- | :--- |
 | **L3 — Entrypoints** | `main`, `cli`, `colocate` | CLI argument parsing, role dispatch, and colocate process composition. |
-| **L2 — Runtimes** | `control`, `http`, `ui`, `executor`, `hosted_chat` | Role-specific servers, HTTP/WS adapters, WebUI routes, Executor agent, and Hosted Chat backend. Runtimes must not import each other's internals. |
-| **L1 — Shared Services** | `config`, `oauth`, `audit`, `jobs`, `agent_bridge`, `tools`, `supervisor`, `telemetry` | Cross-cutting domain services shared by one or more runtimes. |
+| **L2 — Runtimes** | `control`, `ui`, `executor`, `hosted_chat` | Role-specific servers, HTTP/WS adapters, WebUI routes, Executor agent, and Hosted Chat backend. Runtimes must not import each other's internals. |
+| **L1 — Shared Services** | `config`, `oauth`, `audit`, `jobs`, `agent_bridge`, `tools`, `supervisor` | Cross-cutting domain services shared by one or more runtimes. |
 | **L0 — Core Primitives** | `protocol`, `schemas`, `errors`, `platform`, `persistence`, `app_paths`, `version`, `build_info`, `utils` | Wire types, Pydantic/typed schemas, OS abstractions, SQLite/file primitives, paths, and stateless helpers. |
 
 ## Automated Enforcement & Active Debt

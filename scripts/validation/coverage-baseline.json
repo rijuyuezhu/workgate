@@ -555,17 +555,12 @@
       "num_statements": 21,
       "percent_covered": 100.0
     },
-    "src/workgate/http/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
     "src/workgate/control/http/downloads.py": {
       "num_branches": 8,
       "num_statements": 45,
       "percent_covered": 100.0
     },
-    "src/workgate/http/health.py": {
+    "src/workgate/control/http/health.py": {
       "num_branches": 2,
       "num_statements": 18,
       "percent_covered": 90.0
@@ -575,7 +570,7 @@
       "num_statements": 6,
       "percent_covered": 100.0
     },
-    "src/workgate/http/request_limits.py": {
+    "src/workgate/control/http/request_limits.py": {
       "num_branches": 28,
       "num_statements": 93,
       "percent_covered": 87.603306
@@ -930,12 +925,7 @@
       "num_statements": 65,
       "percent_covered": 100.0
     },
-    "src/workgate/telemetry/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/telemetry/system.py": {
+    "src/workgate/executor/system_telemetry.py": {
       "num_branches": 30,
       "num_statements": 104,
       "percent_covered": 97.014925
@@ -1235,7 +1225,6 @@
     "adapter_files": [],
     "adapter_prefixes": [
       "src/workgate/control/",
-      "src/workgate/http/",
       "src/workgate/schemas/",
       "src/workgate/tools/registry/",
       "src/workgate/ui/http/"

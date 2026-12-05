@@ -11,7 +11,6 @@ from starlette.routing import BaseRoute, Mount
 from ...audit import audit
 from ...config.control import ControlConfig, resolve_control_config
 from ...config.settings import get_settings
-from ...http.request_limits import install_request_body_limit
 from ...oauth.core.security import validate_public_oauth_configuration
 from ...oauth.http.middleware import AuthMiddleware
 from ...protocol.executor import EXECUTOR_TRANSFER_PREFIX
@@ -21,6 +20,7 @@ from ..execution_context import (
     ControlExecutionContextMiddleware,
     control_execution_context,
 )
+from ..http.request_limits import install_request_body_limit
 from ..http.shared_routes import control_http_routes
 from ..runtime import ControlRuntime, build_control_runtime
 from ..server import run_uvicorn
