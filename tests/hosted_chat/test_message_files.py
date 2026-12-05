@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.compaction_store import plan_compaction
+from workgate.hosted_chat.context.compaction_store import plan_compaction
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import (

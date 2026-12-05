@@ -11,8 +11,8 @@ from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
-from .attachment_history import _attachment
-from .attachment_uploads import (
+from .attachments.attachment_history import _attachment
+from .attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     _identity,
     _matches,
@@ -21,7 +21,7 @@ from .attachment_uploads import (
 from .checkpoint_types import LoopSnapshot
 from .generation_protocol import MAX_EVENT_BYTES
 from .loop_checkpoint import OwnedLoopCheckpoint
-from .provider_common import ModelToolCall
+from .providers.provider_common import ModelToolCall
 
 TOOL_NAME = "publish_chat_attachment"
 _MAX_PUBLICATIONS = 128

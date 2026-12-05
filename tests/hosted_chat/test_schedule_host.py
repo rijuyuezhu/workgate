@@ -13,14 +13,16 @@ from workgate.hosted_chat.generation_supervisor import (
     GenerationCapacityExceeded,
 )
 from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.provider_common import (
+from workgate.hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelThought,
     ModelToolCall,
     ModelUsage,
 )
-from workgate.hosted_chat.schedule_occurrences import ScheduleOccurrences
-from workgate.hosted_chat.schedules import ScheduleRepository
+from workgate.hosted_chat.schedules.schedule_occurrences import (
+    ScheduleOccurrences,
+)
+from workgate.hosted_chat.schedules.schedules import ScheduleRepository
 
 
 @pytest.fixture

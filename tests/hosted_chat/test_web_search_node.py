@@ -13,15 +13,18 @@ from workgate.hosted_chat.agent_runtime import (
     AgentLoopState,
     AgentSuspended,
 )
-from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
 from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
 from workgate.hosted_chat.storage import WorkspaceRepository
-from workgate.hosted_chat.web_research import (
+from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate.hosted_chat.web.web_research import (
     WEB_SEARCH_CAPABILITY,
     web_search_requested,
 )

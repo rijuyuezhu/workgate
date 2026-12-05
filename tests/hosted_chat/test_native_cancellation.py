@@ -9,11 +9,11 @@ from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.executor_transport import ExecutorTransportError
 from workgate.control.hosted_chat.cancellation import sweep_native_cancellations
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from workgate.protocol.errors import ProtocolErrorCode
 from workgate.protocol.executor import SESSION_TERMINATE_OP
 

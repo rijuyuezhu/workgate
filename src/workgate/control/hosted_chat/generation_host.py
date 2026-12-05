@@ -13,20 +13,23 @@ from ...hosted_chat.agent_runtime import (
     AgentSuspended,
 )
 from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.durable_tasks import DurableTaskRepository
 from ...hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
 from ...hosted_chat.generation_context import GenerationContextResolver
 from ...hosted_chat.generations import GenerationStore
 from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
 from ...hosted_chat.machine_permissions import effective_machine_access
-from ...hosted_chat.memory_application import apply_memory_proposals
-from ...hosted_chat.memory_extraction import extract_memory_proposals
-from ...hosted_chat.provider_common import ModelToolCall
-from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.memory.memory_application import apply_memory_proposals
+from ...hosted_chat.memory.memory_extraction import extract_memory_proposals
+from ...hosted_chat.providers.provider_common import ModelToolCall
+from ...hosted_chat.providers.providers import (
+    stream_model,
+    stream_model_with_tools,
+)
 from ...hosted_chat.sleep_tool import SLEEP_TOOL_NAME
 from ...hosted_chat.steering import SteeringStore
 from ...hosted_chat.storage import WorkspaceRepository
-from ...hosted_chat.subagents import (
+from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from ...hosted_chat.subagents.subagents import (
     build_subagent_configs,
     chat_subagent_config,
 )

@@ -6,8 +6,8 @@ from starlette.routing import Route
 
 from ....hosted_chat.database import SQLiteDatabase
 from ....hosted_chat.machine_permissions import require_machine_scope
-from ....hosted_chat.schedule_occurrences import ScheduleOccurrences
-from ....hosted_chat.schedules import (
+from ....hosted_chat.schedules.schedule_occurrences import ScheduleOccurrences
+from ....hosted_chat.schedules.schedules import (
     SCHEDULE_LIMITS,
     ScheduleConflict,
     ScheduleRepository,

@@ -15,7 +15,10 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .attachment_history import message_file_ids, resolve_message_files
+from .attachments.attachment_history import (
+    message_file_ids,
+    resolve_message_files,
+)
 from .content_filters import filters_from_snapshot, validate_message_submission
 from .database import SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost

@@ -12,7 +12,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .artifact_prompts import artifact_mode
-from .attachment_history import message_file_ids, resolve_message_files
+from .attachments.attachment_history import (
+    message_file_ids,
+    resolve_message_files,
+)
 from .content_filters import (
     filters_from_snapshot,
     validate_agent_submission,
@@ -20,23 +23,27 @@ from .content_filters import (
     validate_model_parameters,
 )
 from .database import SQLiteDatabase
-from .event_actor_identity import live_event
+from .events.event_actor_identity import live_event
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .generation_protocol import (
     MAX_EVENT_BYTES,
     job_generation_protocol,
     public_content,
 )
-from .manual_skills import InstalledResolver, manual_context, manual_skill_ids
-from .model_history import (
+from .providers.model_history import (
     completed_model_steps,
     recover_interrupted_model_steps,
 )
-from .provider_profiles import ProviderRepository
-from .providers import selected_provider
-from .sampling import validate_sampling
+from .providers.provider_profiles import ProviderRepository
+from .providers.providers import selected_provider
+from .providers.sampling import validate_sampling
+from .skills.manual_skills import (
+    InstalledResolver,
+    manual_context,
+    manual_skill_ids,
+)
 from .storage import WorkspaceRepository, _now
-from .web_research import web_search_requested
+from .web.web_research import web_search_requested
 
 _TERMINAL = frozenset({"complete", "aborted", "error", "interrupted"})
 _MAX_PROMPT_BYTES = 128 * 1024

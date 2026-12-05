@@ -14,14 +14,17 @@ from ...audit import (
     audit_tool_call_start,
     new_audit_call_id,
 )
-from ...hosted_chat.durable_tasks import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    complete_tool_batch,
+)
+from ...hosted_chat.subagents.durable_tasks import (
     DurableTaskRepository,
     Intent,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
 from ...jobs.managed import lookup_managed_job_attempt, managed_job_tail_execute
 from ...jobs.persistence import TERMINAL_STATUSES
 from ...protocol.executor import JOB_LIST_ATTEMPTS_OP, ReservedJobAttemptRequest

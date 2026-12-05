@@ -6,13 +6,13 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
-from workgate.hosted_chat.office_preview import (
+from workgate.hosted_chat.attachments.office_preview import (
     DOCX_MIME,
     MAX_ENTRY_BYTES,
     UnsafeOfficeArchive,
     office_html_bucket,
 )
-from workgate.hosted_chat.office_preview import (
+from workgate.hosted_chat.attachments.office_preview import (
     buffer_to_office_html as render_office,
 )
 
@@ -132,7 +132,7 @@ def _synthetic_xlsx(entries: dict[str, str]) -> bytes:
 
 
 def test_office_empty_tables_missing_docx_body_and_slides():
-    from workgate.hosted_chat.office_preview import _sheets
+    from workgate.hosted_chat.attachments.office_preview import _sheets
 
     assert "no sheets" in _sheets([])
     docx = _archive_xml("word/document.xml", '<w:document xmlns:w="urn:docx"/>')
@@ -146,7 +146,7 @@ def test_office_empty_tables_missing_docx_body_and_slides():
 
 
 def test_office_html_cap_and_row_char_budget(monkeypatch):
-    from workgate.hosted_chat import office_preview as preview
+    from workgate.hosted_chat.attachments import office_preview as preview
 
     with pytest.raises(ValueError, match="512 KiB"):
         preview._document("X" * preview.OFFICE_HTML_OUTPUT_CAP)
@@ -284,7 +284,7 @@ def test_office_corrupt_ole_xls_is_invalid_preview_not_unhandled_parser_exceptio
 
 
 def test_office_invalid_zip_and_reject_entry_over_max(monkeypatch):
-    from workgate.hosted_chat import office_preview as preview
+    from workgate.hosted_chat.attachments import office_preview as preview
 
     with pytest.raises(ValueError, match="Malformed Office"):
         preview.buffer_to_office_html(b"PK-broken", "report.docx", DOCX_MIME)
@@ -295,7 +295,7 @@ def test_office_invalid_zip_and_reject_entry_over_max(monkeypatch):
 
 
 def test_multisheet_office_css_only_selects_the_matching_panel():
-    from workgate.hosted_chat.office_preview import _sheets
+    from workgate.hosted_chat.attachments.office_preview import _sheets
 
     result = _sheets([("First", [["ONE"]], 1), ("Second", [["TWO"]], 1)])
     assert (
@@ -309,7 +309,7 @@ def test_multisheet_office_css_only_selects_the_matching_panel():
 @pytest.mark.asyncio
 async def test_multisheet_office_preview_browser_renders_one_panel_at_a_time():
     playwright = pytest.importorskip("playwright.async_api")
-    from workgate.hosted_chat.office_preview import _sheets
+    from workgate.hosted_chat.attachments.office_preview import _sheets
 
     async with playwright.async_playwright() as manager:
         try:
@@ -432,7 +432,7 @@ def test_pptx_text_budget_counts_actual_content_without_silent_short_cut(
     assert long_title in rendered
     assert "Preview truncated" not in rendered
 
-    from workgate.hosted_chat import office_preview as preview
+    from workgate.hosted_chat.attachments import office_preview as preview
 
     monkeypatch.setattr(preview, "MAX_VISIBLE_CHARS", 60)
     rendered = buffer_to_office_html(
@@ -487,7 +487,10 @@ def test_ods_formatted_span_tails_and_nested_inline_text_are_preserved():
 
 
 def test_xlsx_date_and_elapsed_duration_formats_are_distinct():
-    from workgate.hosted_chat.office_preview import _excel_date, _excel_duration
+    from workgate.hosted_chat.attachments.office_preview import (
+        _excel_date,
+        _excel_duration,
+    )
 
     assert _excel_date("45292", False) == "2024-01-01"
     assert _excel_duration("1.5") == "36:00:00"
@@ -528,7 +531,7 @@ def test_docx_one_oversized_block_warns_about_truncation():
 def test_legacy_xls_date_cell_uses_datemode(monkeypatch):
     xlrd = pytest.importorskip("xlrd")
 
-    from workgate.hosted_chat.office_preview import _xls_html
+    from workgate.hosted_chat.attachments.office_preview import _xls_html
 
     class FakeSheet:
         name, nrows, ncols = "Dates", 1, 1
@@ -553,7 +556,7 @@ def test_legacy_xls_date_cell_uses_datemode(monkeypatch):
 
 
 def test_xlsx_clock_styles_do_not_invent_calendar_epoch():
-    from workgate.hosted_chat.office_preview import _excel_clock
+    from workgate.hosted_chat.attachments.office_preview import _excel_clock
 
     assert _excel_clock("0.5") == "12:00"
     assert _excel_clock("1") == "00:00"

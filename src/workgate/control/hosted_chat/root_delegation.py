@@ -9,19 +9,19 @@ from ...hosted_chat.agent_runtime import (
     AgentLoopState,
     RuntimeSafetyError,
 )
-from ...hosted_chat.detached_subagents import (
+from ...hosted_chat.providers.provider_common import ModelToolCall
+from ...hosted_chat.subagents.detached_subagents import (
     DetachedReservation,
     reserve_detached_child,
 )
-from ...hosted_chat.detached_task_controls import (
+from ...hosted_chat.subagents.detached_task_controls import (
     CHECK_BACKGROUND_TASK,
     check_background_task_tools,
     check_detached_task,
     validate_background_task_call,
 )
-from ...hosted_chat.provider_common import ModelToolCall
-from ...hosted_chat.subagent_scope import SubagentScope, _digest
-from ...hosted_chat.subagents import (
+from ...hosted_chat.subagents.subagent_scope import SubagentScope, _digest
+from ...hosted_chat.subagents.subagents import (
     SUBAGENT_TOOL_NAME,
     SubagentInvocation,
     invoke_subagent,

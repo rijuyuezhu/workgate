@@ -9,12 +9,12 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import BaseRoute, Route
 
-from ....hosted_chat.action_oauth_flow import (
+from ....hosted_chat.actions.action_oauth_flow import (
     _CALLBACK,
     ActionOAuthFlows,
     callback_uri,
 )
-from ....hosted_chat.actions import ActionRepository
+from ....hosted_chat.actions.actions import ActionRepository
 from ....hosted_chat.database import SQLiteDatabase
 from ....hosted_chat.machine_permissions import require_machine_scope
 from ...runtime import ControlRuntime

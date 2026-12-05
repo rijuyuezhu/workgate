@@ -9,10 +9,6 @@ from typing import Any, Literal
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from ...hosted_chat.durable_tasks import (
-    DurableTaskRepository,
-    ReservedCopyRequest,
-)
 from ...hosted_chat.generation_actor_lease import ActorLease
 from ...hosted_chat.machine_permissions import (
     agent_access_policy,
@@ -27,8 +23,15 @@ from ...hosted_chat.native_tool_kinds import (
     SESSION_SHELL_EFFECT_TOOLS,
     SESSION_SHELL_READ_TOOLS,
 )
-from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    complete_tool_batch,
+)
 from ...hosted_chat.storage import WorkspaceRepository
+from ...hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+    ReservedCopyRequest,
+)
 from ...hosted_chat.tool_attachment_publication import (
     TOOL_NAME as ATTACHMENT_TOOL,
 )

@@ -5,9 +5,11 @@ import json
 import httpx
 import pytest
 
-from workgate.hosted_chat import provider_common
-from workgate.hosted_chat.provider_tool_protocols import native_messages
-from workgate.hosted_chat.providers import (
+from workgate.hosted_chat.providers import provider_common
+from workgate.hosted_chat.providers.provider_tool_protocols import (
+    native_messages,
+)
+from workgate.hosted_chat.providers.providers import (
     ModelThought,
     ModelToolCall,
     ProviderConfig,
@@ -324,7 +326,7 @@ async def test_gemini_parallel_calls_and_empty_history(transport):
 def test_opaque_native_replay_is_bound_to_connection():
     from dataclasses import replace
 
-    from workgate.hosted_chat.provider_common import provider_scope
+    from workgate.hosted_chat.providers.provider_common import provider_scope
 
     config = ProviderConfig(
         "anthropic",
@@ -502,8 +504,13 @@ async def test_native_rejects_invalid_sse(transport, event):
 
 
 async def test_anthropic_thoughts_usage_and_finish(transport):
-    from workgate.hosted_chat.provider_common import ModelFinish, ModelUsage
-    from workgate.hosted_chat.provider_tool_protocols import stream_native_tools
+    from workgate.hosted_chat.providers.provider_common import (
+        ModelFinish,
+        ModelUsage,
+    )
+    from workgate.hosted_chat.providers.provider_tool_protocols import (
+        stream_native_tools,
+    )
 
     events, _ = transport
     events[:] = [

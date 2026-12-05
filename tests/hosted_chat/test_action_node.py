@@ -7,24 +7,30 @@ import pytest
 
 from tests.support.hosted_chat_http import runtime_for
 from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-from workgate.hosted_chat import action_effects, action_oauth_flow
-from workgate.hosted_chat.action_effects import ACTION_CAPABILITY
-from workgate.hosted_chat.action_spec import normalize_action_tool_name
-from workgate.hosted_chat.actions import ActionRepository
+from workgate.hosted_chat.actions import (
+    action_effects,
+    action_oauth_flow,
+)
+from workgate.hosted_chat.actions.action_effects import ACTION_CAPABILITY
+from workgate.hosted_chat.actions.action_spec import normalize_action_tool_name
+from workgate.hosted_chat.actions.actions import ActionRepository
 from workgate.hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
 from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
 from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
 from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 
 OWNER = "local-user"
 SCOPES = {"shell:read", "shell:write"}

@@ -1,8 +1,8 @@
 """Tests for NFKC/CJK/IDF lexical memory retrieval (#455 / #476)."""
 
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.memory import MemoryRepository
-from workgate.hosted_chat.memory_retrieval import (
+from workgate.hosted_chat.memory.memory import MemoryRepository
+from workgate.hosted_chat.memory.memory_retrieval import (
     normalize,
     rank_memories,
     search_memories,

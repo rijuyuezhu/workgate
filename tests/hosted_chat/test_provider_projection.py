@@ -22,7 +22,7 @@ from workgate.hosted_chat.mcp_projection import (
     openai_wire_messages,
     project_artifact_messages,
 )
-from workgate.hosted_chat.provider_multimodal import (
+from workgate.hosted_chat.providers.provider_multimodal import (
     inline_media,
     native_content_parts,
 )

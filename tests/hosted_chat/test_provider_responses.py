@@ -5,10 +5,10 @@ import json
 import httpx
 import pytest
 
-from workgate.hosted_chat import provider_common
-from workgate.hosted_chat.provider_common import provider_scope
-from workgate.hosted_chat.provider_responses import responses_input
-from workgate.hosted_chat.providers import (
+from workgate.hosted_chat.providers import provider_common
+from workgate.hosted_chat.providers.provider_common import provider_scope
+from workgate.hosted_chat.providers.provider_responses import responses_input
+from workgate.hosted_chat.providers.providers import (
     ModelFinish,
     ModelThought,
     ModelToolCall,

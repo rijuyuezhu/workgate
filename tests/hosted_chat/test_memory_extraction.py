@@ -9,14 +9,14 @@ from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.memory import MemoryRepository
-from workgate.hosted_chat.memory_extraction import (
+from workgate.hosted_chat.memory.memory import MemoryRepository
+from workgate.hosted_chat.memory.memory_extraction import (
     _bounded_window,
     extract_memory_proposals,
     plan_extraction,
 )
-from workgate.hosted_chat.memory_protection import MemoryContentBlocked
-from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.memory.memory_protection import MemoryContentBlocked
+from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.hosted_chat.tokenizer import count_tokens
 
@@ -192,7 +192,7 @@ def test_extraction_agent_scope_policy_and_window(tmp_path):
     ],
 )
 async def test_extraction_fails_closed(tmp_path, monkeypatch, mode):
-    from workgate.hosted_chat import memory_extraction
+    from workgate.hosted_chat.memory import memory_extraction
 
     repo, _, lease = setup(tmp_path)
     configure(repo)
@@ -297,7 +297,9 @@ def test_manual_review_and_protected_input_prevent_extraction(tmp_path):
 
 @pytest.mark.asyncio
 async def test_apply_memory_batch_once_without_disclosing_values(tmp_path):
-    from workgate.hosted_chat.memory_application import apply_memory_proposals
+    from workgate.hosted_chat.memory.memory_application import (
+        apply_memory_proposals,
+    )
 
     repo, generation, lease = setup(
         tmp_path, agent_config={"memory_scope": "agent"}
@@ -363,8 +365,12 @@ async def test_apply_memory_atomic_denials(tmp_path, mode):
     from dataclasses import replace
 
     from workgate.hosted_chat.credential_cipher import CredentialCipher
-    from workgate.hosted_chat.memory_application import apply_memory_proposals
-    from workgate.hosted_chat.provider_profiles import ProviderRepository
+    from workgate.hosted_chat.memory.memory_application import (
+        apply_memory_proposals,
+    )
+    from workgate.hosted_chat.providers.provider_profiles import (
+        ProviderRepository,
+    )
 
     repo, generation, lease = setup(tmp_path)
     memory = MemoryRepository(lease.database)
@@ -438,7 +444,7 @@ async def test_apply_memory_atomic_denials(tmp_path, mode):
 
 @pytest.mark.asyncio
 async def test_memory_apply_rolls_back_on_late_failure(tmp_path):
-    from workgate.hosted_chat import memory_application
+    from workgate.hosted_chat.memory import memory_application
 
     repo, generation, lease = setup(tmp_path)
     configure(repo)

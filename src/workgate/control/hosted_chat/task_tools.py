@@ -8,13 +8,16 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from ...hosted_chat.durable_tasks import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    complete_tool_batch,
+)
+from ...hosted_chat.subagents.durable_tasks import (
     DurableTaskRepository,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
 from ...protocol.ids import TaskId
 from ...schemas.input_models.task import (
     PlanStepsArg,

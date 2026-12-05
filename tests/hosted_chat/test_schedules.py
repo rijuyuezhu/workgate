@@ -5,11 +5,14 @@ import pytest
 
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.schedule_cadence import (
+from workgate.hosted_chat.schedules.schedule_cadence import (
     next_run,
     validate_cadence_interval,
 )
-from workgate.hosted_chat.schedules import ScheduleConflict, ScheduleRepository
+from workgate.hosted_chat.schedules.schedules import (
+    ScheduleConflict,
+    ScheduleRepository,
+)
 from workgate.hosted_chat.storage import WorkspaceRepository
 
 
@@ -203,7 +206,7 @@ def test_invalid_payload(state, patch):
 
 def test_concurrent_idempotency_and_quota(state, monkeypatch):
     _, repo, payload = state
-    from workgate.hosted_chat.schedules import SCHEDULE_LIMITS
+    from workgate.hosted_chat.schedules.schedules import SCHEDULE_LIMITS
 
     assert "maxPerUser" not in SCHEDULE_LIMITS
     with ThreadPoolExecutor(max_workers=4) as pool:

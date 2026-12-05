@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
 
-from .provider_common import (
+from .providers.provider_common import (
     ModelFinish,
     ModelThought,
     ModelToolCall,
@@ -25,7 +25,7 @@ from .provider_common import (
     complete_tool_batch,
     provider_scope,
 )
-from .provider_errors import ProviderStreamError
+from .providers.provider_errors import ProviderStreamError
 
 log = logging.getLogger(__name__)
 

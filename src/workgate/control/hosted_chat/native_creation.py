@@ -12,7 +12,12 @@ from ...audit import (
     new_audit_call_id,
 )
 from ...errors import PublicToolError, PublicToolValueError
-from ...hosted_chat.durable_tasks import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    complete_tool_batch,
+)
+from ...hosted_chat.subagents.durable_tasks import (
     DurableTaskRepository,
     Intent,
     NativeTaskOwnershipError,
@@ -21,8 +26,6 @@ from ...hosted_chat.durable_tasks import (
     reserved_job_request,
     reserved_shell_request,
 )
-from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
 from ...jobs.managed import (
     ReservedManagedJobRetryRejected,
     lookup_managed_job_attempt,

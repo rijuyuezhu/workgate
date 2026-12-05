@@ -15,16 +15,19 @@ from workgate.hosted_chat.agent_runtime import (
     run_agent_loop,
 )
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.durable_tasks import (
-    DurableTaskRepository,
-    NativeTaskOwnershipError,
-    NativeTaskPreDispatchDenied,
-)
 from workgate.hosted_chat.error_diagnostics import generation_failure
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
 from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
+from workgate.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+    NativeTaskOwnershipError,
+    NativeTaskPreDispatchDenied,
+)
 from workgate.protocol.ids import (
     new_reserved_job_id,
     new_reserved_shell_id,

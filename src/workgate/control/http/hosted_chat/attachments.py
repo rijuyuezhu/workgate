@@ -18,24 +18,26 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from ....hosted_chat.agents import AgentRepository
-from ....hosted_chat.attachment_deletion import AttachmentDeletionStore
-from ....hosted_chat.attachment_history import file_record
-from ....hosted_chat.attachment_uploads import (
+from ....hosted_chat.attachments.attachment_deletion import (
+    AttachmentDeletionStore,
+)
+from ....hosted_chat.attachments.attachment_history import file_record
+from ....hosted_chat.attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     _safe_path,
     publish_attachment,
 )
+from ....hosted_chat.attachments.office_preview import (
+    buffer_to_office_html,
+    office_html_bucket,
+)
 from ....hosted_chat.content_filters import ContentFilterBlocked
-from ....hosted_chat.context_extraction import (
+from ....hosted_chat.context.context_extraction import (
     ContextExtractionError,
     extract_context_text,
 )
 from ....hosted_chat.database import SQLiteDatabase
 from ....hosted_chat.machine_permissions import require_machine_scope
-from ....hosted_chat.office_preview import (
-    buffer_to_office_html,
-    office_html_bucket,
-)
 from ....ui.http.routes import UI_API_PREFIX
 from ...runtime import ControlRuntime
 from . import _HEADERS, _principal

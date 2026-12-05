@@ -7,14 +7,14 @@ from starlette.routing import Route
 
 from ....hosted_chat.credential_cipher import CredentialCipher
 from ....hosted_chat.database import SQLiteDatabase
-from ....hosted_chat.model_discovery import (
+from ....hosted_chat.provider_plugins.routes import handle_plugin_request
+from ....hosted_chat.providers.model_discovery import (
     CatalogUnavailable,
     discover_models,
     refresh_model_channel,
     save_discovered,
 )
-from ....hosted_chat.provider_plugins.routes import handle_plugin_request
-from ....hosted_chat.provider_profiles import (
+from ....hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
 )

@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.approval_settings import is_dangerous
+from workgate.hosted_chat.approvals.approval_settings import is_dangerous
 from workgate.hosted_chat.sleep_tool import (
     SLEEP_TOOL_NAME,
     SLEEP_TOOLS,

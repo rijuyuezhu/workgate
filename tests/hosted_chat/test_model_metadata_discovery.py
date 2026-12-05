@@ -3,7 +3,10 @@
 import httpx
 import pytest
 
-from workgate.hosted_chat import model_discovery, model_metadata
+from workgate.hosted_chat.providers import (
+    model_discovery,
+    model_metadata,
+)
 
 
 def test_context_limit_nested_and_precedence() -> None:

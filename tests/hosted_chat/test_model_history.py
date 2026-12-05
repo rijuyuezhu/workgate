@@ -16,8 +16,11 @@ from workgate.hosted_chat.generations import (
     generation_model_history,
 )
 from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.model_history import completed_model_steps
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.model_history import completed_model_steps
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
 
 
 def call(ident="a"):
@@ -161,7 +164,9 @@ def test_interrupted_suffix_only_retains_complete_prefix(tail):
 async def test_interrupted_terminal_checkpoint_recovery(
     tmp_path, status, damage
 ):
-    from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+    from workgate.hosted_chat.approvals.approval_claims import (
+        ApprovalClaimStore,
+    )
 
     db = SQLiteDatabase(tmp_path)
     store = GenerationStore(db)

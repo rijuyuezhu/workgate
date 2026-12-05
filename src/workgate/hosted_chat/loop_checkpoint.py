@@ -13,9 +13,9 @@ from .checkpoint_types import LoopSnapshot
 from .checkpoints import RUNTIME_HISTORY, SQLiteCheckpointSaver
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .graph_member_scope import GraphMemberScope
-from .model_history import history_boundary
-from .provider_common import ModelToolCall
-from .subagent_scope import (
+from .providers.model_history import history_boundary
+from .providers.provider_common import ModelToolCall
+from .subagents.subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
     SubagentScope,

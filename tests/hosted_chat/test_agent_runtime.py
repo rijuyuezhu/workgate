@@ -14,7 +14,10 @@ from workgate.hosted_chat.agent_runtime import (
     ToolBatchOutput,
     run_agent_loop,
 )
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
 
 
 def profile(name="root"):
@@ -686,7 +689,7 @@ async def test_suspend_then_resume_same_checkpoint_advances_without_another_prop
 
 @pytest.mark.asyncio
 async def test_reasoning_signature_and_redaction_are_kept_out_of_answer_text():
-    from workgate.hosted_chat.provider_common import ModelThought
+    from workgate.hosted_chat.providers.provider_common import ModelThought
 
     state = AgentLoopState(
         AgentContext(profile(), [{"name": "file_read"}]),

@@ -15,7 +15,7 @@ from io import BytesIO
 from typing import Any
 
 from .mcp_content import format_tool_content, mcp_result_envelope
-from .provider_multimodal import inline_media
+from .providers.provider_multimodal import inline_media
 from .result_projection import (
     compact_native_structured_result,
     truncate_approval_result,

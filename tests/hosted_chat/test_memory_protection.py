@@ -2,7 +2,7 @@
 
 import pytest
 
-from workgate.hosted_chat.memory_protection import (
+from workgate.hosted_chat.memory.memory_protection import (
     MemoryContentBlocked,
     assert_memory_content_allowed,
     inspect_memory_content,
@@ -196,7 +196,7 @@ def test_invalid_memory_filter_field_scope_defaults_to_safe_all_fields():
 def test_excessively_long_legacy_values_are_redacted_and_timeout_fails_closed(
     monkeypatch,
 ):
-    import workgate.hosted_chat.memory_protection as protection
+    import workgate.hosted_chat.memory.memory_protection as protection
 
     assert field({"value": "a" * (262144 + 1)}, policy(["value"])) == "value"
 
@@ -211,7 +211,7 @@ def test_excessively_long_legacy_values_are_redacted_and_timeout_fails_closed(
 
 
 def test_memory_aggregate_scan_budget(monkeypatch):
-    from workgate.hosted_chat import memory_protection
+    from workgate.hosted_chat.memory import memory_protection
 
     monkeypatch.setattr(memory_protection, "_MAX_SCAN_SECONDS", 0.0)
     assert field({"value": "safe"}, policy(["value"])) == "value"

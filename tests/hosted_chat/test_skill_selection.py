@@ -4,8 +4,8 @@ from tests.hosted_chat.test_content_filters import _policy
 from workgate.hosted_chat.agent_validation import clean_agent_config
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.managed_skills import ManagedSkills
-from workgate.hosted_chat.skill_selection import (
+from workgate.hosted_chat.skills.managed_skills import ManagedSkills
+from workgate.hosted_chat.skills.skill_selection import (
     managed_model_skills,
     skill_selected,
 )

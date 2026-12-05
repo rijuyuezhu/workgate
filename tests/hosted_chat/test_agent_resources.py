@@ -7,8 +7,12 @@ import pytest
 
 from workgate.hosted_chat.agent_validation import clean_agent_config
 from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.attachment_deletion import AttachmentDeletionStore
-from workgate.hosted_chat.attachment_uploads import publish_attachment
+from workgate.hosted_chat.attachments.attachment_deletion import (
+    AttachmentDeletionStore,
+)
+from workgate.hosted_chat.attachments.attachment_uploads import (
+    publish_attachment,
+)
 from workgate.hosted_chat.database import SQLiteDatabase
 
 

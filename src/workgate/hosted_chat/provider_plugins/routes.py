@@ -8,7 +8,7 @@ from typing import Any
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
-from ..provider_profiles import (
+from ..providers.provider_profiles import (
     _CHANNEL_PREFIX,
     _OWNER,
     ProviderRepository,

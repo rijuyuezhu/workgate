@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 
 from .graph_member_scope import GraphMemberScope
 from .loop_checkpoint import OwnedLoopCheckpoint
-from .provider_common import ModelToolCall, complete_tool_batch
+from .providers.provider_common import ModelToolCall, complete_tool_batch
 
 
 @dataclass(frozen=True)

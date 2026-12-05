@@ -10,13 +10,13 @@ from workgate.control.hosted_chat.compaction import (
     _SummaryResponseError,
 )
 from workgate.hosted_chat import agent_runtime
-from workgate.hosted_chat.compaction import CompactionFailed
-from workgate.hosted_chat.context_budget import (
+from workgate.hosted_chat.context.compaction import CompactionFailed
+from workgate.hosted_chat.context.context_budget import (
     DEFAULT_COMPACTION_RATIO,
     SummaryRequestLimits,
     should_trigger_summarization,
 )
-from workgate.hosted_chat.provider_common import ModelFinish
+from workgate.hosted_chat.providers.provider_common import ModelFinish
 
 
 class _StubNode:

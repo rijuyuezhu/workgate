@@ -11,7 +11,7 @@ import json
 from collections.abc import Awaitable, Callable, MutableMapping, Sequence
 from typing import Any
 
-from .provider_common import ModelToolCall, complete_tool_batch
+from .providers.provider_common import ModelToolCall, complete_tool_batch
 
 
 def replay_key(call: ModelToolCall, position: int) -> str:

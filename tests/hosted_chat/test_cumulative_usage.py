@@ -4,7 +4,7 @@ import pytest
 
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.provider_common import ModelUsage
+from workgate.hosted_chat.providers.provider_common import ModelUsage
 from workgate.hosted_chat.storage import WorkspaceRepository
 
 OWNER = "alice"

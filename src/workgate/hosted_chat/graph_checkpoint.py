@@ -24,7 +24,7 @@ from langgraph.types import Interrupt
 from .checkpoints import EVENT_ACTOR_KEY, NAMESPACE_KEY, SQLiteCheckpointSaver
 from .database import SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost
-from .subagent_scope import SubagentGraphScope
+from .subagents.subagent_scope import SubagentGraphScope
 
 
 def verify_graph_interrupt(

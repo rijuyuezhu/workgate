@@ -272,9 +272,11 @@ async def test_approval_abort_preserves_leftovers_without_resurrecting_claim(
     import json
 
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+    from workgate.hosted_chat.approvals.approval_claims import (
+        ApprovalClaimStore,
+    )
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-    from workgate.hosted_chat.provider_common import (
+    from workgate.hosted_chat.providers.provider_common import (
         ModelToolCall,
         ProviderConfig,
     )

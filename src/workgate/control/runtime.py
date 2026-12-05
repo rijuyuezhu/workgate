@@ -18,11 +18,11 @@ from ..hosted_chat.generation_event_retention import (
     serve_generation_event_retention,
 )
 from ..hosted_chat.generation_supervisor import GenerationSupervisor
-from ..hosted_chat.model_discovery import (
+from ..hosted_chat.providers.model_discovery import (
     REFRESH_INTERVAL,
     refresh_model_channels,
 )
-from ..hosted_chat.provider_profiles import ProviderRepository
+from ..hosted_chat.providers.provider_profiles import ProviderRepository
 from ..jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_last_activity_for_sessions,

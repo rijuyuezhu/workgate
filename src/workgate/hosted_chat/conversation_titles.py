@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .database import SQLiteDatabase
-from .providers import stream_model
+from .providers.providers import stream_model
 from .storage import WorkspaceRepository
 
 log = logging.getLogger(__name__)

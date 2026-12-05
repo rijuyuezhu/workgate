@@ -5,7 +5,7 @@ import sqlite3
 import stat
 from pathlib import Path
 
-from .attachment_uploads import (
+from .attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     _identity,
     _matches,

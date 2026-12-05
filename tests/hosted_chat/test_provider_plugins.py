@@ -19,13 +19,16 @@ from workgate.hosted_chat.provider_plugins import (
     routes,
     runtime,
 )
-from workgate.hosted_chat.provider_profiles import (
+from workgate.hosted_chat.providers.provider_profiles import (
     _CHANNEL_PREFIX,
     _OWNER,
     ChannelConflict,
     ProviderRepository,
 )
-from workgate.hosted_chat.providers import provider_config, stream_model
+from workgate.hosted_chat.providers.providers import (
+    provider_config,
+    stream_model,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "provider_plugins"
 ACME = FIXTURES / "acme.mjs"

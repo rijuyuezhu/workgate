@@ -14,7 +14,7 @@ from workgate.hosted_chat.agent_execution import (
     execute_tool_batch,
     replay_key,
 )
-from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.providers.provider_common import ModelToolCall
 
 
 def call(identity, name="read", arguments=None):

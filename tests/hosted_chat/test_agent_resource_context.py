@@ -181,8 +181,10 @@ def test_compaction_preserves_live_reference_without_summarizing_it(
     tmp_path, monkeypatch
 ):
     from workgate.hosted_chat.credential_cipher import CredentialCipher
-    from workgate.hosted_chat.provider_common import ModelFinish
-    from workgate.hosted_chat.provider_profiles import ProviderRepository
+    from workgate.hosted_chat.providers.provider_common import ModelFinish
+    from workgate.hosted_chat.providers.provider_profiles import (
+        ProviderRepository,
+    )
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)

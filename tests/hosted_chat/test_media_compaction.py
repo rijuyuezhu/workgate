@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.compaction_store import (
+from workgate.hosted_chat.context.compaction_store import (
     commit_compaction,
     plan_compaction,
     project_compaction,
@@ -21,8 +21,8 @@ from workgate.hosted_chat.generations import (
     GenerationStore,
     generation_model_history,
 )
-from workgate.hosted_chat.provider_common import ModelFinish
-from workgate.hosted_chat.provider_profiles import ProviderRepository
+from workgate.hosted_chat.providers.provider_common import ModelFinish
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage import WorkspaceRepository
 
 
