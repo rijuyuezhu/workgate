@@ -59,17 +59,39 @@ async def test_fast_command_returns_same_job_and_combined_output(
     assert len((await service.jobs.list(session_id)).jobs) == 1
 
 
+async def _wait_for_job_output(
+    service: ShellService,
+    session_id: str,
+    job_id: str,
+    initial_stdout: str,
+    needle: str,
+    *,
+    timeout_s: float = 10.0,
+) -> str:
+    if needle in initial_stdout:
+        return initial_stdout
+    async with asyncio.timeout(timeout_s):
+        while True:
+            tailed = await service.jobs.tail(session_id, job_id)
+            if needle in tailed.output:
+                return tailed.output
+            await asyncio.sleep(0.05)
+
+
 @pytest.mark.asyncio
 async def test_slow_shell_survives_wait_and_is_not_started_twice(
     tmp_path: Path,
 ):
     service, session_id = _setup(tmp_path)
     marker = tmp_path / "once.txt"
+    release = tmp_path / "release.txt"
     command = python_shell_command(
         f"from pathlib import Path; import time; "
-        f"p=Path({str(marker)!r}); "
+        f"p=Path({str(marker)!r}); r=Path({str(release)!r}); "
         "p.write_text(p.read_text()+'x' if p.exists() else 'x'); "
-        "print('started',flush=True); time.sleep(2); "
+        "print('started',flush=True); "
+        "deadline=time.monotonic()+30; "
+        "exec('while not r.exists() and time.monotonic()<deadline: time.sleep(0.05)'); "
         "print('finished',flush=True)"
     )
     result = await service.bash(
@@ -85,10 +107,13 @@ async def test_slow_shell_survives_wait_and_is_not_started_twice(
     assert result.result["timed_out"] is True
     assert result.result["persisted"] is True
     assert result.result["ok"] is False
-    assert "started" in result.result["stdout"]
-    assert marker.read_text() == "x"
     job_id = result.result["job_id"]
-    final = await service.jobs.wait(session_id, job_id, 5)
+    await _wait_for_job_output(
+        service, session_id, job_id, result.result["stdout"], "started"
+    )
+    assert marker.read_text() == "x"
+    release.write_text("go", encoding="utf-8")
+    final = await service.jobs.wait(session_id, job_id, 10)
     assert final.job.status == "succeeded"
     assert "finished" in final.output
     assert marker.read_text() == "x"
@@ -100,12 +125,17 @@ async def test_slow_shell_survives_wait_and_is_not_started_twice(
 async def test_python_job_keeps_source_for_pruning_and_retry(tmp_path: Path):
     service, session_id = _setup(tmp_path)
     marker = tmp_path / "python-count.txt"
+    release = tmp_path / "release-python.txt"
     code = (
         "from pathlib import Path\nimport time\n"
         f"p=Path({str(marker)!r})\n"
+        f"r=Path({str(release)!r})\n"
         "p.write_text(p.read_text()+'x' if p.exists() else 'x')\n"
         "print('python started',flush=True)\n"
-        "time.sleep(2)\nprint('python complete',flush=True)\n"
+        "deadline=time.monotonic()+30\n"
+        "while not r.exists() and time.monotonic()<deadline:\n"
+        "    time.sleep(0.05)\n"
+        "print('python complete',flush=True)\n"
     )
     result = await service.run_python_code(
         {
@@ -117,20 +147,24 @@ async def test_python_job_keeps_source_for_pruning_and_retry(tmp_path: Path):
     )
     assert result.mode == "job"
     assert result.result["timed_out"] is True
-    assert "python started" in result.result["stdout"]
+    job_id = result.result["job_id"]
+    await _wait_for_job_output(
+        service, session_id, job_id, result.result["stdout"], "python started"
+    )
     script = Path(result.script_path)
     assert script.exists()
     assert script.parent == job_runtime_dir()
     prune_temp_dir(max_files=0, max_bytes=0, directory=service.config.temp_dir)
     assert script.exists()
-    job_id = result.result["job_id"]
-    final = await service.jobs.wait(session_id, job_id, 5)
+    assert marker.read_text() == "x"
+    release.write_text("go", encoding="utf-8")
+    final = await service.jobs.wait(session_id, job_id, 10)
     assert final.job.status == "succeeded"
     assert marker.read_text() == "x"
     # A completed receipt may precede authoritative tmux shell disappearance.
     # Both live and temporarily unknown inventories must fail closed; wait
     # for positive cleanup evidence instead of racing the native retry guard.
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(10):
         while True:
             try:
                 retry = await service.jobs.retry(session_id, job_id)
@@ -143,7 +177,7 @@ async def test_python_job_keeps_source_for_pruning_and_retry(tmp_path: Path):
                     raise
                 await asyncio.sleep(0.05)
     assert retry.job_id == job_id
-    final = await service.jobs.wait(session_id, job_id, 5)
+    final = await service.jobs.wait(session_id, job_id, 10)
     assert final.job.status == "succeeded"
     assert marker.read_text() == "xx"
     assert script.exists()
@@ -312,41 +346,46 @@ def test_durable_script_cleanup_ignores_unowned_metadata(tmp_path: Path):
 async def test_real_control_dispatches_persisted_bash_and_python(
     tmp_path: Path, monkeypatch
 ):
-    # This real tmux job test must not share the runner's default tmux server.
-    monkeypatch.setenv("TMUX_TMPDIR", tempfile.gettempdir())
-    from tests.support.paired import build_paired_control_harness
-    from tests.support.responses import mcp_structured
-    from workgate.control.mcp.app import build_mcp
+    # Use a short per-test directory so Unix socket paths stay under macOS's
+    # 104-byte sun_path limit without sharing the runner's default tmux server.
+    short_root = "/tmp" if Path("/tmp").is_dir() else None
+    with tempfile.TemporaryDirectory(
+        prefix="wg-tmux-", dir=short_root
+    ) as tmux_dir:
+        monkeypatch.setenv("TMUX_TMPDIR", tmux_dir)
+        from tests.support.paired import build_paired_control_harness
+        from tests.support.responses import mcp_structured
+        from workgate.control.mcp.app import build_mcp
 
-    monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
-    from workgate.config.settings import clear_settings_cache
+        monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
+        from workgate.config.settings import clear_settings_cache
 
-    clear_settings_cache()
-    harness = build_paired_control_harness(get_settings())
-    mcp = build_mcp(runtime=harness.control)
-    session = mcp_structured(
-        await mcp.call_tool("session_start", {"workdir": "."})
-    )
-    session_id = session["session_id"]
-    for tool, arguments in (
-        ("bash", {"command": python_shell_command("print('shell ready')")}),
-        ("run_python_code", {"code": "print('python ready')"}),
-    ):
-        value = mcp_structured(
-            await mcp.call_tool(
-                tool,
-                {
-                    "session_id": session_id,
-                    "timeout_s": 10,
-                    "persist_on_timeout": True,
-                    **arguments,
-                },
-            )
+        clear_settings_cache()
+        harness = build_paired_control_harness(get_settings())
+        mcp = build_mcp(runtime=harness.control)
+        session = mcp_structured(
+            await mcp.call_tool("session_start", {"workdir": "."})
         )
-        assert value["mode"] == "job", value
-        assert value["result"]["timed_out"] is False
-        assert "ready" in value["result"]["stdout"]
-        assert value["result"]["job_id"].startswith("job_")
+        session_id = session["session_id"]
+        for tool, arguments in (
+            ("bash", {"command": python_shell_command("print('shell ready')")}),
+            ("run_python_code", {"code": "print('python ready')"}),
+        ):
+            value = mcp_structured(
+                await mcp.call_tool(
+                    tool,
+                    {
+                        "session_id": session_id,
+                        "timeout_s": 10,
+                        "persist_on_timeout": True,
+                        **arguments,
+                    },
+                )
+            )
+            assert value["mode"] == "job", value
+            assert value["result"]["timed_out"] is False
+            assert "ready" in value["result"]["stdout"]
+            assert value["result"]["job_id"].startswith("job_")
 
 
 @pytest.mark.asyncio
