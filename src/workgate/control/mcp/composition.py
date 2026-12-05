@@ -6,11 +6,11 @@ from typing import Any, cast
 
 from mcp.server.mcpserver import MCPServer
 
-from ... import __version__
 from ...config.control import ControlConfig
 from ...persistence import FileStateStore
 from ...tools.catalog import ToolCatalog
 from ...tools.contracts import McpToolContext
+from ...version import __version__
 from ..runtime import ControlRuntime
 from .config_management import register_config_management
 from .image_preview import register_image_preview

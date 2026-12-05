@@ -2,7 +2,6 @@ from pathlib import Path
 
 from starlette.testclient import TestClient
 
-from workgate import __version__
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.runtime import build_control_runtime
@@ -12,6 +11,7 @@ from workgate.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorRuntimeSummary,
 )
+from workgate.version import __version__
 
 
 def _configure(monkeypatch, tmp_path: Path) -> None:

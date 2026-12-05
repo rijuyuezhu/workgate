@@ -7,7 +7,6 @@ from collections.abc import Awaitable, Callable
 import httpx
 from pydantic import ValidationError
 
-from .. import __version__
 from ..protocol.errors import ProtocolErrorCode
 from ..protocol.executor import (
     EXECUTOR_PAIR_POLL_PATH,
@@ -20,6 +19,7 @@ from ..protocol.pairing import (
     PairStartRequest,
     PairStartResponse,
 )
+from ..version import __version__
 from .control_client import (
     ExecutorControlClient,
     ExecutorControlError,

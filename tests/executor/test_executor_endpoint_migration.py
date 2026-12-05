@@ -9,7 +9,6 @@ import pytest
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 
-from workgate import __version__
 from workgate.config.settings import Settings
 from workgate.control.executor_transport import (
     ExecutorTransport,
@@ -58,6 +57,7 @@ from workgate.protocol.executor import (
 )
 from workgate.protocol.ids import new_executor_id
 from workgate.protocol.pairing import PairPollSuccess
+from workgate.version import __version__
 
 
 def _make_profile(

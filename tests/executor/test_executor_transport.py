@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate import __version__
 from workgate.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportClosedError,
@@ -25,6 +24,7 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
 )
 from workgate.protocol.ids import new_executor_id
+from workgate.version import __version__
 
 
 @dataclass

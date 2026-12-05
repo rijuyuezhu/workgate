@@ -2,7 +2,7 @@ import pytest
 
 from tests.e2e.helpers import stdio_tool_client
 from tests.e2e.scenarios import assert_core_tool_surface
-from workgate import __version__
+from workgate.version import __version__
 
 pytestmark = pytest.mark.integration
 

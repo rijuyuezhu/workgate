@@ -3,7 +3,6 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from workgate import __version__
 from workgate.executor.control_client import (
     ExecutorControlClient,
     ExecutorControlError,
@@ -22,6 +21,7 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
 )
 from workgate.protocol.ids import new_command_id, new_executor_id
+from workgate.version import __version__
 
 
 def _profile() -> ExecutorProfile:

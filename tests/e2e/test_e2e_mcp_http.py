@@ -18,7 +18,7 @@ from tests.e2e.scenarios import (
     exercise_todo_tools,
     exercise_workspace_connector_tools,
 )
-from workgate import __version__
+from workgate.version import __version__
 
 pytestmark = pytest.mark.integration
 

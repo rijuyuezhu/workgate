@@ -6,7 +6,6 @@ from typing import cast
 import httpx
 import pytest
 
-from workgate import __version__
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor import control_client as control_client_module
@@ -35,6 +34,7 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
 )
 from workgate.protocol.ids import new_command_id, new_executor_id
+from workgate.version import __version__
 
 
 def _hello() -> ExecutorHelloRequest:

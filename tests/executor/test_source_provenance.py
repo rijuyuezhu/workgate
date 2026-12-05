@@ -9,12 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate import __version__
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.service import ExecutorServiceManager
 from workgate.executor.source.source_provenance import verified_source_checkout
 from workgate.protocol.executor import ExecutorRuntimeOwnership
+from workgate.version import __version__
 
 
 def _git(path: Path, *args: str) -> str:

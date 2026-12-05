@@ -23,7 +23,7 @@ from urllib.parse import urlsplit as _urlsplit
 
 import httpx
 
-from ... import __version__ as _WORKGATE_VERSION
+from ...version import __version__ as _WORKGATE_VERSION
 from ..provider_plugins.accounts import client_options
 from ..web.network import provider_client
 from .provider_profiles import ProviderRepository

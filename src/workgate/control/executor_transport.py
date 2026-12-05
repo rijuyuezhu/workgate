@@ -13,7 +13,6 @@ from typing import Any, Literal, cast
 
 from pydantic import JsonValue
 
-from .. import __version__
 from ..protocol.credentials import executor_credential_matches
 from ..protocol.endpoint_migration import (
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
@@ -33,6 +32,7 @@ from ..protocol.executor import (
     ExecutorResult,
 )
 from ..protocol.ids import new_command_id
+from ..version import __version__
 from .state import ControlState, ExecutorTrustRecord
 
 _LAST_SEEN_PERSIST_INTERVAL_S = 60.0

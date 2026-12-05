@@ -2,7 +2,6 @@
 
 import time
 
-from .. import __version__
 from ..audit import audit
 from ..config.control import ControlConfig
 from ..schemas.result_models.executor import (
@@ -10,6 +9,7 @@ from ..schemas.result_models.executor import (
     ExecutorFleetOutput,
     ExecutorSessionCapacity,
 )
+from ..version import __version__
 from .executor_transport import ExecutorTransport
 from .pairing import ExecutorPairingService
 from .sessions import ControlSessionCoordinator

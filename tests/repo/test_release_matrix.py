@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REQUIRED = (
     ".github/workflows/release.yml",
     "pyproject.toml",
-    "src/workgate/__init__.py",
+    "src/workgate/version.py",
     "scripts/validation/check-release-matrix.py",
 )
 
@@ -39,7 +39,7 @@ def test_release_matrix_is_valid() -> None:
 
 def test_reject_mismatched_package_version(tmp_path: Path) -> None:
     root = _isolated(tmp_path)
-    (root / "src/workgate/__init__.py").write_text(
+    (root / "src/workgate/version.py").write_text(
         '__version__ = "999.0.0"\n', encoding="utf-8"
     )
     result = _check(root)

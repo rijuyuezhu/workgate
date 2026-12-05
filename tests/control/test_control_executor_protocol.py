@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from workgate import __version__
 from workgate.protocol.credentials import (
     executor_credential_is_trusted,
     executor_credential_verifier,
@@ -61,6 +60,7 @@ from workgate.schemas.result_models.jobs import (
     ReservedJobAttemptReceipt,
     ReservedJobCancelReceipt,
 )
+from workgate.version import __version__
 
 
 def _decoded_token_bytes(value: str, prefix: str) -> bytes:

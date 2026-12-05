@@ -9,7 +9,6 @@ from typing import Any
 
 import pytest
 
-from workgate import __version__
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.connection import ExecutorConnection
@@ -34,6 +33,7 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
 )
 from workgate.protocol.ids import new_command_id, new_session_id
+from workgate.version import __version__
 
 
 def _make_store(tmp_path: Path) -> tuple[Any, ToolSessionStore, str]:

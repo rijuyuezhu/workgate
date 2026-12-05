@@ -12,7 +12,6 @@ import workgate.control.cli as server_cli
 import workgate.executor.cli as executor_cli
 import workgate.executor.jobs.cli as jobs_cli
 import workgate.main as cli
-from workgate import __version__
 from workgate.agent_bridge.auth_store import AgentAuthStore
 from workgate.app_paths import AppPaths, app_paths
 from workgate.config.executor import ExecutorConfig
@@ -28,6 +27,7 @@ from workgate.config.surface import (
     cli_overrides_from_args,
     register_setting_cli_args,
 )
+from workgate.version import __version__
 
 
 def _command_parser(name: str) -> argparse.ArgumentParser:
