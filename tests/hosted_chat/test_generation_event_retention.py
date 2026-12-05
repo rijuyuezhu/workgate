@@ -226,3 +226,129 @@ async def test_serve_generation_event_retention_skips_unused_db_and_drains(
             "SELECT events_compacted FROM runs WHERE id='run-bg'"
         ).fetchone()[0]
     assert compacted == 1
+
+
+def test_retention_keeps_active_waiting_and_incomplete_legacy_runs(
+    tmp_path: Path,
+) -> None:
+    database = SQLiteDatabase(tmp_path)
+    now = _now()
+    old = now - (RETENTION_SECONDS + 300) * 1_000_000
+    with database.connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute(
+            "INSERT INTO conversations(id,owner,title,created_at,updated_at) "
+            "VALUES('conv-keep','alice','chat',?,?)",
+            (old, old),
+        )
+        for run_id, status, with_final in (
+            ("run-running", "running", False),
+            ("run-waiting", "requires_action", False),
+            ("run-legacy-no-final", "complete", False),
+        ):
+            db.execute(
+                "INSERT INTO runs(id,conversation_id,status,state,created_at,updated_at,events_compacted) "
+                "VALUES(?,?,?,?,?,?,0)",
+                (run_id, "conv-keep", status, "{}", old, old),
+            )
+            db.execute(
+                "INSERT INTO generation_events(run_id,data) VALUES(?,?)",
+                (
+                    run_id,
+                    _json({"event": "on_message_delta", "data": {"text": "x"}}),
+                ),
+            )
+            if with_final:
+                db.execute(
+                    "INSERT INTO generation_events(run_id,data) VALUES(?,?)",
+                    (run_id, _json({"final": True})),
+                )
+
+    assert compact_generation_events(database, now=now) == 0
+    with database.connect() as db:
+        for run_id in ("run-running", "run-waiting", "run-legacy-no-final"):
+            row = db.execute(
+                "SELECT events_compacted FROM runs WHERE id=?", (run_id,)
+            ).fetchone()
+            assert row["events_compacted"] == 0
+
+
+def test_pending_delivery_keeps_tool_evidence_until_settled(
+    tmp_path: Path,
+) -> None:
+    database = SQLiteDatabase(tmp_path)
+    now = _now()
+    old = now - (RETENTION_SECONDS + 300) * 1_000_000
+    _seed_terminal_run(
+        database,
+        conversation_id="conv-deliv",
+        run_id="run-deliv",
+        updated_at=old,
+        with_pending_delivery=True,
+    )
+    # While delivery is pending, compaction must not strip delta/tool evidence.
+    assert compact_generation_events(database, now=now) == 0
+    with database.connect() as db:
+        before = db.execute(
+            "SELECT count(*) FROM generation_events WHERE run_id='run-deliv'"
+        ).fetchone()[0]
+    assert before == 3
+
+    # Once delivery settles, the terminal run compacts cleanly.
+    with database.connect() as db:
+        db.execute(
+            "UPDATE agent_event_deliveries SET status='succeeded' WHERE run_id='run-deliv'"
+        )
+    assert compact_generation_events(database, now=now) == 1
+    with database.connect() as db:
+        after = db.execute(
+            "SELECT count(*) FROM generation_events WHERE run_id='run-deliv'"
+        ).fetchone()[0]
+    assert after == 2
+
+
+@pytest.mark.asyncio
+async def test_retention_service_recovers_from_transient_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from workgate.hosted_chat import generation_event_retention as ret_mod
+
+    database = SQLiteDatabase(tmp_path)
+    old = _now() - (RETENTION_SECONDS + 300) * 1_000_000
+    _seed_terminal_run(database, run_id="run-recover", updated_at=old)
+
+    real_compact = ret_mod.compact_generation_events
+    calls = 0
+    recovered = asyncio.Event()
+
+    def _flaky_compact(db: SQLiteDatabase, *args, **kwargs) -> int:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("transient sqlite failure")
+        result = real_compact(db, *args, **kwargs)
+        recovered.set()
+        return result
+
+    real_sleep = asyncio.sleep
+
+    async def _fast_sleep(_seconds: float) -> None:
+        await real_sleep(0.01)
+
+    monkeypatch.setattr(ret_mod, "compact_generation_events", _flaky_compact)
+    monkeypatch.setattr(ret_mod.asyncio, "sleep", _fast_sleep)
+
+    task = asyncio.create_task(serve_generation_event_retention(tmp_path))
+    try:
+        await asyncio.wait_for(recovered.wait(), timeout=2.0)
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    assert calls >= 2
+    with database.connect() as db:
+        compacted = db.execute(
+            "SELECT events_compacted FROM runs WHERE id='run-recover'"
+        ).fetchone()[0]
+    assert compacted == 1

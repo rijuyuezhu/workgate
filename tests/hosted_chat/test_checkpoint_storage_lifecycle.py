@@ -242,3 +242,145 @@ async def test_serve_checkpoint_maintenance_does_not_create_unused_db(
     with pytest.raises(asyncio.CancelledError):
         await task
     assert not (tmp_path / "hosted-chat" / DB_NAME).exists()
+
+
+def _make_legacy_db(tmp_path: Path, name: str = "state") -> SQLiteDatabase:
+    state_dir = tmp_path / name
+    db_dir = state_dir / "hosted-chat"
+    db_dir.mkdir(parents=True)
+    db_path = db_dir / DB_NAME
+    conn = sqlite3.connect(db_path)
+    conn.execute("PRAGMA auto_vacuum=NONE")
+    conn.execute("CREATE TABLE legacy_seed(id INTEGER PRIMARY KEY)")
+    conn.execute("DROP TABLE legacy_seed")
+    conn.commit()
+    conn.close()
+    db_dir.chmod(0o700)
+    db_path.chmod(0o600)
+    return SQLiteDatabase(state_dir)
+
+
+def test_legacy_migration_low_disk_defers_and_can_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+    from collections import namedtuple
+
+    database = _make_legacy_db(tmp_path, "low-disk")
+    Usage = namedtuple("Usage", ["total", "used", "free"])
+    real_disk_usage = shutil.disk_usage
+    monkeypatch.setattr(shutil, "disk_usage", lambda _p: Usage(1024, 1020, 4))
+
+    assert migrate_legacy_checkpoint_database(database) is False
+    with database.connect() as db:
+        assert db.execute("PRAGMA auto_vacuum").fetchone()[0] == 0
+
+    monkeypatch.setattr(shutil, "disk_usage", real_disk_usage)
+    assert migrate_legacy_checkpoint_database(database) is True
+    with database.connect() as db:
+        assert db.execute("PRAGMA auto_vacuum").fetchone()[0] == 2
+
+
+def test_legacy_migration_pinned_wal_defers_and_online_maintenance_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from workgate.hosted_chat import checkpoints as cp_mod
+
+    database = _make_legacy_db(tmp_path, "pinned-wal")
+    # Hold an active read snapshot on a second connection while writing new WAL frames.
+    reader = sqlite3.connect(database.path)
+    try:
+        reader.execute("BEGIN")
+        reader.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        with database.connect() as writer:
+            writer.execute(
+                "INSERT INTO conversations(id,owner,title,created_at,updated_at) "
+                "VALUES('c-wal','owner-1','t',1,1)"
+            )
+        assert migrate_legacy_checkpoint_database(database) is False
+        with database.connect() as db:
+            assert db.execute("PRAGMA auto_vacuum").fetchone()[0] == 0
+    finally:
+        reader.rollback()
+        reader.close()
+
+    # Online maintenance stops early when WAL is backlogged.
+    monkeypatch.setattr(cp_mod, "_wal_backlogged", lambda _db: True)
+    assert maintain_checkpoints(database) == 0
+
+
+def test_legacy_migration_validation_failure_restores_wal_and_can_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from workgate.hosted_chat import checkpoints as cp_mod
+
+    database = _make_legacy_db(tmp_path, "val-fail")
+    real_check = cp_mod._check_database
+
+    def _fail_check(_db: sqlite3.Connection) -> None:
+        raise sqlite3.DatabaseError("simulated integrity failure")
+
+    monkeypatch.setattr(cp_mod, "_check_database", _fail_check)
+    assert migrate_legacy_checkpoint_database(database) is False
+    with database.connect() as db:
+        assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert db.execute("PRAGMA auto_vacuum").fetchone()[0] == 0
+
+    monkeypatch.setattr(cp_mod, "_check_database", real_check)
+    assert migrate_legacy_checkpoint_database(database) is True
+    with database.connect() as db:
+        assert db.execute("PRAGMA auto_vacuum").fetchone()[0] == 2
+
+
+def test_legacy_migration_interrupted_in_delete_mode_can_retry(
+    tmp_path: Path,
+) -> None:
+    database = _make_legacy_db(tmp_path, "delete-mode")
+    conn = sqlite3.connect(database.path)
+    try:
+        assert (
+            conn.execute("PRAGMA journal_mode=DELETE").fetchone()[0] == "delete"
+        )
+    finally:
+        conn.close()
+
+    assert migrate_legacy_checkpoint_database(database) is True
+    with database.connect() as db:
+        assert db.execute("PRAGMA auto_vacuum").fetchone()[0] == 2
+
+
+def test_checkpoint_pending_writes_survive_history_rollover(
+    tmp_path: Path,
+) -> None:
+    database = SQLiteDatabase(tmp_path)
+    saver = SQLiteCheckpointSaver(
+        database, "owner-1", history_limit=RUNTIME_HISTORY
+    )
+    base = saver.config("conv-roll", "ns-roll", event_actor=True)
+    parent = base
+    configs = []
+    for idx in range(1, 6):
+        parent = saver.put(
+            parent,
+            {"id": f"cp-{idx:04d}", "channel_values": {"step": idx}},
+            {"source": "loop", "step": idx},
+        )
+        configs.append(parent)
+
+    # Attach pending interrupt writes to the latest checkpoint and roll forward one more step.
+    saver.put_writes(
+        configs[-1], [("__interrupt__", {"prompt": "approve"})], "task-1"
+    )
+    next_cfg = saver.put(
+        configs[-1],
+        {"id": "cp-0006", "channel_values": {"step": 6}},
+        {"source": "loop", "step": 6},
+    )
+    assert next_cfg["configurable"]["checkpoint_id"] == "cp-0006"
+    # cp-0005 is still within RUNTIME_HISTORY (6, 5, 4) and retains its pending writes.
+    saved = saver.get_tuple(configs[-1])
+    assert saved is not None
+    assert any(
+        ch == "__interrupt__" and val == {"prompt": "approve"}
+        for _task_id, ch, val in saved["pendingWrites"]
+    )
