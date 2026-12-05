@@ -14,17 +14,17 @@ from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.errors import ExecutorOperationFailure
-from workgate.executor.files import files_config_from_executor_config
-from workgate.executor.files_service import FilesService
-from workgate.executor.fs_runner import (
+from workgate.executor.fs.files import files_config_from_executor_config
+from workgate.executor.fs.files_service import FilesService
+from workgate.executor.fs.fs_runner import (
     BlockingFilesystemRunner,
     FilesystemRunnerStats,
 )
+from workgate.executor.fs.ui_files import UiFilesService
 from workgate.executor.search.composition import build_search_service
 from workgate.executor.services import build_runtime_services
 from workgate.executor.tool_composition import build_executor_tool_dispatcher
 from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.executor.ui_files import UiFilesService
 from workgate.protocol.executor import (
     ExecutorCommand,
     ExecutorHeartbeatResponse,

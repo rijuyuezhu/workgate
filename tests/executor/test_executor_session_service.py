@@ -11,7 +11,7 @@ from workgate.config.settings import Settings
 from workgate.executor.errors import ExecutorOperationFailure
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.sessions import ExecutorSessionService
-from workgate.executor.shell_service import ShellService
+from workgate.executor.shell.shell_service import ShellService
 from workgate.executor.tool_session.store import (
     ToolSessionStore,
     UnknownAgentSessionError,

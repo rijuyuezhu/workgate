@@ -21,7 +21,7 @@ from workgate.control.mcp.app import build_mcp
 from workgate.errors import GuiStaleStateError, GuiUnavailableError
 from workgate.executor.gui.base import GuiService, GuiSnapshot
 from workgate.executor.sessions import ExecutorSessionService
-from workgate.executor.shell_service import ShellService
+from workgate.executor.shell.shell_service import ShellService
 from workgate.schemas.input_models.gui import GuiActionsArg
 
 

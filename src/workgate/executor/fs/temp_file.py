@@ -4,8 +4,8 @@ import asyncio
 import uuid
 from pathlib import Path
 
-from ..jobs.persistence import job_runtime_dir
-from ..utils.private_files import atomic_write_private_text
+from ...jobs.persistence import job_runtime_dir
+from ...utils.private_files import atomic_write_private_text
 from .path import assert_text_input_size, prune_temp_dir, temp_dir
 
 

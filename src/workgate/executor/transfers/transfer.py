@@ -24,14 +24,14 @@ from pydantic import (
     model_validator,
 )
 
-from ..config.executor import ExecutorConfig
-from ..persistence.path_locks import path_lock, path_locks
-from ..platform.path import archive_member_key
-from ..protocol.transfer import (
+from ...config.executor import ExecutorConfig
+from ...persistence.path_locks import path_lock, path_locks
+from ...platform.path import archive_member_key
+from ...protocol.transfer import (
     DEFAULT_TRANSFER_CHUNK_BYTES,
     normalize_chunk_size,
 )
-from ..schemas.result_models.transfer import (
+from ...schemas.result_models.transfer import (
     TransferAbortWriteOutput,
     TransferAllocTempPathOutput,
     TransferBeginWriteOutput,
@@ -44,15 +44,15 @@ from ..schemas.result_models.transfer import (
     TransferUnpackArchiveOutput,
     TransferWriteChunkOutput,
 )
-from ..utils.private_files import atomic_write_private_text
-from .path import (
+from ...utils.private_files import atomic_write_private_text
+from ..fs.path import (
     display_path,
     prune_temp_dir,
     resolve_default_workdir,
     resolve_path,
     temp_dir,
 )
-from .tool_session.store import ToolSessionStore
+from ..tool_session.store import ToolSessionStore
 
 _TRANSFER_TMP_MARKER = "workgate-transfer"
 _TRANSFER_STALE_GRACE_S = 24 * 60 * 60

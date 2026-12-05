@@ -280,12 +280,12 @@
       "num_statements": 62,
       "percent_covered": 90.277778
     },
-    "src/workgate/executor/bash.py": {
+    "src/workgate/executor/shell/bash.py": {
       "num_branches": 6,
       "num_statements": 50,
       "percent_covered": 96.428571
     },
-    "src/workgate/executor/bounded_runner.py": {
+    "src/workgate/executor/shell/bounded_runner.py": {
       "num_branches": 276,
       "num_statements": 847,
       "percent_covered": 83.882458
@@ -310,7 +310,7 @@
       "num_statements": 63,
       "percent_covered": 82.608696
     },
-    "src/workgate/executor/environment.py": {
+    "src/workgate/executor/shell/environment.py": {
       "num_branches": 20,
       "num_statements": 111,
       "percent_covered": 96.946565
@@ -320,12 +320,12 @@
       "num_statements": 4,
       "percent_covered": 100.0
     },
-    "src/workgate/executor/files.py": {
+    "src/workgate/executor/fs/files.py": {
       "num_branches": 174,
       "num_statements": 450,
       "percent_covered": 86.378205
     },
-    "src/workgate/executor/files_service.py": {
+    "src/workgate/executor/fs/files_service.py": {
       "num_branches": 6,
       "num_statements": 48,
       "percent_covered": 96.296296
@@ -385,7 +385,7 @@
       "num_statements": 202,
       "percent_covered": 97.435897
     },
-    "src/workgate/executor/path.py": {
+    "src/workgate/executor/fs/path.py": {
       "num_branches": 10,
       "num_statements": 38,
       "percent_covered": 83.333333
@@ -435,17 +435,17 @@
       "num_statements": 83,
       "percent_covered": 86.021505
     },
-    "src/workgate/executor/shell.py": {
+    "src/workgate/executor/shell/shell.py": {
       "num_branches": 196,
       "num_statements": 599,
       "percent_covered": 83.773585
     },
-    "src/workgate/executor/shell_service.py": {
+    "src/workgate/executor/shell/shell_service.py": {
       "num_branches": 20,
       "num_statements": 93,
       "percent_covered": 92.920354
     },
-    "src/workgate/executor/temp_file.py": {
+    "src/workgate/executor/fs/temp_file.py": {
       "num_branches": 0,
       "num_statements": 11,
       "percent_covered": 100.0
@@ -530,17 +530,17 @@
       "num_statements": 347,
       "percent_covered": 93.73494
     },
-    "src/workgate/executor/transfer.py": {
+    "src/workgate/executor/transfers/transfer.py": {
       "num_branches": 212,
       "num_statements": 632,
       "percent_covered": 83.293839
     },
-    "src/workgate/executor/transfer_composition.py": {
+    "src/workgate/executor/transfers/transfer_composition.py": {
       "num_branches": 22,
       "num_statements": 70,
       "percent_covered": 90.217391
     },
-    "src/workgate/executor/ui_files.py": {
+    "src/workgate/executor/fs/ui_files.py": {
       "num_branches": 90,
       "num_statements": 282,
       "percent_covered": 84.677419
@@ -550,7 +550,7 @@
       "num_statements": 30,
       "percent_covered": 100.0
     },
-    "src/workgate/executor/workspace_connector.py": {
+    "src/workgate/executor/fs/workspace_connector.py": {
       "num_branches": 4,
       "num_statements": 21,
       "percent_covered": 100.0

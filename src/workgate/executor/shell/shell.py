@@ -12,32 +12,36 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from ..audit import audit
-from ..config.executor import ExecutorConfig
-from ..errors import (
+from ...audit import audit
+from ...config.executor import ExecutorConfig
+from ...errors import (
     PublicToolValueError,
     ShellExecutableNotFoundError,
     process_start_not_found_error,
 )
-from ..platform.host import HostOS, host_os
-from ..platform.posix.tmux import require_tmux, resolve_tmux, tmux_env_overrides
-from ..platform.process import (
+from ...platform.host import HostOS, host_os
+from ...platform.posix.tmux import (
+    require_tmux,
+    resolve_tmux,
+    tmux_env_overrides,
+)
+from ...platform.process import (
     new_process_group_kwargs,
     terminate_process_tree,
 )
-from ..platform.shell import (
+from ...platform.shell import (
     default_shell,
     shell_env_prefix,
     shell_join_argv,
 )
-from ..protocol.ids import is_reserved_shell_id
-from ..protocol.terminal import (
+from ...protocol.ids import is_reserved_shell_id
+from ...protocol.terminal import (
     PERSISTENT_SHELL_MAX_COLUMNS,
     PERSISTENT_SHELL_MAX_ROWS,
     PERSISTENT_SHELL_MIN_COLUMNS,
     PERSISTENT_SHELL_MIN_ROWS,
 )
-from ..schemas.result_models.shell import (
+from ...schemas.result_models.shell import (
     CommandResult,
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
@@ -47,18 +51,18 @@ from ..schemas.result_models.shell import (
     SendPersistentShellInputOutput,
     StartPersistentShellOutput,
 )
-from ..utils.processes import (
+from ...utils.processes import (
     user_subprocess_env,
     user_subprocess_env_name_blocked,
 )
-from .bounded_runner import bounded_runner_argv
-from .path import (
+from ..fs.path import (
     display_path,
     resolve_default_workdir,
     resolve_path,
 )
-from .tool_session.lifecycle import cross_process_lock
-from .tool_session.store import ToolSessionStore
+from ..tool_session.lifecycle import cross_process_lock
+from ..tool_session.store import ToolSessionStore
+from .bounded_runner import bounded_runner_argv
 
 GRACEFUL_TERMINATION_TIMEOUT_S = 5
 KILL_TERMINATION_TIMEOUT_S = 2
@@ -322,7 +326,7 @@ async def _spawn_process(
     try:
         argv = _bounded_runner_argv(resolved_shell, command)
         if host_os() is HostOS.WINDOWS:
-            from ..platform.windows_job import spawn_bounded_runner
+            from ...platform.windows_job import spawn_bounded_runner
 
             return await spawn_bounded_runner(argv, cwd=cwd, env=child_env)
         return await asyncio.create_subprocess_exec(
@@ -443,7 +447,7 @@ async def run_shell(
             await proc.wait()
         finally:
             if host_os() is HostOS.WINDOWS:
-                from ..platform.windows_job import close_process_job
+                from ...platform.windows_job import close_process_job
 
                 close_process_job(proc)
 
@@ -787,7 +791,7 @@ async def _start_persistent_shell_locked(
 ) -> StartPersistentShellOutput:
     """Start a persistent shell while the creation lock is held."""
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         shell_id = shell_id or _tmux_session_name(name)
         if shell_id in forbidden_shell_ids:
@@ -1005,7 +1009,7 @@ async def send_persistent_shell_input_execute(
 ) -> SendPersistentShellInputOutput:
     """Send input to a persistent shell, optionally appending Enter."""
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         return await conpty.send(shell_id, input_text, enter)
     if input_text:
@@ -1058,7 +1062,7 @@ async def resize_persistent_shell_execute(
     """Resize one persistent terminal when supported by its backend."""
     columns, lines = _validate_persistent_shell_size(cols, rows)
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         return await conpty.resize(shell_id, columns, lines)
     result = await tmux(
@@ -1100,7 +1104,7 @@ async def read_persistent_shell_output_execute(
 ) -> ReadPersistentShellOutput:
     """Read recent output from a persistent shell."""
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         return await conpty.read(shell_id, lines, preserve_ansi)
     capture_args = ["capture-pane", "-p"]
@@ -1132,7 +1136,7 @@ async def kill_persistent_shell_execute(
 ) -> KillPersistentShellOutput:
     """Terminate a persistent shell by its normalized shell id."""
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         return await conpty.kill(store, shell_id)
     result = await tmux(config, ["kill-session", "-t", shell_id])
@@ -1160,7 +1164,7 @@ async def list_owned_persistent_shell_ids_execute(
 ) -> list[str] | None:
     """Return owned shell ids, or None when discovery is non-authoritative."""
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         return await conpty.owned(owner_session_id)
     selection = resolve_tmux(config.tmux_bin)
@@ -1200,7 +1204,7 @@ async def _persistent_shell_inventory_execute(
 ) -> tuple[ListPersistentShellsOutput, bool]:
     """Return the shell inventory and whether an empty result is authoritative."""
     if host_os() is HostOS.WINDOWS:
-        from .terminal import conpty
+        from ..terminal import conpty
 
         return await conpty.inventory(store, preserve_shell_ids)
     selection = resolve_tmux(config.tmux_bin)

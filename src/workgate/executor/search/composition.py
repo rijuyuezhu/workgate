@@ -1,7 +1,7 @@
 """Narrow explicit composition helpers for the Search vertical."""
 
 from ...config.executor import ExecutorConfig
-from ..fs_runner import BlockingFilesystemRunner
+from ..fs.fs_runner import BlockingFilesystemRunner
 from ..tool_session.resolver import SessionResolver
 from ..tool_session.store import ToolSessionStore
 from .core import SearchConfig

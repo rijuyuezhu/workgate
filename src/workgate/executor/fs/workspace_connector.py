@@ -2,13 +2,13 @@
 
 from dataclasses import dataclass
 
-from ..tools.schemas.result_models.workspace_connector import (
+from ...tools.schemas.result_models.workspace_connector import (
     FetchOutput,
     SearchOutput,
     SearchResult,
 )
+from ..search.service import SearchService
 from .files_service import FilesService
-from .search.service import SearchService
 
 
 @dataclass(frozen=True)

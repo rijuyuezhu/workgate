@@ -19,9 +19,9 @@ from workgate.control.hosted_chat.native_creation import (
     NativeRetryRejected,
     create_native,
 )
-from workgate.executor import shell as shell_ops
-from workgate.executor import shell_service
 from workgate.executor.jobs import shell as job_shell
+from workgate.executor.shell import shell as shell_ops
+from workgate.executor.shell import shell_service
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease

@@ -6,7 +6,7 @@ import secrets
 from dataclasses import dataclass
 from typing import TypedDict
 
-from .overlay import detect_tailscale_overlay
+from ..overlay import detect_tailscale_overlay
 from .peer_sender import _validate_endpoint
 
 _LISTEN_SECONDS = 12

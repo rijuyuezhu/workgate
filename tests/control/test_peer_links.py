@@ -15,9 +15,9 @@ from tests.support.paired import build_paired_http_app
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.control.state import ExecutorTrustRecord
-from workgate.executor import peer_probe
 from workgate.executor.connection import operation_error_from_exception
 from workgate.executor.runtime import build_executor_runtime
+from workgate.executor.transfers import peer_probe
 from workgate.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

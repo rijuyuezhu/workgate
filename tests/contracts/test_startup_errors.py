@@ -19,7 +19,7 @@ from workgate.errors import (
     syscall_path_not_found_error,
     tool_error_payload,
 )
-from workgate.executor.path import resolve_path
+from workgate.executor.fs.path import resolve_path
 
 
 def _configure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

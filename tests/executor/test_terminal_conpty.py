@@ -138,7 +138,7 @@ async def test_windows_persistent_shell_operations_reuse_executor_registry(
 ):
     from types import SimpleNamespace
 
-    import workgate.executor.shell as shell_ops
+    import workgate.executor.shell.shell as shell_ops
     from workgate.platform.host import HostOS
 
     class InteractivePty(FakePty):

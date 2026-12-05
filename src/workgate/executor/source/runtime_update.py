@@ -10,8 +10,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..persistence import StateStore
-from ..protocol.executor import ExecutorRuntimeOwnership
+from ...persistence import StateStore
+from ...protocol.executor import ExecutorRuntimeOwnership
 
 _RUNTIME_STATE_MAX_BYTES = 16 * 1024
 

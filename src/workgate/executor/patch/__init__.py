@@ -10,8 +10,8 @@ from typing import Any
 from ...config.executor import ExecutorConfig
 from ...platform.process import noninteractive_creationflags
 from ...schemas.result_models.patch import ApplyPatchOutput
-from ..path import assert_text_input_size, display_path
-from ..temp_file import write_temp_text_file
+from ..fs.path import assert_text_input_size, display_path
+from ..fs.temp_file import write_temp_text_file
 from ..tool_session.store import ToolSessionStore
 from .envelope import git_apply_prefix, normalize_patch_text
 

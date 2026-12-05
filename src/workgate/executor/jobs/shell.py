@@ -73,7 +73,7 @@ from ...schemas.result_models.jobs import (
     JobTailOutput,
     ReservedJobAttemptReceipt,
 )
-from ..shell import (
+from ..shell.shell import (
     authoritative_persistent_shell_ids_execute,
     kill_persistent_shell_execute,
     read_persistent_shell_output_execute,

@@ -10,8 +10,8 @@ from tests.support.responses import python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import get_settings
-from workgate.executor.path import prune_temp_dir
-from workgate.executor.shell_service import ShellService
+from workgate.executor.fs.path import prune_temp_dir
+from workgate.executor.shell.shell_service import ShellService
 from workgate.jobs.persistence import job_runtime_dir, prune_store
 from workgate.jobs.recovery import store_transaction
 from workgate.protocol.ids import new_session_id
@@ -353,7 +353,7 @@ async def test_real_control_dispatches_persisted_bash_and_python(
 async def test_persist_mode_requires_existing_job_service_and_waiter(
     tmp_path: Path,
 ):
-    from workgate.executor.bash import bash_execute
+    from workgate.executor.shell.bash import bash_execute
 
     service, session_id = _setup(tmp_path)
     with pytest.raises(

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import workgate.executor.files as files_ops
+import workgate.executor.fs.files as files_ops
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
 from tests.support.sessions import (
@@ -14,7 +14,7 @@ from tests.support.sessions import (
 )
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.executor.files import (
+from workgate.executor.fs.files import (
     _delete_file_or_dir_local,
     _list_files_local,
     _read_file_local,
@@ -22,8 +22,8 @@ from workgate.executor.files import (
     files_config_from_executor_config,
     parse_hashline_edit_input,
 )
-from workgate.executor.files_service import FilesService
-from workgate.executor.path import resolve_path
+from workgate.executor.fs.files_service import FilesService
+from workgate.executor.fs.path import resolve_path
 from workgate.executor.tool_session.bindings import SessionBinding
 from workgate.executor.tool_session.resolver import SessionResolver
 from workgate.persistence import get_state_store, use_state_store

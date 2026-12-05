@@ -6,8 +6,8 @@ from pathlib import Path
 from ..config.executor import ExecutorConfig
 from ..platform.process import run_bounded_capture
 from ..schemas.result_models.session import GitSessionInfo, SessionStartOutput
-from .environment import collect_executor_session_environment
-from .path import display_path, resolve_default_workdir
+from .fs.path import display_path, resolve_default_workdir
+from .shell.environment import collect_executor_session_environment
 from .tool_session.store import AgentSession, ToolSessionStore
 
 _INSTRUCTION_FILE_NAMES = (

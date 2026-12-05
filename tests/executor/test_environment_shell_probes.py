@@ -7,7 +7,7 @@ import pytest
 
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor import environment
+from workgate.executor.shell import environment
 
 
 def test_version_command_is_shell_aware() -> None:

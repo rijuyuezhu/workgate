@@ -5,12 +5,12 @@ import plistlib
 import sys
 from pathlib import Path
 
-from ..app_paths import ensure_private_directory
-from ..platform.host import HostOS, host_os
-from ..platform.process import run_bounded_capture
-from ..platform.windows_task import RunCommand, WindowsUserTask
-from ..supervisor import PARENT_FD_ENV
-from ..utils.private_files import write_private_bytes
+from ...app_paths import ensure_private_directory
+from ...platform.host import HostOS, host_os
+from ...platform.process import run_bounded_capture
+from ...platform.windows_task import RunCommand, WindowsUserTask
+from ...supervisor import PARENT_FD_ENV
+from ...utils.private_files import write_private_bytes
 from .source_stage import _TAG
 
 # One well-known, automatically collected transient service. systemd refuses

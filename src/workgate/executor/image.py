@@ -10,7 +10,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent
 from ..config.executor import ExecutorConfig
 from ..schemas.result_models.image import ViewImageOutput
 from ..utils.image_types import detect_image_type
-from .path import display_path
+from .fs.path import display_path
 from .tool_session.store import AgentSession, ToolSessionStore
 
 

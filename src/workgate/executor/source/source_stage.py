@@ -9,8 +9,8 @@ from urllib.request import getproxies
 
 import httpx
 
-from ..platform.process import run_bounded_capture
-from ..version import __version__
+from ...platform.process import run_bounded_capture
+from ...version import __version__
 from .source_provenance import verified_source_checkout
 
 _REPOSITORY = "https://github.com/rijuyuezhu/workgate.git"
