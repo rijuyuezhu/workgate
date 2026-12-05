@@ -13,7 +13,7 @@ from workgate.executor.service import ExecutorServiceManager
 
 SHA = "a" * 40
 ANNOTATED = "b" * 40
-TAG = "v6.0.0a1"
+TAG = "v99.0.0a1"
 
 
 def _api(
@@ -63,7 +63,7 @@ async def test_published_tag_resolves_immutable_commit(
         return 0, refs
 
     monkeypatch.setattr(source_stage, "run_bounded_capture", fake_run)
-    assert await source_stage.resolve_published_commit("6.0.0a1") == commit
+    assert await source_stage.resolve_published_commit("99.0.0a1") == commit
 
 
 @pytest.mark.asyncio
@@ -102,7 +102,7 @@ async def test_untrusted_or_missing_published_tag_fails_closed(
 
     monkeypatch.setattr(source_stage, "run_bounded_capture", fake_run)
     with pytest.raises(RuntimeError):
-        await source_stage.resolve_published_commit("6.0.0a1")
+        await source_stage.resolve_published_commit("99.0.0a1")
 
 
 def _clear_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,7 +147,7 @@ async def test_macos_published_tag_resolves_with_system_proxy(
         return 0, f"{SHA}\trefs/tags/{TAG}\n"
 
     monkeypatch.setattr(source_stage, "run_bounded_capture", fake_run)
-    assert await source_stage.resolve_published_commit("6.0.0a1") == SHA
+    assert await source_stage.resolve_published_commit("99.0.0a1") == SHA
 
 
 @pytest.mark.asyncio
@@ -167,7 +167,7 @@ async def test_official_git_lookup_failure_is_not_an_update_target(
     with pytest.raises(
         ConnectionError, match="could not resolve official release tag"
     ):
-        await source_stage.resolve_published_commit("6.0.0a1")
+        await source_stage.resolve_published_commit("99.0.0a1")
 
 
 def test_bounded_capture_preserves_noninteractive_git_environment() -> None:
@@ -196,7 +196,7 @@ async def test_release_404_or_invalid_version_never_fetches_git(
 ) -> None:
     _api(monkeypatch, {"error": "not found"}, status=404)
     with pytest.raises(httpx.HTTPStatusError):
-        await source_stage.resolve_published_commit("6.0.0a1")
+        await source_stage.resolve_published_commit("99.0.0a1")
     with pytest.raises(ValueError, match="invalid"):
         await source_stage.resolve_published_commit("../../main")
 
@@ -238,7 +238,7 @@ async def test_stage_passes_exact_commit_and_never_activates(
     )
 
     async def resolve(version: str) -> str:
-        assert version == "6.0.0a1"
+        assert version == "99.0.0a1"
         return SHA
 
     monkeypatch.setattr(source_stage, "resolve_published_commit", resolve)
@@ -281,7 +281,7 @@ async def test_stage_passes_exact_commit_and_never_activates(
     monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:7890")
     original = launcher.read_bytes()
     staged = await source_stage.prepare_managed_source(
-        worktree, version="6.0.0a1", system=system
+        worktree, version="99.0.0a1", system=system
     )
     assert staged == worktree.parent / SHA
     assert launcher.read_bytes() == original
@@ -314,7 +314,7 @@ async def test_macos_preparer_inherits_system_proxy_for_git_clone(
     monkeypatch.setattr(source_stage, "run_bounded_capture", fake_run)
     original = launcher.read_bytes()
     staged = await source_stage.prepare_managed_source(
-        worktree, version="6.0.0a1", system="Darwin"
+        worktree, version="99.0.0a1", system="Darwin"
     )
     assert staged == worktree.parent / SHA
     assert launcher.read_bytes() == original
@@ -362,7 +362,7 @@ async def test_failures_leave_old_launcher_unchanged(
     ):
         await source_stage.prepare_managed_source(
             worktree,
-            version=__version__ if mode == "same" else "6.0.0a1",
+            version=__version__ if mode == "same" else "99.0.0a1",
             system="Linux",
         )
     assert launcher.read_bytes() == original
@@ -375,7 +375,7 @@ async def test_manager_requires_existing_native_ownership(
     manager = object.__new__(ExecutorServiceManager)
     monkeypatch.setattr(manager, "verified_source_checkout", lambda: None)
     with pytest.raises(RuntimeError, match="not an owned managed source"):
-        await manager.prepare_source_update("6.0.0a1")
+        await manager.prepare_source_update("99.0.0a1")
 
 
 @pytest.mark.asyncio
@@ -394,6 +394,6 @@ async def test_manager_hands_off_only_verified_checkout(
 
     monkeypatch.setattr(source_stage, "prepare_managed_source", fake_stage)
     assert (
-        await manager.prepare_source_update("6.0.0a1") == tmp_path / "prepared"
+        await manager.prepare_source_update("99.0.0a1") == tmp_path / "prepared"
     )
-    assert observed == [(root, "6.0.0a1", "Linux")]
+    assert observed == [(root, "99.0.0a1", "Linux")]
