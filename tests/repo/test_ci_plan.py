@@ -1,63 +1,86 @@
 """Tests for change-aware CI job selection and gate verification (#549)."""
 
+import importlib.util
 import json
-import runpy
 from pathlib import Path
 
-MODULE = runpy.run_path(
-    str(Path(__file__).parents[2] / "scripts/validation/ci_plan.py")
+_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "scripts"
+    / "validation"
+    / "ci_plan.py"
 )
-ALL_JOBS = MODULE["ALL_JOBS"]
-DOCS_ONLY_JOBS = MODULE["DOCS_ONLY_JOBS"]
-jobs_for_paths = MODULE["jobs_for_paths"]
-aggregate_state = MODULE["aggregate_state"]
+_SPEC = importlib.util.spec_from_file_location("workgate_ci_plan", _PATH)
+assert _SPEC is not None and _SPEC.loader is not None
+ci_plan = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(ci_plan)
 
 
-def test_docs_only_paths_select_fast_pre_commit_only():
-    assert jobs_for_paths(["docs/guide.md", "mkdocs.yml"]) == DOCS_ONLY_JOBS
-    assert jobs_for_paths(["docs/assets/diagram.svg"]) == DOCS_ONLY_JOBS
-
-
-def test_code_config_or_unknown_paths_fail_open_to_all_jobs():
-    for paths in (
-        None,
-        [],
-        ["README.md"],
-        ["src/workgate/version.py"],
-        ["docs/guide.md", "tests/repo/test_ci_plan.py"],
-        ["docs/reference/generated/configuration.json"],
-        [".github/workflows/ci.yml"],
-    ):
-        assert jobs_for_paths(paths) == ALL_JOBS
-
-
-def test_aggregate_state_enforces_exact_plan_and_fail_closed():
-    full_needs = {
+def _needs(selected: set[str], **overrides: str) -> dict:
+    needs = {
         "changes": {
             "result": "success",
-            "outputs": {"jobs": json.dumps(sorted(ALL_JOBS))},
-        },
-        **{name: {"result": "success"} for name in ALL_JOBS},
+            "outputs": {"jobs": json.dumps(sorted(selected))},
+        }
     }
-    assert aggregate_state(full_needs) == "success"
+    for job in ci_plan.ALL_JOBS:
+        needs[job] = {"result": "success" if job in selected else "skipped"}
+    for job, result in overrides.items():
+        needs[job] = {"result": result}
+    return needs
 
-    docs_needs = {
-        "changes": {
-            "result": "success",
-            "outputs": {"jobs": json.dumps(sorted(DOCS_ONLY_JOBS))},
-        },
-        **{
-            name: {"result": "success" if name in DOCS_ONLY_JOBS else "skipped"}
-            for name in ALL_JOBS
-        },
-    }
-    assert aggregate_state(docs_needs) == "success"
 
-    failed_needs = {**full_needs, "pyright": {"result": "failure"}}
-    assert aggregate_state(failed_needs) == "failure"
+def test_docs_only_changes_run_only_pre_commit() -> None:
+    assert ci_plan.jobs_for_paths(
+        ["docs/guide.md", "docs/img/diagram.svg", "mkdocs.yml", "README.md"]
+    ) == {"pre-commit"}
 
-    unexpected_skip = {**full_needs, "coverage": {"result": "skipped"}}
-    assert aggregate_state(unexpected_skip) == "incomplete"
 
-    bad_plan = {**full_needs, "changes": {"result": "failure", "outputs": {}}}
-    assert aggregate_state(bad_plan) == "incomplete"
+def test_backend_pr_skips_unrelated_heavy_jobs() -> None:
+    selected = ci_plan.jobs_for_paths(["src/workgate/executor/shell.py"])
+    assert "coverage" in selected
+    assert "test" in selected
+    assert "windows-native" in selected
+    assert "browser-e2e" not in selected
+    assert "hosted-chat-frontend" not in selected
+    assert "windows-arm64-dependencies" not in selected
+    assert "release-matrix" not in selected
+
+
+def test_ui_and_hosted_chat_prs_enable_matching_jobs() -> None:
+    assert "browser-e2e" in ci_plan.jobs_for_paths(["src/workgate/ui/app.py"])
+    assert "hosted-chat-frontend" in ci_plan.jobs_for_paths(
+        ["ui/workspace/client/src/App.tsx"]
+    )
+    assert "release-matrix" in ci_plan.jobs_for_paths(
+        [".github/workflows/release.yml"]
+    )
+
+
+def test_push_and_global_files_run_full_ci() -> None:
+    assert (
+        ci_plan.jobs_for_paths(
+            ["src/workgate/executor/shell.py"], event_name="push"
+        )
+        == ci_plan.ALL_JOBS
+    )
+    assert ci_plan.jobs_for_paths(["pyproject.toml"]) == ci_plan.ALL_JOBS
+    assert ci_plan.jobs_for_paths([]) == ci_plan.ALL_JOBS
+    assert ci_plan.jobs_for_paths(None) == ci_plan.ALL_JOBS
+
+
+def test_gate_verifies_exact_selected_job_outcomes() -> None:
+    assert ci_plan.aggregate_state(_needs({"pre-commit"})) == "success"
+    assert (
+        ci_plan.aggregate_state(
+            _needs({"pre-commit"}, **{"pre-commit": "failure"})
+        )
+        == "failure"
+    )
+    assert (
+        ci_plan.aggregate_state(
+            _needs({"pre-commit"}, **{"pre-commit": "skipped"})
+        )
+        == "incomplete"
+    )
+    assert ci_plan.aggregate_state(_needs(set(ci_plan.ALL_JOBS))) == "success"

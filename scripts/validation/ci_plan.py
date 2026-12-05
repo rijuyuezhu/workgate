@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select Workgate CI jobs from a conservative, path-based change plan (#549)."""
+"""Select Workgate CI jobs from a path-based change plan (#549)."""
 
 import json
 import os
@@ -27,19 +27,84 @@ DOC_SUFFIXES = frozenset(
     {".md", ".png", ".svg", ".css", ".jpg", ".jpeg", ".webp", ".gif", ".ico"}
 )
 
+GLOBAL_TRIGGERS = (
+    "pyproject.toml",
+    "uv.lock",
+    ".github/workflows/ci.yml",
+    "scripts/validation/ci_plan.py",
+)
+HOSTED_CHAT_FRONTEND_PREFIXES = (
+    "ui/workspace/",
+    "src/workgate/hosted_chat/",
+    "tests/hosted_chat/",
+    "tests/e2e/browser/test_hosted_chat_workspace_e2e.py",
+    "scripts/install-bun-dependencies.sh",
+    "scripts/release/stage-hosted-chat-assets.py",
+)
+BROWSER_E2E_PREFIXES = (
+    "src/workgate/ui/",
+    "src/workgate/browser/",
+    "ui-terminal/",
+    "tests/e2e/browser/",
+    "tests/webui/",
+    "scripts/testing/run-browser-e2e.py",
+)
+RELEASE_INFRA_PREFIXES = (
+    ".github/workflows/",
+    "scripts/release/",
+    "scripts/validation/check-release-matrix.py",
+    "scripts/validation/check-release-provenance.py",
+    "scripts/validation/check-python-dist.py",
+    "tests/repo/test_release_",
+    "tests/repo/test_arm64_crypto_wheel.py",
+)
 
-def jobs_for_paths(paths: list[str] | None) -> frozenset[str]:
-    """Fail open to ALL_JOBS unless every changed path is a pure docs asset."""
-    if not paths:
+
+def _is_doc_path(path: str) -> bool:
+    if path == "mkdocs.yml":
+        return True
+    suffix = Path(path).suffix.lower()
+    if path.startswith("docs/") and suffix in DOC_SUFFIXES:
+        return True
+    return "/" not in path and suffix == ".md"
+
+
+def _matches_any(paths: list[str], prefixes: tuple[str, ...]) -> bool:
+    return any(
+        path == prefix or path.startswith(prefix)
+        for path in paths
+        for prefix in prefixes
+    )
+
+
+def jobs_for_paths(
+    paths: list[str] | None, *, event_name: str = "pull_request"
+) -> frozenset[str]:
+    """Select CI jobs for changed paths; push/manual runs always execute full CI."""
+    if not paths or event_name != "pull_request":
         return ALL_JOBS
-    for path in paths:
-        if path == "mkdocs.yml" or (
-            path.startswith("docs/")
-            and Path(path).suffix.lower() in DOC_SUFFIXES
-        ):
-            continue
+    if all(_is_doc_path(path) for path in paths):
+        return DOCS_ONLY_JOBS
+    if _matches_any(paths, GLOBAL_TRIGGERS):
         return ALL_JOBS
-    return DOCS_ONLY_JOBS
+
+    jobs = {
+        "pre-commit",
+        "pyright",
+        "test",
+        "windows-native",
+        "topology",
+        "coverage",
+        "package-smoke",
+    }
+    if _matches_any(paths, HOSTED_CHAT_FRONTEND_PREFIXES):
+        jobs.add("hosted-chat-frontend")
+    if _matches_any(paths, BROWSER_E2E_PREFIXES):
+        jobs.add("browser-e2e")
+    if _matches_any(paths, RELEASE_INFRA_PREFIXES):
+        jobs.add("windows-arm64-dependencies")
+        jobs.add("release-matrix")
+    return frozenset(jobs)
 
 
 def changed_paths(event_name: str, event: dict, head: str) -> list[str] | None:
@@ -110,24 +175,21 @@ def aggregate_state(needs: dict) -> str:
 def main() -> None:
     action = sys.argv[1] if len(sys.argv) > 1 else ""
     if action == "plan":
+        event_name = os.environ.get("GITHUB_EVENT_NAME", "")
         try:
             event = json.loads(
                 Path(os.environ["GITHUB_EVENT_PATH"]).read_text(
                     encoding="utf-8"
                 )
             )
-            paths = changed_paths(
-                os.environ["GITHUB_EVENT_NAME"],
-                event,
-                os.environ["GITHUB_SHA"],
-            )
+            paths = changed_paths(event_name, event, os.environ["GITHUB_SHA"])
         except (KeyError, OSError, ValueError) as exc:
             print(
                 f"Unable to read change event; using full CI: {exc}",
                 file=sys.stderr,
             )
             paths = None
-        selected = sorted(jobs_for_paths(paths))
+        selected = sorted(jobs_for_paths(paths, event_name=event_name))
         print("Selected CI jobs:", ", ".join(selected))
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(

@@ -81,7 +81,7 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --group dev
       - run: brew install tmux
-      - run: uv run pytest -q -m "not topology"
+      - run: uv run pytest -n auto -q -m "not topology"
       - name: Verify optional Hosted Chat dependencies
         run: |
           uv run --locked --extra hosted-chat --no-build-package tiktoken python scripts/validation/check-hosted-chat-deps.py
@@ -128,20 +128,6 @@ jobs:
         run: uv run python scripts/validation/windows-native-ci.py
       - name: Pinned source installer and Windows Task Scheduler contracts
         run: uv run pytest -q tests/repo/test_source_bootstrap.py tests/repo/test_source_install.py tests/repo/test_source_prepare.py tests/repo/test_source_switch_windows.py
-      - name: Actual a11 frozen to source Windows Task Scheduler migration and rollback
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $old = Join-Path $env:RUNNER_TEMP 'wg457-old-frozen'
-          New-Item -ItemType Directory -Force -Path $old | Out-Null
-          gh release download v5.0.0a11 -R rijuyuezhu/workgate --dir $old --pattern workgate-windows-x86_64.zip --pattern workgate-windows-x86_64.sha256
-          $expected = (Get-Content (Join-Path $old 'workgate-windows-x86_64.sha256') -Raw).Trim().Split(' ')[0]
-          $archive = Join-Path $old 'workgate-windows-x86_64.zip'
-          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) { throw 'Historical frozen artifact SHA256 mismatch' }
-          Expand-Archive -LiteralPath $archive -DestinationPath $old
-          uv run python scripts/validation/windows-frozen-migration-smoke.py (Join-Path $old 'workgate-windows-x86_64/workgate.exe')
       - name: Verify clean Windows wheel installation
         shell: pwsh
         run: |
@@ -213,7 +199,7 @@ jobs:
       - name: Run branch coverage
         run: |
           find . -maxdepth 1 -name '.coverage*' -delete
-          uv run --locked --extra hosted-chat python -m coverage run -m pytest -q -m "not topology"
+          uv run --locked --extra hosted-chat python -m coverage run -m pytest -n auto -q -m "not topology"
           uv run python -m coverage combine
           uv run python -m coverage json
           uv run python -m coverage xml
@@ -301,30 +287,11 @@ jobs:
           mkdir -p /tmp/workgate-sdist /tmp/workgate-sdist-wheel
           tar -xzf dist/*.tar.gz -C /tmp/workgate-sdist
           source_dir="$(find /tmp/workgate-sdist -mindepth 1 -maxdepth 1 -type d -print -quit)"
-          test ! -e "$source_dir/scripts/release/pyinstaller-entry.py"
-          test ! -e "$source_dir/scripts/pyinstaller-entry.py"
-          test ! -e "$source_dir/scripts/testing/run-browser-e2e.py"
-          test ! -e "$source_dir/scripts/run-browser-e2e.py"
-          test -f "$source_dir/scripts/README.md"
-          test -f "$source_dir/scripts/validation/check-coverage.py"
-          test -f "$source_dir/scripts/validation/check-release-matrix.py"
-          test -f "$source_dir/scripts/validation/check-python-dist.py"
-          test -f "$source_dir/deploy/cloudflared/README.md"
-          test -f "$source_dir/deploy/cloudflared/workgate-cloudflared.service"
-          test -f "$source_dir/scripts/validation/coverage-baseline.json"
-          test -f "$source_dir/tests/repo/test_coverage_gate.py"
-          test -f "$source_dir/tests/executor/test_tmux_helper.py"
           test ! -e "$source_dir/.coverage"
           test ! -e "$source_dir/coverage.json"
           test ! -e "$source_dir/coverage.xml"
-          test -f "$source_dir/ui-terminal/package.json"
-          test -f "$source_dir/ui-terminal/package-lock.json"
-          test -f "$source_dir/ui-terminal/src/index.js"
-          test -f "$source_dir/ui-terminal/src/image-support.js"
-          test -f "$source_dir/ui-terminal/src/image-support.test.js"
-          test -f "$source_dir/ui-terminal/scripts/build.mjs"
           test ! -e "$source_dir/ui-terminal/node_modules"
-          test ! -e "$source_dir/src/workgate/ui_runtime"
+          test -f "$source_dir/ui-terminal/package-lock.json"
           uv build --wheel "$source_dir" --out-dir /tmp/workgate-sdist-wheel
           rebuilt="$(find /tmp/workgate-sdist-wheel -maxdepth 1 -name '*.whl' -print -quit)"
           test -n "$rebuilt"

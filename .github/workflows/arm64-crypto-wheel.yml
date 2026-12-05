@@ -15,7 +15,38 @@ permissions:
   contents: read
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - id: check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.sha }}"
+          changed="$(git diff --name-only "$base" "$head")"
+          if echo "$changed" | grep -qv '^uv\.lock$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff -U8 "$base" "$head" -- uv.lock | grep -q 'name = "cryptography"'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "uv.lock changed without touching cryptography; skipping ARM64 build."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-and-verify:
+    needs: detect
+    if: needs.detect.outputs.run == 'true'
     runs-on: windows-11-arm
     timeout-minutes: 60
     steps:
