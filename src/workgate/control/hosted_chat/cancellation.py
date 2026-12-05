@@ -6,49 +6,49 @@ import logging
 import time
 from typing import Any, Literal
 
-from ..audit import (
+from ...audit import (
     audit,
     audit_call_context,
     audit_tool_call_end,
     audit_tool_call_start,
     new_audit_call_id,
 )
-from ..errors import PublicToolValueError
-from ..hosted_chat.durable_tasks import (
+from ...errors import PublicToolValueError
+from ...hosted_chat.durable_tasks import (
     DurableTaskRepository,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.provider_common import ModelToolCall
-from ..jobs.managed import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.provider_common import ModelToolCall
+from ...jobs.managed import (
     lookup_managed_job_attempt,
     stop_managed_job_without_session_admission,
 )
-from ..jobs.state import CONFIRMED_TERMINAL_STATUSES
-from ..oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from ..protocol.executor import (
+from ...jobs.state import CONFIRMED_TERMINAL_STATUSES
+from ...oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from ...protocol.executor import (
     JOB_CANCEL_ATTEMPT_OP,
     SHELL_LOOKUP_RESERVED_OP,
     ReservedJobAttemptRequest,
     ReservedShellLookupResult,
 )
-from ..schemas.result_models.jobs import (
+from ...schemas.result_models.jobs import (
     JobOutput,
     JobStopOutput,
     ReservedJobCancelReceipt,
 )
-from ..schemas.result_models.session import SessionEndOutput
-from ..schemas.result_models.shell import KillPersistentShellOutput
-from .execution_context import control_execution_context
-from .hosted_chat_native_creation import (
+from ...schemas.result_models.session import SessionEndOutput
+from ...schemas.result_models.shell import KillPersistentShellOutput
+from ..execution_context import control_execution_context
+from ..runtime import ControlRuntime
+from ..session_copy import SESSION_COPY_MANAGED_KIND
+from ..tool_timeouts import tool_timeout_s
+from .native_creation import (
     NativeCreationUncertain,
     _grant,
     _registered,
 )
-from .runtime import ControlRuntime
-from .session_copy import SESSION_COPY_MANAGED_KIND
-from .tool_timeouts import tool_timeout_s
 
 logger = logging.getLogger(__name__)
 

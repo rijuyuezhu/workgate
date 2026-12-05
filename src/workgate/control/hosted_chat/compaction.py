@@ -6,9 +6,9 @@ import json
 import logging
 from collections.abc import Callable
 
-from ..hosted_chat import agent_runtime
-from ..hosted_chat.agent_runtime import AgentLoopState, RuntimeSafetyError
-from ..hosted_chat.compaction import (
+from ...hosted_chat import agent_runtime
+from ...hosted_chat.agent_runtime import AgentLoopState, RuntimeSafetyError
+from ...hosted_chat.compaction import (
     CompactionFailed,
     SummaryResponseError,
     build_summarization_instruction,
@@ -18,12 +18,12 @@ from ..hosted_chat.compaction import (
     summary_capacity_error,
     summary_context_rejected,
 )
-from ..hosted_chat.compaction_store import (
+from ...hosted_chat.compaction_store import (
     commit_compaction,
     plan_compaction,
     project_compaction,
 )
-from ..hosted_chat.context_budget import (
+from ...hosted_chat.context_budget import (
     DEFAULT_COMPACTION_RATIO,
     SummaryRequestLimits,
     calculate_budget,
@@ -31,16 +31,16 @@ from ..hosted_chat.context_budget import (
     should_trigger_summarization,
     summary_generation_budget,
 )
-from ..hosted_chat.context_calibration import (
+from ...hosted_chat.context_calibration import (
     TokenCalibration,
     clamp_calibration_ratio,
 )
-from ..hosted_chat.context_usage import _context_options
-from ..hosted_chat.generation_actor_lease import ActorLeaseLost
-from ..hosted_chat.generations import GenerationStore
-from ..hosted_chat.provider_common import ModelFinish, ModelThought, ModelUsage
-from ..hosted_chat.tokenizer import count_tokens
-from .hosted_chat_native_tool_node import NativeLoopToolNode
+from ...hosted_chat.context_usage import _context_options
+from ...hosted_chat.generation_actor_lease import ActorLeaseLost
+from ...hosted_chat.generations import GenerationStore
+from ...hosted_chat.provider_common import ModelFinish, ModelThought, ModelUsage
+from ...hosted_chat.tokenizer import count_tokens
+from .native_tool_node import NativeLoopToolNode
 
 log = logging.getLogger(__name__)
 

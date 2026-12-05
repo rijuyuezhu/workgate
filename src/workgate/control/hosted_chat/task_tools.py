@@ -8,15 +8,15 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from ..hosted_chat.durable_tasks import (
+from ...hosted_chat.durable_tasks import (
     DurableTaskRepository,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
-from ..protocol.ids import TaskId
-from ..schemas.input_models.task import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...protocol.ids import TaskId
+from ...schemas.input_models.task import (
     PlanStepsArg,
     ProgressBlockersArg,
     ProgressFindingsArg,
@@ -25,13 +25,13 @@ from ..schemas.input_models.task import (
     TaskLabelArg,
     TaskObjectiveArg,
 )
-from ..schemas.input_models.todo import TodosArg
-from ..schemas.result_models.task import TaskDeleteOutput, TaskOutput
-from ..schemas.result_models.todo import ReadTodosOutput
-from .hosted_chat_native_creation import NativeCreationUncertain, _grant
-from .hosted_chat_session_tools import _await_authorized
-from .mcp.composition import build_mcp
-from .runtime import ControlRuntime
+from ...schemas.input_models.todo import TodosArg
+from ...schemas.result_models.task import TaskDeleteOutput, TaskOutput
+from ...schemas.result_models.todo import ReadTodosOutput
+from ..mcp.composition import build_mcp
+from ..runtime import ControlRuntime
+from .native_creation import NativeCreationUncertain, _grant
+from .session_tools import _await_authorized
 
 
 class _TaskRequest(BaseModel):

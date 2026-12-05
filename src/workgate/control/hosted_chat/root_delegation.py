@@ -4,31 +4,31 @@ import json
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
 )
-from ..hosted_chat.detached_subagents import (
+from ...hosted_chat.detached_subagents import (
     DetachedReservation,
     reserve_detached_child,
 )
-from ..hosted_chat.detached_task_controls import (
+from ...hosted_chat.detached_task_controls import (
     CHECK_BACKGROUND_TASK,
     check_background_task_tools,
     check_detached_task,
     validate_background_task_call,
 )
-from ..hosted_chat.provider_common import ModelToolCall
-from ..hosted_chat.subagent_scope import SubagentScope, _digest
-from ..hosted_chat.subagents import (
+from ...hosted_chat.provider_common import ModelToolCall
+from ...hosted_chat.subagent_scope import SubagentScope, _digest
+from ...hosted_chat.subagents import (
     SUBAGENT_TOOL_NAME,
     SubagentInvocation,
     invoke_subagent,
     subagent_tools,
 )
-from .hosted_chat_native_tool_node import NativeLoopToolNode
-from .hosted_chat_subagent_loop import ForegroundDelegation
+from .native_tool_node import NativeLoopToolNode
+from .subagent_loop import ForegroundDelegation
 
 
 class RootDelegation(ForegroundDelegation):

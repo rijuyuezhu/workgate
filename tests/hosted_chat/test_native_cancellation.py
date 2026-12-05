@@ -7,7 +7,7 @@ import pytest
 from tests.support.paired import build_paired_control_harness
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.hosted_chat_cancellation import sweep_native_cancellations
+from workgate.control.hosted_chat.cancellation import sweep_native_cancellations
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease

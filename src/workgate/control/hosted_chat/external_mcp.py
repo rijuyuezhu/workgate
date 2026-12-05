@@ -6,16 +6,16 @@ from typing import Any, Literal
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from ..agent_bridge.service import RedactedAgentMcpError
-from ..errors import PublicToolValueError
-from ..hosted_chat.durable_tasks import DurableTaskRepository
-from ..hosted_chat.external_mcp_policy import control_mcp_catalog
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.machine_permissions import require_machine_scope
-from ..hosted_chat.mcp_content import mcp_result_envelope
-from ..hosted_chat.provider_common import ModelToolCall
-from .hosted_chat_native_creation import _grant
-from .runtime import ControlRuntime
+from ...agent_bridge.service import RedactedAgentMcpError
+from ...errors import PublicToolValueError
+from ...hosted_chat.durable_tasks import DurableTaskRepository
+from ...hosted_chat.external_mcp_policy import control_mcp_catalog
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.machine_permissions import require_machine_scope
+from ...hosted_chat.mcp_content import mcp_result_envelope
+from ...hosted_chat.provider_common import ModelToolCall
+from ..runtime import ControlRuntime
+from .native_creation import _grant
 
 EXTERNAL_MCP_READ_TOOLS = frozenset(
     {

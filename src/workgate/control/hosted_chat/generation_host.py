@@ -7,38 +7,41 @@ import time
 from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
-from ..hosted_chat.database import SQLiteDatabase
-from ..hosted_chat.durable_tasks import DurableTaskRepository
-from ..hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
-from ..hosted_chat.generation_context import GenerationContextResolver
-from ..hosted_chat.generations import GenerationStore
-from ..hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ..hosted_chat.machine_permissions import effective_machine_access
-from ..hosted_chat.memory_application import apply_memory_proposals
-from ..hosted_chat.memory_extraction import extract_memory_proposals
-from ..hosted_chat.provider_common import ModelToolCall
-from ..hosted_chat.providers import stream_model, stream_model_with_tools
-from ..hosted_chat.sleep_tool import SLEEP_TOOL_NAME
-from ..hosted_chat.steering import SteeringStore
-from ..hosted_chat.storage import WorkspaceRepository
-from ..hosted_chat.subagents import build_subagent_configs, chat_subagent_config
-from .hosted_chat_child_host import AuthenticatedChildHost
-from .hosted_chat_compaction import ForegroundCompaction
-from .hosted_chat_foreground_loop import (
+from ...hosted_chat.database import SQLiteDatabase
+from ...hosted_chat.durable_tasks import DurableTaskRepository
+from ...hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
+from ...hosted_chat.generation_context import GenerationContextResolver
+from ...hosted_chat.generations import GenerationStore
+from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.machine_permissions import effective_machine_access
+from ...hosted_chat.memory_application import apply_memory_proposals
+from ...hosted_chat.memory_extraction import extract_memory_proposals
+from ...hosted_chat.provider_common import ModelToolCall
+from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.sleep_tool import SLEEP_TOOL_NAME
+from ...hosted_chat.steering import SteeringStore
+from ...hosted_chat.storage import WorkspaceRepository
+from ...hosted_chat.subagents import (
+    build_subagent_configs,
+    chat_subagent_config,
+)
+from ..runtime import ControlRuntime
+from .child_host import AuthenticatedChildHost
+from .compaction import ForegroundCompaction
+from .foreground_loop import (
     ObservableStreamInterrupted,
     run_foreground_native_loop,
     safe_generation_error,
 )
-from .hosted_chat_graph_loop import run_native_graph
-from .hosted_chat_native_creation import _grant, _registered
-from .hosted_chat_native_tool_node import NativeLoopToolNode
-from .hosted_chat_root_delegation import RootDelegation
-from .runtime import ControlRuntime
+from .graph_loop import run_native_graph
+from .native_creation import _grant, _registered
+from .native_tool_node import NativeLoopToolNode
+from .root_delegation import RootDelegation
 
 
 async def run_authenticated_generation(

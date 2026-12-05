@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from tests.support.hosted_chat_http import runtime_for
-from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat import action_effects, action_oauth_flow
 from workgate.hosted_chat.action_effects import ACTION_CAPABILITY
 from workgate.hosted_chat.action_spec import normalize_action_tool_name

@@ -36,13 +36,13 @@ from ...oauth.core.context import current_oauth_claims
 from ...oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set
 from ...oauth.protocol.token_codec import validate_bearer_token
 from ...ui.http.routes import UI_API_PREFIX, revalidate_browser_session
-from ..hosted_chat_cancellation import sweep_native_cancellations
-from ..hosted_chat_event_host import tick_event_generations
-from ..hosted_chat_generation_host import run_authenticated_generation
-from ..hosted_chat_installed_skills import installed_result
-from ..hosted_chat_native_creation import _registered
-from ..hosted_chat_native_dispatch import ROOT_NATIVE_TOOLS
-from ..hosted_chat_schedule_host import tick_scheduled_generations
+from ..hosted_chat.cancellation import sweep_native_cancellations
+from ..hosted_chat.event_host import tick_event_generations
+from ..hosted_chat.generation_host import run_authenticated_generation
+from ..hosted_chat.installed_skills import installed_result
+from ..hosted_chat.native_creation import _registered
+from ..hosted_chat.native_dispatch import ROOT_NATIVE_TOOLS
+from ..hosted_chat.schedule_host import tick_scheduled_generations
 from ..runtime import ControlRuntime
 
 _PREFIX = UI_API_PREFIX + "/chat/generations"

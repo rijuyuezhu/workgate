@@ -7,34 +7,34 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     run_agent_loop,
 )
-from ..hosted_chat.detached_task_lease import DetachedTaskLease
-from ..hosted_chat.durable_tasks import DurableTaskRepository
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.generations import GenerationStore
-from ..hosted_chat.graph_member_scope import GraphMemberScope
-from ..hosted_chat.graph_runtime import (
+from ...hosted_chat.detached_task_lease import DetachedTaskLease
+from ...hosted_chat.durable_tasks import DurableTaskRepository
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.generations import GenerationStore
+from ...hosted_chat.graph_member_scope import GraphMemberScope
+from ...hosted_chat.graph_runtime import (
     GraphActivation,
     GraphMemberResult,
     run_multi_agent_graph,
 )
-from ..hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ..hosted_chat.provider_common import ModelToolCall
-from ..hosted_chat.providers import stream_model, stream_model_with_tools
-from ..hosted_chat.steering import SteeringStore, reconcile_applied_steers
-from ..hosted_chat.subagent_scope import (
+from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.provider_common import ModelToolCall
+from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.steering import SteeringStore, reconcile_applied_steers
+from ...hosted_chat.subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
     SubagentScope,
 )
-from .hosted_chat_foreground_loop import ObservableStreamInterrupted
-from .hosted_chat_native_creation import _grant
-from .hosted_chat_native_tool_node import NativeLoopToolNode
-from .runtime import ControlRuntime
+from ..runtime import ControlRuntime
+from .foreground_loop import ObservableStreamInterrupted
+from .native_creation import _grant
+from .native_tool_node import NativeLoopToolNode
 
 
 async def run_native_graph(

@@ -15,13 +15,13 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, TypeAdapter, model_validator
 
-from ..hosted_chat.durable_tasks import (
+from ...hosted_chat.durable_tasks import (
     DurableTaskRepository,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.native_tool_kinds import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.native_tool_kinds import (
     SESSION_COMMAND_EFFECT_TOOLS,
     SESSION_FILE_EFFECT_TOOLS,
     SESSION_FILE_READ_TOOLS,
@@ -29,9 +29,9 @@ from ..hosted_chat.native_tool_kinds import (
     SESSION_SHELL_EFFECT_TOOLS,
     SESSION_SHELL_READ_TOOLS,
 )
-from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
-from ..protocol.ids import ReservedShellId, SessionId
-from ..schemas.input_models.files import (
+from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...protocol.ids import ReservedShellId, SessionId
+from ...schemas.input_models.files import (
     EditEndLineArg,
     EditStartLineArg,
     FileContentArg,
@@ -42,9 +42,9 @@ from ..schemas.input_models.files import (
     RecursiveArg,
     SnapshotIdArg,
 )
-from ..schemas.input_models.patch import PatchCwdArg, PatchTextArg
-from ..schemas.input_models.session import SessionWorkdirArg
-from ..schemas.input_models.shell import (
+from ...schemas.input_models.patch import PatchCwdArg, PatchTextArg
+from ...schemas.input_models.session import SessionWorkdirArg
+from ...schemas.input_models.shell import (
     EnterArg,
     InputTextArg,
     PythonCodeArg,
@@ -61,8 +61,8 @@ from ..schemas.input_models.shell import (
     ShellTimeoutArg,
     ToolPurposeArg,
 )
-from ..schemas.result_models.session import SessionStartOutput
-from ..schemas.result_models.shell import (
+from ...schemas.result_models.session import SessionStartOutput
+from ...schemas.result_models.shell import (
     ListPersistentShellsOutput,
     PersistentShellInfo,
     ReadPersistentShellOutput,
@@ -71,13 +71,13 @@ from ..schemas.result_models.shell import (
     SendPersistentShellInputOutput,
     ShellExecutionOutput,
 )
-from .hosted_chat_native_creation import (
+from ..mcp.composition import build_mcp
+from ..runtime import ControlRuntime
+from .native_creation import (
     NativeCreationUncertain,
     _grant,
     _registered,
 )
-from .mcp.composition import build_mcp
-from .runtime import ControlRuntime
 
 # Explicit source-derived classifications, not MCP annotation heuristics.
 _AUTHORIZATION_RECHECK_SECONDS = 0.5

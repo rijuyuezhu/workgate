@@ -6,8 +6,8 @@ import pytest
 
 from tests.hosted_chat.test_content_filters import _policy
 from tests.hosted_chat.test_installed_skill_runtime import state as state
-from workgate.control.hosted_chat_installed_skills import installed_result
-from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+from workgate.control.hosted_chat.installed_skills import installed_result
+from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
 from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease

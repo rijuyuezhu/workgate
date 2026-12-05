@@ -6,37 +6,37 @@ import time
 from collections.abc import Awaitable, Callable, Collection
 from typing import Protocol
 
-from ..hosted_chat.action_effects import (
+from ...hosted_chat.action_effects import (
     ACTION_CAPABILITY,
     ActionEffects,
     OAuthAuthorizationRequired,
 )
-from ..hosted_chat.action_oauth_flow import ActionOAuthFlows, callback_uri
-from ..hosted_chat.action_spec import is_action_tool
-from ..hosted_chat.agent_resources import (
+from ...hosted_chat.action_oauth_flow import ActionOAuthFlows, callback_uri
+from ...hosted_chat.action_spec import is_action_tool
+from ...hosted_chat.agent_resources import (
     agent_context_messages,
     context_file_ids,
     with_agent_context,
 )
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
     ToolBatchOutput,
 )
-from ..hosted_chat.agents import AgentRepository
-from ..hosted_chat.approval_claims import ApprovalClaimStore
-from ..hosted_chat.approval_settings import call_decision, effective_mode
-from ..hosted_chat.artifact_prompts import (
+from ...hosted_chat.agents import AgentRepository
+from ...hosted_chat.approval_claims import ApprovalClaimStore
+from ...hosted_chat.approval_settings import call_decision, effective_mode
+from ...hosted_chat.artifact_prompts import (
     artifact_mode,
     generate_artifacts_prompt,
 )
-from ..hosted_chat.ask_user_tools import (
+from ...hosted_chat.ask_user_tools import (
     ASK_USER_QUESTION_TOOL_NAME,
     ASK_USER_TOOLS,
     build_ask_user_payload,
 )
-from ..hosted_chat.content_filters import (
+from ...hosted_chat.content_filters import (
     filtered_tool_output,
     filters_from_snapshot,
     inspect_content,
@@ -46,30 +46,30 @@ from ..hosted_chat.content_filters import (
     validate_model_parameters,
     validate_tool_arguments,
 )
-from ..hosted_chat.detached_task_controls import CHECK_BACKGROUND_TASK
-from ..hosted_chat.durable_tasks import (
+from ...hosted_chat.detached_task_controls import CHECK_BACKGROUND_TASK
+from ...hosted_chat.durable_tasks import (
     DurableTaskRepository,
     NativeTaskPreDispatchDenied,
 )
-from ..hosted_chat.graph_human_request import (
+from ...hosted_chat.graph_human_request import (
     GraphHumanActionRequested,
     GraphHumanRequest,
 )
-from ..hosted_chat.graph_member_scope import GraphMemberScope
-from ..hosted_chat.graph_runtime import GraphActivation
-from ..hosted_chat.handoff import (
+from ...hosted_chat.graph_member_scope import GraphMemberScope
+from ...hosted_chat.graph_runtime import GraphActivation
+from ...hosted_chat.handoff import (
     build_handoff_command,
     handoff_edge_for_call,
     handoff_tools,
     is_transfer_tool,
 )
-from ..hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ..hosted_chat.loop_receipts import execute_checkpointed_batch
-from ..hosted_chat.machine_permissions import (
+from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.loop_receipts import execute_checkpointed_batch
+from ...hosted_chat.machine_permissions import (
     effective_machine_access,
     require_machine_scope,
 )
-from ..hosted_chat.managed_skill_runtime import (
+from ...hosted_chat.managed_skill_runtime import (
     SKILL_TOOLS,
     managed_catalog,
     managed_result,
@@ -77,37 +77,37 @@ from ..hosted_chat.managed_skill_runtime import (
     skill_history_fragments,
     validate_skill_call,
 )
-from ..hosted_chat.manual_skills import manual_context
-from ..hosted_chat.mcp_projection import native_tool_history_message
-from ..hosted_chat.memory import MEMORY_TOOL_USAGE_GUARD, MemoryRepository
-from ..hosted_chat.memory_protection import MemoryContentBlocked
-from ..hosted_chat.memory_tools import MEMORY_TOOLS, execute_memory_call
-from ..hosted_chat.memory_tools import definitions as memory_definitions
-from ..hosted_chat.memory_tools import validate_call as validate_memory_call
-from ..hosted_chat.message_media import project_message_media
-from ..hosted_chat.prompt_snapshots import automatic_context
-from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
-from ..hosted_chat.sleep_tool import (
+from ...hosted_chat.manual_skills import manual_context
+from ...hosted_chat.mcp_projection import native_tool_history_message
+from ...hosted_chat.memory import MEMORY_TOOL_USAGE_GUARD, MemoryRepository
+from ...hosted_chat.memory_protection import MemoryContentBlocked
+from ...hosted_chat.memory_tools import MEMORY_TOOLS, execute_memory_call
+from ...hosted_chat.memory_tools import definitions as memory_definitions
+from ...hosted_chat.memory_tools import validate_call as validate_memory_call
+from ...hosted_chat.message_media import project_message_media
+from ...hosted_chat.prompt_snapshots import automatic_context
+from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...hosted_chat.sleep_tool import (
     SLEEP_TOOL_NAME,
     SLEEP_TOOLS,
     invoke_sleep,
     sleep_seconds,
 )
-from ..hosted_chat.storage import WorkspaceRepository
-from ..hosted_chat.subagent_scope import (
+from ...hosted_chat.storage import WorkspaceRepository
+from ...hosted_chat.subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
     SubagentScope,
     detached_root_scope,
 )
-from ..hosted_chat.subagents import SUBAGENT_TOOL_NAME
-from ..hosted_chat.tool_attachment_publication import (
+from ...hosted_chat.subagents import SUBAGENT_TOOL_NAME
+from ...hosted_chat.tool_attachment_publication import (
     TOOL_NAME as ATTACHMENT_TOOL,
 )
-from ..hosted_chat.tool_attachment_publication import ToolAttachmentPublication
-from ..hosted_chat.web_document_cache import web_fetch
-from ..hosted_chat.web_documents import WEB_FETCH_TOOL, validate_fetch
-from ..hosted_chat.web_research import (
+from ...hosted_chat.tool_attachment_publication import ToolAttachmentPublication
+from ...hosted_chat.web_document_cache import web_fetch
+from ...hosted_chat.web_documents import WEB_FETCH_TOOL, validate_fetch
+from ...hosted_chat.web_research import (
     WEB_SEARCH_CAPABILITY,
     WEB_SEARCH_TOOL,
     WebResearchError,
@@ -115,7 +115,8 @@ from ..hosted_chat.web_research import (
     validate_search,
     web_search,
 )
-from .hosted_chat_external_mcp import (
+from ..runtime import ControlRuntime
+from .external_mcp import (
     EXTERNAL_MCP_CALL_TOOL,
     EXTERNAL_MCP_READ_TOOLS,
     EXTERNAL_MCP_TOOLS,
@@ -125,16 +126,15 @@ from .hosted_chat_external_mcp import (
     external_mcp_definitions,
     validate_external_mcp_call,
 )
-from .hosted_chat_installed_skills import installed_catalog, installed_result
-from .hosted_chat_native_creation import _grant, _registered
-from .hosted_chat_native_dispatch import NativeToolDispatcher, _selected_tools
-from .hosted_chat_tool_attachments import (
+from .installed_skills import installed_catalog, installed_result
+from .native_creation import _grant, _registered
+from .native_dispatch import NativeToolDispatcher, _selected_tools
+from .tool_attachments import (
     PublishAttachmentRequest,
     attachment_definition,
     publication_result,
     publish_native_attachment,
 )
-from .runtime import ControlRuntime
 
 _WEB_TOOLS = frozenset({WEB_SEARCH_CAPABILITY, "web_fetch"})
 _DELEGATION_TOOLS = frozenset({SUBAGENT_TOOL_NAME, CHECK_BACKGROUND_TASK})

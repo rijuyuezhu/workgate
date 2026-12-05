@@ -3,39 +3,39 @@
 import asyncio
 from contextlib import aclosing, suppress
 
-from ..hosted_chat.action_effects import ACTION_CAPABILITY
-from ..hosted_chat.agent_resources import (
+from ...hosted_chat.action_effects import ACTION_CAPABILITY
+from ...hosted_chat.agent_resources import (
     agent_context_messages,
     with_agent_context,
 )
-from ..hosted_chat.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
-from ..hosted_chat.content_filters import (
+from ...hosted_chat.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
+from ...hosted_chat.content_filters import (
     filters_from_snapshot,
     inspect_content,
     model_message_fragments,
     validate_agent_instructions,
     validate_model_parameters,
 )
-from ..hosted_chat.database import SQLiteDatabase
-from ..hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
-from ..hosted_chat.generation_context import GenerationContextResolver
-from ..hosted_chat.generation_supervisor import GenerationCapacityExceeded
-from ..hosted_chat.generations import GenerationStore
-from ..hosted_chat.managed_skill_runtime import SKILL_TOOLS
-from ..hosted_chat.memory_tools import MEMORY_TOOLS
-from ..hosted_chat.message_media import project_message_media
-from ..hosted_chat.provider_common import ModelFinish, ModelThought, ModelUsage
-from ..hosted_chat.providers import stream_model, stream_model_with_tools
-from ..hosted_chat.sampling import validate_sampling
-from ..hosted_chat.schedule_occurrences import (
+from ...hosted_chat.database import SQLiteDatabase
+from ...hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
+from ...hosted_chat.generation_context import GenerationContextResolver
+from ...hosted_chat.generation_supervisor import GenerationCapacityExceeded
+from ...hosted_chat.generations import GenerationStore
+from ...hosted_chat.managed_skill_runtime import SKILL_TOOLS
+from ...hosted_chat.memory_tools import MEMORY_TOOLS
+from ...hosted_chat.message_media import project_message_media
+from ...hosted_chat.provider_common import ModelFinish, ModelThought, ModelUsage
+from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.sampling import validate_sampling
+from ...hosted_chat.schedule_occurrences import (
     ScheduleOccurrence,
     ScheduleOccurrences,
 )
-from ..hosted_chat.sleep_tool import SLEEP_TOOL_NAME
-from .hosted_chat_foreground_loop import safe_generation_error
-from .hosted_chat_generation_host import run_authenticated_generation
-from .hosted_chat_native_dispatch import ROOT_NATIVE_TOOLS
-from .runtime import ControlRuntime
+from ...hosted_chat.sleep_tool import SLEEP_TOOL_NAME
+from ..runtime import ControlRuntime
+from .foreground_loop import safe_generation_error
+from .generation_host import run_authenticated_generation
+from .native_dispatch import ROOT_NATIVE_TOOLS
 
 _MAX_OUTPUT_BYTES = 1024 * 1024
 _MAX_OUTPUT_TOKENS = 16384

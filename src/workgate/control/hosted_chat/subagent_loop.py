@@ -6,18 +6,18 @@ from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from importlib.util import find_spec
 
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
     run_agent_loop,
 )
-from ..hosted_chat.durable_tasks import DurableTaskRepository
-from ..hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ..hosted_chat.provider_common import ModelToolCall
-from ..hosted_chat.providers import stream_model, stream_model_with_tools
-from ..hosted_chat.subagent_scope import SubagentScope
-from ..hosted_chat.subagents import (
+from ...hosted_chat.durable_tasks import DurableTaskRepository
+from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.provider_common import ModelToolCall
+from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.subagent_scope import SubagentScope
+from ...hosted_chat.subagents import (
     MAX_SUBAGENT_DEPTH,
     SUBAGENT_TOOL_NAME,
     SubagentConfig,
@@ -25,8 +25,8 @@ from ..hosted_chat.subagents import (
     invoke_subagent,
     subagent_tools,
 )
-from .hosted_chat_graph_loop import run_native_graph
-from .hosted_chat_native_tool_node import NativeLoopToolNode
+from .graph_loop import run_native_graph
+from .native_tool_node import NativeLoopToolNode
 
 
 class ForegroundDelegation:
