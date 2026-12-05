@@ -14,7 +14,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-from ... import __version__
 from ...config.executor import ExecutorConfig
 from ...platform.posix.tmux import resolve_tmux
 from ...platform.process import run_bounded_capture
@@ -27,7 +26,7 @@ from ...schemas.result_models.session import (
     SessionToolProbe,
     SessionToolsEnvironment,
 )
-from ...version import package_version
+from ...version import __version__, package_version
 from ..browser import browser_capability_available
 from ..gui import gui_capability_available
 

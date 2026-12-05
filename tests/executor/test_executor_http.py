@@ -5,7 +5,6 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate import __version__
 from workgate.config.settings import Settings
 from workgate.control.executor_transport import ExecutorTransport
 from workgate.control.http.app import build_http_app
@@ -25,6 +24,7 @@ from workgate.protocol.executor import (
 )
 from workgate.protocol.ids import new_command_id, new_executor_id
 from workgate.protocol.pairing import PairApprovalRequest, PairDecision
+from workgate.version import __version__
 
 
 def _transport(tmp_path: Path) -> tuple[ExecutorTransport, str, str]:

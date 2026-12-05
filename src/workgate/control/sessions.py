@@ -9,7 +9,6 @@ from typing import Any, Literal
 
 from pydantic import JsonValue, TypeAdapter
 
-from .. import __version__
 from ..errors import (
     BrowserUnavailableError,
     GuiUnavailableError,
@@ -28,6 +27,7 @@ from ..protocol.executor import (
     SessionInventorySummary,
 )
 from ..protocol.ids import SessionId, new_session_id
+from ..version import __version__
 from .executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,

@@ -15,8 +15,8 @@ from typing import Any, Literal, get_origin
 
 import yaml
 
-from .. import __version__
 from ..app_paths import app_paths
+from ..version import __version__
 from .cli import cli_overrides_from_args
 from .roles import CONTROL_SETTING_NAMES, EXECUTOR_SETTING_NAMES
 from .settings import (

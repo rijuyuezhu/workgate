@@ -36,7 +36,7 @@ def main() -> int:
     version = project["version"]
 
     runtime = ast.parse(
-        (ROOT / "src/workgate/__init__.py").read_text(encoding="utf-8")
+        (ROOT / "src/workgate/version.py").read_text(encoding="utf-8")
     )
     versions = [
         assignment.value.value

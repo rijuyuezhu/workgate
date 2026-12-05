@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx
 
-from ... import __version__ as _WORKGATE_VERSION
+from ...version import __version__ as _WORKGATE_VERSION
 from ..web.network import provider_client
 from .provider_profiles import (
     _CHANNEL_PREFIX,

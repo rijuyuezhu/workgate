@@ -3,7 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate import __version__
 from workgate.control.executor_transport import ExecutorTransport
 from workgate.control.pairing import (
     ExecutorPairingError,
@@ -28,6 +27,7 @@ from workgate.protocol.pairing import (
     PairingExecutorMetadata,
     PairStartRequest,
 )
+from workgate.version import __version__
 
 
 class _Clock:

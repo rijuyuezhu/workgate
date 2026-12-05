@@ -10,7 +10,6 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 from starlette.routing import BaseRoute
 
-from ... import __version__
 from ...config.control import resolve_control_config
 from ...config.settings import get_settings
 from ...oauth.core.security import validate_public_oauth_configuration
@@ -22,6 +21,7 @@ from ...ui.http.routes import (
     initialize_ui_browser_transfer_state,
     ui_browser_session_authenticator,
 )
+from ...version import __version__
 from ..execution_context import ControlExecutionContextMiddleware
 from ..mcp.app import build_mcp
 from ..runtime import ControlRuntime, build_control_runtime

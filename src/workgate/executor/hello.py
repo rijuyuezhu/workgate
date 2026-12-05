@@ -2,7 +2,6 @@
 
 import platform
 
-from .. import __version__
 from ..config.executor import ExecutorConfig
 from ..protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
@@ -17,6 +16,7 @@ from ..protocol.executor import (
     ShellInventorySummary,
     TrustedOverlay,
 )
+from ..version import __version__
 from .browser import browser_capability_available
 from .gui import gui_capability_available
 from .path import resolve_default_workdir

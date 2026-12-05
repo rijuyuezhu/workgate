@@ -5,7 +5,6 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from workgate import __version__
 from workgate.config.settings import Settings
 from workgate.control import executors as executor_fleet_module
 from workgate.control.executor_transport import ExecutorTransportError
@@ -29,6 +28,7 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
 )
 from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate.version import __version__
 
 
 def _runtime(

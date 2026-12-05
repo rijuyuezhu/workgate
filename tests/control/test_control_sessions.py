@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 
-from workgate import __version__
 from workgate.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
@@ -38,6 +37,7 @@ from workgate.protocol.ids import (
     new_session_id,
     new_task_id,
 )
+from workgate.version import __version__
 
 
 def _state(tmp_path: Path) -> ControlState:
