@@ -3,7 +3,6 @@
 from starlette.routing import BaseRoute
 
 from ...config.control import ControlConfig
-from ...http.public_routes import public_http_routes
 from ...oauth.http.routes import oauth_public_routes
 from ...ui.http.routes import (
     UI_API_PREFIX,
@@ -29,6 +28,7 @@ from .hosted_chat_schedules import hosted_chat_schedule_routes
 from .hosted_chat_skills import hosted_chat_skill_routes
 from .hosted_chat_workspace import hosted_chat_workspace_routes
 from .integration_oauth import browser_mcp_oauth_routes
+from .public_routes import public_http_routes
 from .stream_routes import desktop_stream_routes, terminal_stream_routes
 
 

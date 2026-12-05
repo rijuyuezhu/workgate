@@ -7,9 +7,9 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..persistence import get_state_store
 from ..platform.path import path_lock_key
-from .private_files import private_file_lock
+from ..utils.private_files import private_file_lock
+from . import get_state_store
 
 
 @dataclass

@@ -12,7 +12,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from ..utils.path_locks import path_locks
+from ..persistence.path_locks import path_locks
 from .files import (
     FilesConfig,
     _delete_file_or_dir_local,

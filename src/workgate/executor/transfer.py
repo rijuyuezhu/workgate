@@ -25,6 +25,7 @@ from pydantic import (
 )
 
 from ..config.executor import ExecutorConfig
+from ..persistence.path_locks import path_lock, path_locks
 from ..platform.path import archive_member_key
 from ..protocol.transfer import (
     DEFAULT_TRANSFER_CHUNK_BYTES,
@@ -43,7 +44,6 @@ from ..schemas.result_models.transfer import (
     TransferUnpackArchiveOutput,
     TransferWriteChunkOutput,
 )
-from ..utils.path_locks import path_lock, path_locks
 from ..utils.private_files import atomic_write_private_text
 from .path import (
     display_path,

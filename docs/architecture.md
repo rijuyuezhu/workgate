@@ -71,7 +71,8 @@ graph TD
 3. **Zero module cycles & ratcheted package acyclicity**: File-level imports are strictly acyclic; top-level package 2-cycles are ratcheted down toward zero.
 4. **Role isolation**: `control` and `cli` remain importable without `executor` or native terminal/GUI dependencies.
 
-### Tracked Refactoring Debt (to be eliminated in Phase 1)
+### Current Architecture Status
 
-- **Upward edge (1)**: `oauth` (`L1`) → `ui` (`L2`)
-- **Package 2-cycles (5)**: `persistence <-> utils`, `colocate <-> main`, `control <-> http`, `control <-> ui`, `oauth <-> ui`
+- **Upward layer edges**: **0**
+- **Top-level package 2-cycles**: **0**
+- **File-level import cycles**: **0**

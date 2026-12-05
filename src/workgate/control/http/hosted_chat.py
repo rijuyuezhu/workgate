@@ -34,9 +34,8 @@ from ...hosted_chat.storage import WorkspaceRepository
 from ...hosted_chat.web_research import WEB_SEARCH_CAPABILITY
 from ...oauth.core.context import current_oauth_claims
 from ...oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set
-from ...oauth.http.middleware import revalidate_browser_session
 from ...oauth.protocol.token_codec import validate_bearer_token
-from ...ui.http.routes import UI_API_PREFIX
+from ...ui.http.routes import UI_API_PREFIX, revalidate_browser_session
 from ..hosted_chat_cancellation import sweep_native_cancellations
 from ..hosted_chat_event_host import tick_event_generations
 from ..hosted_chat_generation_host import run_authenticated_generation

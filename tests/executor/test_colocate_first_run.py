@@ -187,6 +187,17 @@ def test_temporary_control_is_unsupervised(monkeypatch):
     assert not hasattr(called[0], "_workgate_argv")
 
 
+def test_temporary_control_build_parser_registers_control_command():
+    from workgate.colocate import temporary_control
+
+    parsed = temporary_control._build_parser().parse_args(
+        ["control", "--config", "config.yaml"]
+    )
+    assert parsed.command == "control"
+    assert parsed.config == "config.yaml"
+    assert callable(parsed.handler)
+
+
 def test_colocate_service_conflict_stops_before_config_creation(
     tmp_path, monkeypatch
 ):

@@ -7,11 +7,11 @@ from pydantic import JsonValue
 from starlette.requests import Request
 from starlette.responses import Response
 
-from ...control.ui_executor import call_ui_executor
 from ...oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
 from .common import json_error as _json_error
 from .common import json_ok as _json_ok
 from .common import require_scopes as _require_scopes
+from .executor_client import call_ui_executor
 
 UI_FILE_PATH_MAX_BYTES = 4_096
 

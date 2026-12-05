@@ -151,12 +151,12 @@ def test_control_is_used_only_through_process_and_public_adapters() -> None:
 
     for importer, target in edges:
         assert (
-            importer == f"{_PACKAGE_NAME}.main"
+            importer
+            in {
+                f"{_PACKAGE_NAME}.main",
+                f"{_PACKAGE_NAME}.colocate.temporary_control",
+            }
             and target == f"{_PACKAGE_NAME}.control.cli"
-            or importer.startswith(f"{_PACKAGE_NAME}.http.")
-            and target.startswith(f"{_PACKAGE_NAME}.control.download")
-            or importer.startswith(f"{_PACKAGE_NAME}.ui.http.")
-            and target == f"{_PACKAGE_NAME}.control.ui_executor"
         ), (importer, target)
 
 
@@ -613,20 +613,8 @@ _MALH_LAYERS: dict[str, int] = {
 
 # Ratcheted architectural debt to be eliminated in Phase 1.
 # Tests fail both on new violations and on stale entries once fixed.
-_KNOWN_UPWARD_LAYER_EDGES: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("oauth", "ui"),
-    }
-)
-_KNOWN_PACKAGE_2CYCLES: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("colocate", "main"),
-        ("control", "http"),
-        ("control", "ui"),
-        ("oauth", "ui"),
-        ("persistence", "utils"),
-    }
-)
+_KNOWN_UPWARD_LAYER_EDGES: frozenset[tuple[str, str]] = frozenset()
+_KNOWN_PACKAGE_2CYCLES: frozenset[tuple[str, str]] = frozenset()
 
 
 def _top_level_package(module: str) -> str | None:

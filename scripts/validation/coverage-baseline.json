@@ -230,11 +230,6 @@
       "num_statements": 178,
       "percent_covered": 91.747573
     },
-    "src/workgate/control/runtime_types.py": {
-      "num_branches": 0,
-      "num_statements": 4,
-      "percent_covered": 100.0
-    },
     "src/workgate/control/session_copy.py": {
       "num_branches": 42,
       "num_statements": 180,
@@ -265,7 +260,7 @@
       "num_statements": 8,
       "percent_covered": 100.0
     },
-    "src/workgate/control/ui_executor.py": {
+    "src/workgate/ui/http/executor_client.py": {
       "num_branches": 4,
       "num_statements": 15,
       "percent_covered": 89.473684
@@ -565,7 +560,7 @@
       "num_statements": 0,
       "percent_covered": 100.0
     },
-    "src/workgate/http/downloads.py": {
+    "src/workgate/control/http/downloads.py": {
       "num_branches": 8,
       "num_statements": 45,
       "percent_covered": 100.0
@@ -575,7 +570,7 @@
       "num_statements": 18,
       "percent_covered": 90.0
     },
-    "src/workgate/http/public_routes.py": {
+    "src/workgate/control/http/public_routes.py": {
       "num_branches": 0,
       "num_statements": 6,
       "percent_covered": 100.0
@@ -1205,7 +1200,7 @@
       "num_statements": 10,
       "percent_covered": 100.0
     },
-    "src/workgate/utils/path_locks.py": {
+    "src/workgate/persistence/path_locks.py": {
       "num_branches": 12,
       "num_statements": 57,
       "percent_covered": 100.0
@@ -1220,7 +1215,7 @@
       "num_statements": 27,
       "percent_covered": 100.0
     },
-    "src/workgate/utils/runtime_identity.py": {
+    "src/workgate/persistence/runtime_identity.py": {
       "num_branches": 18,
       "num_statements": 71,
       "percent_covered": 84.269663
@@ -1255,9 +1250,9 @@
       "src/workgate/control/pairing.py",
       "src/workgate/control/state.py",
       "src/workgate/executor/tool_session/store.py",
+      "src/workgate/persistence/path_locks.py",
       "src/workgate/protocol/credentials.py",
       "src/workgate/ui/security.py",
-      "src/workgate/utils/path_locks.py",
       "src/workgate/utils/private_files.py"
     ],
     "critical_prefixes": [

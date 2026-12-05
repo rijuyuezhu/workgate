@@ -19,7 +19,10 @@ from ...oauth.http.middleware import AuthMiddleware
 from ...persistence import FileStateStore
 from ...protocol.executor import EXECUTOR_TRANSFER_PREFIX
 from ...tools.catalog import ToolCatalog
-from ...ui.http.routes import initialize_ui_browser_transfer_state
+from ...ui.http.routes import (
+    initialize_ui_browser_transfer_state,
+    ui_browser_session_authenticator,
+)
 from ..execution_context import ControlExecutionContextMiddleware
 from ..mcp.app import build_mcp
 from ..runtime import ControlRuntime, build_control_runtime
@@ -138,7 +141,11 @@ def build_http_app(
         ),
     )
     if settings.auth_mode != "none":
-        app.add_middleware(AuthMiddleware, public_routes=public_routes)
+        app.add_middleware(
+            AuthMiddleware,
+            public_routes=public_routes,
+            browser_auth=ui_browser_session_authenticator(),
+        )
     state_store = (
         runtime.state_store
         if runtime is not None

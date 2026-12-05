@@ -14,10 +14,10 @@ from pydantic import JsonValue
 from starlette.requests import Request
 from starlette.responses import Response
 
-from ...control.ui_executor import call_ui_executor
 from ...oauth.core.context import current_oauth_claims
 from ...oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
 from .common import json_error, json_ok, require_scopes
+from .executor_client import call_ui_executor
 from .file_download import _MAX_FILE_BYTES
 from .files import _executor_id_arg, _path_arg
 

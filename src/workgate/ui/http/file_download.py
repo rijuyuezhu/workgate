@@ -18,10 +18,10 @@ from pydantic import JsonValue
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 
-from ...control.ui_executor import call_ui_executor
 from ...oauth.core.scopes import SCOPE_SHELL_READ
 from ..security import UI_API_PREFIX
 from .common import json_error, json_ok, require_scopes
+from .executor_client import call_ui_executor
 from .files import _executor_id_arg, _path_arg
 
 _DOWNLOAD_CHUNK_BYTES = 256 * 1024
