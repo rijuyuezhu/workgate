@@ -80,9 +80,24 @@ The three large L2 runtimes decompose into domain subpackages:
 2. **Downward-only layer flow**: No lower layer may import from a higher layer.
 3. **Zero module cycles & ratcheted package acyclicity**: File-level imports are strictly acyclic; top-level package 2-cycles are ratcheted down toward zero.
 4. **Role isolation**: `control` and `cli` remain importable without `executor` or native terminal/GUI dependencies.
+5. **Target `uv` workspace package boundaries**: Enforces zero cross-package violations across the five planned distribution packages (`workgate-core`, `workgate-executor`, `workgate-hosted-chat`, `workgate-control`, `workgate-cli`).
+6. **Subpackage 2-cycle ratchet**: Prevents new mutual cycles between subpackages inside `control`, `executor`, and `hosted_chat`.
+
+### Target `uv` Workspace Split (Roadmap)
+
+All logical boundaries are already verified against the planned multi-package `uv` workspace layout (0 violations):
+
+| Distribution Package | Included Modules | Allowed Internal Dependencies |
+| :--- | :--- | :--- |
+| `workgate-core` | All L0 + L1 packages (`protocol`..`utils`, `config`..`tools`) | *(none)* |
+| `workgate-executor` | `executor` | `workgate-core` |
+| `workgate-hosted-chat` | `hosted_chat` | `workgate-core` |
+| `workgate-control` | `control`, `ui` | `workgate-core`, `workgate-hosted-chat` (optional) |
+| `workgate` (meta / CLI) | `main`, `cli`, `colocate` | `workgate-core`, `workgate-control`, `workgate-executor` |
 
 ### Current Architecture Status
 
 - **Upward layer edges**: **0**
 - **Top-level package 2-cycles**: **0**
 - **File-level import cycles**: **0**
+- **Future `uv` workspace boundary violations**: **0**
