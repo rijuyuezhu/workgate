@@ -45,7 +45,7 @@ def idle_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(runtime, "_build_reconnect_hello", reconnect_inventory)
     monkeypatch.setattr(
-        "workgate.executor.shell.authoritative_persistent_shell_ids_execute",
+        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         all_shells,
     )
     return runtime

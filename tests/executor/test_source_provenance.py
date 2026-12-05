@@ -13,7 +13,7 @@ from workgate import __version__
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.service import ExecutorServiceManager
-from workgate.executor.source_provenance import verified_source_checkout
+from workgate.executor.source.source_provenance import verified_source_checkout
 from workgate.protocol.executor import ExecutorRuntimeOwnership
 
 

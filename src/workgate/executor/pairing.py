@@ -140,7 +140,7 @@ async def persist_profile_and_validate(
         credential=pairing_result.credential,
     )
     profile_store.save(profile)
-    from .endpoint_migration import ExecutorEndpointMigrationStore
+    from .source.endpoint_migration import ExecutorEndpointMigrationStore
 
     ExecutorEndpointMigrationStore(
         profile_store.state_store, profile_store

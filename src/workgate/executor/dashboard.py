@@ -6,7 +6,7 @@ from typing import Any
 
 from ..config.executor import ExecutorConfig
 from ..version import diagnostic_version_info
-from .path import resolve_default_workdir
+from .fs.path import resolve_default_workdir
 from .system_telemetry import local_system_snapshot
 
 _MAX_ALERTS = 12

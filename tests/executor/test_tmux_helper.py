@@ -1,6 +1,6 @@
 import pytest
 
-import workgate.executor.shell as shell
+import workgate.executor.shell.shell as shell
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime

@@ -9,8 +9,8 @@ import pytest
 
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor import source_handoff
 from workgate.executor.service import ExecutorServiceManager
+from workgate.executor.source import source_handoff
 from workgate.platform.host import HostOS
 
 VERSION = "5.0.0a77"

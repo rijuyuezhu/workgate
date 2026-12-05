@@ -3,8 +3,8 @@
 from functools import partial
 from typing import Any
 
-from ..config.executor import ExecutorConfig
-from ..protocol.executor import (
+from ...config.executor import ExecutorConfig
+from ...protocol.executor import (
     JobInventorySummary,
     ReservedJobStartRequest,
     ReservedShellLookupRequest,
@@ -12,10 +12,12 @@ from ..protocol.executor import (
     ReservedShellStartRequest,
     ShellInventorySummary,
 )
-from ..schemas.result_models.shell import ListPersistentShellsOutput
+from ...schemas.result_models.shell import ListPersistentShellsOutput
+from ..errors import ExecutorResourceInventoryUnavailable
+from ..jobs import ExecutorJobService
+from ..tool_session.lifecycle import session_lifecycle_lock
+from ..tool_session.store import ToolSessionStore
 from .bash import bash_execute, run_python_code_execute
-from .errors import ExecutorResourceInventoryUnavailable
-from .jobs import ExecutorJobService
 from .shell import (
     authoritative_persistent_shell_ids_execute,
     kill_persistent_shell_execute,
@@ -26,8 +28,6 @@ from .shell import (
     send_persistent_shell_input_execute,
     start_persistent_shell_execute,
 )
-from .tool_session.lifecycle import session_lifecycle_lock
-from .tool_session.store import ToolSessionStore
 
 
 class ShellService:

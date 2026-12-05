@@ -4,11 +4,11 @@ from typing import Any, cast
 
 import pytest
 
-import workgate.executor.shell_service as shell_service_module
+import workgate.executor.shell.shell_service as shell_service_module
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.errors import ExecutorResourceInventoryUnavailable
-from workgate.executor.shell_service import ShellService
+from workgate.executor.shell.shell_service import ShellService
 from workgate.executor.tool_session.store import ToolSessionStore
 from workgate.schemas.result_models.shell import (
     KillPersistentShellOutput,

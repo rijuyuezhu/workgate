@@ -158,7 +158,7 @@ def test_posix_archive_names_keep_original_pathlib_normalization():
 
 
 def test_cross_platform_directory_listing_is_ordinary_pathlib(tmp_path):
-    from workgate.executor.files import FilesConfig, _list_files_local
+    from workgate.executor.fs.files import FilesConfig, _list_files_local
 
     folder = tmp_path / "directory"
     folder.mkdir()

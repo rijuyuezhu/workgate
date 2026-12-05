@@ -9,10 +9,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..persistence import StateStore
-from ..protocol.credentials import executor_credential_verifier
-from ..protocol.endpoint_migration import https_origin
-from .profile import ExecutorProfile, ExecutorProfileStore
+from ...persistence import StateStore
+from ...protocol.credentials import executor_credential_verifier
+from ...protocol.endpoint_migration import https_origin
+from ..profile import ExecutorProfile, ExecutorProfileStore
 
 _MIGRATION_MAX_BYTES = 16 * 1024
 EXECUTOR_ENDPOINT_MIGRATION_RETRY_S = 120.0

@@ -14,12 +14,12 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import __version__
-from ..config.executor import ExecutorConfig
-from ..platform.posix.tmux import resolve_tmux
-from ..platform.process import run_bounded_capture
-from ..platform.terminal import supports_raw_terminal_host
-from ..schemas.result_models.session import (
+from ... import __version__
+from ...config.executor import ExecutorConfig
+from ...platform.posix.tmux import resolve_tmux
+from ...platform.process import run_bounded_capture
+from ...platform.terminal import supports_raw_terminal_host
+from ...schemas.result_models.session import (
     SessionCapabilitiesEnvironment,
     SessionEnvironment,
     SessionLimits,
@@ -27,9 +27,9 @@ from ..schemas.result_models.session import (
     SessionToolProbe,
     SessionToolsEnvironment,
 )
-from ..version import package_version
-from .browser import browser_capability_available
-from .gui import gui_capability_available
+from ...version import package_version
+from ..browser import browser_capability_available
+from ..gui import gui_capability_available
 
 _PROBE_TIMEOUT_S = 1.5
 _POWERSHELL_PROBE_TIMEOUT_S = 10.0

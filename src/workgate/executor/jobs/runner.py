@@ -15,7 +15,7 @@ from ...jobs.logs import compact_log
 from ...platform.shell import shell_argv
 from ...utils.private_files import atomic_write_private_text
 from ...utils.processes import user_subprocess_env
-from ..bounded_runner import bounded_runner_argv
+from ..shell.bounded_runner import bounded_runner_argv
 
 
 def _utc() -> float:

@@ -20,7 +20,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
-from .errors import ExecutorOperationFailure
+from ..errors import ExecutorOperationFailure
 
 T = TypeVar("T")
 

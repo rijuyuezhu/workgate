@@ -7,7 +7,7 @@ import pytest
 
 from workgate.config.executor import ExecutorConfig, resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor import environment as env_ops
+from workgate.executor.shell import environment as env_ops
 from workgate.schemas.result_models.session import SessionToolProbe
 
 

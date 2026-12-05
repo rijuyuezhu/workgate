@@ -3,8 +3,8 @@ from typing import Any, cast
 
 import pytest
 
-import workgate.executor.transfer as transfer_ops
-import workgate.executor.transfer_composition as transfer_composition
+import workgate.executor.transfers.transfer as transfer_ops
+import workgate.executor.transfers.transfer_composition as transfer_composition
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime

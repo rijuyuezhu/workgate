@@ -8,11 +8,11 @@ import pytest
 
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor import source_handoff
 from workgate.executor.service import (
     ExecutorServiceManager,
     UnsupportedExecutorServiceError,
 )
+from workgate.executor.source import source_handoff
 from workgate.platform.host import HostOS
 from workgate.platform.windows_task import _literal
 from workgate.supervisor import PARENT_FD_ENV

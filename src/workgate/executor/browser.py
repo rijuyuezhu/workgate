@@ -25,7 +25,7 @@ from ..errors import BrowserUnavailableError
 from ..schemas.input_models.browser import BrowserActionsArg
 from ..utils.private_files import atomic_write_private_bytes
 from .errors import ExecutorOperationFailure
-from .path import display_path, prune_temp_dir
+from .fs.path import display_path, prune_temp_dir
 from .tool_session.store import ToolSessionStore
 
 _MAX_BROWSER_SESSIONS = 8

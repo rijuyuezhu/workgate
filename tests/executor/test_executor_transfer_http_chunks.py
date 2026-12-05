@@ -5,7 +5,7 @@ import hashlib
 import httpx
 import pytest
 
-import workgate.executor.transfer_http as transfer_http
+import workgate.executor.transfers.transfer_http as transfer_http
 from tests.executor.test_executor_transfer_http import _runtime
 
 

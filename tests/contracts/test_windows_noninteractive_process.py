@@ -45,7 +45,7 @@ def test_git_orientation_passes_windows_no_console_flag(monkeypatch, tmp_path):
 
 
 def test_environment_probe_passes_no_console_flag(monkeypatch):
-    import workgate.executor.environment as environment
+    import workgate.executor.shell.environment as environment
     import workgate.platform.process as process
 
     calls = []

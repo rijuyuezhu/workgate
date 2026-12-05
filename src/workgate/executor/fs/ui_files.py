@@ -12,7 +12,8 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from ..persistence.path_locks import path_locks
+from ...persistence.path_locks import path_locks
+from ..tool_session.store import ToolSessionStore, file_sha256
 from .files import (
     FilesConfig,
     _delete_file_or_dir_local,
@@ -23,7 +24,6 @@ from .files import (
     _write_file_local,
 )
 from .fs_runner import BlockingFilesystemRunner
-from .tool_session.store import ToolSessionStore, file_sha256
 
 UI_FILE_UPLOAD_MAX_BYTES = 2_000_000
 UI_FILE_PREVIEW_MAX_LINES = 400

@@ -32,22 +32,22 @@ from .agent import ExecutorAgentBridgeService
 from .browser import BrowserService
 from .dispatch import ExecutorDispatcher
 from .errors import ExecutorResourceInventoryUnavailable
-from .files import files_config_from_executor_config
-from .fs_runner import BlockingFilesystemRunner
+from .fs.files import files_config_from_executor_config
+from .fs.fs_runner import BlockingFilesystemRunner
+from .fs.path import resolve_default_workdir, resolve_path
+from .fs.ui_files import UiFilesService
 from .gui import GuiService, build_gui_service
-from .path import resolve_default_workdir, resolve_path
-from .peer_probe import PeerProbeManager, connect_peer_probe
-from .peer_receiver import PeerReceiverManager
-from .peer_sender import send_peer_transfer
 from .services import RuntimeServices, build_runtime_services
-from .shell_service import ShellService
+from .shell.shell_service import ShellService
 from .terminal.runtime import (
     TerminalRuntime,
     build_terminal_runtime,
     use_terminal_runtime,
 )
 from .tool_composition import build_executor_tool_dispatcher
-from .ui_files import UiFilesService
+from .transfers.peer_probe import PeerProbeManager, connect_peer_probe
+from .transfers.peer_receiver import PeerReceiverManager
+from .transfers.peer_sender import send_peer_transfer
 from .ui_terminals import UiTerminalsService
 
 logger = logging.getLogger(__name__)
@@ -64,10 +64,13 @@ if TYPE_CHECKING:
         ExecutorHelloResponse,
     )
     from .connection import ExecutorConnection, RuntimePolicyAction
-    from .endpoint_migration import EndpointMigrationController
     from .profile import ExecutorProfile, ExecutorProfileStore
-    from .runtime_update import ExecutorRuntimeState, ExecutorRuntimeStateStore
     from .sessions import ExecutorSessionService
+    from .source.endpoint_migration import EndpointMigrationController
+    from .source.runtime_update import (
+        ExecutorRuntimeState,
+        ExecutorRuntimeStateStore,
+    )
 
 
 def _peer_arg[T: (str, int, bool)](
@@ -145,7 +148,7 @@ class ExecutorRuntime:
     )
 
     def _runtime_state(self) -> ExecutorRuntimeState:
-        from .runtime_update import (
+        from .source.runtime_update import (
             ExecutorRuntimeState,
             detect_runtime_ownership,
         )
@@ -236,7 +239,7 @@ class ExecutorRuntime:
             )
         # Reconnect inventory covers session-owned resources; unowned WebUI
         # shells may also be alive. Query the existing authoritative backend.
-        from .shell import authoritative_persistent_shell_ids_execute
+        from .shell.shell import authoritative_persistent_shell_ids_execute
 
         with (
             use_role_config(self.config),
@@ -285,8 +288,8 @@ class ExecutorRuntime:
         """
         from ..platform.host import HostOS, host_os
         from ..protocol.executor import ExecutorRuntimeOwnership
-        from .runtime_update import ExecutorRuntimeUpdateStatus
         from .service import ExecutorServiceManager
+        from .source.runtime_update import ExecutorRuntimeUpdateStatus
 
         state = self._runtime_state()
         if (
@@ -344,7 +347,7 @@ class ExecutorRuntime:
         """Apply exact-version policy without mutating externally owned installs."""
         from ..protocol.executor import ExecutorRuntimeOwnership
         from .connection import RuntimePolicyAction
-        from .runtime_update import ExecutorRuntimeUpdateStatus
+        from .source.runtime_update import ExecutorRuntimeUpdateStatus
 
         state = self._runtime_state()
         if not policy.runtime_update_required:
@@ -515,7 +518,7 @@ class ExecutorRuntime:
             migration_record = None
             migration_store = None
             if profile_store is not None:
-                from .endpoint_migration import (
+                from .source.endpoint_migration import (
                     EndpointMigrationController,
                     ExecutorEndpointMigrationStore,
                 )
@@ -527,8 +530,10 @@ class ExecutorRuntime:
             if profile is not None and migration_store is not None:
                 from .connection import ExecutorConnection
                 from .control_client import ExecutorControlClient
-                from .endpoint_migration import EndpointMigrationController
                 from .profile import executor_run_lock
+                from .source.endpoint_migration import (
+                    EndpointMigrationController,
+                )
 
                 profile_lock.enter_context(
                     executor_run_lock(self.services.state_store)
@@ -976,7 +981,7 @@ class ExecutorRuntime:
                 raise RuntimeError(
                     "raw transfer requires a paired executor profile"
                 )
-            from .transfer_http import (
+            from .transfers.transfer_http import (
                 download_from_control,
                 upload_to_control,
             )
@@ -993,7 +998,10 @@ class ExecutorRuntime:
                 args,
             )
         if command.op in {"transfer.url_upload", "transfer.url_download"}:
-            from .transfer_http import download_from_url, upload_to_url
+            from .transfers.transfer_http import (
+                download_from_url,
+                upload_to_url,
+            )
 
             handler = (
                 upload_to_url
@@ -1127,7 +1135,7 @@ def build_executor_runtime(
     )
     browser_service = BrowserService(config, services.tool_session_store)
     gui_service = build_gui_service(config, services.tool_session_store)
-    from .runtime_update import ExecutorRuntimeStateStore
+    from .source.runtime_update import ExecutorRuntimeStateStore
 
     runtime_state_store = ExecutorRuntimeStateStore(services.state_store)
     fs_runner = BlockingFilesystemRunner()

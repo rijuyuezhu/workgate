@@ -4,13 +4,16 @@ import hashlib
 
 import pytest
 
-import workgate.executor.peer_receiver as receiver_module
-import workgate.executor.peer_sender as sender_module
+import workgate.executor.transfers.peer_receiver as receiver_module
+import workgate.executor.transfers.peer_sender as sender_module
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor.peer_sender import _validate_endpoint
 from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.transfer import TransferContext, transfer_finish_write
+from workgate.executor.transfers.peer_sender import _validate_endpoint
+from workgate.executor.transfers.transfer import (
+    TransferContext,
+    transfer_finish_write,
+)
 from workgate.protocol.executor import ExecutorCommand, TrustedOverlay
 from workgate.protocol.ids import new_command_id, new_session_id
 
@@ -316,7 +319,7 @@ async def test_sender_requires_exact_rpc_argument_types(
 
 @pytest.mark.asyncio
 async def test_sender_streams_packed_directory_archive(peer_runtimes):
-    from workgate.executor.transfer import transfer_pack_dir
+    from workgate.executor.transfers.transfer import transfer_pack_dir
 
     src, dst, src_sid, dst_sid, source_dir, dest_dir = peer_runtimes
     folder = source_dir / "folder"
