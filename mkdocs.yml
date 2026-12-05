@@ -48,7 +48,11 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
 
@@ -81,6 +85,7 @@ nav:
       - Configuration: reference/configuration.md
       - Tools: reference/tools.md
   - Development:
+      - Architecture: architecture.md
       - Development guide: development.md
       - Colocate from source: getting-started/colocate.md
       - Control service from source: getting-started/control-service.md
