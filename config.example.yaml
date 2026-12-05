@@ -48,7 +48,7 @@ auth_mode: "oauth"
 # requests still require OAuth.
 auth_bypass_localhost: false
 # Idle timeout for stateful Streamable HTTP MCP sessions in seconds.
-mcp_session_idle_timeout_s: 180
+mcp_session_idle_timeout_s: 1800
 # Maximum concurrent stateful Streamable HTTP MCP sessions.
 mcp_max_sessions: 1024
 # Externally reachable base URL used for OAuth metadata, callbacks, and generated links. If unset,
