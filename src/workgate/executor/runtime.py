@@ -34,11 +34,11 @@ from .dispatch import ExecutorDispatcher
 from .errors import ExecutorResourceInventoryUnavailable
 from .fs.files import files_config_from_executor_config
 from .fs.fs_runner import BlockingFilesystemRunner
-from .fs.path import resolve_default_workdir, resolve_path
 from .fs.ui_files import UiFilesService
 from .gui import GuiService, build_gui_service
+from .path import resolve_default_workdir, resolve_path
 from .services import RuntimeServices, build_runtime_services
-from .shell.shell_service import ShellService
+from .shell_service import ShellService
 from .terminal.runtime import (
     TerminalRuntime,
     build_terminal_runtime,

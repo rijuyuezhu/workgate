@@ -4,8 +4,8 @@ from typing import Any, cast
 import pytest
 
 from workgate.executor.fs.files_service import FilesService
-from workgate.executor.fs.workspace_connector import WorkspaceConnectorService
 from workgate.executor.search.service import SearchService
+from workgate.executor.workspace_connector import WorkspaceConnectorService
 
 
 class _FakeSearchService:

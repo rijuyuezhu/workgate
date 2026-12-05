@@ -16,7 +16,7 @@ from tests.support.sessions import (
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import build_mcp
-from workgate.executor.fs.path import temp_dir as _executor_temp_dir
+from workgate.executor.path import temp_dir as _executor_temp_dir
 from workgate.executor.transfers.transfer import TransferContext
 
 _TRANSFER_CONTEXT: TransferContext | None = None

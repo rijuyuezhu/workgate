@@ -8,9 +8,9 @@ from ..jobs.state import CONFIRMED_TERMINAL_STATUSES
 from ..protocol.executor import SessionInventorySummary
 from .errors import ExecutorOperationFailure
 from .fs.fs_runner import BlockingFilesystemRunner
-from .fs.path import resolve_default_workdir, resolve_path
+from .path import resolve_default_workdir, resolve_path
 from .session_orientation import change_session_workdir, session_output
-from .shell.shell_service import ShellService
+from .shell_service import ShellService
 from .tool_session.lifecycle import session_lifecycle_lock
 from .tool_session.store import ToolSessionStore, UnknownAgentSessionError
 

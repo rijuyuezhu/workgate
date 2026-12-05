@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ...jobs.persistence import job_runtime_dir
 from ...utils.private_files import atomic_write_private_text
-from .path import assert_text_input_size, prune_temp_dir, temp_dir
+from ..path import assert_text_input_size, prune_temp_dir, temp_dir
 
 
 async def write_temp_text_file(

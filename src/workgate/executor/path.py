@@ -4,8 +4,8 @@ import os
 import time
 from pathlib import Path
 
-from ...app_paths import ensure_private_directory
-from ...errors import PathNotFoundError
+from ..app_paths import ensure_private_directory
+from ..errors import PathNotFoundError
 
 
 def resolve_default_workdir(path: Path) -> Path:

@@ -55,7 +55,7 @@ from ...utils.processes import (
     user_subprocess_env,
     user_subprocess_env_name_blocked,
 )
-from ..fs.path import (
+from ..path import (
     display_path,
     resolve_default_workdir,
     resolve_path,

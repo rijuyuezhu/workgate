@@ -12,7 +12,7 @@ from ...errors import (
     SessionTerminationRequestedError,
 )
 from ...persistence import StateStore
-from ..fs.path import resolve_default_workdir, resolve_path
+from ..path import resolve_default_workdir, resolve_path
 from .records import (
     AgentSession,
     SnapshotRecord,

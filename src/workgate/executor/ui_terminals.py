@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .shell.shell_service import ShellService
+from .shell_service import ShellService
 
 
 class UiTerminalsService:

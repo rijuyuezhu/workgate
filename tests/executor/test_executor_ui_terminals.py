@@ -2,7 +2,7 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.executor.shell.shell_service import ShellService
+from workgate.executor.shell_service import ShellService
 from workgate.executor.ui_terminals import UiTerminalsService
 
 

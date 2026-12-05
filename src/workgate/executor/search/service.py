@@ -16,7 +16,7 @@ from ...schemas.result_models.search import (
 )
 from ..fs.files import read_file_explicit
 from ..fs.fs_runner import BlockingFilesystemRunner
-from ..fs.path import (
+from ..path import (
     display_path,
     resolve_default_workdir,
     resolve_path,

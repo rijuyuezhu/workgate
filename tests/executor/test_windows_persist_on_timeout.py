@@ -8,7 +8,7 @@ from tests.support.responses import python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import get_settings
-from workgate.executor.shell.shell_service import ShellService
+from workgate.executor.shell_service import ShellService
 from workgate.platform.windows_conpty import ConPtyRegistry, use_conpty_registry
 from workgate.protocol.ids import new_session_id
 

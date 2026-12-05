@@ -385,7 +385,7 @@
       "num_statements": 202,
       "percent_covered": 97.435897
     },
-    "src/workgate/executor/fs/path.py": {
+    "src/workgate/executor/path.py": {
       "num_branches": 10,
       "num_statements": 38,
       "percent_covered": 83.333333
@@ -440,7 +440,7 @@
       "num_statements": 599,
       "percent_covered": 83.773585
     },
-    "src/workgate/executor/shell/shell_service.py": {
+    "src/workgate/executor/shell_service.py": {
       "num_branches": 20,
       "num_statements": 93,
       "percent_covered": 92.920354
@@ -550,7 +550,7 @@
       "num_statements": 30,
       "percent_covered": 100.0
     },
-    "src/workgate/executor/fs/workspace_connector.py": {
+    "src/workgate/executor/workspace_connector.py": {
       "num_branches": 4,
       "num_statements": 21,
       "percent_covered": 100.0

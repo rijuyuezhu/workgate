@@ -708,13 +708,7 @@ _ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
 
 _KNOWN_SUBPACKAGE_2CYCLES: dict[str, frozenset[tuple[str, str]]] = {
     "control": frozenset({("http", "mcp")}),
-    "executor": frozenset(
-        {
-            ("fs", "search"),
-            ("fs", "tool_session"),
-            ("jobs", "shell"),
-        }
-    ),
+    "executor": frozenset(),
     "hosted_chat": frozenset(
         {
             ("actions", "approvals"),
