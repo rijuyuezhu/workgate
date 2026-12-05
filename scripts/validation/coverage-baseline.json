@@ -230,11 +230,6 @@
       "num_statements": 178,
       "percent_covered": 91.747573
     },
-    "src/workgate/control/runtime_types.py": {
-      "num_branches": 0,
-      "num_statements": 4,
-      "percent_covered": 100.0
-    },
     "src/workgate/control/session_copy.py": {
       "num_branches": 42,
       "num_statements": 180,
