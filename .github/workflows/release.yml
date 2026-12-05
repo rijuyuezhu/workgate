@@ -119,8 +119,8 @@ jobs:
           git diff --exit-code -- bun.lock
       - name: Stage Hosted Chat assets
         run: python scripts/release/stage-hosted-chat-assets.py
-      - name: Build wheel and source distribution
-        run: uv build
+      - name: Build workspace wheels and source distributions
+        run: uv build --all-packages
 
       - name: Check universal wheel and source distribution
         run: python scripts/validation/check-python-dist.py dist --require-hosted-chat-assets

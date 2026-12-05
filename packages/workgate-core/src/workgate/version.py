@@ -11,10 +11,12 @@ __version__ = "6.0.0a1"
 
 def package_version() -> str:
     """Return the installed distribution version, falling back to the source version."""
-    try:
-        return importlib_metadata.version("workgate")
-    except importlib_metadata.PackageNotFoundError:
-        return __version__
+    for distribution in ("workgate", "workgate-core"):
+        try:
+            return importlib_metadata.version(distribution)
+        except importlib_metadata.PackageNotFoundError:
+            continue
+    return __version__
 
 
 def version_info() -> dict[str, Any]:
