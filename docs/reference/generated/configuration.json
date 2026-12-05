@@ -406,7 +406,7 @@
           },
           "integer",
           {
-            "code": "180"
+            "code": "1800"
           },
           "Idle timeout for stateful Streamable HTTP MCP sessions in seconds."
         ],
@@ -2350,8 +2350,8 @@
     {
       "choices": [],
       "cli": "--mcp-session-idle-timeout-s",
-      "default": 180,
-      "default_display": "180",
+      "default": 1800,
+      "default_display": "1800",
       "description": "Idle timeout for stateful Streamable HTTP MCP sessions in seconds.",
       "env": "WORKGATE_MCP_SESSION_IDLE_TIMEOUT_S",
       "name": "mcp_session_idle_timeout_s",
