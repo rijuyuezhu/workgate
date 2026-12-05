@@ -213,7 +213,7 @@ def test_telemetry_does_not_depend_on_ui_or_transport_adapters() -> None:
     actual = frozenset(
         (importer, target)
         for importer, target in _local_imports()
-        if importer.startswith(f"{_PACKAGE_NAME}.telemetry")
+        if importer == f"{_PACKAGE_NAME}.executor.system_telemetry"
         and target.startswith(forbidden_prefixes)
     )
 
@@ -359,7 +359,6 @@ def test_control_shared_http_and_public_tools_do_not_read_executor_policy() -> (
     violations: list[tuple[str, int, str]] = []
     roots = (
         _PACKAGE_ROOT / "control",
-        _PACKAGE_ROOT / "http",
         _PACKAGE_ROOT / "tools" / "registry",
     )
     for root in roots:
@@ -592,7 +591,6 @@ _MALH_LAYERS: dict[str, int] = {
     "persistence": 0,
     # L1: Shared domain services & cross-cutting mechanisms
     "config": 1,
-    "telemetry": 1,
     "supervisor": 1,
     "audit": 1,
     "jobs": 1,
@@ -601,7 +599,6 @@ _MALH_LAYERS: dict[str, int] = {
     "tools": 1,
     # L2: Role runtimes & transport/UI adapters
     "control": 2,
-    "http": 2,
     "ui": 2,
     "executor": 2,
     "hosted_chat": 2,
