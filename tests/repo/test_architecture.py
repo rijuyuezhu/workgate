@@ -575,3 +575,105 @@ def test_config_layer_does_not_depend_on_runtime_role_packages() -> None:
     )
 
     assert actual == frozenset()
+
+
+# MALH (Modular, Acyclic, Layered, Hierarchical) architecture registry.
+# Every top-level package or module under src/workgate/ must be assigned a layer.
+_MALH_LAYERS: dict[str, int] = {
+    # L0: Core primitives (zero business/runtime dependencies)
+    "protocol": 0,
+    "schemas": 0,
+    "errors": 0,
+    "platform": 0,
+    "app_paths": 0,
+    "build_info": 0,
+    "version": 0,
+    "utils": 0,
+    "persistence": 0,
+    # L1: Shared domain services & cross-cutting mechanisms
+    "config": 1,
+    "telemetry": 1,
+    "supervisor": 1,
+    "audit": 1,
+    "jobs": 1,
+    "oauth": 1,
+    "agent_bridge": 1,
+    "tools": 1,
+    # L2: Role runtimes & transport/UI adapters
+    "control": 2,
+    "http": 2,
+    "ui": 2,
+    "executor": 2,
+    "hosted_chat": 2,
+    # L3: Entrypoints & composition root
+    "cli": 3,
+    "colocate": 3,
+    "main": 3,
+}
+
+# Ratcheted architectural debt to be eliminated in Phase 1.
+# Tests fail both on new violations and on stale entries once fixed.
+_KNOWN_UPWARD_LAYER_EDGES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("oauth", "ui"),
+    }
+)
+_KNOWN_PACKAGE_2CYCLES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("colocate", "main"),
+        ("control", "http"),
+        ("control", "ui"),
+        ("oauth", "ui"),
+        ("persistence", "utils"),
+    }
+)
+
+
+def _top_level_package(module: str) -> str | None:
+    parts = module.split(".")
+    if len(parts) < 2 or parts[0] != _PACKAGE_NAME:
+        return None
+    return parts[1]
+
+
+def _package_dependency_edges() -> set[tuple[str, str]]:
+    edges: set[tuple[str, str]] = set()
+    for importer, imported in _local_imports():
+        src_pkg = _top_level_package(importer)
+        dst_pkg = _top_level_package(imported)
+        if src_pkg and dst_pkg and src_pkg != dst_pkg:
+            edges.add((src_pkg, dst_pkg))
+    return edges
+
+
+def test_all_top_level_packages_have_explicit_malh_layer() -> None:
+    discovered = {
+        pkg
+        for module in _source_modules()
+        if (pkg := _top_level_package(module)) is not None
+    }
+    assert discovered == set(_MALH_LAYERS), (
+        f"Unclassified packages: {sorted(discovered - set(_MALH_LAYERS))}; "
+        f"stale entries: {sorted(set(_MALH_LAYERS) - discovered)}"
+    )
+
+
+def test_malh_layer_dependencies_flow_downward() -> None:
+    upward = {
+        (src, dst)
+        for src, dst in _package_dependency_edges()
+        if _MALH_LAYERS[dst] > _MALH_LAYERS[src]
+    }
+    assert upward == _KNOWN_UPWARD_LAYER_EDGES, (
+        f"New upward MALH violations: {sorted(upward - _KNOWN_UPWARD_LAYER_EDGES)}; "
+        f"fixed debt to remove: {sorted(_KNOWN_UPWARD_LAYER_EDGES - upward)}"
+    )
+
+
+def test_top_level_packages_have_no_untracked_mutual_cycles() -> None:
+    edges = _package_dependency_edges()
+    cycles = {(a, b) for a, b in edges if a < b and (b, a) in edges}
+    assert cycles == _KNOWN_PACKAGE_2CYCLES, (
+        f"New package 2-cycles: {sorted(cycles - _KNOWN_PACKAGE_2CYCLES)}; "
+        f"fixed cycles to remove: {sorted(_KNOWN_PACKAGE_2CYCLES - cycles)}"
+    )
