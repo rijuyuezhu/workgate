@@ -13,9 +13,9 @@ from pydantic import (
     model_validator,
 )
 
-from ..jobs.persistence import JOB_STORE_LEGACY_VERSIONS, JOB_STORE_VERSION
-from ..persistence import StateStore
-from ..protocol.ids import ExecutorId, PayloadId, SessionId
+from ...jobs.persistence import JOB_STORE_LEGACY_VERSIONS, JOB_STORE_VERSION
+from ...persistence import StateStore
+from ...protocol.ids import ExecutorId, PayloadId, SessionId
 from .payload_store import PayloadStore
 
 CHECKPOINT_STORE_VERSION = 2

@@ -97,7 +97,7 @@ def test_windows_lock_keys_fold_case_separators_and_dot_components():
 
 
 def test_control_download_filename_uses_executor_windows_basename():
-    from workgate.control.downloads import _safe_download_filename
+    from workgate.control.transfers.downloads import _safe_download_filename
 
     assert (
         _safe_download_filename(None, r"C:\Users\alice\Documents\graph.png")

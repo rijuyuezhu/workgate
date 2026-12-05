@@ -2,7 +2,7 @@ import importlib
 
 import pytest
 
-from workgate.control.object_store_transfer import (
+from workgate.control.transfers.object_store_transfer import (
     ObjectStoreDependencyError,
     ObjectStoreRouteUnavailable,
     S3ObjectTransferService,

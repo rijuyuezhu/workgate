@@ -5,8 +5,8 @@ from starlette.testclient import TestClient
 
 from workgate.control.executor_transport import ExecutorTransportError
 from workgate.control.http.request_limits import RequestBodyLimitMiddleware
-from workgate.control.payload_store import PayloadStore
-from workgate.control.transfer_gateway import ControlTransferGateway
+from workgate.control.transfers.payload_store import PayloadStore
+from workgate.control.transfers.transfer_gateway import ControlTransferGateway
 from workgate.protocol.errors import ProtocolErrorCode
 from workgate.protocol.executor import (
     EXECUTOR_TRANSFER_PREFIX,

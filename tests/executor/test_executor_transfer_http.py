@@ -9,8 +9,8 @@ from tests.support.sessions import build_tool_session_store
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.payload_store import PayloadStore
-from workgate.control.transfer_gateway import ControlTransferGateway
+from workgate.control.transfers.payload_store import PayloadStore
+from workgate.control.transfers.transfer_gateway import ControlTransferGateway
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.transfer import (
     TransferContext,

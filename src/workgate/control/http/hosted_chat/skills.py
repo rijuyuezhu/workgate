@@ -9,15 +9,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from ...hosted_chat.content_filters import ContentFilterBlocked
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.machine_permissions import require_machine_scope
-from ...hosted_chat.managed_skill_files import ManagedSkillFiles, skill_path
-from ...hosted_chat.managed_skill_import import import_skill
-from ...hosted_chat.managed_skills import ManagedSkills, SkillConflict
-from ...ui.http.routes import UI_API_PREFIX
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
+from ....hosted_chat.content_filters import ContentFilterBlocked
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.machine_permissions import require_machine_scope
+from ....hosted_chat.managed_skill_files import ManagedSkillFiles, skill_path
+from ....hosted_chat.managed_skill_import import import_skill
+from ....hosted_chat.managed_skills import ManagedSkills, SkillConflict
+from ....ui.http.routes import UI_API_PREFIX
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
 
 _PREFIX = UI_API_PREFIX + "/chat/skills"
 _MAX_BODY = 15 * 1024 * 1024

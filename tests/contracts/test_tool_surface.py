@@ -969,7 +969,7 @@ def test_http_get_query_params_are_type_coerced(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKGATE_AGENT_BRIDGE_ENABLED", "false")
     clear_settings_cache()
 
-    import workgate.control.downloads as download_ops
+    import workgate.control.transfers.downloads as download_ops
 
     clock = {"now": 1_000.0}
     monkeypatch.setattr(download_ops, "_now_s", lambda: clock["now"])

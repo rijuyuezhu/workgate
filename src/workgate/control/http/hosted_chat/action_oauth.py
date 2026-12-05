@@ -9,17 +9,17 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import BaseRoute, Route
 
-from ...hosted_chat.action_oauth_flow import (
+from ....hosted_chat.action_oauth_flow import (
     _CALLBACK,
     ActionOAuthFlows,
     callback_uri,
 )
-from ...hosted_chat.actions import ActionRepository
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.machine_permissions import require_machine_scope
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
-from .hosted_chat_actions import _body
+from ....hosted_chat.actions import ActionRepository
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.machine_permissions import require_machine_scope
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
+from .actions import _body
 
 _START = "/api/ui/chat/actions/oauth/start"
 _CALLBACK_HEADERS = {

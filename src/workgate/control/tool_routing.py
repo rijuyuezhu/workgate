@@ -14,12 +14,12 @@ from ..tools.declarative import DeclarativeToolRegistry, ToolDefinition
 from ..tools.machine import MACHINE_TOOL_NAMES
 from .agent_bridge import ControlAgentBridgeService
 from .audit import ControlAuditService
-from .downloads import ControlDownloadService
 from .executors import ControlExecutorFleetService
 from .jobs import ControlJobService
-from .session_copy import ControlSessionCopyService
 from .sessions import ControlSessionCoordinator
 from .task_state import ControlTaskService
+from .transfers.downloads import ControlDownloadService
+from .transfers.session_copy import ControlSessionCopyService
 
 _MACHINE_TOOL_NAMES = MACHINE_TOOL_NAMES
 _SESSION_CONTROL_TOOLS = frozenset(

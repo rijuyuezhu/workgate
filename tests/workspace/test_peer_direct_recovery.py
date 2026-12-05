@@ -14,7 +14,7 @@ import workgate.executor.peer_sender as sender_module
 from tests.workspace.test_session_copy import _fresh_cross_executor_service
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.control.session_copy import ControlSessionCopyService
+from workgate.control.transfers.session_copy import ControlSessionCopyService
 from workgate.executor.runtime import build_executor_runtime
 from workgate.persistence import use_state_store
 from workgate.protocol.executor import (

@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from ..app_paths import ensure_private_directory
-from ..protocol.ids import new_payload_id
+from ...app_paths import ensure_private_directory
+from ...protocol.ids import new_payload_id
 
 PAYLOAD_SUFFIX = ".bin"
 STAGING_SUFFIX = ".tmp"

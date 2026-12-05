@@ -6,13 +6,13 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ...hosted_chat.artifact_edits import ArtifactConflict, update_artifact
-from ...hosted_chat.content_filters import ContentFilterBlocked
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.machine_permissions import require_machine_scope
-from ...ui.http.routes import UI_API_PREFIX
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
+from ....hosted_chat.artifact_edits import ArtifactConflict, update_artifact
+from ....hosted_chat.content_filters import ContentFilterBlocked
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.machine_permissions import require_machine_scope
+from ....ui.http.routes import UI_API_PREFIX
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
 
 
 def hosted_chat_artifact_routes(runtime: ControlRuntime) -> list[Route]:

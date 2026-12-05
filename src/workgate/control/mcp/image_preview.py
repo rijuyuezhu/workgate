@@ -13,9 +13,9 @@ from mcp.types import ToolAnnotations
 from ...oauth.core.context import MissingOAuthScopeError, require_oauth_scopes
 from ...oauth.core.scopes import SCOPE_FILE_SHARE, SCOPE_SHELL_READ
 from ...tools.metadata import mcp_security_meta
-from ..download_store import ClaimedDownload, release_claim
-from ..downloads import DOWNLOAD_PREFIX, claim_download
 from ..runtime import ControlRuntime
+from ..transfers.download_store import ClaimedDownload, release_claim
+from ..transfers.downloads import DOWNLOAD_PREFIX, claim_download
 
 _RESOURCE = Path(__file__).with_name("image_preview.html")
 _RESOURCE_URI = "ui://workgate/image-preview.html"

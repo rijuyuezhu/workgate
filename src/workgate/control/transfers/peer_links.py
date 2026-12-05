@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from .executor_transport import ExecutorTransport
-from .state import ControlState
+from ..executor_transport import ExecutorTransport
+from ..state import ControlState
 
 _FRESH_SECONDS = 300
 _PROBE_TIMEOUT_SECONDS = 17
