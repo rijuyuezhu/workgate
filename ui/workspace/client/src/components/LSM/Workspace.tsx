@@ -20,6 +20,7 @@ import { useControllerQuery } from './hooks';
 import { nativeControlUrl } from './nativeControl';
 import Operations from './Operations';
 import WorkspaceJobs from './WorkspaceJobs';
+import { resolveWorkspaceMachine, workspaceMachineNames } from './workspaceMachines';
 import WorkspaceTerminal from './WorkspaceTerminal';
 
 type WorkspaceTab = 'files' | 'terminals' | 'jobs' | 'desktop' | 'sessions' | 'remotes' | 'audit';
@@ -63,30 +64,29 @@ export default function Workspace({ initialSection }: { initialSection?: string 
 
   const machinesQuery = useControllerQuery<{ machines?: MachineRow[] }>('machines', {}, { refetchInterval: 15000 });
   const machines = useMemo(() => machinesQuery.data?.machines ?? [], [machinesQuery.data]);
-  const machine = useMemo(() => {
-    if (selectedMachine && machines.some((m) => m.name === selectedMachine)) {
-      return selectedMachine;
-    }
-    return machines[0]?.name || 'local';
-  }, [machines, selectedMachine]);
+  const machineNames = useMemo(() => workspaceMachineNames(machines), [machines]);
+  const machine = useMemo(
+    () => resolveWorkspaceMachine(machines, selectedMachine),
+    [machines, selectedMachine],
+  );
 
   const filesQuery = useControllerQuery<{ path?: string; entries?: Entry[] }>(
     'files',
     { machine, path: cwd },
-    { enabled: tab === 'files' },
+    { enabled: tab === 'files' && !!machine },
   );
   const entries = filesQuery.data?.entries ?? [];
 
   const fileContent = useControllerQuery<{ content?: string; text?: string; path?: string }>(
     'files/read',
     { machine, path: selectedFile },
-    { enabled: tab === 'files' && !!selectedFile },
+    { enabled: tab === 'files' && !!machine && !!selectedFile },
   );
   const loadedText = fileContent.data?.content ?? fileContent.data?.text ?? '';
   const editorValue = draft !== null ? draft : loadedText;
 
   const saveFile = async () => {
-    if (!selectedFile || draft === null) {
+    if (!machine || !selectedFile || draft === null) {
       return;
     }
     setSaving(true);
@@ -110,6 +110,7 @@ export default function Workspace({ initialSection }: { initialSection?: string 
           <select
             aria-label={localize('com_lsm_section_remotes')}
             value={machine}
+            disabled={!machineNames.length}
             onChange={(e) => {
               setSelectedMachine(e.target.value);
               setCwd('');
@@ -118,15 +119,16 @@ export default function Workspace({ initialSection }: { initialSection?: string 
             }}
             className="rounded-lg border border-border-light bg-surface-secondary px-2 py-1 text-xs text-text-primary"
           >
-            {machines.length ? (
-              machines.map((m) => (
-                <option key={m.name} value={m.name}>
-                  {m.name}
-                </option>
-              ))
-            ) : (
-              <option value="local">local</option>
+            {!machine && (
+              <option value="">
+                {localize(machinesQuery.isLoading ? 'com_lsm_loading' : 'com_lsm_agent_machine_empty')}
+              </option>
             )}
+            {machineNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
           </select>
         </div>
         <nav aria-label={localize('com_lsm_workspace')} className="flex flex-wrap items-center gap-1">
@@ -164,6 +166,7 @@ export default function Workspace({ initialSection }: { initialSection?: string 
                 <input
                   type="text"
                   value={cwd}
+                  disabled={!machine}
                   onChange={(e) => setCwd(e.target.value)}
                   placeholder="/"
                   className="min-w-0 flex-1 rounded border border-border-light bg-surface-secondary px-2 py-1 font-mono text-xs"
@@ -171,6 +174,7 @@ export default function Workspace({ initialSection }: { initialSection?: string 
                 <button
                   type="button"
                   className={btn}
+                  disabled={!machine}
                   onClick={() => void filesQuery.refetch()}
                   title={localize('com_lsm_refresh')}
                 >
@@ -183,7 +187,12 @@ export default function Workspace({ initialSection }: { initialSection?: string 
                     {String(filesQuery.error)}
                   </p>
                 )}
-                {!entries.length && !filesQuery.error && (
+                {!machine && (
+                  <p className="p-2 text-text-secondary">
+                    {localize(machinesQuery.isLoading ? 'com_lsm_loading' : 'com_lsm_agent_machine_empty')}
+                  </p>
+                )}
+                {machine && !entries.length && !filesQuery.error && (
                   <p className="p-2 text-text-secondary">
                     {localize(filesQuery.isLoading ? 'com_lsm_loading' : 'com_lsm_nothing_to_display')}
                   </p>
@@ -251,8 +260,22 @@ export default function Workspace({ initialSection }: { initialSection?: string 
             </section>
           </div>
         )}
-        {tab === 'terminals' && <WorkspaceTerminal machine={machine} />}
-        {tab === 'jobs' && <WorkspaceJobs machine={machine} />}
+        {tab === 'terminals' &&
+          (machine ? (
+            <WorkspaceTerminal key={machine} machine={machine} />
+          ) : (
+            <p className="p-4 text-xs text-text-secondary">
+              {localize(machinesQuery.isLoading ? 'com_lsm_loading' : 'com_lsm_agent_machine_empty')}
+            </p>
+          ))}
+        {tab === 'jobs' &&
+          (machine ? (
+            <WorkspaceJobs key={machine} machine={machine} />
+          ) : (
+            <p className="p-4 text-xs text-text-secondary">
+              {localize(machinesQuery.isLoading ? 'com_lsm_loading' : 'com_lsm_agent_machine_empty')}
+            </p>
+          ))}
         {tab === 'desktop' && (
           <div className="h-full overflow-auto p-4">
             <Desktop />

@@ -786,3 +786,81 @@ async def test_runtime_error_paths_and_npm_install_lifecycle(
     )
     with pytest.raises(ValueError, match="Too many installed plugins"):
         await runtime.install(tmp_path, "pkg-65@1.0.0")
+
+
+@pytest.mark.asyncio
+async def test_open_account_serializes_concurrent_refresh_and_rejects_stale_snapshot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("WORKGATE_PROVIDER_PLUGIN_MANIFEST", raising=False)
+    monkeypatch.delenv(
+        "LOCAL_SHELL_MCP_PROVIDER_PLUGIN_MANIFEST", raising=False
+    )
+    repo = _repo(tmp_path)
+    plugin_id = await runtime.install(tmp_path, str(ACME))
+    connected = _parse_body(
+        (
+            await routes.handle_plugin_request(
+                repo,
+                tmp_path,
+                method="POST",
+                body={
+                    "action": "connect",
+                    "plugin": plugin_id,
+                    "provider": "acme",
+                    "method": 0,
+                    "name": "ConcurrentAcme",
+                    "answers": {"region": "local"},
+                    "api_key": "initial-key",
+                },
+            )
+        ).body
+    )
+    assert connected == {"name": "ConcurrentAcme"}
+
+    entered_first = asyncio.Event()
+    order: list[str] = []
+    second_seen_auth: dict[str, object] = {}
+
+    async def _first() -> None:
+        async with accounts.open_account(repo, "ConcurrentAcme") as (
+            host,
+            _catalog,
+            _value,
+            auth,
+        ):
+            assert auth["key"] == "initial-key"
+            order.append("first-enter")
+            entered_first.set()
+            await asyncio.sleep(0.05)
+            assert host.on_auth is not None
+            host.on_auth({"type": "api", "key": "rotated-key"})
+            order.append("first-exit")
+
+    async def _second() -> None:
+        await entered_first.wait()
+        async with accounts.open_account(repo, "ConcurrentAcme") as (
+            _host,
+            _catalog,
+            _value,
+            auth,
+        ):
+            order.append("second-enter")
+            second_seen_auth.update(auth)
+
+    await asyncio.gather(_first(), _second())
+    assert order == ["first-enter", "first-exit", "second-enter"]
+    assert second_seen_auth["key"] == "rotated-key"
+
+    # Rejects stale expected snapshot when channel identity/plugin/provider mismatches.
+    with pytest.raises(ValueError, match="Plugin channel changed"):
+        async with accounts.open_account(
+            repo,
+            "ConcurrentAcme",
+            expected={
+                "identity": "stale-identity",
+                "plugin": plugin_id,
+                "provider": "acme",
+            },
+        ):
+            pass  # pragma: no cover
