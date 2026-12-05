@@ -7,7 +7,7 @@ from ..config.executor import ExecutorConfig
 from ..jobs.state import CONFIRMED_TERMINAL_STATUSES
 from ..protocol.executor import SessionInventorySummary
 from .errors import ExecutorOperationFailure
-from .fs_runner import BlockingFilesystemRunner
+from .fs.fs_runner import BlockingFilesystemRunner
 from .path import resolve_default_workdir, resolve_path
 from .session_orientation import change_session_workdir, session_output
 from .shell_service import ShellService

@@ -6,18 +6,24 @@ import pytest
 
 from tests.hosted_chat.test_content_filters import _policy
 from tests.hosted_chat.test_installed_skill_runtime import state as state
-from workgate.control.hosted_chat_installed_skills import installed_result
-from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-from workgate.hosted_chat.durable_tasks import DurableTaskRepository
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.managed_skill_runtime import SKILL_TOOLS
-from workgate.hosted_chat.managed_skills import ManagedSkills
-from workgate.hosted_chat.manual_skills import manual_context, manual_skill_ids
-from workgate.hosted_chat.provider_common import ProviderConfig
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.control.hosted_chat.installed_skills import installed_result
+from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+from workgate.hosted_chat.agents.agent_runtime import (
+    AgentContext,
+    AgentLoopState,
+)
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate.hosted_chat.providers.provider_common import ProviderConfig
+from workgate.hosted_chat.skills.managed_skill_runtime import SKILL_TOOLS
+from workgate.hosted_chat.skills.managed_skills import ManagedSkills
+from workgate.hosted_chat.skills.manual_skills import (
+    manual_context,
+    manual_skill_ids,
+)
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 
 OWNER = "local-user"
 ADMISSION = {"scopes": ["shell:read"], "task_machine": None}

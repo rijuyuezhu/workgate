@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import workgate.executor.transfer as transfer_ops
+import workgate.executor.transfers.transfer as transfer_ops
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
@@ -17,7 +17,7 @@ from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import build_mcp
 from workgate.executor.path import temp_dir as _executor_temp_dir
-from workgate.executor.transfer import TransferContext
+from workgate.executor.transfers.transfer import TransferContext
 
 _TRANSFER_CONTEXT: TransferContext | None = None
 

@@ -10,7 +10,11 @@ from weakref import WeakValueDictionary
 
 import httpx
 
-from ..provider_profiles import _CHANNEL_PREFIX, _OWNER, ProviderRepository
+from ..providers.provider_profiles import (
+    _CHANNEL_PREFIX,
+    _OWNER,
+    ProviderRepository,
+)
 from .runtime import PluginError, open_plugin
 
 _CREDENTIAL_BINDING = "provider-plugin"

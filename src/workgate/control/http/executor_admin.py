@@ -36,7 +36,7 @@ from ..pairing import (
     ExecutorPairingService,
     PairingAttemptView,
 )
-from ..peer_links import LinkProbeBusy
+from ..transfers.peer_links import LinkProbeBusy
 
 
 class _IntegrationMoveBody(BaseModel):

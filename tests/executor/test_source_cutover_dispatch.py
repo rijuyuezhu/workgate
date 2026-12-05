@@ -7,10 +7,10 @@ import pytest
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.runtime_update import (
+from workgate.executor.service import ExecutorServiceManager
+from workgate.executor.source.runtime_update import (
     ExecutorRuntimeUpdateStatus,
 )
-from workgate.executor.service import ExecutorServiceManager
 from workgate.platform import host as host_module
 from workgate.platform.host import HostOS
 from workgate.protocol.executor import ExecutorRuntimeOwnership

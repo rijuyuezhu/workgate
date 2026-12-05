@@ -10,13 +10,13 @@ from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat import message_media
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.message_media import (
+from workgate.hosted_chat.attachments import message_media
+from workgate.hosted_chat.attachments.message_media import (
     detected_type,
     project_message_media,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

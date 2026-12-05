@@ -7,9 +7,9 @@ import time
 
 import pytest
 
-from workgate.hosted_chat import web_document_cache as cache
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.web_documents import parse_document
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.web import web_document_cache as cache
+from workgate.hosted_chat.web.web_documents import parse_document
 
 URL = "https://example.org/paper"
 

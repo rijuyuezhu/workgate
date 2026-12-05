@@ -13,18 +13,21 @@ from starlette.routing import BaseRoute
 from ... import __version__
 from ...config.control import resolve_control_config
 from ...config.settings import get_settings
-from ...http.request_limits import install_request_body_limit
 from ...oauth.core.security import validate_public_oauth_configuration
 from ...oauth.http.middleware import AuthMiddleware
 from ...persistence import FileStateStore
 from ...protocol.executor import EXECUTOR_TRANSFER_PREFIX
 from ...tools.catalog import ToolCatalog
-from ...ui.http.routes import initialize_ui_browser_transfer_state
+from ...ui.http.routes import (
+    initialize_ui_browser_transfer_state,
+    ui_browser_session_authenticator,
+)
 from ..execution_context import ControlExecutionContextMiddleware
 from ..mcp.app import build_mcp
 from ..runtime import ControlRuntime, build_control_runtime
 from ..server import run_uvicorn
 from .errors import install_error_handlers
+from .request_limits import install_request_body_limit
 from .shared_routes import control_http_routes
 
 
@@ -138,7 +141,11 @@ def build_http_app(
         ),
     )
     if settings.auth_mode != "none":
-        app.add_middleware(AuthMiddleware, public_routes=public_routes)
+        app.add_middleware(
+            AuthMiddleware,
+            public_routes=public_routes,
+            browser_auth=ui_browser_session_authenticator(),
+        )
     state_store = (
         runtime.state_store
         if runtime is not None

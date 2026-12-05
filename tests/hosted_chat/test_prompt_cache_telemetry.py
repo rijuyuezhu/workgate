@@ -1,10 +1,13 @@
 """Tests for prompt cache telemetry and tool token attribution (#456)."""
 
-from workgate.hosted_chat.context_budget import (
+from workgate.hosted_chat.context.context_budget import (
     context_usage_snapshot,
     provider_usage_snapshot,
 )
-from workgate.hosted_chat.provider_common import ModelUsage, _usage_frame
+from workgate.hosted_chat.providers.provider_common import (
+    ModelUsage,
+    _usage_frame,
+)
 
 
 def test_usage_frame_preserves_missing_vs_zero_cache_telemetry() -> None:

@@ -33,7 +33,7 @@ uv sync --locked --group dev --group docs
 uv run workgate --help
 ~~~
 
-For an example local Control and Executor setup, see [Run from a development checkout](getting-started/colocate.md#run-from-a-development-checkout).
+For an example local Control and Executor setup, see [Run from a development checkout](getting-started/install-options.md#run-from-a-development-checkout).
 
 After making a change, run the tests and checks relevant to it:
 

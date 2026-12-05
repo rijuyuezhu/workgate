@@ -10,13 +10,13 @@ from pathspec import PathSpec
 
 from ..platform.process import noninteractive_creationflags
 from ..schemas.result_models.secret_scan import SecretFinding, SecretScanOutput
-from .files import (
+from .fs.files import (
     FilesConfig,
     _display_file,
     _read_file_local,
     _resolve_file_path,
 )
-from .fs_runner import BlockingFilesystemRunner
+from .fs.fs_runner import BlockingFilesystemRunner
 from .tool_session.resolver import SessionResolver
 from .tool_session.store import ToolSessionStore
 

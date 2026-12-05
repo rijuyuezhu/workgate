@@ -8,8 +8,8 @@ import httpx
 import pytest
 
 from workgate import __version__
-from workgate.executor import source_stage
 from workgate.executor.service import ExecutorServiceManager
+from workgate.executor.source import source_stage
 
 SHA = "a" * 40
 ANNOTATED = "b" * 40

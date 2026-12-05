@@ -4,17 +4,29 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-from workgate.hosted_chat.attachment_deletion import AttachmentDeletionStore
-from workgate.hosted_chat.attachment_history import replay_tool_attachment
-from workgate.hosted_chat.attachment_uploads import publish_attachment
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
-from workgate.hosted_chat.storage import WorkspaceRepository
-from workgate.hosted_chat.tool_attachment_publication import (
+from workgate.hosted_chat.agents.agent_runtime import (
+    AgentContext,
+    AgentLoopState,
+)
+from workgate.hosted_chat.attachments.attachment_deletion import (
+    AttachmentDeletionStore,
+)
+from workgate.hosted_chat.attachments.attachment_history import (
+    replay_tool_attachment,
+)
+from workgate.hosted_chat.attachments.attachment_uploads import (
+    publish_attachment,
+)
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )
@@ -397,8 +409,8 @@ async def test_private_office_preview_is_bound_and_preserves_download(
     import hashlib
     from pathlib import Path
 
-    from workgate.control.http.hosted_chat_attachments import _office_preview
-    from workgate.hosted_chat.attachment_history import file_record
+    from workgate.control.http.hosted_chat.attachments import _office_preview
+    from workgate.hosted_chat.attachments.attachment_history import file_record
 
     db, store, job, checkpoint, call, _ = publication
     data = b"Name,Value\n<script>alert(1)</script>,42\n"
@@ -454,7 +466,7 @@ async def test_private_office_preview_is_bound_and_preserves_download(
             await _office_preview(db, "alice", ident, lambda: None)
         return
     if mode in {"delete_during", "revoke_during"}:
-        from workgate.control.http import hosted_chat_attachments as routes
+        from workgate.control.http.hosted_chat import attachments as routes
 
         revoked = False
         render = routes.buffer_to_office_html

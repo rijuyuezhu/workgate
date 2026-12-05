@@ -642,7 +642,9 @@ def test_missing_optional_regex_fails_closed_without_affecting_unconfigured_chat
     import builtins
 
     from workgate.hosted_chat.content_patterns import _compile
-    from workgate.hosted_chat.memory_protection import project_stored_memories
+    from workgate.hosted_chat.memory.memory_protection import (
+        project_stored_memories,
+    )
 
     original = builtins.__import__
 
@@ -671,10 +673,10 @@ def test_missing_optional_regex_fails_closed_without_affecting_unconfigured_chat
 
 
 def test_owned_admission_checks_policy_inside_transaction(tmp_path):
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.database import SQLiteDatabase
-    from workgate.hosted_chat.generations import GenerationStore
-    from workgate.hosted_chat.storage import WorkspaceRepository
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.generations.generations import GenerationStore
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
+    from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
     db = SQLiteDatabase(tmp_path)
     workspace = WorkspaceRepository(db)

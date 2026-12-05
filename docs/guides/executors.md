@@ -8,7 +8,7 @@ An **Executor** runs Workgate tools on a computer you choose. Each Executor conn
 2. Approve the pairing request in the Control WebUI under **Executors**.
 3. Start a Workgate session on that Executor to work in its project directory.
 
-If Workgate was installed from a development checkout, use the pairing procedure in [Colocate from source](../getting-started/colocate.md#run-from-a-development-checkout), substituting your Control HTTPS URL.
+If Workgate was installed from a development checkout, use the pairing procedure in [Run from a development checkout](../getting-started/install-options.md#run-from-a-development-checkout), substituting your Control HTTPS URL.
 
 A new source installation sets up the native user service. For an existing manually paired checkout:
 
@@ -61,6 +61,6 @@ On Niri, optional compositor-native keyboard and pointer settings can be enabled
 
 ## Upgrade or migrate
 
-For an existing managed source installation, use the [source upgrade instructions](https://github.com/rijuyuezhu/workgate/blob/main/deploy/source/README.md). To move an older executable installation, see [Migration](migrate-frozen.md). Keep the saved Executor identity and configuration when upgrading.
+For an existing managed source installation, use the [source upgrade instructions](https://github.com/rijuyuezhu/workgate/blob/main/deploy/source/README.md). Keep the saved Executor identity and configuration when upgrading.
 
 For errors, see [Troubleshooting](../troubleshooting.md).

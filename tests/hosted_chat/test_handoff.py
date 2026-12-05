@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.hosted_chat.handoff import (
+from workgate.hosted_chat.subagents.handoff import (
     PARENT,
     HandoffLimitError,
     HandoffRouting,

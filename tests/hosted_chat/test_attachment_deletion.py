@@ -3,9 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.attachment_deletion import AttachmentDeletionStore
-from workgate.hosted_chat.attachment_uploads import publish_attachment
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.attachments.attachment_deletion import (
+    AttachmentDeletionStore,
+)
+from workgate.hosted_chat.attachments.attachment_uploads import (
+    publish_attachment,
+)
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 def grant():
@@ -148,7 +152,7 @@ async def test_recover_crash_windows(tmp_path, phase, collision, both_links):
 
 @pytest.mark.asyncio
 async def test_legacy_agent_reference_not_orphaned(tmp_path):
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agents import AgentRepository
 
     database = SQLiteDatabase(tmp_path)
     ident, path = await make_file(database)

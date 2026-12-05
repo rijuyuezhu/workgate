@@ -4,13 +4,13 @@ import httpx
 import pytest
 
 from tests.support.hosted_chat_http import provider, runtime_for
-from workgate.control import hosted_chat_event_host as host
 from workgate.control.execution_context import control_execution_context
-from workgate.control.http import hosted_chat_events as routes
+from workgate.control.hosted_chat import event_host as host
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
+from workgate.control.http.hosted_chat import events as routes
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 

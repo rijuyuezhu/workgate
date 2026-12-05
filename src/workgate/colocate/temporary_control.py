@@ -1,8 +1,16 @@
 """Run a direct, unsupervised Control for local first-run pairing only."""
 
+import argparse
 import sys
 
-from ..main import _build_parser
+from ..control.cli import register_control_cli
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="workgate")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    register_control_cli(subparsers)
+    return parser
 
 
 def main() -> None:

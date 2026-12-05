@@ -4,19 +4,19 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.provider_profiles import (
+from workgate.hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
 )
-from workgate.hosted_chat.providers import (
+from workgate.hosted_chat.providers.providers import (
     bind_model_session,
     provider_config,
     stream_model,
 )
-from workgate.hosted_chat.sampling import validate_channel_sampling
-from workgate.hosted_chat.virtual_channels import reset_virtual_state
+from workgate.hosted_chat.providers.sampling import validate_channel_sampling
+from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.subagents.virtual_channels import reset_virtual_state
 
 
 def _repo(tmp_path: Path) -> ProviderRepository:
@@ -145,7 +145,8 @@ async def test_virtual_provider_config_and_stream_dispatch(
         yield "hello from virtual"
 
     monkeypatch.setattr(
-        "workgate.hosted_chat.providers.stream_virtual", fake_stream_virtual
+        "workgate.hosted_chat.providers.providers.stream_virtual",
+        fake_stream_virtual,
     )
     chunks = [
         chunk

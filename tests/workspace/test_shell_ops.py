@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from mcp.server.mcpserver.exceptions import ToolError
 
 import workgate.control.mcp.watchdogs as mcp_watchdogs
-import workgate.executor.shell as shell_ops
+import workgate.executor.shell.shell as shell_ops
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
 from tests.support.responses import (
@@ -26,7 +26,7 @@ from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.tool_timeouts import tool_timeout_s
-from workgate.executor.shell import (
+from workgate.executor.shell.shell import (
     _shared_tail_bytes,
     _subprocess_env,
     _tmux_session_name,
@@ -65,7 +65,7 @@ def test_bounded_runner_uses_trusted_absolute_script():
     assert argv[0] == sys.executable
     assert os.path.isabs(argv[1])
     assert argv[1].endswith(
-        os.path.join("workgate", "executor", "bounded_runner.py")
+        os.path.join("workgate", "executor", "shell", "bounded_runner.py")
     )
     assert "-m" not in argv
 
@@ -513,7 +513,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-import workgate.executor.shell as shell_ops
+import workgate.executor.shell.shell as shell_ops
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.config.executor import resolve_executor_config
 from workgate.executor.services import build_runtime_services
@@ -1220,7 +1220,9 @@ async def test_run_shell_command_timeout_includes_subprocess_spawn(
     ):
         await asyncio.sleep(5)
 
-    monkeypatch.setattr("workgate.executor.shell._spawn_process", hanging_spawn)
+    monkeypatch.setattr(
+        "workgate.executor.shell.shell._spawn_process", hanging_spawn
+    )
 
     result = await run_shell(_executor_config(), "echo never", timeout_s=1)
 
@@ -1441,7 +1443,7 @@ async def test_read_persistent_shell_preserves_ansi_only_when_requested(
             stdout="\x1b[32mready\x1b[0m",
         )
 
-    monkeypatch.setattr("workgate.executor.shell.tmux", fake_tmux)
+    monkeypatch.setattr("workgate.executor.shell.shell.tmux", fake_tmux)
 
     plain = await read_persistent_shell_output_execute(
         _executor_config(), "shell-1", 40
@@ -1473,7 +1475,7 @@ async def test_resize_persistent_shell_resizes_tmux_window(monkeypatch):
             command="tmux",
         )
 
-    monkeypatch.setattr("workgate.executor.shell.tmux", fake_tmux)
+    monkeypatch.setattr("workgate.executor.shell.shell.tmux", fake_tmux)
 
     result = await resize_persistent_shell_execute(
         _executor_config(), "shell-1", 180, 42
@@ -1518,7 +1520,7 @@ async def test_send_shell_invokes_tmux_promptly(monkeypatch):
             command="tmux",
         )
 
-    monkeypatch.setattr("workgate.executor.shell.tmux", fake_tmux)
+    monkeypatch.setattr("workgate.executor.shell.shell.tmux", fake_tmux)
 
     result = await asyncio.wait_for(
         send_persistent_shell_input_execute(
@@ -1716,7 +1718,7 @@ async def test_timeout_drains_output_from_late_registered_process(
 ):
     from types import SimpleNamespace
 
-    from workgate.executor import shell as shell_module
+    from workgate.executor.shell import shell as shell_module
 
     config = _executor_config(
         default_workdir=tmp_path,

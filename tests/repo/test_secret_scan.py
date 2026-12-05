@@ -5,8 +5,8 @@ import pytest
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings, clear_settings_cache
 from workgate.executor import secret_scan as secret_scan_module
-from workgate.executor.files import files_config_from_executor_config
-from workgate.executor.files_service import FilesService
+from workgate.executor.fs.files import files_config_from_executor_config
+from workgate.executor.fs.files_service import FilesService
 from workgate.executor.secret_scan import (
     SecretScanService,
     _is_placeholder_secret_match,

@@ -8,12 +8,12 @@ from typing import TypedDict
 
 import pytest
 
-import workgate.executor.peer_receiver as peer_module
+import workgate.executor.transfers.peer_receiver as peer_module
 from tests.support.sessions import build_tool_session_store
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor.peer_receiver import PeerReceiverManager
-from workgate.executor.transfer import (
+from workgate.executor.transfers.peer_receiver import PeerReceiverManager
+from workgate.executor.transfers.transfer import (
     TransferContext,
     transfer_begin_write,
     transfer_finish_write,
@@ -825,7 +825,7 @@ async def test_passively_retained_peer_receipts_expire_but_claimed_do_not(
 ):
     import time
 
-    from workgate.executor.transfer import (
+    from workgate.executor.transfers.transfer import (
         _PEER_UNCLAIMED_GRACE_S,
         _write_receipt_path,
         transfer_alloc_temp_path,
@@ -856,7 +856,7 @@ async def test_passively_retained_peer_receipts_expire_but_claimed_do_not(
         assert (receipt.get("peer_unclaimed_at") is None) == control_claimed
         original_time = time.time()
         monkeypatch.setattr(
-            "workgate.executor.transfer.time.time",
+            "workgate.executor.transfers.transfer.time.time",
             lambda: original_time + _PEER_UNCLAIMED_GRACE_S + 1,
         )
         transfer_alloc_temp_path(context=context)
@@ -884,7 +884,7 @@ async def test_control_claim_after_listener_expiry_clears_orphan_deadline(
 ):
     import time
 
-    from workgate.executor.transfer import (
+    from workgate.executor.transfers.transfer import (
         _PEER_UNCLAIMED_GRACE_S,
         _write_receipt_path,
         transfer_alloc_temp_path,
@@ -914,7 +914,7 @@ async def test_control_claim_after_listener_expiry_clears_orphan_deadline(
         assert isinstance(after, dict) and "peer_unclaimed_at" not in after
         now = time.time()
         monkeypatch.setattr(
-            "workgate.executor.transfer.time.time",
+            "workgate.executor.transfers.transfer.time.time",
             lambda: now + _PEER_UNCLAIMED_GRACE_S + 1,
         )
         transfer_alloc_temp_path(context=context)
@@ -927,7 +927,7 @@ async def test_control_claim_after_listener_expiry_clears_orphan_deadline(
 async def test_verified_peer_receipt_has_orphan_deadline_before_retirement(
     tmp_path, monkeypatch
 ):
-    from workgate.executor.transfer import _write_receipt_path
+    from workgate.executor.transfers.transfer import _write_receipt_path
 
     manager, context, sid, _ = _receiver(tmp_path, monkeypatch)
     tid = "copy_" + "j" * 22
@@ -960,8 +960,8 @@ async def test_gc_cannot_abort_peer_after_concurrent_control_claim(
 ):
     import time
 
-    import workgate.executor.transfer as transfer_module
-    from workgate.executor.transfer import (
+    import workgate.executor.transfers.transfer as transfer_module
+    from workgate.executor.transfers.transfer import (
         _PEER_UNCLAIMED_GRACE_S,
         _write_receipt_path,
         transfer_alloc_temp_path,

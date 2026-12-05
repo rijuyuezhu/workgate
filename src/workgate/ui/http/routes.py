@@ -492,3 +492,23 @@ def human_ui_routes(
         ),
     ]
     return [*public_routes, *protected_routes], public_routes
+
+
+def ui_browser_session_authenticator():
+    """Return browser session/CSRF hooks for injection into OAuth AuthMiddleware."""
+    from ...oauth.http.middleware import BrowserSessionAuthenticator
+    from ..security import is_ui_api_path
+    from .session import has_valid_ui_csrf, ui_session_claims
+
+    return BrowserSessionAuthenticator(
+        is_ui_api_path=is_ui_api_path,
+        session_claims=ui_session_claims,
+        has_valid_csrf=has_valid_ui_csrf,
+    )
+
+
+def revalidate_browser_session(request: Request) -> dict[str, object] | None:
+    """Recheck the browser session cookie for long-lived authenticated HTTP work."""
+    from .session import ui_session_claims
+
+    return ui_session_claims(request)

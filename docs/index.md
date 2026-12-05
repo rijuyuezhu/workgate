@@ -1,26 +1,21 @@
 # Workgate
 
-Use ChatGPT or another MCP client to work on your own machines: browse projects, edit files, run tests, use Git, and manage long-running tasks.
+Connect ChatGPT, Gemini, or any MCP client to workspaces on your own computers: inspect and edit files, run commands and tests, manage Git, and operate long-running tasks safely.
 
-Workgate has two parts: **Control** connects to your MCP client, and **Executor** performs work on a computer. Install both on one computer (**Colocate**) to start; add more Executors later.
+Workgate has two roles: **Control** serves the MCP endpoint, OAuth, WebUI, and optional Hosted Chat; **Executors** run on your workspace machines and connect outbound to Control. Start with both on one machine (**Colocate**), then add more Executors whenever you need them.
 
-## Get started
+## Start here
 
-1. [Quickstart](getting-started/quickstart.md) — install and make your first tool call.
-2. [Connect ChatGPT](getting-started/chatgpt-connector.md) or [another MCP client](getting-started/mcp-clients.md).
-3. [Add another computer](guides/executors.md) or [choose a deployment](getting-started/deployment.md).
+1. **[Quickstart](getting-started/quickstart.md)** — install Colocate and run your first tool call in 2 minutes.
+2. **[Connect a client](getting-started/clients.md)** — connect ChatGPT, Gemini Task mode, or a local MCP client.
+3. **[Install & deployment options](getting-started/install-options.md)** — choose channels, multi-machine layouts, or manage native services.
+4. **[Architecture](architecture.md)** — system topology and MALH module boundaries.
 
-## Use Workgate
+## Guides & Reference
 
-- [Common workflows](guides/common-workflows.md): typical workspace tasks.
-- [WebUI](guides/webui.md): sessions, tasks, files and settings.
-- [Skills and MCP integrations](guides/agent-bridge.md): extend available tools.
+- **Daily use**: [Common workflows](guides/common-workflows.md) · [WebUI](guides/webui.md) · [Hosted Chat](guides/hosted-chat.md) · [Executors](guides/executors.md) · [Skills & MCP integrations](guides/agent-bridge.md)
+- **Operations**: [VPS & HTTPS](getting-started/vps.md) · [Audit log](guides/audit-log.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md)
+- **Reference (auto-generated)**: [CLI](reference/cli.md) · [Configuration](reference/configuration.md) · [Tools](reference/tools.md)
 
-## Find help
-
-- [Troubleshooting](troubleshooting.md) when something doesn't work.
-- [Operations](getting-started/deployment.md) for remote hosting and service management.
-- [Reference](reference/cli.md) for the live CLI, settings and tools.
-- [Development](development.md) to work on the code.
-
-Executors run with the permissions of their operating-system account. See [Security](security.md) before granting workspace access.
+!!! warning "Permissions"
+    Executors run with the permissions of their OS account. Review [Security](security.md) before granting workspace access.

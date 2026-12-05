@@ -97,7 +97,7 @@ def test_windows_lock_keys_fold_case_separators_and_dot_components():
 
 
 def test_control_download_filename_uses_executor_windows_basename():
-    from workgate.control.downloads import _safe_download_filename
+    from workgate.control.transfers.downloads import _safe_download_filename
 
     assert (
         _safe_download_filename(None, r"C:\Users\alice\Documents\graph.png")
@@ -158,7 +158,7 @@ def test_posix_archive_names_keep_original_pathlib_normalization():
 
 
 def test_cross_platform_directory_listing_is_ordinary_pathlib(tmp_path):
-    from workgate.executor.files import FilesConfig, _list_files_local
+    from workgate.executor.fs.files import FilesConfig, _list_files_local
 
     folder = tmp_path / "directory"
     folder.mkdir()

@@ -15,9 +15,9 @@ from tests.support.paired import build_paired_http_app
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.control.state import ExecutorTrustRecord
-from workgate.executor import peer_probe
 from workgate.executor.connection import operation_error_from_exception
 from workgate.executor.runtime import build_executor_runtime
+from workgate.executor.transfers import peer_probe
 from workgate.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
@@ -349,7 +349,7 @@ def test_rpc_timeout_is_explicit_and_never_success(two_executors, monkeypatch):
 def test_cached_result_becomes_stale_without_network_retest(
     two_executors, monkeypatch
 ):
-    from workgate.control import peer_links
+    from workgate.control.transfers import peer_links
 
     pair = two_executors
     endpoint = "/api/ui/executors/peer-link"
@@ -417,7 +417,7 @@ def test_last_success_becomes_stale_when_executor_offline(two_executors):
 
 
 def test_probe_timeout_clears_active_state(two_executors, monkeypatch):
-    from workgate.control import peer_links
+    from workgate.control.transfers import peer_links
 
     pair = two_executors
 

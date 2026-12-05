@@ -11,14 +11,15 @@ import pytest
 
 from workgate.config.executor import ExecutorConfig, resolve_executor_config
 from workgate.config.settings import Settings, load_settings
-from workgate.executor import runtime_update, service
+from workgate.executor import service
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.executor.runtime_update import ExecutorRuntimeStateStore
 from workgate.executor.service import (
     ExecutorServiceManager,
     ExecutorServiceState,
     ExecutorServiceStatus,
 )
+from workgate.executor.source import runtime_update
+from workgate.executor.source.runtime_update import ExecutorRuntimeStateStore
 from workgate.protocol.credentials import new_executor_credential
 from workgate.protocol.executor import ExecutorRuntimeOwnership
 from workgate.protocol.ids import new_executor_id

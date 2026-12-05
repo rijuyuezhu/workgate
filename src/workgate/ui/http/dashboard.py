@@ -12,7 +12,6 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from ...build_info import normalize_build_info
-from ...control.ui_executor import call_ui_executor
 from ...oauth.core.scopes import SCOPE_SHELL_READ
 from ..dashboard import dashboard_snapshot
 from .common import (
@@ -23,6 +22,7 @@ from .common import (
 )
 from .common import json_ok as _json_ok
 from .common import require_scopes as _require_scopes
+from .executor_client import call_ui_executor
 
 UI_DASHBOARD_EXECUTOR_MAX_BYTES = 255
 _FLEET_RESOURCE_CONCURRENCY = 4

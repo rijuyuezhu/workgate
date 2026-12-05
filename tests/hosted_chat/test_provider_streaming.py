@@ -5,8 +5,8 @@ import json
 import httpx
 import pytest
 
-from workgate.hosted_chat import provider_common
-from workgate.hosted_chat.providers import (
+from workgate.hosted_chat.providers import provider_common
+from workgate.hosted_chat.providers.providers import (
     ModelFinish,
     ProviderConfig,
     stream_model,
@@ -310,13 +310,15 @@ async def test_unexpected_provider_and_upstream_http_failure_are_bounded(
 
 
 def test_explicit_profiles_resolve_all_four_protocols(tmp_path, monkeypatch):
-    from workgate.hosted_chat.credential_cipher import CredentialCipher
-    from workgate.hosted_chat.database import SQLiteDatabase
-    from workgate.hosted_chat.provider_profiles import ProviderRepository
-    from workgate.hosted_chat.providers import (
+    from workgate.hosted_chat.providers.provider_profiles import (
+        ProviderRepository,
+    )
+    from workgate.hosted_chat.providers.providers import (
         provider_config,
         selected_provider,
     )
+    from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
 
     db = SQLiteDatabase(tmp_path)
     repo = ProviderRepository(db, CredentialCipher(db))
@@ -406,7 +408,10 @@ def _mock_frames(monkeypatch, responses):
 
 @pytest.mark.asyncio
 async def test_openai_usage_fallback_only_before_output(monkeypatch):
-    from workgate.hosted_chat.providers import ModelThought, ModelUsage
+    from workgate.hosted_chat.providers.providers import (
+        ModelThought,
+        ModelUsage,
+    )
 
     cfg = ProviderConfig(
         "openai", "model", "https://gateway.invalid/v1/chat/completions", "key"
@@ -490,7 +495,7 @@ def _openai_call(index, identity, args):
 async def test_openai_never_releases_part_of_invalid_batch(
     monkeypatch, second, terminal
 ):
-    from workgate.hosted_chat.providers import (
+    from workgate.hosted_chat.providers.providers import (
         ModelToolCall,
         stream_model_with_tools,
     )
@@ -523,7 +528,7 @@ async def test_openai_never_releases_part_of_invalid_batch(
 
 @pytest.mark.asyncio
 async def test_openai_complete_parallel_tool_calls(monkeypatch):
-    from workgate.hosted_chat.providers import (
+    from workgate.hosted_chat.providers.providers import (
         ModelToolCall,
         ModelUsage,
         stream_model_with_tools,
@@ -573,11 +578,11 @@ async def test_openai_complete_parallel_tool_calls(monkeypatch):
 
 
 def test_confirmed_usage_and_sampling_policy():
-    from workgate.hosted_chat.provider_common import (
+    from workgate.hosted_chat.providers.provider_common import (
         _anthropic_omits_sampling_parameters,
         _usage_frame,
     )
-    from workgate.hosted_chat.providers import ModelUsage
+    from workgate.hosted_chat.providers.providers import ModelUsage
 
     usage = _usage_frame(
         "anthropic",
@@ -635,7 +640,7 @@ def test_account_and_arbitrary_query_are_not_activated():
 
 @pytest.mark.parametrize("event", ["invalid-json", []])
 async def test_openai_tool_stream_invalid_sse(monkeypatch, event):
-    from workgate.hosted_chat.providers import stream_model_with_tools
+    from workgate.hosted_chat.providers.providers import stream_model_with_tools
 
     _mock_frames(monkeypatch, [(200, [event])])
     config = ProviderConfig(
@@ -664,7 +669,7 @@ async def test_openai_text_stream_options(monkeypatch):
     config = ProviderConfig(
         "openai", "model", "https://provider.test/chat/completions", "secret"
     )
-    from workgate.hosted_chat.provider_common import ModelThought
+    from workgate.hosted_chat.providers.provider_common import ModelThought
 
     result = await _collect(
         stream_model(config, [], max_tokens=10, temperature=0.1, top_p=0.8)
@@ -676,7 +681,7 @@ async def test_openai_text_stream_options(monkeypatch):
 
 
 async def test_openai_tool_fragments_after_finish_are_not_released(monkeypatch):
-    from workgate.hosted_chat.providers import (
+    from workgate.hosted_chat.providers.providers import (
         ModelToolCall,
         stream_model_with_tools,
     )

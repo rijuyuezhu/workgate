@@ -5,16 +5,19 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import (
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.generations import GenerationConflict, GenerationStore
-from workgate.hosted_chat.provider_profiles import ProviderRepository
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.generations.generations import (
+    GenerationConflict,
+    GenerationStore,
+)
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
+from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

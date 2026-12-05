@@ -8,19 +8,22 @@ from mcp.types import CallToolResult
 
 from workgate.config.control import resolve_control_config
 from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control import downloads
-from workgate.control.download_snapshot import (
+from workgate.control.mcp.app import build_mcp
+from workgate.control.transfers import downloads
+from workgate.control.transfers.download_snapshot import (
     DownloadSnapshot,
     new_staging_path,
     open_private_staging,
 )
-from workgate.control.download_store import ClaimedDownload, release_claim
-from workgate.control.downloads import (
+from workgate.control.transfers.download_store import (
+    ClaimedDownload,
+    release_claim,
+)
+from workgate.control.transfers.downloads import (
     _register_snapshot,
     _revoke_file_link_owned,
     claim_download,
 )
-from workgate.control.mcp.app import build_mcp
 from workgate.persistence import FileStateStore, use_state_store
 
 

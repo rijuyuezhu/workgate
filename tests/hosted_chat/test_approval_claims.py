@@ -4,16 +4,25 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-from workgate.hosted_chat.approval_claims import ApprovalClaimStore
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import (
+from workgate.hosted_chat.agents.agent_runtime import (
+    AgentContext,
+    AgentLoopState,
+)
+from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
+from workgate.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.generations import GenerationConflict, GenerationStore
-from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.generations.generations import (
+    GenerationConflict,
+    GenerationStore,
+)
+from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 async def started(tmp_path, calls=None, *, agent_config=None):
@@ -21,7 +30,7 @@ async def started(tmp_path, calls=None, *, agent_config=None):
     store = GenerationStore(database)
     agent = None
     if agent_config is not None:
-        from workgate.hosted_chat.agents import AgentRepository
+        from workgate.hosted_chat.agents.agents import AgentRepository
 
         agent = AgentRepository(database).create(
             "alice", {"provider": "openai", "model": "m", **agent_config}
@@ -222,7 +231,9 @@ async def test_abort_pending_reuses_terminal_event_and_preserves_streamed_text(
 ):
     import json
 
-    from workgate.hosted_chat.durable_tasks import DurableTaskRepository
+    from workgate.hosted_chat.subagents.durable_tasks import (
+        DurableTaskRepository,
+    )
 
     database, generations, job, checkpoint, _, state, calls = await started(
         tmp_path
@@ -284,7 +295,9 @@ async def test_abort_pending_reuses_terminal_event_and_preserves_streamed_text(
 )
 @pytest.mark.asyncio
 async def test_expire_pending_only_unavailable_review(tmp_path, damage):
-    from workgate.hosted_chat.durable_tasks import DurableTaskRepository
+    from workgate.hosted_chat.subagents.durable_tasks import (
+        DurableTaskRepository,
+    )
 
     database, generations, job, checkpoint, _, _, calls = await started(
         tmp_path
@@ -498,12 +511,12 @@ async def test_question_requires_lone_exact_proposal_and_expires_without_dispatc
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", ["set_memory", "delete_memory"])
 async def test_memory_tool_exact_approval_atomic_replay(tmp_path, name):
-    from workgate.hosted_chat.memory import MemoryRepository
-    from workgate.hosted_chat.memory_tools import (
+    from workgate.hosted_chat.memory.memory import MemoryRepository
+    from workgate.hosted_chat.memory.memory_tools import (
         definitions,
         execute_memory_call,
     )
-    from workgate.hosted_chat.storage import WorkspaceRepository
+    from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
     args = (
         {"key": "style", "value": "Original."}
@@ -564,14 +577,14 @@ async def test_memory_tool_exact_approval_atomic_replay(tmp_path, name):
 
 @pytest.mark.asyncio
 async def test_memory_saved_agent_partition_and_live_capabilities(tmp_path):
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.memory import MemoryRepository
-    from workgate.hosted_chat.memory_tools import (
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.memory.memory import MemoryRepository
+    from workgate.hosted_chat.memory.memory_tools import (
         definitions,
         execute_memory_call,
         validate_call,
     )
-    from workgate.hosted_chat.storage import WorkspaceRepository
+    from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
     call = ModelToolCall(
         "memory", "set_memory", {"key": "style", "value": "Scoped value."}

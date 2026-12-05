@@ -8,15 +8,15 @@ from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.provider_common import (
+from workgate.hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelThought,
     ModelToolCall,
     ModelUsage,
 )
-from workgate.hosted_chat.provider_profiles import ProviderRepository
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
+from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.mark.parametrize(
@@ -298,8 +298,10 @@ def test_manual_compaction_anchored_http(tmp_path, monkeypatch, mode):
 def test_canonical_semantic_hints_only_reach_summary_request(
     tmp_path, monkeypatch
 ):
-    from workgate.hosted_chat.generation_actor_lease import ActorLease
-    from workgate.hosted_chat.generations import GenerationStore
+    from workgate.hosted_chat.generations.generation_actor_lease import (
+        ActorLease,
+    )
+    from workgate.hosted_chat.generations.generations import GenerationStore
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)

@@ -5,18 +5,18 @@ from typing import cast
 import pytest
 from typing_extensions import TypedDict
 
-from workgate.hosted_chat.checkpoints import EVENT_ACTOR_KEY
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import (
+from workgate.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.message_reducers import (
+from workgate.hosted_chat.graph.checkpoints import EVENT_ACTOR_KEY
+from workgate.hosted_chat.graph.message_reducers import (
     REMOVE_ALL_MESSAGES,
     agent_messages_reducer,
     create_remove_all_message,
     messages_state_reducer,
 )
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 def test_message_ids_types_clear_and_replacements():
@@ -72,7 +72,9 @@ def owned(tmp_path):
     pytest.importorskip("langgraph")
     from langchain_core.runnables import RunnableConfig
 
-    from workgate.hosted_chat.graph_checkpoint import OwnedGraphCheckpointer
+    from workgate.hosted_chat.graph.graph_checkpoint import (
+        OwnedGraphCheckpointer,
+    )
 
     db = SQLiteDatabase(tmp_path)
     with db.connect() as conn:
@@ -103,7 +105,9 @@ async def test_typed_tuples_async_writes_filters_and_owner_fence(owned):
     from langgraph.checkpoint.base import empty_checkpoint
     from langgraph.types import Send
 
-    from workgate.hosted_chat.graph_checkpoint import OwnedGraphCheckpointer
+    from workgate.hosted_chat.graph.graph_checkpoint import (
+        OwnedGraphCheckpointer,
+    )
 
     db, lease, saver, config = owned
     assert saver.get_tuple(config) is None
@@ -166,7 +170,9 @@ class GraphState(TypedDict):
 async def test_real_langgraph_resume_does_not_repeat_completed_node(owned):
     from langgraph.graph import END, START, StateGraph
 
-    from workgate.hosted_chat.graph_checkpoint import OwnedGraphCheckpointer
+    from workgate.hosted_chat.graph.graph_checkpoint import (
+        OwnedGraphCheckpointer,
+    )
 
     db, lease, saver, config = owned
     calls = []

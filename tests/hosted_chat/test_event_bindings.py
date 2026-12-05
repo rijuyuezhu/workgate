@@ -4,14 +4,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.event_bindings import EventBindings, live_binding
-from workgate.hosted_chat.event_envelope import EventConflict
-from workgate.hosted_chat.event_source_keys import EventSourceKeys
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.events.event_bindings import (
+    EventBindings,
+    live_binding,
+)
+from workgate.hosted_chat.events.event_envelope import EventConflict
+from workgate.hosted_chat.events.event_source_keys import EventSourceKeys
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

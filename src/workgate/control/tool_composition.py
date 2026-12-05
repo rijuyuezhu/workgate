@@ -4,13 +4,13 @@ from ..config.control import ControlConfig
 from ..tools.catalog import ToolCatalog, build_tool_catalog
 from .agent_bridge import ControlAgentBridgeService
 from .audit import ControlAuditService
-from .downloads import ControlDownloadService
 from .executors import ControlExecutorFleetService
 from .jobs import ControlJobService
-from .session_copy import ControlSessionCopyService
 from .sessions import ControlSessionCoordinator
 from .task_state import ControlTaskService
 from .tool_routing import ControlToolRouter, route_control_registry
+from .transfers.downloads import ControlDownloadService
+from .transfers.session_copy import ControlSessionCopyService
 
 
 def build_control_tool_catalog(

@@ -9,7 +9,7 @@ import pytest
 from tests.support.hosted_chat_http import runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 
@@ -146,7 +146,9 @@ async def test_attachment_http_validation_and_private_path(
             await client.request("DELETE", PREFIX, json={"file_ids": [None]})
         ).status_code == 400
         assert (await client.get(PREFIX)).json() == []
-        from workgate.control.http import hosted_chat_attachments
+        from workgate.control.http.hosted_chat import (
+            attachments as hosted_chat_attachments,
+        )
 
         monkeypatch.setattr(hosted_chat_attachments, "MAX_ATTACHMENT_BYTES", 4)
         oversized = await client.post(

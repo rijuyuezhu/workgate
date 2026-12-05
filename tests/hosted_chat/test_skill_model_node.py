@@ -6,27 +6,30 @@ import pytest
 
 from tests.hosted_chat.test_content_filters import _policy
 from tests.support.hosted_chat_http import runtime_for
-from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-from workgate.hosted_chat.agent_runtime import (
+from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
-from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.durable_tasks import DurableTaskRepository
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.managed_skill_files import ManagedSkillFiles
-from workgate.hosted_chat.managed_skill_runtime import (
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
+from workgate.hosted_chat.skills.managed_skill_files import ManagedSkillFiles
+from workgate.hosted_chat.skills.managed_skill_runtime import (
     SKILL_TOOLS,
     validate_skill_call,
 )
-from workgate.hosted_chat.managed_skills import ManagedSkills
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.skills.managed_skills import ManagedSkills
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 
 OWNER = "local-user"
 

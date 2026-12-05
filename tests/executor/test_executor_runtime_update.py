@@ -5,10 +5,10 @@ import pytest
 
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
-from workgate.executor import runtime_update
 from workgate.executor.connection import RuntimePolicyAction
 from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.runtime_update import (
+from workgate.executor.source import runtime_update
+from workgate.executor.source.runtime_update import (
     ExecutorRuntimeStateStore,
     ExecutorRuntimeUpdateStatus,
 )

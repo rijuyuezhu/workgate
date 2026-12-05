@@ -2,15 +2,15 @@
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.machine_permissions import (
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.tools.machine_permissions import (
     agent_access_policy,
     effective_machine_access,
     machine_access_context,
     machine_policy,
     resolve_agent_ceiling,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET
 
 EXEC_A = "exec_aaaaaaaaaaaaaaaaaaaaaa"

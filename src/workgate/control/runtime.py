@@ -8,21 +8,21 @@ from dataclasses import dataclass, field
 
 from ..config.control import ControlConfig, resolve_control_config
 from ..config.settings import Settings
-from ..hosted_chat.checkpoints import (
+from ..hosted_chat.generations.generation_event_retention import (
+    serve_generation_event_retention,
+)
+from ..hosted_chat.generations.generation_supervisor import GenerationSupervisor
+from ..hosted_chat.graph.checkpoints import (
     migrate_legacy_checkpoint_database,
     serve_checkpoint_maintenance,
 )
-from ..hosted_chat.credential_cipher import CredentialCipher
-from ..hosted_chat.database import DB_NAME, SQLiteDatabase
-from ..hosted_chat.generation_event_retention import (
-    serve_generation_event_retention,
-)
-from ..hosted_chat.generation_supervisor import GenerationSupervisor
-from ..hosted_chat.model_discovery import (
+from ..hosted_chat.providers.model_discovery import (
     REFRESH_INTERVAL,
     refresh_model_channels,
 )
-from ..hosted_chat.provider_profiles import ProviderRepository
+from ..hosted_chat.providers.provider_profiles import ProviderRepository
+from ..hosted_chat.storage.credential_cipher import CredentialCipher
+from ..hosted_chat.storage.database import DB_NAME, SQLiteDatabase
 from ..jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_last_activity_for_sessions,
@@ -35,21 +35,21 @@ from ..tools.catalog import ToolCatalog
 from ..ui.http.live_state import HumanUiRuntime, build_human_ui_runtime
 from .agent_bridge import ControlAgentBridgeService
 from .audit import ControlAuditService
-from .downloads import ControlDownloadService
 from .executor_transport import ExecutorTransport
 from .executors import ControlExecutorFleetService
 from .jobs import ControlJobService
-from .object_store_transfer import S3ObjectTransferService
 from .pairing import ExecutorPairingService
-from .payload_store import PayloadStore
-from .peer_links import ControlPeerLinkService
-from .session_copy import ControlSessionCopyService
 from .sessions import ControlSessionCoordinator
 from .state import ControlState
 from .streams import ControlStreamHub
 from .task_state import ControlTaskService
 from .tool_composition import build_control_tool_catalog
-from .transfer_gateway import ControlTransferGateway
+from .transfers.downloads import ControlDownloadService
+from .transfers.object_store_transfer import S3ObjectTransferService
+from .transfers.payload_store import PayloadStore
+from .transfers.peer_links import ControlPeerLinkService
+from .transfers.session_copy import ControlSessionCopyService
+from .transfers.transfer_gateway import ControlTransferGateway
 
 logger = logging.getLogger(__name__)
 

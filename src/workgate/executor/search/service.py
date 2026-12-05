@@ -14,8 +14,8 @@ from ...schemas.result_models.search import (
     GrepSearchOutput,
     TreeViewOutput,
 )
-from ..files import read_file_explicit
-from ..fs_runner import BlockingFilesystemRunner
+from ..fs.files import read_file_explicit
+from ..fs.fs_runner import BlockingFilesystemRunner
 from ..path import (
     display_path,
     resolve_default_workdir,

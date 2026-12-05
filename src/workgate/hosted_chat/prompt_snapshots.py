@@ -6,11 +6,11 @@ import sqlite3
 from collections.abc import Callable
 from typing import Any
 
-from .database import SQLiteDatabase
-from .managed_skills import skill_states
-from .memory import agent_partition
-from .memory_protection import configured_filters
-from .storage import WorkspaceRepository
+from .memory.memory import agent_partition
+from .memory.memory_protection import configured_filters
+from .skills.managed_skills import skill_states
+from .storage.database import SQLiteDatabase
+from .storage.storage import WorkspaceRepository
 
 
 def _scope_identity(

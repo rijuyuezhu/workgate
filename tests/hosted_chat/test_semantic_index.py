@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.semantic_index import (
+from workgate.hosted_chat.storage.semantic_index import (
     SemanticSnapshot,
     render_compaction_semantic_index,
     snapshot_compaction_semantic_index,
@@ -229,7 +229,7 @@ def test_coverage_balanced_large_index_restores_source_order():
 
 
 def test_semantic_index_invalid_inputs_are_bounded_or_elided():
-    import workgate.hosted_chat.semantic_index as impl
+    import workgate.hosted_chat.storage.semantic_index as impl
 
     snapshot = impl.snapshot_compaction_semantic_index(
         [None, 1, "not an entry"]

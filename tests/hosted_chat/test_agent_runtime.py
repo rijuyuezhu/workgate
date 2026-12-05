@@ -7,14 +7,17 @@ import json
 import httpx
 import pytest
 
-from workgate.hosted_chat.agent_runtime import (
+from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
     ToolBatchOutput,
     run_agent_loop,
 )
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
 
 
 def profile(name="root"):
@@ -396,7 +399,7 @@ async def test_provider_failure_and_cancellation_propagate_without_fabricating_m
 async def test_disconnect_after_completed_tools_retries_model_without_repeating_tools(
     monkeypatch,
 ):
-    from workgate.hosted_chat import agent_runtime
+    from workgate.hosted_chat.agents import agent_runtime
 
     monkeypatch.setattr(agent_runtime, "_MODEL_RETRY_DELAYS", (0, 0))
     state = AgentLoopState(
@@ -454,7 +457,7 @@ async def test_disconnect_after_completed_tools_retries_model_without_repeating_
     "status,retries", [(429, True), (503, True), (401, False), (400, False)]
 )
 async def test_retry_only_transient_http_statuses(monkeypatch, status, retries):
-    from workgate.hosted_chat import agent_runtime
+    from workgate.hosted_chat.agents import agent_runtime
 
     monkeypatch.setattr(agent_runtime, "_MODEL_RETRY_DELAYS", (0, 0))
     state = AgentLoopState(AgentContext(profile(), []), [])
@@ -497,7 +500,7 @@ async def test_retry_only_transient_http_statuses(monkeypatch, status, retries):
 async def test_disconnect_after_visible_text_never_replays_model_output(
     monkeypatch,
 ):
-    from workgate.hosted_chat import agent_runtime
+    from workgate.hosted_chat.agents import agent_runtime
 
     monkeypatch.setattr(agent_runtime, "_MODEL_RETRY_DELAYS", (0, 0))
     state = AgentLoopState(AgentContext(profile(), []), [])
@@ -529,7 +532,7 @@ async def test_disconnect_after_visible_text_never_replays_model_output(
 async def test_repeated_empty_disconnects_fail_after_bounded_attempts(
     monkeypatch,
 ):
-    from workgate.hosted_chat import agent_runtime
+    from workgate.hosted_chat.agents import agent_runtime
 
     monkeypatch.setattr(agent_runtime, "_MODEL_RETRY_DELAYS", (0, 0))
     state = AgentLoopState(AgentContext(profile(), []), [])
@@ -686,7 +689,7 @@ async def test_suspend_then_resume_same_checkpoint_advances_without_another_prop
 
 @pytest.mark.asyncio
 async def test_reasoning_signature_and_redaction_are_kept_out_of_answer_text():
-    from workgate.hosted_chat.provider_common import ModelThought
+    from workgate.hosted_chat.providers.provider_common import ModelThought
 
     state = AgentLoopState(
         AgentContext(profile(), [{"name": "file_read"}]),
@@ -820,7 +823,7 @@ async def test_preflight_replacement_is_validated_before_checkpoint():
 
 @pytest.mark.asyncio
 async def test_no_progress_guard_ignores_provider_correlation_ids():
-    from workgate.hosted_chat.agent_runtime import RuntimeSafetyError
+    from workgate.hosted_chat.agents.agent_runtime import RuntimeSafetyError
 
     state = AgentLoopState(AgentContext(profile(), [{"name": "read"}]), [])
     calls = []

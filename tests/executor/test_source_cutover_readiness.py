@@ -48,7 +48,7 @@ def idle_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         return set()
 
     monkeypatch.setattr(
-        "workgate.executor.shell.authoritative_persistent_shell_ids_execute",
+        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         all_shells,
     )
     return runtime, connection, inventory
@@ -185,7 +185,7 @@ async def test_sessionless_shell_or_uncertain_shell_inventory_blocks(
         return {"unowned-ui-shell"} if active else None
 
     monkeypatch.setattr(
-        "workgate.executor.shell.authoritative_persistent_shell_ids_execute",
+        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         all_shells,
     )
     with pytest.raises(
@@ -330,7 +330,7 @@ async def test_durable_lost_job_full_cutover_inventory_path(
 
     monkeypatch.setattr(runtime.shell, "reconnect_inventory", inventory)
     monkeypatch.setattr(
-        "workgate.executor.shell.authoritative_persistent_shell_ids_execute",
+        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         absent,
     )
     hello = await runtime._build_reconnect_hello()

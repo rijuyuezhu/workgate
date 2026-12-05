@@ -8,9 +8,9 @@ import pytest
 from tests.support.hosted_chat_http import runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.actions import ActionRepository
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.actions.actions import ActionRepository
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 
@@ -110,7 +110,9 @@ async def test_action_http_crud_and_scopes(tmp_path, monkeypatch):
         assert (
             await client.post(path, headers=alice, json=[])
         ).status_code == 400
-        from workgate.control.http import hosted_chat_actions
+        from workgate.control.http.hosted_chat import (
+            actions as hosted_chat_actions,
+        )
 
         monkeypatch.setattr(hosted_chat_actions, "_MAX_BODY", 32)
         assert (

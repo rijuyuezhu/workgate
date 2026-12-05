@@ -5,16 +5,18 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.semantic_index import render_compaction_semantic_index
-from workgate.hosted_chat.semantic_index_source import (
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.semantic_index import (
+    render_compaction_semantic_index,
+)
+from workgate.hosted_chat.storage.semantic_index_source import (
     _derived_semantic_snapshot,
     canonical_semantic_appendix,
     derive_persisted_semantic_index,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def rich_fixture(db, store, job, parts, text):

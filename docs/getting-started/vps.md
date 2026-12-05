@@ -4,7 +4,7 @@ Use a VPS for a public **Control** endpoint. Keep Executors on the computers whe
 
 ## 1. Install Control
 
-Create or choose a regular Linux user to own Workgate. Install the **Control** role using [Install Workgate](install-options.md#other-roles).
+Create or choose a regular Linux user to own Workgate. Install the **Control** role using [Install Workgate](install-options.md#install-a-managed-service).
 
 Use your public HTTPS hostname in the Control install command's **--base-url** setting, for example:
 
@@ -82,7 +82,7 @@ Your MCP URL is **https://control.example.com/mcp** and the WebUI is **https://c
 
 On each workspace machine, install the **Executor** role using its Control HTTPS URL. Approve the device in the Control WebUI.
 
-Then [connect ChatGPT](chatgpt-connector.md) or [another MCP client](mcp-clients.md) to the public MCP URL.
+Then [connect your client](clients.md) to the public MCP URL.
 
 ## 4. Operate and back up
 

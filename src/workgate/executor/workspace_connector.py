@@ -7,7 +7,7 @@ from ..tools.schemas.result_models.workspace_connector import (
     SearchOutput,
     SearchResult,
 )
-from .files_service import FilesService
+from .fs.files_service import FilesService
 from .search.service import SearchService
 
 

@@ -2,8 +2,8 @@
 
 import json
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_history_uses_canonical_owned_records_and_no_deleted_snapshots(

@@ -12,11 +12,13 @@ from typing import cast
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLeaseLost
-from workgate.hosted_chat.provider_common import ModelToolCall
-from workgate.hosted_chat.subagents import (
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.generations.generation_actor_lease import (
+    ActorLeaseLost,
+)
+from workgate.hosted_chat.providers.provider_common import ModelToolCall
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.subagents.subagents import (
     SubagentConfig,
     build_subagent_configs,
     build_subagent_tool_params,

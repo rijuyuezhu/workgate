@@ -13,10 +13,10 @@ from ..protocol.executor import (
     ShellInventorySummary,
 )
 from ..schemas.result_models.shell import ListPersistentShellsOutput
-from .bash import bash_execute, run_python_code_execute
 from .errors import ExecutorResourceInventoryUnavailable
 from .jobs import ExecutorJobService
-from .shell import (
+from .shell.bash import bash_execute, run_python_code_execute
+from .shell.shell import (
     authoritative_persistent_shell_ids_execute,
     kill_persistent_shell_execute,
     list_owned_persistent_shell_ids_execute,

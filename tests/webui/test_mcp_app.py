@@ -9,7 +9,7 @@ from starlette.testclient import TestClient
 import workgate.control.mcp.app as mcp_app
 from workgate.config.control import resolve_control_config
 from workgate.config.settings import Settings, configure_settings
-from workgate.http.request_limits import RequestBodyLimitMiddleware
+from workgate.control.http.request_limits import RequestBodyLimitMiddleware
 from workgate.oauth.http.middleware import AuthMiddleware
 from workgate.persistence import FileStateStore
 from workgate.ui.session import (

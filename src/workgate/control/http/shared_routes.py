@@ -3,7 +3,6 @@
 from starlette.routing import BaseRoute
 
 from ...config.control import ControlConfig
-from ...http.public_routes import public_http_routes
 from ...oauth.http.routes import oauth_public_routes
 from ...ui.http.routes import (
     UI_API_PREFIX,
@@ -16,19 +15,20 @@ from .config_inspection import config_inspection_routes
 from .executor_admin import executor_admin_routes
 from .executor_routes import executor_routes
 from .hosted_chat import hosted_chat_generation_routes
-from .hosted_chat_action_oauth import hosted_chat_action_oauth_routes
-from .hosted_chat_actions import hosted_chat_action_routes
-from .hosted_chat_agents import hosted_chat_agent_routes
-from .hosted_chat_artifacts import hosted_chat_artifact_routes
-from .hosted_chat_attachments import hosted_chat_attachment_routes
-from .hosted_chat_events import hosted_chat_event_routes
-from .hosted_chat_memory import hosted_chat_memory_routes
-from .hosted_chat_policy import hosted_chat_policy_routes
-from .hosted_chat_providers import hosted_chat_provider_routes
-from .hosted_chat_schedules import hosted_chat_schedule_routes
-from .hosted_chat_skills import hosted_chat_skill_routes
-from .hosted_chat_workspace import hosted_chat_workspace_routes
+from .hosted_chat.action_oauth import hosted_chat_action_oauth_routes
+from .hosted_chat.actions import hosted_chat_action_routes
+from .hosted_chat.agents import hosted_chat_agent_routes
+from .hosted_chat.artifacts import hosted_chat_artifact_routes
+from .hosted_chat.attachments import hosted_chat_attachment_routes
+from .hosted_chat.events import hosted_chat_event_routes
+from .hosted_chat.memory import hosted_chat_memory_routes
+from .hosted_chat.policy import hosted_chat_policy_routes
+from .hosted_chat.providers import hosted_chat_provider_routes
+from .hosted_chat.schedules import hosted_chat_schedule_routes
+from .hosted_chat.skills import hosted_chat_skill_routes
+from .hosted_chat.workspace import hosted_chat_workspace_routes
 from .integration_oauth import browser_mcp_oauth_routes
+from .public_routes import public_http_routes
 from .stream_routes import desktop_stream_routes, terminal_stream_routes
 
 

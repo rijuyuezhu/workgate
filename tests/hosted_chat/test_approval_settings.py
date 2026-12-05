@@ -2,16 +2,16 @@
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.approval_settings import (
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.approvals.approval_settings import (
     GLOBAL_KEY,
     call_decision,
     effective_mode,
     save_mode,
     validate_mode,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_approval_modes_precedence_owner_and_agent_versions(tmp_path):

@@ -35,7 +35,7 @@ from ..utils.private_files import (
 from ..utils.systemd import systemd_quote, systemd_user_unit_path
 from ..version import __version__
 from .profile import ExecutorProfileStore
-from .runtime_update import (
+from .source.runtime_update import (
     ExecutorRuntimeStateStore,
     ExecutorRuntimeUpdateStatus,
 )
@@ -1225,7 +1225,7 @@ class ExecutorServiceManager:
 
     def verified_source_checkout(self) -> Path | None:
         """Allow future source updates only for an owned, pinned native service."""
-        from .source_provenance import verified_source_checkout
+        from .source.source_provenance import verified_source_checkout
 
         status = self.status()
         if not (
@@ -1252,7 +1252,7 @@ class ExecutorServiceManager:
             raise RuntimeError(
                 "Executor is not an owned managed source service"
             )
-        from .source_stage import prepare_managed_source
+        from .source.source_stage import prepare_managed_source
 
         return await prepare_managed_source(
             checkout, version=version, system=self.system
@@ -1269,7 +1269,7 @@ class ExecutorServiceManager:
             raise RuntimeError(
                 "Executor is not an owned managed source service"
             )
-        from .source_handoff import schedule_linux_source_cutover
+        from .source.source_handoff import schedule_linux_source_cutover
 
         schedule_linux_source_cutover(
             checkout, version=version, config=self.config_path
@@ -1286,7 +1286,7 @@ class ExecutorServiceManager:
             raise RuntimeError(
                 "Executor is not an owned managed source service"
             )
-        from .source_handoff import schedule_windows_source_cutover
+        from .source.source_handoff import schedule_windows_source_cutover
 
         schedule_windows_source_cutover(
             checkout,
@@ -1306,7 +1306,7 @@ class ExecutorServiceManager:
             raise RuntimeError(
                 "Executor is not an owned managed source service"
             )
-        from .source_handoff import schedule_macos_source_cutover
+        from .source.source_handoff import schedule_macos_source_cutover
 
         schedule_macos_source_cutover(
             checkout, version=version, config=self.config_path

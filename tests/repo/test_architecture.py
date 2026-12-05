@@ -151,12 +151,12 @@ def test_control_is_used_only_through_process_and_public_adapters() -> None:
 
     for importer, target in edges:
         assert (
-            importer == f"{_PACKAGE_NAME}.main"
+            importer
+            in {
+                f"{_PACKAGE_NAME}.main",
+                f"{_PACKAGE_NAME}.colocate.temporary_control",
+            }
             and target == f"{_PACKAGE_NAME}.control.cli"
-            or importer.startswith(f"{_PACKAGE_NAME}.http.")
-            and target.startswith(f"{_PACKAGE_NAME}.control.download")
-            or importer.startswith(f"{_PACKAGE_NAME}.ui.http.")
-            and target == f"{_PACKAGE_NAME}.control.ui_executor"
         ), (importer, target)
 
 
@@ -213,7 +213,7 @@ def test_telemetry_does_not_depend_on_ui_or_transport_adapters() -> None:
     actual = frozenset(
         (importer, target)
         for importer, target in _local_imports()
-        if importer.startswith(f"{_PACKAGE_NAME}.telemetry")
+        if importer == f"{_PACKAGE_NAME}.executor.system_telemetry"
         and target.startswith(forbidden_prefixes)
     )
 
@@ -359,7 +359,6 @@ def test_control_shared_http_and_public_tools_do_not_read_executor_policy() -> (
     violations: list[tuple[str, int, str]] = []
     roots = (
         _PACKAGE_ROOT / "control",
-        _PACKAGE_ROOT / "http",
         _PACKAGE_ROOT / "tools" / "registry",
     )
     for root in roots:
@@ -575,3 +574,195 @@ def test_config_layer_does_not_depend_on_runtime_role_packages() -> None:
     )
 
     assert actual == frozenset()
+
+
+# MALH (Modular, Acyclic, Layered, Hierarchical) architecture registry.
+# Every top-level package or module under src/workgate/ must be assigned a layer.
+_MALH_LAYERS: dict[str, int] = {
+    # L0: Core primitives (zero business/runtime dependencies)
+    "protocol": 0,
+    "schemas": 0,
+    "errors": 0,
+    "platform": 0,
+    "app_paths": 0,
+    "build_info": 0,
+    "version": 0,
+    "utils": 0,
+    "persistence": 0,
+    # L1: Shared domain services & cross-cutting mechanisms
+    "config": 1,
+    "supervisor": 1,
+    "audit": 1,
+    "jobs": 1,
+    "oauth": 1,
+    "agent_bridge": 1,
+    "tools": 1,
+    # L2: Role runtimes & transport/UI adapters
+    "control": 2,
+    "ui": 2,
+    "executor": 2,
+    "hosted_chat": 2,
+    # L3: Entrypoints & composition root
+    "cli": 3,
+    "colocate": 3,
+    "main": 3,
+}
+
+# Ratcheted architectural debt to be eliminated in Phase 1.
+# Tests fail both on new violations and on stale entries once fixed.
+_KNOWN_UPWARD_LAYER_EDGES: frozenset[tuple[str, str]] = frozenset()
+_KNOWN_PACKAGE_2CYCLES: frozenset[tuple[str, str]] = frozenset()
+
+
+def _top_level_package(module: str) -> str | None:
+    parts = module.split(".")
+    if len(parts) < 2 or parts[0] != _PACKAGE_NAME:
+        return None
+    return parts[1]
+
+
+def _package_dependency_edges() -> set[tuple[str, str]]:
+    edges: set[tuple[str, str]] = set()
+    for importer, imported in _local_imports():
+        src_pkg = _top_level_package(importer)
+        dst_pkg = _top_level_package(imported)
+        if src_pkg and dst_pkg and src_pkg != dst_pkg:
+            edges.add((src_pkg, dst_pkg))
+    return edges
+
+
+def test_all_top_level_packages_have_explicit_malh_layer() -> None:
+    discovered = {
+        pkg
+        for module in _source_modules()
+        if (pkg := _top_level_package(module)) is not None
+    }
+    assert discovered == set(_MALH_LAYERS), (
+        f"Unclassified packages: {sorted(discovered - set(_MALH_LAYERS))}; "
+        f"stale entries: {sorted(set(_MALH_LAYERS) - discovered)}"
+    )
+
+
+def test_malh_layer_dependencies_flow_downward() -> None:
+    upward = {
+        (src, dst)
+        for src, dst in _package_dependency_edges()
+        if _MALH_LAYERS[dst] > _MALH_LAYERS[src]
+    }
+    assert upward == _KNOWN_UPWARD_LAYER_EDGES, (
+        f"New upward MALH violations: {sorted(upward - _KNOWN_UPWARD_LAYER_EDGES)}; "
+        f"fixed debt to remove: {sorted(_KNOWN_UPWARD_LAYER_EDGES - upward)}"
+    )
+
+
+def test_top_level_packages_have_no_untracked_mutual_cycles() -> None:
+    edges = _package_dependency_edges()
+    cycles = {(a, b) for a, b in edges if a < b and (b, a) in edges}
+    assert cycles == _KNOWN_PACKAGE_2CYCLES, (
+        f"New package 2-cycles: {sorted(cycles - _KNOWN_PACKAGE_2CYCLES)}; "
+        f"fixed cycles to remove: {sorted(_KNOWN_PACKAGE_2CYCLES - cycles)}"
+    )
+
+
+_FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
+    # workgate-core (L0 + shared L1)
+    "protocol": "workgate-core",
+    "schemas": "workgate-core",
+    "errors": "workgate-core",
+    "platform": "workgate-core",
+    "persistence": "workgate-core",
+    "app_paths": "workgate-core",
+    "build_info": "workgate-core",
+    "version": "workgate-core",
+    "utils": "workgate-core",
+    "config": "workgate-core",
+    "supervisor": "workgate-core",
+    "audit": "workgate-core",
+    "jobs": "workgate-core",
+    "oauth": "workgate-core",
+    "agent_bridge": "workgate-core",
+    "tools": "workgate-core",
+    # L2 distribution packages
+    "executor": "workgate-executor",
+    "hosted_chat": "workgate-hosted-chat",
+    "control": "workgate-control",
+    "ui": "workgate-control",
+    # L3 meta/CLI entrypoint package
+    "main": "workgate-cli",
+    "cli": "workgate-cli",
+    "colocate": "workgate-cli",
+}
+
+_ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("workgate-cli", "workgate-control"),
+        ("workgate-cli", "workgate-executor"),
+        ("workgate-cli", "workgate-hosted-chat"),
+        ("workgate-cli", "workgate-core"),
+        ("workgate-control", "workgate-hosted-chat"),
+        ("workgate-control", "workgate-core"),
+        ("workgate-executor", "workgate-core"),
+        ("workgate-hosted-chat", "workgate-core"),
+    }
+)
+
+_KNOWN_SUBPACKAGE_2CYCLES: dict[str, frozenset[tuple[str, str]]] = {
+    "control": frozenset({("http", "mcp")}),
+    "executor": frozenset(),
+    "hosted_chat": frozenset(
+        {
+            ("actions", "approvals"),
+            ("agents", "graph"),
+            ("approvals", "graph"),
+            ("attachments", "storage"),
+            ("events", "generations"),
+            ("generations", "graph"),
+            ("generations", "tools"),
+            ("graph", "providers"),
+            ("graph", "subagents"),
+            ("graph", "tools"),
+            ("provider_plugins", "providers"),
+            ("providers", "subagents"),
+            ("providers", "tools"),
+        }
+    ),
+}
+
+
+def test_future_workspace_package_boundaries() -> None:
+    """Enforce zero-violation DAG boundaries for the target uv workspace split."""
+    assert set(_FUTURE_WORKSPACE_PACKAGE_MAP) == set(_MALH_LAYERS)
+    violations: list[tuple[str, str, str, str]] = []
+    for importer, target in sorted(_local_imports()):
+        src_pkg = _top_level_package(importer)
+        dst_pkg = _top_level_package(target)
+        if not src_pkg or not dst_pkg:
+            continue
+        src_ws = _FUTURE_WORKSPACE_PACKAGE_MAP[src_pkg]
+        dst_ws = _FUTURE_WORKSPACE_PACKAGE_MAP[dst_pkg]
+        if (
+            src_ws != dst_ws
+            and (src_ws, dst_ws) not in _ALLOWED_WORKSPACE_EDGES
+        ):
+            violations.append((src_ws, dst_ws, importer, target))
+    assert violations == [], f"Workspace boundary violations: {violations}"
+
+
+def test_runtime_subpackages_have_no_untracked_mutual_cycles() -> None:
+    """Ratchet subpackage 2-cycles inside large L2 runtimes toward zero."""
+    edges = _local_imports()
+    for runtime, known in _KNOWN_SUBPACKAGE_2CYCLES.items():
+        prefix = f"{_PACKAGE_NAME}.{runtime}."
+        sub_edges: set[tuple[str, str]] = set()
+        for importer, target in edges:
+            if importer.startswith(prefix) and target.startswith(prefix):
+                src_sub = importer[len(prefix) :].split(".", 1)[0]
+                dst_sub = target[len(prefix) :].split(".", 1)[0]
+                if src_sub != dst_sub:
+                    sub_edges.add((src_sub, dst_sub))
+        cycles = {(a, b) for a, b in sub_edges if a < b and (b, a) in sub_edges}
+        assert cycles == known, (
+            f"{runtime} subpackage 2-cycles drift — "
+            f"new: {sorted(cycles - known)}; "
+            f"fixed to remove: {sorted(known - cycles)}"
+        )

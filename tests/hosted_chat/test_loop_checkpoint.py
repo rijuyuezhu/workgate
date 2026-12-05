@@ -4,20 +4,23 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.agent_runtime import (
+from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
     ToolBatchOutput,
     run_agent_loop,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import (
+from workgate.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.fixture
@@ -63,7 +66,7 @@ async def test_restore_started_tool_boundary_after_actor_replacement(
     await checkpoint.save(state, [call], partial_text="visible prefix")
     first = checkpoint.active["configurable"]["checkpoint_id"]
     monkeypatch.setattr(
-        "workgate.hosted_chat.loop_checkpoint.time.time_ns", lambda: 1
+        "workgate.hosted_chat.graph.loop_checkpoint.time.time_ns", lambda: 1
     )
     await checkpoint.save(state, [call], partial_text="visible prefix")
     second = checkpoint.active["configurable"]["checkpoint_id"]
@@ -151,7 +154,9 @@ async def test_invalid_checkpoint_proposals_never_advance_the_head(lease):
 
 @pytest.mark.asyncio
 async def test_settled_sibling_is_replayed_after_actor_replacement(lease):
-    from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
+    from workgate.hosted_chat.graph.loop_receipts import (
+        execute_checkpointed_batch,
+    )
 
     checkpoint = OwnedLoopCheckpoint(lease)
     calls = [
@@ -233,7 +238,9 @@ async def test_settled_sibling_is_replayed_after_actor_replacement(lease):
 
 @pytest.mark.asyncio
 async def test_invalid_saved_receipts_reject_entire_batch_before_effect(lease):
-    from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
+    from workgate.hosted_chat.graph.loop_receipts import (
+        execute_checkpointed_batch,
+    )
 
     checkpoint = OwnedLoopCheckpoint(lease)
     calls = [
@@ -297,8 +304,10 @@ async def test_invalid_saved_receipts_reject_entire_batch_before_effect(lease):
 
 @pytest.mark.asyncio
 async def test_checkpoint_receipt_boundary_and_interrupt_order(lease):
-    from workgate.hosted_chat.agent_runtime import AgentSuspended
-    from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
+    from workgate.hosted_chat.agents.agent_runtime import AgentSuspended
+    from workgate.hosted_chat.graph.loop_receipts import (
+        execute_checkpointed_batch,
+    )
 
     checkpoint = OwnedLoopCheckpoint(lease)
     calls = [
@@ -359,7 +368,9 @@ async def test_checkpoint_receipt_boundary_and_interrupt_order(lease):
 )
 @pytest.mark.asyncio
 async def test_corrupt_receipt_slots_fail_closed(lease, records, error):
-    from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
+    from workgate.hosted_chat.graph.loop_receipts import (
+        execute_checkpointed_batch,
+    )
 
     checkpoint = OwnedLoopCheckpoint(lease)
     calls = [ModelToolCall("one", "read", {})]
@@ -407,7 +418,9 @@ async def test_pruned_checkpoint_never_restarts_an_owned_generation(lease):
 
 @pytest.mark.asyncio
 async def test_settled_receipt_authorization_precedes_pending_siblings(lease):
-    from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
+    from workgate.hosted_chat.graph.loop_receipts import (
+        execute_checkpointed_batch,
+    )
 
     checkpoint = OwnedLoopCheckpoint(lease)
     calls = [
@@ -465,7 +478,9 @@ async def test_settled_receipt_authorization_precedes_pending_siblings(lease):
 async def test_public_tool_event_commits_with_exact_root_checkpoint(lease):
     import sqlite3
 
-    from workgate.hosted_chat.generation_protocol import public_content
+    from workgate.hosted_chat.generations.generation_protocol import (
+        public_content,
+    )
 
     checkpoint = OwnedLoopCheckpoint(lease)
     history = [{"role": "user", "content": "prompt"}]

@@ -140,17 +140,17 @@
       "num_statements": 23,
       "percent_covered": 100.0
     },
-    "src/workgate/control/download_snapshot.py": {
+    "src/workgate/control/transfers/download_snapshot.py": {
       "num_branches": 4,
       "num_statements": 37,
       "percent_covered": 90.243902
     },
-    "src/workgate/control/download_store.py": {
+    "src/workgate/control/transfers/download_store.py": {
       "num_branches": 50,
       "num_statements": 167,
       "percent_covered": 86.175115
     },
-    "src/workgate/control/downloads.py": {
+    "src/workgate/control/transfers/downloads.py": {
       "num_branches": 56,
       "num_statements": 218,
       "percent_covered": 82.481752
@@ -230,12 +230,7 @@
       "num_statements": 178,
       "percent_covered": 91.747573
     },
-    "src/workgate/control/runtime_types.py": {
-      "num_branches": 0,
-      "num_statements": 4,
-      "percent_covered": 100.0
-    },
-    "src/workgate/control/session_copy.py": {
+    "src/workgate/control/transfers/session_copy.py": {
       "num_branches": 42,
       "num_statements": 180,
       "percent_covered": 86.486486
@@ -265,7 +260,7 @@
       "num_statements": 8,
       "percent_covered": 100.0
     },
-    "src/workgate/control/ui_executor.py": {
+    "src/workgate/ui/http/executor_client.py": {
       "num_branches": 4,
       "num_statements": 15,
       "percent_covered": 89.473684
@@ -285,12 +280,12 @@
       "num_statements": 62,
       "percent_covered": 90.277778
     },
-    "src/workgate/executor/bash.py": {
+    "src/workgate/executor/shell/bash.py": {
       "num_branches": 6,
       "num_statements": 50,
       "percent_covered": 96.428571
     },
-    "src/workgate/executor/bounded_runner.py": {
+    "src/workgate/executor/shell/bounded_runner.py": {
       "num_branches": 276,
       "num_statements": 847,
       "percent_covered": 83.882458
@@ -315,7 +310,7 @@
       "num_statements": 63,
       "percent_covered": 82.608696
     },
-    "src/workgate/executor/environment.py": {
+    "src/workgate/executor/shell/environment.py": {
       "num_branches": 20,
       "num_statements": 111,
       "percent_covered": 96.946565
@@ -325,12 +320,12 @@
       "num_statements": 4,
       "percent_covered": 100.0
     },
-    "src/workgate/executor/files.py": {
+    "src/workgate/executor/fs/files.py": {
       "num_branches": 174,
       "num_statements": 450,
       "percent_covered": 86.378205
     },
-    "src/workgate/executor/files_service.py": {
+    "src/workgate/executor/fs/files_service.py": {
       "num_branches": 6,
       "num_statements": 48,
       "percent_covered": 96.296296
@@ -440,7 +435,7 @@
       "num_statements": 83,
       "percent_covered": 86.021505
     },
-    "src/workgate/executor/shell.py": {
+    "src/workgate/executor/shell/shell.py": {
       "num_branches": 196,
       "num_statements": 599,
       "percent_covered": 83.773585
@@ -450,7 +445,7 @@
       "num_statements": 93,
       "percent_covered": 92.920354
     },
-    "src/workgate/executor/temp_file.py": {
+    "src/workgate/executor/fs/temp_file.py": {
       "num_branches": 0,
       "num_statements": 11,
       "percent_covered": 100.0
@@ -535,17 +530,17 @@
       "num_statements": 347,
       "percent_covered": 93.73494
     },
-    "src/workgate/executor/transfer.py": {
+    "src/workgate/executor/transfers/transfer.py": {
       "num_branches": 212,
       "num_statements": 632,
       "percent_covered": 83.293839
     },
-    "src/workgate/executor/transfer_composition.py": {
+    "src/workgate/executor/transfers/transfer_composition.py": {
       "num_branches": 22,
       "num_statements": 70,
       "percent_covered": 90.217391
     },
-    "src/workgate/executor/ui_files.py": {
+    "src/workgate/executor/fs/ui_files.py": {
       "num_branches": 90,
       "num_statements": 282,
       "percent_covered": 84.677419
@@ -560,27 +555,22 @@
       "num_statements": 21,
       "percent_covered": 100.0
     },
-    "src/workgate/http/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/http/downloads.py": {
+    "src/workgate/control/http/downloads.py": {
       "num_branches": 8,
       "num_statements": 45,
       "percent_covered": 100.0
     },
-    "src/workgate/http/health.py": {
+    "src/workgate/control/http/health.py": {
       "num_branches": 2,
       "num_statements": 18,
       "percent_covered": 90.0
     },
-    "src/workgate/http/public_routes.py": {
+    "src/workgate/control/http/public_routes.py": {
       "num_branches": 0,
       "num_statements": 6,
       "percent_covered": 100.0
     },
-    "src/workgate/http/request_limits.py": {
+    "src/workgate/control/http/request_limits.py": {
       "num_branches": 28,
       "num_statements": 93,
       "percent_covered": 87.603306
@@ -935,12 +925,7 @@
       "num_statements": 65,
       "percent_covered": 100.0
     },
-    "src/workgate/telemetry/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/telemetry/system.py": {
+    "src/workgate/executor/system_telemetry.py": {
       "num_branches": 30,
       "num_statements": 104,
       "percent_covered": 97.014925
@@ -1205,7 +1190,7 @@
       "num_statements": 10,
       "percent_covered": 100.0
     },
-    "src/workgate/utils/path_locks.py": {
+    "src/workgate/persistence/path_locks.py": {
       "num_branches": 12,
       "num_statements": 57,
       "percent_covered": 100.0
@@ -1220,7 +1205,7 @@
       "num_statements": 27,
       "percent_covered": 100.0
     },
-    "src/workgate/utils/runtime_identity.py": {
+    "src/workgate/persistence/runtime_identity.py": {
       "num_branches": 18,
       "num_statements": 71,
       "percent_covered": 84.269663
@@ -1240,7 +1225,6 @@
     "adapter_files": [],
     "adapter_prefixes": [
       "src/workgate/control/",
-      "src/workgate/http/",
       "src/workgate/schemas/",
       "src/workgate/tools/registry/",
       "src/workgate/ui/http/"
@@ -1255,9 +1239,9 @@
       "src/workgate/control/pairing.py",
       "src/workgate/control/state.py",
       "src/workgate/executor/tool_session/store.py",
+      "src/workgate/persistence/path_locks.py",
       "src/workgate/protocol/credentials.py",
       "src/workgate/ui/security.py",
-      "src/workgate/utils/path_locks.py",
       "src/workgate/utils/private_files.py"
     ],
     "critical_prefixes": [

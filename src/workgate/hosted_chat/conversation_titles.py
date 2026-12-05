@@ -7,9 +7,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .database import SQLiteDatabase
-from .providers import stream_model
-from .storage import WorkspaceRepository
+from .providers.providers import stream_model
+from .storage.database import SQLiteDatabase
+from .storage.storage import WorkspaceRepository
 
 log = logging.getLogger(__name__)
 UNTITLED = "New chat"

@@ -8,8 +8,8 @@ import socket
 import httpcore
 import pytest
 
-from workgate.hosted_chat import action_runtime as runtime
-from workgate.hosted_chat.action_spec import operations
+from workgate.hosted_chat.actions import action_runtime as runtime
+from workgate.hosted_chat.actions.action_spec import operations
 
 
 def operation(server, *, method="get", path="/echo/{item}"):
@@ -321,9 +321,9 @@ async def test_real_http_action(monkeypatch, mode):
 
 @pytest.mark.asyncio
 async def test_owned_invocation_binding(tmp_path, monkeypatch):
-    from workgate.hosted_chat.actions import ActionRepository
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.database import SQLiteDatabase
+    from workgate.hosted_chat.actions.actions import ActionRepository
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
 
     db = SQLiteDatabase(tmp_path)
     agent = AgentRepository(db).create(
