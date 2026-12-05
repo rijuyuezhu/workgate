@@ -146,7 +146,9 @@ async def test_attachment_http_validation_and_private_path(
             await client.request("DELETE", PREFIX, json={"file_ids": [None]})
         ).status_code == 400
         assert (await client.get(PREFIX)).json() == []
-        from workgate.control.http import hosted_chat_attachments
+        from workgate.control.http.hosted_chat import (
+            attachments as hosted_chat_attachments,
+        )
 
         monkeypatch.setattr(hosted_chat_attachments, "MAX_ATTACHMENT_BYTES", 4)
         oversized = await client.post(

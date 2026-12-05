@@ -8,14 +8,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ...hosted_chat.actions import ActionRepository
-from ...hosted_chat.content_filters import ContentFilterBlocked
-from ...hosted_chat.credential_cipher import CredentialUnavailable
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.machine_permissions import require_machine_scope
-from ...ui.http.routes import UI_API_PREFIX
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
+from ....hosted_chat.actions import ActionRepository
+from ....hosted_chat.content_filters import ContentFilterBlocked
+from ....hosted_chat.credential_cipher import CredentialUnavailable
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.machine_permissions import require_machine_scope
+from ....ui.http.routes import UI_API_PREFIX
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
 
 _PREFIX = UI_API_PREFIX + "/chat/agents/actions"
 _MAX_BODY = 1024 * 1024

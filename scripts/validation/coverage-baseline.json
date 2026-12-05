@@ -140,17 +140,17 @@
       "num_statements": 23,
       "percent_covered": 100.0
     },
-    "src/workgate/control/download_snapshot.py": {
+    "src/workgate/control/transfers/download_snapshot.py": {
       "num_branches": 4,
       "num_statements": 37,
       "percent_covered": 90.243902
     },
-    "src/workgate/control/download_store.py": {
+    "src/workgate/control/transfers/download_store.py": {
       "num_branches": 50,
       "num_statements": 167,
       "percent_covered": 86.175115
     },
-    "src/workgate/control/downloads.py": {
+    "src/workgate/control/transfers/downloads.py": {
       "num_branches": 56,
       "num_statements": 218,
       "percent_covered": 82.481752
@@ -230,7 +230,7 @@
       "num_statements": 178,
       "percent_covered": 91.747573
     },
-    "src/workgate/control/session_copy.py": {
+    "src/workgate/control/transfers/session_copy.py": {
       "num_branches": 42,
       "num_statements": 180,
       "percent_covered": 86.486486

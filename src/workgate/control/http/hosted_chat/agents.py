@@ -4,13 +4,13 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ...hosted_chat.agents import AgentRepository
-from ...hosted_chat.content_filters import ContentFilterBlocked
-from ...hosted_chat.database import SQLiteDatabase
-from ...ui.http.routes import UI_API_PREFIX
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
-from .hosted_chat_workspace import _query
+from ....hosted_chat.agents import AgentRepository
+from ....hosted_chat.content_filters import ContentFilterBlocked
+from ....hosted_chat.database import SQLiteDatabase
+from ....ui.http.routes import UI_API_PREFIX
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
+from .workspace import _query
 
 _PREFIX = UI_API_PREFIX + "/chat/agents"
 

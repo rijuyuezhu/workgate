@@ -16,22 +16,22 @@ from workgate.config.settings import (
     clear_settings_cache,
     get_settings,
 )
-from workgate.control.download_snapshot import (
+from workgate.control.http.downloads import _token_fingerprint, download_routes
+from workgate.control.mcp.app import build_mcp
+from workgate.control.transfers.download_snapshot import (
     DownloadSnapshot,
     assert_shareable_size,
     new_staging_path,
     open_private_staging,
     snapshot_directory,
 )
-from workgate.control.download_store import backup_path
-from workgate.control.downloads import (
+from workgate.control.transfers.download_store import backup_path
+from workgate.control.transfers.downloads import (
     _list_file_links_owned,
     _register_snapshot,
     _revoke_file_link_owned,
     download_token_fingerprint,
 )
-from workgate.control.http.downloads import _token_fingerprint, download_routes
-from workgate.control.mcp.app import build_mcp
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.control_client import ExecutorControlClient
 from workgate.executor.profile import ExecutorProfile

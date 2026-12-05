@@ -3,7 +3,7 @@ import pytest
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.control.runtime import build_control_runtime
-from workgate.control.session_copy import SESSION_COPY_MANAGED_KIND
+from workgate.control.transfers.session_copy import SESSION_COPY_MANAGED_KIND
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.services import build_runtime_services
 from workgate.jobs.managed import (

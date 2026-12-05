@@ -11,39 +11,39 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
-from ...hosted_chat.action_effects import ACTION_CAPABILITY
-from ...hosted_chat.approval_claims import ApprovalClaimStore
-from ...hosted_chat.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
-from ...hosted_chat.attachment_history import replay_tool_attachment
-from ...hosted_chat.attachment_recovery import recover_private_attachments
-from ...hosted_chat.content_filters import ContentFilterBlocked
-from ...hosted_chat.database import DB_NAME, SQLiteDatabase
-from ...hosted_chat.durable_tasks import DurableTaskRepository
-from ...hosted_chat.generation_protocol import request_protocol
-from ...hosted_chat.generation_supervisor import GenerationCapacityExceeded
-from ...hosted_chat.generations import (
+from ....hosted_chat.action_effects import ACTION_CAPABILITY
+from ....hosted_chat.approval_claims import ApprovalClaimStore
+from ....hosted_chat.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
+from ....hosted_chat.attachment_history import replay_tool_attachment
+from ....hosted_chat.attachment_recovery import recover_private_attachments
+from ....hosted_chat.content_filters import ContentFilterBlocked
+from ....hosted_chat.database import DB_NAME, SQLiteDatabase
+from ....hosted_chat.durable_tasks import DurableTaskRepository
+from ....hosted_chat.generation_protocol import request_protocol
+from ....hosted_chat.generation_supervisor import GenerationCapacityExceeded
+from ....hosted_chat.generations import (
     Generation,
     GenerationConflict,
     GenerationStore,
 )
-from ...hosted_chat.machine_permissions import require_machine_scope
-from ...hosted_chat.managed_skill_runtime import SKILL_TOOLS
-from ...hosted_chat.memory_tools import MEMORY_TOOLS
-from ...hosted_chat.steering import SteeringStore, SteerRejection
-from ...hosted_chat.storage import WorkspaceRepository
-from ...hosted_chat.web_research import WEB_SEARCH_CAPABILITY
-from ...oauth.core.context import current_oauth_claims
-from ...oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set
-from ...oauth.protocol.token_codec import validate_bearer_token
-from ...ui.http.routes import UI_API_PREFIX, revalidate_browser_session
-from ..hosted_chat.cancellation import sweep_native_cancellations
-from ..hosted_chat.event_host import tick_event_generations
-from ..hosted_chat.generation_host import run_authenticated_generation
-from ..hosted_chat.installed_skills import installed_result
-from ..hosted_chat.native_creation import _registered
-from ..hosted_chat.native_dispatch import ROOT_NATIVE_TOOLS
-from ..hosted_chat.schedule_host import tick_scheduled_generations
-from ..runtime import ControlRuntime
+from ....hosted_chat.machine_permissions import require_machine_scope
+from ....hosted_chat.managed_skill_runtime import SKILL_TOOLS
+from ....hosted_chat.memory_tools import MEMORY_TOOLS
+from ....hosted_chat.steering import SteeringStore, SteerRejection
+from ....hosted_chat.storage import WorkspaceRepository
+from ....hosted_chat.web_research import WEB_SEARCH_CAPABILITY
+from ....oauth.core.context import current_oauth_claims
+from ....oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set
+from ....oauth.protocol.token_codec import validate_bearer_token
+from ....ui.http.routes import UI_API_PREFIX, revalidate_browser_session
+from ...hosted_chat.cancellation import sweep_native_cancellations
+from ...hosted_chat.event_host import tick_event_generations
+from ...hosted_chat.generation_host import run_authenticated_generation
+from ...hosted_chat.installed_skills import installed_result
+from ...hosted_chat.native_creation import _registered
+from ...hosted_chat.native_dispatch import ROOT_NATIVE_TOOLS
+from ...hosted_chat.schedule_host import tick_scheduled_generations
+from ...runtime import ControlRuntime
 
 _PREFIX = UI_API_PREFIX + "/chat/generations"
 _HEADERS = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}

@@ -6,33 +6,33 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ...hosted_chat.agents import AgentRepository
-from ...hosted_chat.approval_settings import (
+from ....hosted_chat.agents import AgentRepository
+from ....hosted_chat.approval_settings import (
     CHAT_PREFIX,
     GLOBAL_KEY,
     effective_mode,
     save_mode,
 )
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.external_mcp_policy import (
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.external_mcp_policy import (
     control_mcp_catalog,
     effective_mcp_preference,
     effective_memory_preference,
     validate_feature_preferences,
 )
-from ...hosted_chat.generations import GenerationStore
-from ...hosted_chat.machine_permissions import (
+from ....hosted_chat.generations import GenerationStore
+from ....hosted_chat.machine_permissions import (
     effective_machine_access,
     machine_policy,
     require_machine_scope,
     validate_access_map,
 )
-from ...hosted_chat.storage import WorkspaceRepository
-from ...hosted_chat.web_research import effective_web_preference
-from ...ui.http.routes import UI_API_PREFIX
-from ..hosted_chat.native_creation import _registered
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
+from ....hosted_chat.storage import WorkspaceRepository
+from ....hosted_chat.web_research import effective_web_preference
+from ....ui.http.routes import UI_API_PREFIX
+from ...hosted_chat.native_creation import _registered
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
 
 _PREFIX = UI_API_PREFIX + "/chat"
 

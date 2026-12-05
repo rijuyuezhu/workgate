@@ -35,21 +35,21 @@ from ..tools.catalog import ToolCatalog
 from ..ui.http.live_state import HumanUiRuntime, build_human_ui_runtime
 from .agent_bridge import ControlAgentBridgeService
 from .audit import ControlAuditService
-from .downloads import ControlDownloadService
 from .executor_transport import ExecutorTransport
 from .executors import ControlExecutorFleetService
 from .jobs import ControlJobService
-from .object_store_transfer import S3ObjectTransferService
 from .pairing import ExecutorPairingService
-from .payload_store import PayloadStore
-from .peer_links import ControlPeerLinkService
-from .session_copy import ControlSessionCopyService
 from .sessions import ControlSessionCoordinator
 from .state import ControlState
 from .streams import ControlStreamHub
 from .task_state import ControlTaskService
 from .tool_composition import build_control_tool_catalog
-from .transfer_gateway import ControlTransferGateway
+from .transfers.downloads import ControlDownloadService
+from .transfers.object_store_transfer import S3ObjectTransferService
+from .transfers.payload_store import PayloadStore
+from .transfers.peer_links import ControlPeerLinkService
+from .transfers.session_copy import ControlSessionCopyService
+from .transfers.transfer_gateway import ControlTransferGateway
 
 logger = logging.getLogger(__name__)
 

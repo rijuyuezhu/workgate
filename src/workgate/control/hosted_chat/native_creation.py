@@ -52,8 +52,8 @@ from ...schemas.result_models.shell import (
 )
 from ..execution_context import control_execution_context
 from ..runtime import ControlRuntime
-from ..session_copy import SESSION_COPY_MANAGED_KIND
 from ..tool_timeouts import tool_timeout_s
+from ..transfers.session_copy import SESSION_COPY_MANAGED_KIND
 
 
 class NativeCreationUncertain(RuntimeError):

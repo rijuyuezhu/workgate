@@ -8,14 +8,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ...hosted_chat.bookmarks import BookmarkConflict, Bookmarks
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.memory import memory_config
-from ...hosted_chat.sampling import validate_sampling
-from ...hosted_chat.storage import WorkspaceRepository
-from ...ui.http.routes import UI_API_PREFIX, ui_csrf_cookie_for_request
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
+from ....hosted_chat.bookmarks import BookmarkConflict, Bookmarks
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.memory import memory_config
+from ....hosted_chat.sampling import validate_sampling
+from ....hosted_chat.storage import WorkspaceRepository
+from ....ui.http.routes import UI_API_PREFIX, ui_csrf_cookie_for_request
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
 
 _PREFIX = UI_API_PREFIX + "/chat"
 type Identifier = Annotated[str, Field(min_length=1, max_length=200)]

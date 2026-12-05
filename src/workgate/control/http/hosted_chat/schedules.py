@@ -4,17 +4,17 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.machine_permissions import require_machine_scope
-from ...hosted_chat.schedule_occurrences import ScheduleOccurrences
-from ...hosted_chat.schedules import (
+from ....hosted_chat.database import SQLiteDatabase
+from ....hosted_chat.machine_permissions import require_machine_scope
+from ....hosted_chat.schedule_occurrences import ScheduleOccurrences
+from ....hosted_chat.schedules import (
     SCHEDULE_LIMITS,
     ScheduleConflict,
     ScheduleRepository,
 )
-from ...ui.http.routes import UI_API_PREFIX
-from ..runtime import ControlRuntime
-from .hosted_chat import _HEADERS, _principal
+from ....ui.http.routes import UI_API_PREFIX
+from ...runtime import ControlRuntime
+from . import _HEADERS, _principal
 
 _PREFIX = UI_API_PREFIX + "/chat/schedules"
 

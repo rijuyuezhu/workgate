@@ -18,8 +18,8 @@ from ..jobs.managed import (
 )
 from ..jobs.projection import _preview, compact_job
 from ..schemas.result_models.jobs import JobInfo, JobOutput
-from .session_copy import SESSION_COPY_MANAGED_KIND
 from .sessions import ControlSessionCoordinator
+from .transfers.session_copy import SESSION_COPY_MANAGED_KIND
 
 ManagedRetryAvailabilityResolver = Callable[
     [str, tuple[str, ...]], tuple[str, ...]

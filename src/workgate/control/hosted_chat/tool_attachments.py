@@ -20,8 +20,8 @@ from ...hosted_chat.tool_attachment_publication import (
 )
 from ...protocol.ids import SessionId
 from ...protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES
-from ..downloads import _safe_download_filename
 from ..runtime import ControlRuntime
+from ..transfers.downloads import _safe_download_filename
 from .native_dispatch import _envelope
 
 

@@ -1223,7 +1223,9 @@ async def test_managed_copy_lost_response_recovers_actual_file_and_refuses_dupli
 async def test_managed_copy_cancels_on_revocation_without_ending_reused_sessions(
     bound, monkeypatch
 ):
-    from workgate.control.session_copy import SESSION_COPY_MANAGED_KIND
+    from workgate.control.transfers.session_copy import (
+        SESSION_COPY_MANAGED_KIND,
+    )
 
     harness, repo, lease, generation = bound
     runtime = harness.control
@@ -1341,7 +1343,9 @@ async def test_managed_copy_requires_both_owned_sessions_and_background_mode(
 async def test_copy_cleanup_does_not_cancel_newer_native_retry(
     bound, monkeypatch
 ):
-    from workgate.control.session_copy import SESSION_COPY_MANAGED_KIND
+    from workgate.control.transfers.session_copy import (
+        SESSION_COPY_MANAGED_KIND,
+    )
 
     harness, repo, lease, generation = bound
     runtime = harness.control
@@ -1432,7 +1436,9 @@ async def test_copy_cleanup_does_not_cancel_newer_native_retry(
 async def test_managed_retry_rejects_active_attempt_then_recovers_lost_response(
     bound, monkeypatch
 ):
-    from workgate.control.session_copy import SESSION_COPY_MANAGED_KIND
+    from workgate.control.transfers.session_copy import (
+        SESSION_COPY_MANAGED_KIND,
+    )
 
     harness, repo, lease, generation = bound
     runtime = harness.control
@@ -1703,7 +1709,9 @@ async def test_batch_retry_replays_definitive_refusal_without_reoffering_sibling
 async def test_mixed_retry_batch_preflights_each_native_grant(
     bound, tracked_shells, monkeypatch
 ):
-    from workgate.control.session_copy import SESSION_COPY_MANAGED_KIND
+    from workgate.control.transfers.session_copy import (
+        SESSION_COPY_MANAGED_KIND,
+    )
 
     harness, repo, lease, generation = bound
     started, _ = tracked_shells
@@ -1854,7 +1862,9 @@ async def test_poll_only_exact_owned_attempt_with_read_scope(
 async def test_managed_poll_uses_read_grants_and_exact_native_attempt(
     bound, monkeypatch
 ):
-    from workgate.control.session_copy import SESSION_COPY_MANAGED_KIND
+    from workgate.control.transfers.session_copy import (
+        SESSION_COPY_MANAGED_KIND,
+    )
 
     harness, repo, lease, generation = bound
     runtime = harness.control

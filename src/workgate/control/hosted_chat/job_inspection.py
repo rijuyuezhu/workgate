@@ -35,8 +35,8 @@ from ...schemas.result_models.jobs import (
 from ..execution_context import control_execution_context
 from ..jobs import _list_page
 from ..runtime import ControlRuntime
-from ..session_copy import SESSION_COPY_MANAGED_KIND
 from ..tool_timeouts import tool_timeout_s
+from ..transfers.session_copy import SESSION_COPY_MANAGED_KIND
 from .native_creation import (
     NativeCreationUncertain,
     _grant,
