@@ -10,6 +10,7 @@ do not encourage low-value tests.
 
 import argparse
 import json
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -126,15 +127,21 @@ def _integer(value: object, context: str) -> int:
     return value
 
 
+_WORKSPACE_SOURCE_RE = re.compile(
+    r"^packages/workgate-[a-z0-9-]+/src/workgate/"
+)
+
+
 def _source_path(value: object, context: str) -> str:
     if not isinstance(value, str) or not value:
         raise CoverageDataError(f"{context} must be a non-empty string")
-    if not value.startswith(SOURCE_PREFIX):
+    normalized = _WORKSPACE_SOURCE_RE.sub(SOURCE_PREFIX, value)
+    if not normalized.startswith(SOURCE_PREFIX):
         raise CoverageDataError(
             f"unexpected source path in {context}: {value}; "
             f"expected prefix {SOURCE_PREFIX}"
         )
-    return value
+    return normalized
 
 
 def load_json(path: Path) -> Mapping[str, Any]:

@@ -7,16 +7,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ..app_paths import app_paths, ensure_private_directory
-from ..config.control import CONTROL_SETTING_NAMES
-from ..config.executor import EXECUTOR_SETTING_NAMES
-from ..config.settings import load_settings
-from ..executor.profile import ExecutorProfileStore
-from ..persistence import FileStateStore
-from ..platform.process import noninteractive_creationflags
-from ..platform.windows_task import WindowsUserTask
-from ..utils.private_files import atomic_write_private_text
-from ..utils.systemd import systemd_quote, systemd_user_unit_path
+from workgate.app_paths import app_paths, ensure_private_directory
+from workgate.config.control import CONTROL_SETTING_NAMES
+from workgate.config.executor import EXECUTOR_SETTING_NAMES
+from workgate.config.settings import load_settings
+from workgate.executor.profile import ExecutorProfileStore
+from workgate.persistence import FileStateStore
+from workgate.platform.process import noninteractive_creationflags
+from workgate.platform.windows_task import WindowsUserTask
+from workgate.utils.private_files import atomic_write_private_text
+from workgate.utils.systemd import systemd_quote, systemd_user_unit_path
 
 _SERVICE_NAME = "workgate-colocate.service"
 _MANAGED_HEADER = "# Managed by workgate colocate install-service"

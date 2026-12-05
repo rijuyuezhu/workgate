@@ -3,13 +3,14 @@
 import argparse
 import sys
 
-from .agent_bridge.cli import register_mcp_cli
+from workgate.agent_bridge.cli import register_mcp_cli
+from workgate.control.cli import register_control_cli
+from workgate.executor.cli import register_executor_cli
+from workgate.executor.jobs.cli import register_job_runner_cli
+from workgate.version import format_version_info, register_version_cli
+
 from .cli import register_call_cli
 from .colocate.cli import register_colocate_cli
-from .control.cli import register_control_cli
-from .executor.cli import register_executor_cli
-from .executor.jobs.cli import register_job_runner_cli
-from .version import format_version_info, register_version_cli
 
 
 def _build_parser() -> argparse.ArgumentParser:
