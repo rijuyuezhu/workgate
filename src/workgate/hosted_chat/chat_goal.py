@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from .database import SQLiteDatabase
+from .storage.database import SQLiteDatabase
 
 _MAX_UNCHANGED_BOUNDARIES = 3
 

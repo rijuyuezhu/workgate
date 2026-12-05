@@ -13,13 +13,13 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..oauth.core.scopes import (
+from ...oauth.core.scopes import (
     SCOPE_SHELL_EXECUTE,
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
-from ..protocol.ids import ExecutorId
-from .storage import WorkspaceRepository
+from ...protocol.ids import ExecutorId
+from ..storage.storage import WorkspaceRepository
 
 _LEVELS = frozenset({"none", "read", "write"})
 _EXECUTOR_ID = TypeAdapter(ExecutorId)

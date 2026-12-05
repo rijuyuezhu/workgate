@@ -6,7 +6,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass
 
-from ..loop_checkpoint import OwnedLoopCheckpoint
+from ..graph.loop_checkpoint import OwnedLoopCheckpoint
 from ..providers.provider_common import ModelToolCall
 from .subagent_scope import SubagentScope, validate_detached_descendants
 from .subagent_wakeup import register_wakeup

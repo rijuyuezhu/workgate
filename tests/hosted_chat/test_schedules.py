@@ -3,8 +3,7 @@ from datetime import datetime
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.schedules.schedule_cadence import (
     next_run,
     validate_cadence_interval,
@@ -13,7 +12,8 @@ from workgate.hosted_chat.schedules.schedules import (
     ScheduleConflict,
     ScheduleRepository,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def ms(value):

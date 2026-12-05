@@ -2,9 +2,9 @@
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_delete_message_turn_splices_descendants_and_blocks_active_run(

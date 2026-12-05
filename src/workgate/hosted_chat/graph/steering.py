@@ -15,20 +15,20 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .attachments.attachment_history import (
+from ..attachments.attachment_history import (
     message_file_ids,
     resolve_message_files,
 )
-from .content_filters import filters_from_snapshot, validate_message_submission
-from .database import SQLiteDatabase
-from .generation_actor_lease import ActorLease, ActorLeaseLost
-from .generation_protocol import (
+from ..content_filters import filters_from_snapshot, validate_message_submission
+from ..generations.generation_actor_lease import ActorLease, ActorLeaseLost
+from ..generations.generation_protocol import (
     MAX_EVENT_BYTES,
     job_generation_protocol,
     public_content,
 )
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import _json, _now
 from .graph_member_scope import GraphMemberScope
-from .storage import _json, _now
 
 QUEUE_LIMIT = 10
 RECEIPT_LIMIT = 100

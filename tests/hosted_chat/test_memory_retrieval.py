@@ -1,6 +1,5 @@
 """Tests for NFKC/CJK/IDF lexical memory retrieval (#455 / #476)."""
 
-from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.memory.memory import MemoryRepository
 from workgate.hosted_chat.memory.memory_retrieval import (
     normalize,
@@ -9,6 +8,7 @@ from workgate.hosted_chat.memory.memory_retrieval import (
     snippet_for_query,
     terms,
 )
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 def test_normalize_and_cjk_terms() -> None:

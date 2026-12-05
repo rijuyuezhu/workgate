@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .providers.provider_common import ModelToolCall, complete_tool_batch
+from ..providers.provider_common import ModelToolCall, complete_tool_batch
 
 NAMESPACE_KEY = "__librechat_checkpoint_ns"
 

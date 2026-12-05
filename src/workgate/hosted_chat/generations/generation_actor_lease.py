@@ -12,8 +12,8 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
-from .database import SQLiteDatabase
-from .events.event_actor_identity import live_event
+from ..events.event_actor_identity import live_event
+from ..storage.database import SQLiteDatabase
 
 _LEASE_MS = 120_000
 _RENEW_S = 20

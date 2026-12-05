@@ -8,7 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.hosted_chat.graph_topology import GraphTopology, admit_agent_graph
+from workgate.hosted_chat.graph.graph_topology import (
+    GraphTopology,
+    admit_agent_graph,
+)
 
 FIXTURES = Path(__file__).parent.parent / "fixtures/hosted_chat"
 VECTORS = json.loads(
@@ -138,8 +141,8 @@ def test_owned_admission_rejects_malformed_graph_before_repository_lookup(
 
 
 def test_owned_admission_uses_actual_agent_repository(tmp_path):
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.database import SQLiteDatabase
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
 
     repository = AgentRepository(SQLiteDatabase(tmp_path))
     parent, child = [

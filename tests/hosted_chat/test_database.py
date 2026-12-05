@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat import database
-from workgate.hosted_chat.database import DB_NAME, SQLiteDatabase
+from workgate.hosted_chat.storage import database
+from workgate.hosted_chat.storage.database import DB_NAME, SQLiteDatabase
 
 
 def test_parallel_cold_sqlite_startup_serializes_wal_schema(

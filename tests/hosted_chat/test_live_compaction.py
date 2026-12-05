@@ -5,9 +5,9 @@ import uuid
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def _seed_running_run(tmp_path, *, manual: bool = False):

@@ -11,39 +11,39 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from .artifact_prompts import artifact_mode
-from .attachments.attachment_history import (
+from ..artifact_prompts import artifact_mode
+from ..attachments.attachment_history import (
     message_file_ids,
     resolve_message_files,
 )
-from .content_filters import (
+from ..content_filters import (
     filters_from_snapshot,
     validate_agent_submission,
     validate_message_submission,
     validate_model_parameters,
 )
-from .database import SQLiteDatabase
-from .events.event_actor_identity import live_event
+from ..events.event_actor_identity import live_event
+from ..providers.model_history import (
+    completed_model_steps,
+    recover_interrupted_model_steps,
+)
+from ..providers.provider_profiles import ProviderRepository
+from ..providers.providers import selected_provider
+from ..providers.sampling import validate_sampling
+from ..skills.manual_skills import (
+    InstalledResolver,
+    manual_context,
+    manual_skill_ids,
+)
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import WorkspaceRepository, _now
+from ..web.web_research import web_search_requested
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .generation_protocol import (
     MAX_EVENT_BYTES,
     job_generation_protocol,
     public_content,
 )
-from .providers.model_history import (
-    completed_model_steps,
-    recover_interrupted_model_steps,
-)
-from .providers.provider_profiles import ProviderRepository
-from .providers.providers import selected_provider
-from .providers.sampling import validate_sampling
-from .skills.manual_skills import (
-    InstalledResolver,
-    manual_context,
-    manual_skill_ids,
-)
-from .storage import WorkspaceRepository, _now
-from .web.web_research import web_search_requested
 
 _TERMINAL = frozenset({"complete", "aborted", "error", "interrupted"})
 _MAX_PROMPT_BYTES = 128 * 1024
@@ -460,7 +460,7 @@ class GenerationStore:
                 raise ValueError(
                     "Draft machine permissions require a new conversation"
                 )
-            from .machine_permissions import validate_access_map
+            from ..tools.machine_permissions import validate_access_map
 
             draft_machine_permissions = validate_access_map(
                 payload["draftMachinePermissions"]
@@ -807,7 +807,7 @@ class GenerationStore:
                 ),
             )
             if draft_machine_permissions is not None:
-                from .machine_permissions import _CONVERSATION
+                from ..tools.machine_permissions import _CONVERSATION
 
                 db.execute(
                     "INSERT INTO settings(owner,key,value) VALUES(?,?,?)",
@@ -1010,7 +1010,7 @@ class GenerationStore:
                 (generation.response_message_id, generation.conversation_id),
             ).fetchone()
             if message is not None:
-                from .storage import WorkspaceRepository
+                from ..storage.storage import WorkspaceRepository
 
                 result["responseMessage"] = WorkspaceRepository._message(
                     message
@@ -1354,7 +1354,7 @@ class GenerationStore:
                     now,
                 ),
             )
-        from .steering import SteeringStore
+        from ..graph.steering import SteeringStore
 
         # Human-action terminal transitions may have updated state in this
         # transaction already; never resurrect a consumed pending claim.
@@ -1390,7 +1390,7 @@ class GenerationStore:
             and title_update is not None
             and owner is not None
         ):
-            from .conversation_titles import title_preferences
+            from ..conversation_titles import title_preferences
 
             preference = db.execute(
                 "SELECT value FROM settings WHERE owner=? AND key='user.preferences'",

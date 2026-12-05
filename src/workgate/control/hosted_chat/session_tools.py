@@ -15,15 +15,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, TypeAdapter, model_validator
 
-from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.native_tool_kinds import (
-    SESSION_COMMAND_EFFECT_TOOLS,
-    SESSION_FILE_EFFECT_TOOLS,
-    SESSION_FILE_READ_TOOLS,
-    SESSION_METADATA_EFFECT_TOOLS,
-    SESSION_SHELL_EFFECT_TOOLS,
-    SESSION_SHELL_READ_TOOLS,
-)
+from ...hosted_chat.generations.generation_actor_lease import ActorLease
 from ...hosted_chat.providers.provider_common import (
     ModelToolCall,
     complete_tool_batch,
@@ -32,6 +24,14 @@ from ...hosted_chat.subagents.durable_tasks import (
     DurableTaskRepository,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
+)
+from ...hosted_chat.tools.native_tool_kinds import (
+    SESSION_COMMAND_EFFECT_TOOLS,
+    SESSION_FILE_EFFECT_TOOLS,
+    SESSION_FILE_READ_TOOLS,
+    SESSION_METADATA_EFFECT_TOOLS,
+    SESSION_SHELL_EFFECT_TOOLS,
+    SESSION_SHELL_READ_TOOLS,
 )
 from ...protocol.ids import ReservedShellId, SessionId
 from ...schemas.input_models.files import (

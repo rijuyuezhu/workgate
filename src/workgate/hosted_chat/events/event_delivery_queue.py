@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..content_filters import filters_from_snapshot, validate_message_submission
-from ..database import SQLiteDatabase
+from ..storage.database import SQLiteDatabase
 from .event_bindings import live_binding
 from .event_envelope import _TOKEN, EventConflict, _string
 from .event_source_keys import _now, live_source

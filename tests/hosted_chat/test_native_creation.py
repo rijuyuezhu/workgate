@@ -22,11 +22,11 @@ from workgate.control.hosted_chat.native_creation import (
 from workgate.executor.jobs import shell as job_shell
 from workgate.executor.shell import shell as shell_ops
 from workgate.executor.shell import shell_service
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.hosted_chat.providers.provider_common import ModelToolCall
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
 from workgate.protocol.errors import ProtocolErrorCode
@@ -3456,7 +3456,7 @@ async def test_native_catalog_uses_live_machine_scope_and_selected_agent(bound):
         NATIVE_TOOLS,
         NativeToolDispatcher,
     )
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agents import AgentRepository
 
     harness, repo, lease, generation = bound
     dispatcher = NativeToolDispatcher(harness.control)
@@ -3705,12 +3705,12 @@ async def test_native_tool_node_runs_model_tools_cycle_and_reuses_receipts(
     bound, tmp_path
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import (
+    from workgate.hosted_chat.agents.agent_runtime import (
         AgentContext,
         AgentLoopState,
         run_agent_loop,
     )
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, _ = bound
@@ -3820,9 +3820,12 @@ async def test_native_tool_node_checks_current_selection_and_principal_on_replay
     bound, tmp_path
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, original, _ = bound
@@ -3925,8 +3928,11 @@ async def test_foreground_loop_suspends_then_resumes_exact_native_tool_edge(
         run_foreground_native_loop,
     )
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentSuspended,
+    )
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import (
         ModelFinish,
         ModelThought,
@@ -4083,8 +4089,8 @@ async def test_foreground_loop_does_not_replay_uncheckpointed_public_stream(
         run_foreground_native_loop,
     )
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, _ = bound
@@ -4177,7 +4183,7 @@ async def test_native_approval_mixed_batch_edit_reject_and_replay(
     bound, tmp_path
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import (
+    from workgate.hosted_chat.agents.agent_runtime import (
         AgentContext,
         AgentLoopState,
         AgentSuspended,
@@ -4186,7 +4192,7 @@ async def test_native_approval_mixed_batch_edit_reject_and_replay(
         ApprovalClaimStore,
     )
     from workgate.hosted_chat.approvals.approval_settings import save_mode
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, generation = bound
@@ -4323,7 +4329,7 @@ async def test_native_approval_edit_foreign_target_blocks_siblings(
     bound, tmp_path
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import (
+    from workgate.hosted_chat.agents.agent_runtime import (
         AgentContext,
         AgentLoopState,
         AgentSuspended,
@@ -4332,7 +4338,7 @@ async def test_native_approval_edit_foreign_target_blocks_siblings(
         ApprovalClaimStore,
     )
     from workgate.hosted_chat.approvals.approval_settings import save_mode
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, generation = bound
@@ -4421,7 +4427,7 @@ async def test_native_approval_edit_foreign_target_blocks_siblings(
 @pytest.mark.asyncio
 async def test_native_approval_live_policy_changes(bound, tmp_path, change):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import (
+    from workgate.hosted_chat.agents.agent_runtime import (
         AgentContext,
         AgentLoopState,
         AgentSuspended,
@@ -4430,7 +4436,7 @@ async def test_native_approval_live_policy_changes(bound, tmp_path, change):
         ApprovalClaimStore,
     )
     from workgate.hosted_chat.approvals.approval_settings import save_mode
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, generation = bound
@@ -4560,11 +4566,14 @@ async def test_native_approval_live_policy_changes(bound, tmp_path, change):
 async def test_pending_approval_terminal_preserves_native_cancellation_boundary(
     bound, abort
 ):
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, generation = bound
@@ -4627,12 +4636,15 @@ async def test_foreground_ask_user_without_machine_grants_resumes_exact_answer(
         run_foreground_native_loop,
     )
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentSuspended,
+    )
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
     from workgate.hosted_chat.approvals.approval_settings import save_mode
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, generation = bound
@@ -4739,7 +4751,7 @@ async def test_ask_user_explicit_review_edit_then_answer_and_receipt_replay(
     bound,
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import (
+    from workgate.hosted_chat.agents.agent_runtime import (
         AgentContext,
         AgentLoopState,
         AgentSuspended,
@@ -4747,7 +4759,7 @@ async def test_ask_user_explicit_review_edit_then_answer_and_receipt_replay(
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, _ = bound
@@ -4835,9 +4847,12 @@ async def test_ask_user_explicit_review_edit_then_answer_and_receipt_replay(
 @pytest.mark.asyncio
 async def test_ask_user_requires_live_opt_in_and_lone_valid_proposal(bound):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, original, _ = bound
@@ -4915,10 +4930,10 @@ async def test_foreground_steering_preserves_fifo_and_safe_tool_boundary(
         run_foreground_native_loop,
     )
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.steering import SteeringStore
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.steering import SteeringStore
 
     harness, repo, lease, generation = bound
     steering = SteeringStore(repo.database)
@@ -5038,10 +5053,10 @@ async def test_foreground_steering_recovers_committed_delivery_without_replay(
         run_foreground_native_loop,
     )
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.steering import SteeringStore
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.steering import SteeringStore
 
     harness, repo, lease, generation = bound
     steering = SteeringStore(repo.database)
@@ -5165,8 +5180,8 @@ async def test_graph_native_activation_identity_and_live_member_ceiling(bound):
         NATIVE_TOOLS,
         NativeToolDispatcher,
     )
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.graph_runtime import (
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.graph_runtime import (
         GraphMemberResult,
         run_multi_agent_graph,
     )
@@ -5271,13 +5286,16 @@ async def test_graph_cached_native_receipt_cannot_cross_member_revocation(
     bound,
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.graph_runtime import (
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.graph_runtime import (
         GraphMemberResult,
         run_multi_agent_graph,
     )
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     pytest.importorskip("langgraph")
@@ -5372,8 +5390,8 @@ async def test_native_graph_member_model_loop_and_completed_recovery(
     bound, edge_type
 ):
     from workgate.control.hosted_chat.graph_loop import run_native_graph
-    from workgate.hosted_chat.agent_runtime import AgentContext
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     pytest.importorskip("langgraph")
@@ -5521,8 +5539,11 @@ async def test_native_graph_parallel_approval_preserves_completed_siblings(
     recovery,
 ):
     from workgate.control.hosted_chat.graph_loop import run_native_graph
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentSuspended,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
@@ -5693,8 +5714,11 @@ async def test_native_graph_parallel_approval_preserves_completed_siblings(
 @pytest.mark.asyncio
 async def test_native_graph_approval_then_ask_user_same_activation(bound):
     from workgate.control.hosted_chat.graph_loop import run_native_graph
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentSuspended,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
@@ -5833,10 +5857,10 @@ async def test_native_graph_steering_elects_one_recipient_and_recovers(
     bound, monkeypatch, crash
 ):
     from workgate.control.hosted_chat.graph_loop import run_native_graph
-    from workgate.hosted_chat.agent_runtime import AgentContext
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.steering import SteeringStore
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.steering import SteeringStore
 
     pytest.importorskip("langgraph")
     harness, repo, lease, _ = bound
@@ -5991,10 +6015,10 @@ async def test_native_graph_handoff_keeps_post_tool_steer_with_recipient(
     bound, preempt
 ):
     from workgate.control.hosted_chat.graph_loop import run_native_graph
-    from workgate.hosted_chat.agent_runtime import AgentContext
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.steering import SteeringStore
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.steering import SteeringStore
 
     pytest.importorskip("langgraph")
     harness, repo, lease, _ = bound
@@ -6092,10 +6116,13 @@ async def test_child_native_node_replays_private_receipt_without_parent_approval
     bound, approval
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.subagent_scope import SubagentScope
     from workgate.hosted_chat.subagents.subagents import (
@@ -6222,9 +6249,12 @@ async def test_child_native_node_replays_private_receipt_without_parent_approval
 async def test_foreground_subagent_model_loop_and_replay(bound, ordinary):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import (
         ModelThought,
         ProviderConfig,
@@ -6372,8 +6402,11 @@ async def test_foreground_subagent_recovery_rejects_changed_disclosure_ceiling(
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.subagents import chat_subagent_config
 
@@ -6436,9 +6469,12 @@ async def test_foreground_subagent_nested_result_is_fenced_by_leaf_revision(
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.subagents import build_subagent_configs
 
@@ -6549,10 +6585,13 @@ async def test_foreground_team_result_only_native_effects_and_recovery(bound):
     pytest.importorskip("langgraph")
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.subagents import build_subagent_configs
 
@@ -6757,10 +6796,13 @@ async def test_detached_native_worker_recovery_and_cancellation(
     import asyncio
 
     from workgate.control.hosted_chat import detached_worker as worker
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.detached_subagents import (
         reserve_detached_child,
@@ -7049,11 +7091,14 @@ async def test_authenticated_wakeup_reuses_foreground_loop(
 
     from workgate.control.hosted_chat import wakeup_worker as worker
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.storage import WorkspaceRepository
+    from workgate.hosted_chat.storage.storage import WorkspaceRepository
     from workgate.hosted_chat.subagents.detached_subagents import (
         reserve_detached_child,
     )
@@ -7273,9 +7318,12 @@ async def test_detached_team_result_only_native_effects_and_recovery(
     from workgate.control.hosted_chat.detached_worker import (
         run_detached_subagent,
     )
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.detached_subagents import (
         reserve_detached_child,
@@ -7536,11 +7584,14 @@ async def test_detached_worker_nested_foreground_catalogue(bound, mode):
     from workgate.control.hosted_chat.detached_worker import (
         run_detached_subagent,
     )
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.storage import WorkspaceRepository
+    from workgate.hosted_chat.storage.storage import WorkspaceRepository
     from workgate.hosted_chat.subagents.detached_subagents import (
         reserve_detached_child,
     )
@@ -7794,8 +7845,11 @@ async def test_detached_worker_nested_foreground_catalogue(bound, mode):
 async def test_root_detached_delegation_dispatch_and_replay(bound):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.control.hosted_chat.root_delegation import RootDelegation
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
@@ -7932,9 +7986,12 @@ async def test_authenticated_child_host_lifecycle(bound, monkeypatch, mode):
     from workgate.control.hosted_chat import child_host as host_module
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.control.hosted_chat.root_delegation import RootDelegation
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.subagents.detached_subagents import (
         DetachedReservation,
@@ -8169,11 +8226,11 @@ async def test_authenticated_generation_host(bound, monkeypatch, mode):
     from workgate.control.hosted_chat.generation_host import (
         run_authenticated_generation,
     )
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.credential_cipher import CredentialCipher
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.providers.provider_profiles import (
         ProviderRepository,
     )
+    from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
 
     monkeypatch.setattr(hosted_chat_child_host, "_POLL_SECONDS", 0.02)
     harness, original, initial, _ = bound
@@ -8356,13 +8413,13 @@ async def test_authenticated_root_graph_output(bound, monkeypatch, mode):
     from workgate.control.hosted_chat.generation_host import (
         run_authenticated_generation,
     )
-    from workgate.hosted_chat.agents import AgentRepository
+    from workgate.hosted_chat.agents.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
-    from workgate.hosted_chat.credential_cipher import CredentialCipher
     from workgate.hosted_chat.providers.provider_common import ModelThought
     from workgate.hosted_chat.providers.provider_profiles import (
         ProviderRepository,
     )
+    from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
 
     pytest.importorskip("langgraph")
     monkeypatch.setattr(hosted_chat_child_host, "_POLL_SECONDS", 0.02)
@@ -8519,7 +8576,9 @@ async def test_authenticated_root_graph_output(bound, monkeypatch, mode):
         else:
             assert [m["content"] for m in state["modelSteps"]] == expected_steps
     if mode != "interrupt":
-        from workgate.hosted_chat.generations import generation_model_history
+        from workgate.hosted_chat.generations.generations import (
+            generation_model_history,
+        )
 
         next_turn, _ = store.begin(
             lease.owner,
@@ -8545,9 +8604,9 @@ async def test_live_content_policy_native_loop(bound, mode):
         run_foreground_native_loop,
     )
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext
+    from workgate.hosted_chat.agents.agent_runtime import AgentContext
     from workgate.hosted_chat.content_filters import ContentFilterBlocked
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
 
     harness, repo, lease, generation = bound
@@ -8670,13 +8729,16 @@ async def test_native_chat_attachment_publication_uses_owned_snapshot(
     bound, tmp_path, monkeypatch, mode
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
     from workgate.hosted_chat.attachments.attachment_deletion import (
         AttachmentDeletionStore,
     )
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.tool_attachment_publication import TOOL_NAME
+    from workgate.hosted_chat.tools.tool_attachment_publication import TOOL_NAME
 
     harness, repo, lease, generation = bound
     runtime = harness.control
@@ -8790,10 +8852,13 @@ async def test_native_chat_attachment_requires_write_scope_and_owned_session(
     bound,
 ):
     from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
-    from workgate.hosted_chat.tool_attachment_publication import TOOL_NAME
+    from workgate.hosted_chat.tools.tool_attachment_publication import TOOL_NAME
     from workgate.protocol.ids import new_session_id
 
     harness, repo, lease, generation = bound

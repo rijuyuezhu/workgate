@@ -7,26 +7,29 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from ...hosted_chat.agent_runtime import (
+from ...hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     run_agent_loop,
 )
-from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.generations import GenerationStore
-from ...hosted_chat.graph_member_scope import GraphMemberScope
-from ...hosted_chat.graph_runtime import (
+from ...hosted_chat.generations.generation_actor_lease import ActorLease
+from ...hosted_chat.generations.generations import GenerationStore
+from ...hosted_chat.graph.graph_member_scope import GraphMemberScope
+from ...hosted_chat.graph.graph_runtime import (
     GraphActivation,
     GraphMemberResult,
     run_multi_agent_graph,
 )
-from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.graph.steering import (
+    SteeringStore,
+    reconcile_applied_steers,
+)
 from ...hosted_chat.providers.provider_common import ModelToolCall
 from ...hosted_chat.providers.providers import (
     stream_model,
     stream_model_with_tools,
 )
-from ...hosted_chat.steering import SteeringStore, reconcile_applied_steers
 from ...hosted_chat.subagents.detached_task_lease import DetachedTaskLease
 from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from ...hosted_chat.subagents.subagent_scope import (

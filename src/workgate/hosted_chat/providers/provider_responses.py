@@ -8,11 +8,11 @@ See LICENSE.upstream.
 import json
 from collections.abc import AsyncIterator
 
-from ..mcp_projection import (
+from ..tools.mcp_projection import (
     HARD_MAX_TOOL_RESULT_CHARS,
     project_artifact_messages,
 )
-from ..result_projection import truncate_approval_result
+from ..tools.result_projection import truncate_approval_result
 from .provider_common import (
     MAX_TOOL_ARGUMENTS,
     ModelFinish,

@@ -3,8 +3,8 @@
 import json
 from dataclasses import dataclass
 
-from ..database import SQLiteDatabase
-from ..generations import GenerationConflict, GenerationStore
+from ..generations.generations import GenerationConflict, GenerationStore
+from ..storage.database import SQLiteDatabase
 from .event_actor_identity import live_event
 from .event_delivery_queue import _batch_input
 from .event_source_keys import _now

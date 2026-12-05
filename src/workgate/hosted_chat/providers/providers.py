@@ -9,9 +9,9 @@ import json
 from collections.abc import AsyncIterator
 from urllib.parse import quote, urlsplit
 
-from ..mcp_projection import openai_wire_messages
 from ..subagents.virtual_channel_graph import physical_members
 from ..subagents.virtual_channels import stream_virtual
+from ..tools.mcp_projection import openai_wire_messages
 from ..web.network import validate_provider_endpoint
 from .provider_common import (
     MAX_TOOL_ARGUMENTS,

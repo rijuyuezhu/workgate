@@ -12,14 +12,14 @@ import time
 import uuid
 from dataclasses import dataclass
 
-from ..database import SQLiteDatabase
-from ..generation_actor_lease import ActorLease, ActorLeaseLost
-from ..generations import (
+from ..generations.generation_actor_lease import ActorLease, ActorLeaseLost
+from ..generations.generations import (
     Generation,
     GenerationConflict,
     GenerationStore,
     generation_text_history,
 )
+from ..storage.database import SQLiteDatabase
 from .subagent_scope import SubagentScope, validate_detached_descendants
 
 _LEASE_MS = 120_000

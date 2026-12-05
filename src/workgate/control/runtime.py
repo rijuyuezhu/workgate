@@ -8,21 +8,21 @@ from dataclasses import dataclass, field
 
 from ..config.control import ControlConfig, resolve_control_config
 from ..config.settings import Settings
-from ..hosted_chat.checkpoints import (
+from ..hosted_chat.generations.generation_event_retention import (
+    serve_generation_event_retention,
+)
+from ..hosted_chat.generations.generation_supervisor import GenerationSupervisor
+from ..hosted_chat.graph.checkpoints import (
     migrate_legacy_checkpoint_database,
     serve_checkpoint_maintenance,
 )
-from ..hosted_chat.credential_cipher import CredentialCipher
-from ..hosted_chat.database import DB_NAME, SQLiteDatabase
-from ..hosted_chat.generation_event_retention import (
-    serve_generation_event_retention,
-)
-from ..hosted_chat.generation_supervisor import GenerationSupervisor
 from ..hosted_chat.providers.model_discovery import (
     REFRESH_INTERVAL,
     refresh_model_channels,
 )
 from ..hosted_chat.providers.provider_profiles import ProviderRepository
+from ..hosted_chat.storage.credential_cipher import CredentialCipher
+from ..hosted_chat.storage.database import DB_NAME, SQLiteDatabase
 from ..jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_last_activity_for_sessions,

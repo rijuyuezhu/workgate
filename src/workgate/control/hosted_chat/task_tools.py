@@ -8,7 +8,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.generations.generation_actor_lease import ActorLease
 from ...hosted_chat.providers.provider_common import (
     ModelToolCall,
     complete_tool_batch,

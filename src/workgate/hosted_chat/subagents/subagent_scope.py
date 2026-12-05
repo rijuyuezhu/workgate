@@ -11,10 +11,10 @@ import time
 from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
-from ..checkpoint_types import NAMESPACE_KEY, LoopSnapshot
-from ..generation_actor_lease import ActorLease
-from ..graph_member_scope import GraphMemberScope
-from ..graph_topology import graph_members
+from ..generations.generation_actor_lease import ActorLease
+from ..graph.checkpoint_types import NAMESPACE_KEY, LoopSnapshot
+from ..graph.graph_member_scope import GraphMemberScope
+from ..graph.graph_topology import graph_members
 from ..providers.provider_common import ModelToolCall
 from .subagents import (
     MAX_SUBAGENT_DEPTH,

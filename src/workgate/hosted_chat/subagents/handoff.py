@@ -11,7 +11,7 @@ import secrets
 from collections.abc import Callable
 from typing import Any, overload
 
-from ..graph_topology import endpoints, is_direct_edge
+from ..graph.graph_topology import endpoints, is_direct_edge
 
 PARENT = "__parent__"
 TRANSFER_PREFIX = "transfer_to_"

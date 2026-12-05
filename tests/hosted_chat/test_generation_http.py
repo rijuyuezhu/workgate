@@ -12,8 +12,8 @@ from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 
@@ -688,7 +688,9 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
     tmp_path, monkeypatch
 ):
     from tests.support.paired import build_paired_control_harness
-    from workgate.hosted_chat.generation_actor_lease import ActorLease
+    from workgate.hosted_chat.generations.generation_actor_lease import (
+        ActorLease,
+    )
     from workgate.hosted_chat.providers.provider_common import ModelToolCall
     from workgate.hosted_chat.subagents.durable_tasks import (
         DurableTaskRepository,

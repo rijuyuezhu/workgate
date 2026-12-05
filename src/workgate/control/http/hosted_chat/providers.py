@@ -5,8 +5,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ....hosted_chat.credential_cipher import CredentialCipher
-from ....hosted_chat.database import SQLiteDatabase
 from ....hosted_chat.provider_plugins.routes import handle_plugin_request
 from ....hosted_chat.providers.model_discovery import (
     CatalogUnavailable,
@@ -18,6 +16,8 @@ from ....hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
 )
+from ....hosted_chat.storage.credential_cipher import CredentialCipher
+from ....hosted_chat.storage.database import SQLiteDatabase
 from ....oauth.core.scopes import SCOPE_SHELL_WRITE
 from ....ui.http.routes import UI_API_PREFIX
 from ...runtime import ControlRuntime

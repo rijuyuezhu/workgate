@@ -15,8 +15,8 @@ from workgate.hosted_chat.attachments.message_media import (
     detected_type,
     project_message_media,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

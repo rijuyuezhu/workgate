@@ -10,7 +10,7 @@ from workgate.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
     recover_attachment_uploads,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 async def chunks(*values):

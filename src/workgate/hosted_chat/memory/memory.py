@@ -15,8 +15,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..content_filters import filters_from_snapshot
-from ..database import SQLiteDatabase
-from ..storage import WorkspaceRepository
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import WorkspaceRepository
 from ..tokenizer import count_tokens
 from .memory_protection import (
     assert_memory_content_allowed,

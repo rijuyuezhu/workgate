@@ -13,10 +13,25 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Annotated, Any, TypedDict, cast
 
-from .agent_runtime import AgentSuspended, RuntimeSafetyError
-from .agents import AgentRepository
-from .approvals.approval_claims import ApprovalClaimStore
-from .generation_actor_lease import ActorLease
+from ..agents.agent_runtime import AgentSuspended, RuntimeSafetyError
+from ..agents.agents import AgentRepository
+from ..approvals.approval_claims import ApprovalClaimStore
+from ..generations.generation_actor_lease import ActorLease
+from ..providers.model_history import completed_model_steps
+from ..subagents.handoff import (
+    PARENT,
+    HandoffRouting,
+    combine_handoff_commands,
+    handoff_tools,
+    is_transfer_tool,
+    merge_handoff_state,
+    receive_handoff,
+)
+from ..subagents.subagent_scope import (
+    DetachedExecutionScope,
+    SubagentGraphScope,
+    SubagentScope,
+)
 from .graph_human_request import GraphHumanActionRequested, GraphHumanRequest
 from .graph_member_scope import GraphMemberScope
 from .graph_topology import (
@@ -26,21 +41,6 @@ from .graph_topology import (
     graph_members,
 )
 from .message_reducers import agent_messages_reducer, messages_state_reducer
-from .providers.model_history import completed_model_steps
-from .subagents.handoff import (
-    PARENT,
-    HandoffRouting,
-    combine_handoff_commands,
-    handoff_tools,
-    is_transfer_tool,
-    merge_handoff_state,
-    receive_handoff,
-)
-from .subagents.subagent_scope import (
-    DetachedExecutionScope,
-    SubagentGraphScope,
-    SubagentScope,
-)
 
 
 def _merge_prompt_inputs(current: dict | None, updates: dict | None) -> dict:

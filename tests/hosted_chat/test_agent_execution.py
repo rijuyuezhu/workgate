@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.agent_execution import (
+from workgate.hosted_chat.agents.agent_execution import (
     _same_args,
     execute_tool_batch,
     replay_key,

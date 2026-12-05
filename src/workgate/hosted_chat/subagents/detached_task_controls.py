@@ -6,8 +6,8 @@ import time
 from dataclasses import asdict
 from datetime import UTC, datetime
 
-from ..checkpoint_types import LoopSnapshot
-from ..loop_checkpoint import OwnedLoopCheckpoint
+from ..graph.checkpoint_types import LoopSnapshot
+from ..graph.loop_checkpoint import OwnedLoopCheckpoint
 from ..providers.provider_common import ModelToolCall
 from .detached_task_lease import _now, _request_cancel_locked
 from .subagent_scope import (

@@ -12,7 +12,7 @@ from functools import cache
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
-from ..database import SQLiteDatabase
+from ..storage.database import SQLiteDatabase
 from ..subagents.virtual_channel_graph import (
     STRATEGIES as _VIRTUAL_STRATEGIES,
 )
@@ -26,7 +26,7 @@ from ..web.network import validate_provider_endpoint
 from .sampling import validate_sampling
 
 if TYPE_CHECKING:
-    from ..credential_cipher import CredentialCipher
+    from ..storage.credential_cipher import CredentialCipher
 
 _OWNER = "__workgate_controller__"
 _PREFIX = "model.provider."

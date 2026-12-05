@@ -6,10 +6,10 @@ import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.credential_cipher import CredentialCipher
+from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.providers import model_discovery
 from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
+from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 

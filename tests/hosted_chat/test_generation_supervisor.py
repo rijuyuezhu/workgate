@@ -5,7 +5,7 @@ from contextvars import ContextVar
 
 import pytest
 
-from workgate.hosted_chat.generation_supervisor import (
+from workgate.hosted_chat.generations.generation_supervisor import (
     GenerationCapacityExceeded,
     GenerationSupervisor,
 )

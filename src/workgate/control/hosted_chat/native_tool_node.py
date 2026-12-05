@@ -16,18 +16,18 @@ from ...hosted_chat.actions.action_oauth_flow import (
     callback_uri,
 )
 from ...hosted_chat.actions.action_spec import is_action_tool
-from ...hosted_chat.agent_resources import (
+from ...hosted_chat.agents.agent_resources import (
     agent_context_messages,
     context_file_ids,
     with_agent_context,
 )
-from ...hosted_chat.agent_runtime import (
+from ...hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
     ToolBatchOutput,
 )
-from ...hosted_chat.agents import AgentRepository
+from ...hosted_chat.agents.agents import AgentRepository
 from ...hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from ...hosted_chat.approvals.approval_settings import (
     call_decision,
@@ -36,11 +36,6 @@ from ...hosted_chat.approvals.approval_settings import (
 from ...hosted_chat.artifact_prompts import (
     artifact_mode,
     generate_artifacts_prompt,
-)
-from ...hosted_chat.ask_user_tools import (
-    ASK_USER_QUESTION_TOOL_NAME,
-    ASK_USER_TOOLS,
-    build_ask_user_payload,
 )
 from ...hosted_chat.attachments.message_media import project_message_media
 from ...hosted_chat.content_filters import (
@@ -53,19 +48,14 @@ from ...hosted_chat.content_filters import (
     validate_model_parameters,
     validate_tool_arguments,
 )
-from ...hosted_chat.graph_human_request import (
+from ...hosted_chat.graph.graph_human_request import (
     GraphHumanActionRequested,
     GraphHumanRequest,
 )
-from ...hosted_chat.graph_member_scope import GraphMemberScope
-from ...hosted_chat.graph_runtime import GraphActivation
-from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ...hosted_chat.loop_receipts import execute_checkpointed_batch
-from ...hosted_chat.machine_permissions import (
-    effective_machine_access,
-    require_machine_scope,
-)
-from ...hosted_chat.mcp_projection import native_tool_history_message
+from ...hosted_chat.graph.graph_member_scope import GraphMemberScope
+from ...hosted_chat.graph.graph_runtime import GraphActivation
+from ...hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.graph.loop_receipts import execute_checkpointed_batch
 from ...hosted_chat.memory.memory import (
     MEMORY_TOOL_USAGE_GUARD,
     MemoryRepository,
@@ -90,13 +80,7 @@ from ...hosted_chat.skills.managed_skill_runtime import (
     validate_skill_call,
 )
 from ...hosted_chat.skills.manual_skills import manual_context
-from ...hosted_chat.sleep_tool import (
-    SLEEP_TOOL_NAME,
-    SLEEP_TOOLS,
-    invoke_sleep,
-    sleep_seconds,
-)
-from ...hosted_chat.storage import WorkspaceRepository
+from ...hosted_chat.storage.storage import WorkspaceRepository
 from ...hosted_chat.subagents.detached_task_controls import (
     CHECK_BACKGROUND_TASK,
 )
@@ -117,10 +101,28 @@ from ...hosted_chat.subagents.subagent_scope import (
     detached_root_scope,
 )
 from ...hosted_chat.subagents.subagents import SUBAGENT_TOOL_NAME
-from ...hosted_chat.tool_attachment_publication import (
+from ...hosted_chat.tools.ask_user_tools import (
+    ASK_USER_QUESTION_TOOL_NAME,
+    ASK_USER_TOOLS,
+    build_ask_user_payload,
+)
+from ...hosted_chat.tools.machine_permissions import (
+    effective_machine_access,
+    require_machine_scope,
+)
+from ...hosted_chat.tools.mcp_projection import native_tool_history_message
+from ...hosted_chat.tools.sleep_tool import (
+    SLEEP_TOOL_NAME,
+    SLEEP_TOOLS,
+    invoke_sleep,
+    sleep_seconds,
+)
+from ...hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME as ATTACHMENT_TOOL,
 )
-from ...hosted_chat.tool_attachment_publication import ToolAttachmentPublication
+from ...hosted_chat.tools.tool_attachment_publication import (
+    ToolAttachmentPublication,
+)
 from ...hosted_chat.web.web_document_cache import web_fetch
 from ...hosted_chat.web.web_documents import WEB_FETCH_TOOL, validate_fetch
 from ...hosted_chat.web.web_research import (

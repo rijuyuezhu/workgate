@@ -322,8 +322,8 @@ async def test_real_http_action(monkeypatch, mode):
 @pytest.mark.asyncio
 async def test_owned_invocation_binding(tmp_path, monkeypatch):
     from workgate.hosted_chat.actions.actions import ActionRepository
-    from workgate.hosted_chat.agents import AgentRepository
-    from workgate.hosted_chat.database import SQLiteDatabase
+    from workgate.hosted_chat.agents.agents import AgentRepository
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
 
     db = SQLiteDatabase(tmp_path)
     agent = AgentRepository(db).create(

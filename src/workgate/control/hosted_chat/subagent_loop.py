@@ -6,13 +6,13 @@ from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from importlib.util import find_spec
 
-from ...hosted_chat.agent_runtime import (
+from ...hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
     run_agent_loop,
 )
-from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
 from ...hosted_chat.providers.provider_common import ModelToolCall
 from ...hosted_chat.providers.providers import (
     stream_model,

@@ -4,16 +4,16 @@ import pytest
 
 from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.hosted_chat import event_host as host
-from workgate.hosted_chat.agents import AgentRepository
+from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.events.event_bindings import EventBindings
 from workgate.hosted_chat.events.event_delivery_queue import EventDeliveryQueue
 from workgate.hosted_chat.events.event_generation_queue import EventGenerations
 from workgate.hosted_chat.events.event_source_keys import EventSourceKeys
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generation_supervisor import (
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generation_supervisor import (
     GenerationCapacityExceeded,
 )
-from workgate.hosted_chat.generations import GenerationStore
+from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.hosted_chat.providers.provider_common import ModelToolCall
 
 

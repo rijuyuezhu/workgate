@@ -7,17 +7,21 @@ import time
 from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 
-from ...hosted_chat.agent_runtime import (
+from ...hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.generation_actor_lease import ActorLease, ActorLeaseLost
-from ...hosted_chat.generation_context import GenerationContextResolver
-from ...hosted_chat.generations import GenerationStore
-from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ...hosted_chat.machine_permissions import effective_machine_access
+from ...hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+    ActorLeaseLost,
+)
+from ...hosted_chat.generations.generation_context import (
+    GenerationContextResolver,
+)
+from ...hosted_chat.generations.generations import GenerationStore
+from ...hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.graph.steering import SteeringStore
 from ...hosted_chat.memory.memory_application import apply_memory_proposals
 from ...hosted_chat.memory.memory_extraction import extract_memory_proposals
 from ...hosted_chat.providers.provider_common import ModelToolCall
@@ -25,14 +29,15 @@ from ...hosted_chat.providers.providers import (
     stream_model,
     stream_model_with_tools,
 )
-from ...hosted_chat.sleep_tool import SLEEP_TOOL_NAME
-from ...hosted_chat.steering import SteeringStore
-from ...hosted_chat.storage import WorkspaceRepository
+from ...hosted_chat.storage.database import SQLiteDatabase
+from ...hosted_chat.storage.storage import WorkspaceRepository
 from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from ...hosted_chat.subagents.subagents import (
     build_subagent_configs,
     chat_subagent_config,
 )
+from ...hosted_chat.tools.machine_permissions import effective_machine_access
+from ...hosted_chat.tools.sleep_tool import SLEEP_TOOL_NAME
 from ..runtime import ControlRuntime
 from .child_host import AuthenticatedChildHost
 from .compaction import ForegroundCompaction

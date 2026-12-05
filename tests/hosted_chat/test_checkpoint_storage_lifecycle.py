@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.checkpoints import (
+from workgate.hosted_chat.graph.checkpoints import (
     RUNTIME_HISTORY,
     TERMINAL_GRACE_SECONDS,
     SQLiteCheckpointSaver,
@@ -18,7 +18,7 @@ from workgate.hosted_chat.checkpoints import (
     reclaim_free_pages,
     serve_checkpoint_maintenance,
 )
-from workgate.hosted_chat.database import DB_NAME, SQLiteDatabase
+from workgate.hosted_chat.storage.database import DB_NAME, SQLiteDatabase
 
 
 def _seed_run(
@@ -284,7 +284,7 @@ def test_legacy_migration_low_disk_defers_and_can_retry(
 def test_legacy_migration_pinned_wal_defers_and_online_maintenance_stops(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.hosted_chat import checkpoints as cp_mod
+    from workgate.hosted_chat.graph import checkpoints as cp_mod
 
     database = _make_legacy_db(tmp_path, "pinned-wal")
     # Hold an active read snapshot on a second connection while writing new WAL frames.
@@ -312,7 +312,7 @@ def test_legacy_migration_pinned_wal_defers_and_online_maintenance_stops(
 def test_legacy_migration_validation_failure_restores_wal_and_can_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.hosted_chat import checkpoints as cp_mod
+    from workgate.hosted_chat.graph import checkpoints as cp_mod
 
     database = _make_legacy_db(tmp_path, "val-fail")
     real_check = cp_mod._check_database

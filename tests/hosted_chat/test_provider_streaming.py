@@ -310,8 +310,6 @@ async def test_unexpected_provider_and_upstream_http_failure_are_bounded(
 
 
 def test_explicit_profiles_resolve_all_four_protocols(tmp_path, monkeypatch):
-    from workgate.hosted_chat.credential_cipher import CredentialCipher
-    from workgate.hosted_chat.database import SQLiteDatabase
     from workgate.hosted_chat.providers.provider_profiles import (
         ProviderRepository,
     )
@@ -319,6 +317,8 @@ def test_explicit_profiles_resolve_all_four_protocols(tmp_path, monkeypatch):
         provider_config,
         selected_provider,
     )
+    from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
 
     db = SQLiteDatabase(tmp_path)
     repo = ProviderRepository(db, CredentialCipher(db))

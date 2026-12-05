@@ -2,13 +2,13 @@
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.events.event_delivery_queue import EventDeliveryQueue
 from workgate.hosted_chat.events.event_generation_queue import EventGenerations
 from workgate.hosted_chat.events.event_source_keys import EventSourceKeys
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.fixture

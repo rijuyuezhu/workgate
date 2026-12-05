@@ -18,7 +18,7 @@ from workgate.hosted_chat.attachments.attachment_recovery import (
 from workgate.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.mark.asyncio

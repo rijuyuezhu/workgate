@@ -6,8 +6,8 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from .database import DB_NAME, SQLiteDatabase
-from .storage import WorkspaceRepository, _json, _now
+from ..storage.database import DB_NAME, SQLiteDatabase
+from ..storage.storage import WorkspaceRepository, _json, _now
 
 log = logging.getLogger(__name__)
 # A reconnecting client has ample time to consume the original stream.

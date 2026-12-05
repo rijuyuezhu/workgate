@@ -5,7 +5,7 @@ from email.utils import format_datetime
 
 import httpx
 
-from workgate.hosted_chat.agent_runtime import (
+from workgate.hosted_chat.agents.agent_runtime import (
     _model_retry_delay,
     _retryable_model_error,
 )

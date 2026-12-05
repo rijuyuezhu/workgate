@@ -9,9 +9,9 @@ from workgate.hosted_chat.conversation_titles import (
     generate_conversation_title,
     title_preferences,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_title_preferences_and_clean_title() -> None:

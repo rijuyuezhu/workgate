@@ -28,24 +28,24 @@ from ...protocol.ids import (
     new_session_id,
     new_task_id,
 )
-from ..database import SQLiteDatabase
-from ..external_mcp_policy import effective_mcp_servers
-from ..generation_actor_lease import ActorLease, ActorLeaseLost
-from ..graph_member_scope import GraphMemberScope
-from ..graph_topology import graph_members
-from ..machine_permissions import (
+from ..generations.generation_actor_lease import ActorLease, ActorLeaseLost
+from ..graph.graph_member_scope import GraphMemberScope
+from ..graph.graph_topology import graph_members
+from ..providers.provider_common import ModelToolCall, complete_tool_batch
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import WorkspaceRepository, _now
+from ..tools.external_mcp_policy import effective_mcp_servers
+from ..tools.machine_permissions import (
     authorize_machine_action,
     require_machine_scope,
 )
-from ..native_tool_kinds import (
+from ..tools.native_tool_kinds import (
     SESSION_COMMAND_EFFECT_TOOLS,
     SESSION_FILE_EFFECT_TOOLS,
     SESSION_METADATA_EFFECT_TOOLS,
     SESSION_SHELL_EFFECT_TOOLS,
     TASK_METADATA_EFFECT_TOOLS,
 )
-from ..providers.provider_common import ModelToolCall, complete_tool_batch
-from ..storage import WorkspaceRepository, _now
 from .subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,

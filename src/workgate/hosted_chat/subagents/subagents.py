@@ -14,12 +14,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
-from ..agent_runtime import AgentSuspended, RuntimeSafetyError
-from ..agent_validation import clean_subagents
-from ..database import SQLiteDatabase
-from ..generation_actor_lease import ActorLeaseLost
-from ..graph_topology import graph_members
+from ..agents.agent_runtime import AgentSuspended, RuntimeSafetyError
+from ..agents.agent_validation import clean_subagents
+from ..generations.generation_actor_lease import ActorLeaseLost
+from ..graph.graph_topology import graph_members
 from ..providers.provider_common import ModelToolCall
+from ..storage.database import SQLiteDatabase
 
 SUBAGENT_TOOL_NAME = "subagent"
 MAX_SUBAGENT_DEPTH = 5
@@ -132,7 +132,7 @@ def build_subagent_configs(
     _count: list[int] | None = None,
 ) -> list[SubagentConfig]:
     """Source run.ts self/default, explicit children, ancestry and expansion bounds."""
-    from ..agents import AgentRepository
+    from ..agents.agents import AgentRepository
 
     if parent is None:
         return []
@@ -461,7 +461,7 @@ async def invoke_subagent(
     The host must bind the parent edge and enforce inherited grants at every
     durable child effect. This adapter alone does not authorize native tools.
     """
-    from ..agents import AgentRepository
+    from ..agents.agents import AgentRepository
 
     if call.name != SUBAGENT_TOOL_NAME:
         raise ValueError("Unknown subagent tool")

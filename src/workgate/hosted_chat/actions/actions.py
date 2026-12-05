@@ -10,9 +10,9 @@ import secrets
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
-from ..agents import AgentRepository
-from ..credential_cipher import CredentialCipher
-from ..storage import _json, _now
+from ..agents.agents import AgentRepository
+from ..storage.credential_cipher import CredentialCipher
+from ..storage.storage import _json, _now
 from .action_spec import (
     DELIMITER,
     encoded_domain,

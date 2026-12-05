@@ -10,16 +10,16 @@ from workgate.hosted_chat.context.compaction_store import (
     plan_compaction,
     project_compaction,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import (
+from workgate.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.generations import (
+from workgate.hosted_chat.generations.generations import (
     GenerationStore,
     generation_text_history,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

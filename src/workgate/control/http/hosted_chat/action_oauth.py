@@ -15,8 +15,8 @@ from ....hosted_chat.actions.action_oauth_flow import (
     callback_uri,
 )
 from ....hosted_chat.actions.actions import ActionRepository
-from ....hosted_chat.database import SQLiteDatabase
-from ....hosted_chat.machine_permissions import require_machine_scope
+from ....hosted_chat.storage.database import SQLiteDatabase
+from ....hosted_chat.tools.machine_permissions import require_machine_scope
 from ...runtime import ControlRuntime
 from . import _HEADERS, _principal
 from .actions import _body

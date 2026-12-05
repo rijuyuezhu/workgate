@@ -2,9 +2,9 @@
 
 from dataclasses import asdict, dataclass
 
+from ..providers.provider_common import ModelToolCall, complete_tool_batch
 from .graph_member_scope import GraphMemberScope
 from .loop_checkpoint import OwnedLoopCheckpoint
-from .providers.provider_common import ModelToolCall, complete_tool_batch
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from ...app_paths import ensure_private_directory
 from ...utils.private_files import atomic_write_private_bytes, private_file_lock
-from ..database import SQLiteDatabase
+from ..storage.database import SQLiteDatabase
 from .web_documents import (
     _MAX_PAGES,
     _MAX_SECTIONS,

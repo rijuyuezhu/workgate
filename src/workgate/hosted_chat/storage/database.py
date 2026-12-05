@@ -12,8 +12,8 @@ import time
 from collections.abc import Generator
 from pathlib import Path
 
-from ..app_paths import ensure_private_directory
-from ..utils.private_files import private_file_lock
+from ...app_paths import ensure_private_directory
+from ...utils.private_files import private_file_lock
 
 DB_NAME = "chat.sqlite3"
 _SCHEMA_VERSION = 3

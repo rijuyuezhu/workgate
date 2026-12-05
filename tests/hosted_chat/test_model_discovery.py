@@ -133,11 +133,11 @@ async def test_discovery_bounds_and_pagination_errors(
 
 @pytest.fixture
 def profiles(tmp_path):
-    from workgate.hosted_chat.credential_cipher import CredentialCipher
-    from workgate.hosted_chat.database import SQLiteDatabase
     from workgate.hosted_chat.providers.provider_profiles import (
         ProviderRepository,
     )
+    from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+    from workgate.hosted_chat.storage.database import SQLiteDatabase
 
     db = SQLiteDatabase(tmp_path)
     return ProviderRepository(db, CredentialCipher(db))
