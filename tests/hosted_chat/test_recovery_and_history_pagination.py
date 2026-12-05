@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_compact_message_history_and_message_bodies(tmp_path: Path) -> None:

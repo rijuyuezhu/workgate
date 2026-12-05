@@ -17,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from ....hosted_chat.agents import AgentRepository
+from ....hosted_chat.agents.agents import AgentRepository
 from ....hosted_chat.attachments.attachment_deletion import (
     AttachmentDeletionStore,
 )
@@ -36,8 +36,8 @@ from ....hosted_chat.context.context_extraction import (
     ContextExtractionError,
     extract_context_text,
 )
-from ....hosted_chat.database import SQLiteDatabase
-from ....hosted_chat.machine_permissions import require_machine_scope
+from ....hosted_chat.storage.database import SQLiteDatabase
+from ....hosted_chat.tools.machine_permissions import require_machine_scope
 from ....ui.http.routes import UI_API_PREFIX
 from ...runtime import ControlRuntime
 from . import _HEADERS, _principal

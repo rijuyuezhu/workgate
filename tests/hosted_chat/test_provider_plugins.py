@@ -9,8 +9,6 @@ from pathlib import Path
 import pytest
 from starlette.exceptions import HTTPException
 
-from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.provider_plugins import (
     accounts,
     flows,
@@ -29,6 +27,8 @@ from workgate.hosted_chat.providers.providers import (
     provider_config,
     stream_model,
 )
+from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "provider_plugins"
 ACME = FIXTURES / "acme.mjs"

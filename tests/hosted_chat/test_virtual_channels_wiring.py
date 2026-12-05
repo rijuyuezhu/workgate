@@ -4,8 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
@@ -16,6 +14,8 @@ from workgate.hosted_chat.providers.providers import (
     stream_model,
 )
 from workgate.hosted_chat.providers.sampling import validate_channel_sampling
+from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.subagents.virtual_channels import reset_virtual_state
 
 

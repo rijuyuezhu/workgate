@@ -13,7 +13,7 @@ from workgate.hosted_chat.attachments.attachment_uploads import (
     _safe_path,
     _sync_directory,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.utils.private_files import private_file_lock
 
 log = logging.getLogger(__name__)

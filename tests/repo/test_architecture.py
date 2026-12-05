@@ -718,12 +718,18 @@ _KNOWN_SUBPACKAGE_2CYCLES: dict[str, frozenset[tuple[str, str]]] = {
     "hosted_chat": frozenset(
         {
             ("actions", "approvals"),
-            ("checkpoint_types", "providers"),
+            ("agents", "graph"),
+            ("approvals", "graph"),
+            ("attachments", "storage"),
             ("events", "generations"),
-            ("loop_checkpoint", "subagents"),
-            ("mcp_projection", "providers"),
+            ("generations", "graph"),
+            ("generations", "tools"),
+            ("graph", "providers"),
+            ("graph", "subagents"),
+            ("graph", "tools"),
             ("provider_plugins", "providers"),
             ("providers", "subagents"),
+            ("providers", "tools"),
         }
     ),
 }

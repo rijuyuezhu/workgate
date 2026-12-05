@@ -11,12 +11,12 @@ from dataclasses import dataclass, field
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..approvals.approval_claims import ApprovalClaimStore
-from ..checkpoints import SQLiteCheckpointSaver
-from ..credential_cipher import CredentialUnavailable
-from ..generation_protocol import MAX_EVENT_BYTES
-from ..generations import _json
+from ..generations.generation_protocol import MAX_EVENT_BYTES
+from ..generations.generations import _json
+from ..graph.checkpoints import SQLiteCheckpointSaver
 from ..providers.provider_common import ModelToolCall
-from ..storage import _now
+from ..storage.credential_cipher import CredentialUnavailable
+from ..storage.storage import _now
 from .action_effects import ActionEffects
 from .action_oauth_tokens import ActionOAuthTokens, exchange
 from .action_runtime import _allowed_domain

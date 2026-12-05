@@ -4,15 +4,15 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.steering import (
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.graph.steering import (
     QUEUE_LIMIT,
     SteeringStore,
     SteerRejection,
     merged_text,
 )
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.fixture
@@ -244,7 +244,7 @@ def test_content_policy_checks_combined_submission(context):
 
 
 def test_event_size_limit_rolls_back_queue_and_arm(context, monkeypatch):
-    from workgate.hosted_chat import steering as module
+    from workgate.hosted_chat.graph import steering as module
 
     generations, steering, job = context
     monkeypatch.setattr(module, "MAX_EVENT_BYTES", 1)
@@ -271,11 +271,14 @@ async def test_approval_abort_preserves_leftovers_without_resurrecting_claim(
 ):
     import json
 
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import (
         ModelToolCall,
         ProviderConfig,
@@ -321,8 +324,10 @@ async def test_approval_abort_preserves_leftovers_without_resurrecting_claim(
 def test_drain_is_fifo_owned_and_rolls_back_partial_publication(
     context, monkeypatch
 ):
-    from workgate.hosted_chat import steering as module
-    from workgate.hosted_chat.generation_actor_lease import ActorLeaseLost
+    from workgate.hosted_chat.generations.generation_actor_lease import (
+        ActorLeaseLost,
+    )
+    from workgate.hosted_chat.graph import steering as module
 
     generations, steering, job = context
     one = enqueue(steering, job, "one")

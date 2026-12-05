@@ -12,7 +12,7 @@ import sqlite3
 import stat
 from pathlib import Path
 
-from ..database import SQLiteDatabase
+from ..storage.database import SQLiteDatabase
 from .attachment_history import message_file_ids
 from .attachment_uploads import _safe_path
 

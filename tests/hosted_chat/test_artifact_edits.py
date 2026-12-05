@@ -12,13 +12,13 @@ from workgate.hosted_chat.artifact_edits import (
     ArtifactConflict,
     update_artifact,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import (
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import (
     GenerationStore,
     generation_model_history,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 

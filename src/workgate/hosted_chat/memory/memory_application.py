@@ -7,11 +7,11 @@ from collections.abc import Callable
 from dataclasses import asdict
 
 from ..content_filters import filters_from_snapshot, validate_tool_arguments
-from ..credential_cipher import CredentialCipher
-from ..generation_actor_lease import ActorLease
+from ..generations.generation_actor_lease import ActorLease
 from ..providers.provider_common import complete_tool_batch
 from ..providers.provider_profiles import ProviderRepository
 from ..providers.providers import provider_config
+from ..storage.credential_cipher import CredentialCipher
 from .memory import MemoryRepository
 from .memory_extraction import _MAX_PROPOSALS, MemoryProposals, _plan_snapshot
 from .memory_protection import assert_memory_content_allowed

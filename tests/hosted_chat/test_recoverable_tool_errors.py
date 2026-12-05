@@ -4,13 +4,13 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.error_diagnostics import generation_failure
-from workgate.hosted_chat.machine_permissions import (
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.tools.machine_permissions import (
     MachineTargetUnavailable,
     authorize_machine_action,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
 
 OWNER = "alice"
 EXEC_ONLINE = "exec_aaaaaaaaaaaaaaaaaaaaaa"

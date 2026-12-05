@@ -307,7 +307,7 @@ def clean_agent_config(payload: Any, *, create: bool = False) -> dict:
         else:
             result[key] = _strings(value, key)
     if "mcp_servers" in obj:
-        from .external_mcp_policy import validate_mcp_servers
+        from ..tools.external_mcp_policy import validate_mcp_servers
 
         result["mcp_servers"] = validate_mcp_servers(obj["mcp_servers"])
     if "skills_enabled" in obj:
@@ -346,13 +346,13 @@ def clean_agent_config(payload: Any, *, create: bool = False) -> dict:
     if "provider" in result and not result["provider"].strip():
         raise ValueError("Agent provider is required")
     if "machine_permissions" in obj:
-        from .machine_permissions import validate_access_map
+        from ..tools.machine_permissions import validate_access_map
 
         result["machine_permissions"] = validate_access_map(
             obj["machine_permissions"]
         )
     if "machine_default_permission" in obj:
-        from .machine_permissions import agent_access_policy
+        from ..tools.machine_permissions import agent_access_policy
 
         _, default = agent_access_policy(obj) or ({}, "write")
         result["machine_default_permission"] = default
@@ -361,7 +361,7 @@ def clean_agent_config(payload: Any, *, create: bool = False) -> dict:
             raise ValueError("Invalid memory scope")
         result["memory_scope"] = obj["memory_scope"]
     if "approval_mode" in obj:
-        from .approvals.approval_settings import validate_mode
+        from ..approvals.approval_settings import validate_mode
 
         result["approval_mode"] = validate_mode(
             obj["approval_mode"], inherit=True

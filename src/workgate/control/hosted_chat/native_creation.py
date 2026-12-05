@@ -12,7 +12,7 @@ from ...audit import (
     new_audit_call_id,
 )
 from ...errors import PublicToolError, PublicToolValueError
-from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.generations.generation_actor_lease import ActorLease
 from ...hosted_chat.providers.provider_common import (
     ModelToolCall,
     complete_tool_batch,

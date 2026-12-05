@@ -5,8 +5,8 @@ import json
 import re
 import uuid
 
-from ..database import SQLiteDatabase
-from ..storage import _json, _now
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import _json, _now
 from .event_envelope import _TOKEN, EventConflict, _string
 from .event_source_keys import live_source
 

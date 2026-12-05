@@ -14,7 +14,7 @@ import secrets
 from collections.abc import AsyncIterator
 from typing import Any
 
-from ..result_projection import truncate_approval_result
+from ..tools.result_projection import truncate_approval_result
 from .provider_common import (
     MAX_TOOL_ARGUMENTS,
     MAX_TOOL_CALLS,
@@ -87,7 +87,7 @@ def native_messages(
     messages: list[dict], provider: str, *, scope: str | None = None
 ) -> tuple[list[dict], str]:
     """Serialize ordered assistant/tool/steer messages without lossy str()."""
-    from ..mcp_projection import project_artifact_messages
+    from ..tools.mcp_projection import project_artifact_messages
 
     if provider not in {"anthropic", "google"}:
         raise ValueError("Unsupported native model provider")

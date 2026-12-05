@@ -8,7 +8,7 @@ active UI HTML are not projected.
 import base64
 import json
 
-from .providers.provider_multimodal import inline_media
+from ..providers.provider_multimodal import inline_media
 
 
 def _line(value):

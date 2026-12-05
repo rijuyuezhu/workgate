@@ -4,13 +4,13 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ....hosted_chat.database import SQLiteDatabase
 from ....hosted_chat.memory.memory import MemoryRepository, memory_config
 from ....hosted_chat.memory.memory_preferences import (
     automatic_memory_preferences,
 )
 from ....hosted_chat.memory.memory_protection import MemoryContentBlocked
-from ....hosted_chat.storage import WorkspaceRepository
+from ....hosted_chat.storage.database import SQLiteDatabase
+from ....hosted_chat.storage.storage import WorkspaceRepository
 from ....ui.http.routes import UI_API_PREFIX
 from ...runtime import ControlRuntime
 from . import _HEADERS, _principal

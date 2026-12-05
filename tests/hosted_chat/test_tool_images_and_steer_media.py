@@ -6,24 +6,24 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.mcp_projection import (
-    mcp_tool_history_message,
-    project_artifact_messages,
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.graph.steer_media import (
+    attachment_reference,
+    encode_steer_media,
+    stamp_model_messages,
+    without_attachment_images,
 )
 from workgate.hosted_chat.providers.provider_common import (
     UnsupportedImageInput,
     check_image_response,
     image_input_rejected,
 )
-from workgate.hosted_chat.steer_media import (
-    attachment_reference,
-    encode_steer_media,
-    stamp_model_messages,
-    without_attachment_images,
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.tools.mcp_projection import (
+    mcp_tool_history_message,
+    project_artifact_messages,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
 
 _TINY_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="

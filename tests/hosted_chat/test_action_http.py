@@ -9,8 +9,8 @@ from tests.support.hosted_chat_http import runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.actions.actions import ActionRepository
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 

@@ -13,7 +13,6 @@ from starlette.routing import Route
 
 from ....hosted_chat.actions.action_effects import ACTION_CAPABILITY
 from ....hosted_chat.approvals.approval_claims import ApprovalClaimStore
-from ....hosted_chat.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
 from ....hosted_chat.attachments.attachment_history import (
     replay_tool_attachment,
 )
@@ -21,20 +20,23 @@ from ....hosted_chat.attachments.attachment_recovery import (
     recover_private_attachments,
 )
 from ....hosted_chat.content_filters import ContentFilterBlocked
-from ....hosted_chat.database import DB_NAME, SQLiteDatabase
-from ....hosted_chat.generation_protocol import request_protocol
-from ....hosted_chat.generation_supervisor import GenerationCapacityExceeded
-from ....hosted_chat.generations import (
+from ....hosted_chat.generations.generation_protocol import request_protocol
+from ....hosted_chat.generations.generation_supervisor import (
+    GenerationCapacityExceeded,
+)
+from ....hosted_chat.generations.generations import (
     Generation,
     GenerationConflict,
     GenerationStore,
 )
-from ....hosted_chat.machine_permissions import require_machine_scope
+from ....hosted_chat.graph.steering import SteeringStore, SteerRejection
 from ....hosted_chat.memory.memory_tools import MEMORY_TOOLS
 from ....hosted_chat.skills.managed_skill_runtime import SKILL_TOOLS
-from ....hosted_chat.steering import SteeringStore, SteerRejection
-from ....hosted_chat.storage import WorkspaceRepository
+from ....hosted_chat.storage.database import DB_NAME, SQLiteDatabase
+from ....hosted_chat.storage.storage import WorkspaceRepository
 from ....hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from ....hosted_chat.tools.ask_user_tools import ASK_USER_QUESTION_TOOL_NAME
+from ....hosted_chat.tools.machine_permissions import require_machine_scope
 from ....hosted_chat.web.web_research import WEB_SEARCH_CAPABILITY
 from ....oauth.core.context import current_oauth_claims
 from ....oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set

@@ -11,13 +11,13 @@ import time
 import uuid
 from dataclasses import dataclass
 
-from ..checkpoint_types import LoopSnapshot
-from ..database import SQLiteDatabase
-from ..generation_actor_lease import ActorLease, ActorLeaseLost
-from ..generations import Generation, GenerationStore
+from ..generations.generation_actor_lease import ActorLease, ActorLeaseLost
+from ..generations.generations import Generation, GenerationStore
+from ..graph.checkpoint_types import LoopSnapshot
 from ..providers.provider_profiles import ProviderRepository
 from ..providers.providers import selected_provider
-from ..storage import _now as _generation_now
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import _now as _generation_now
 from .detached_subagents import _MAX_THREAD_HISTORY
 from .subagent_scope import (
     DetachedExecutionScope,

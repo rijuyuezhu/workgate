@@ -4,7 +4,7 @@ import json
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
-from ...hosted_chat.agent_runtime import (
+from ...hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,

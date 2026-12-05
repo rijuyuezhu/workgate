@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 
-from ..database import SQLiteDatabase
+from ..storage.database import SQLiteDatabase
 
 _TOKEN = re.compile(r"lsm_evt_[A-Za-z0-9_-]{64}")
 _ID = re.compile(r"eventkey_[a-f0-9]{32}")

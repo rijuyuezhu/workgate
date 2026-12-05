@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from workgate.app_paths import ensure_private_directory
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.utils.private_files import private_file_lock
 
 MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024

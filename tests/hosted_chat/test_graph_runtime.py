@@ -4,14 +4,14 @@ import asyncio
 
 import pytest
 
-from workgate.hosted_chat.agent_runtime import RuntimeSafetyError
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.graph_runtime import (
+from workgate.hosted_chat.agents.agent_runtime import RuntimeSafetyError
+from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.graph.graph_runtime import (
     GraphMemberResult,
     run_multi_agent_graph,
 )
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.subagents.handoff import (
     HandoffLimitError,
     build_handoff_command,
@@ -516,13 +516,20 @@ async def test_member_checkpoint_and_receipts_are_isolated_and_recover_exact_act
 ):
     from dataclasses import replace
 
-    from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
+    from workgate.hosted_chat.agents.agent_runtime import (
+        AgentContext,
+        AgentLoopState,
+    )
     from workgate.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
-    from workgate.hosted_chat.generation_actor_lease import ActorLeaseLost
-    from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-    from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
+    from workgate.hosted_chat.generations.generation_actor_lease import (
+        ActorLeaseLost,
+    )
+    from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+    from workgate.hosted_chat.graph.loop_receipts import (
+        execute_checkpointed_batch,
+    )
     from workgate.hosted_chat.providers.provider_common import (
         ModelToolCall,
         ProviderConfig,
@@ -705,7 +712,7 @@ async def test_public_graph_history_excludes_route_prompts_and_preserves_steers(
 
 
 def test_public_graph_proofs_reject_missing_changed_and_orphaned_steps():
-    from workgate.hosted_chat.graph_runtime import (
+    from workgate.hosted_chat.graph.graph_runtime import (
         _merge_public_proofs,
         _public_graph_steps,
         _public_step_proofs,

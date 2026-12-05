@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.bookmarks import Bookmarks
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.bookmarks import Bookmarks
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture
@@ -235,7 +235,7 @@ def test_concurrent_metadata_updates_are_serialized(
 )
 @pytest.mark.parametrize("direction", ["asc", "desc"])
 def test_conversation_sort_keyset(repo, monkeypatch, sort_by, direction):
-    from workgate.hosted_chat import storage
+    from workgate.hosted_chat.storage import storage
 
     timestamps = iter(range(1000000, 8000000, 1000000))
     monkeypatch.setattr(storage, "_now", lambda: next(timestamps))
@@ -280,7 +280,7 @@ def test_conversation_sort_keyset(repo, monkeypatch, sort_by, direction):
 
 
 def test_archive_timestamp_is_stable_and_legacy_fallback(repo, monkeypatch):
-    from workgate.hosted_chat import storage
+    from workgate.hosted_chat.storage import storage
 
     now = 1000000
     monkeypatch.setattr(storage, "_now", lambda: now)
@@ -328,7 +328,7 @@ def test_invalid_conversation_sort(repo, options):
 )
 @pytest.mark.parametrize("direction", ["asc", "desc"])
 def test_project_sort_keyset(repo, monkeypatch, sort_by, direction):
-    from workgate.hosted_chat import storage
+    from workgate.hosted_chat.storage import storage
 
     ticks = iter(range(1000000, 20000000, 1000000))
     monkeypatch.setattr(storage, "_now", lambda: next(ticks))
@@ -363,7 +363,7 @@ def test_project_sort_keyset(repo, monkeypatch, sort_by, direction):
 
 
 def test_project_counts_and_atomic_assignment(repo, monkeypatch):
-    from workgate.hosted_chat import storage
+    from workgate.hosted_chat.storage import storage
 
     ticks = iter(range(1000000, 30000000, 1000000))
     monkeypatch.setattr(storage, "_now", lambda: next(ticks))

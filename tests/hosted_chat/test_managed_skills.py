@@ -6,9 +6,9 @@ import pytest
 
 from tests.hosted_chat.test_content_filters import _policy
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
-from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.skills import managed_skills as skills
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

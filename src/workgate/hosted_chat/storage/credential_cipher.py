@@ -17,7 +17,7 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from ..utils.private_files import atomic_write_private_bytes, private_file_lock
+from ...utils.private_files import atomic_write_private_bytes, private_file_lock
 from .database import SQLiteDatabase
 
 _KEY_OWNER = "__workgate_controller__"

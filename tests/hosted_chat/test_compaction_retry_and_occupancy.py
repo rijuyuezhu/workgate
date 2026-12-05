@@ -9,7 +9,7 @@ from workgate.control.hosted_chat.compaction import (
     ForegroundCompaction,
     _SummaryResponseError,
 )
-from workgate.hosted_chat import agent_runtime
+from workgate.hosted_chat.agents import agent_runtime
 from workgate.hosted_chat.context.compaction import CompactionFailed
 from workgate.hosted_chat.context.context_budget import (
     DEFAULT_COMPACTION_RATIO,

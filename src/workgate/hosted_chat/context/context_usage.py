@@ -3,9 +3,9 @@
 import json
 import sqlite3
 
-from ..agent_runtime import AgentLoopState
-from ..generation_actor_lease import ActorLease
-from ..generation_protocol import MAX_EVENT_BYTES
+from ..agents.agent_runtime import AgentLoopState
+from ..generations.generation_actor_lease import ActorLease
+from ..generations.generation_protocol import MAX_EVENT_BYTES
 from ..providers.provider_common import ModelUsage
 from ..providers.provider_profiles import ProviderRepository
 from .context_budget import calculate_budget, provider_usage_snapshot

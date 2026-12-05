@@ -9,14 +9,14 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict
 
-from ..agent_runtime import RuntimeSafetyError
+from ..agents.agent_runtime import RuntimeSafetyError
 from ..approvals.approval_claims import ApprovalClaimStore, _digest
-from ..checkpoint_types import LoopSnapshot
 from ..content_filters import filtered_tool_output, filters_from_snapshot
-from ..loop_checkpoint import OwnedLoopCheckpoint
-from ..machine_permissions import require_machine_scope
+from ..graph.checkpoint_types import LoopSnapshot
+from ..graph.loop_checkpoint import OwnedLoopCheckpoint
 from ..providers.provider_common import ModelToolCall
 from ..subagents.durable_tasks import DurableTaskRepository
+from ..tools.machine_permissions import require_machine_scope
 from .action_oauth_tokens import _REFRESH_KIND, ActionOAuthTokens
 from .action_runtime import _full_url, _request, execute_action
 from .actions import ActionRepository

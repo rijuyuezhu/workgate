@@ -3,7 +3,7 @@
 import logging
 import sqlite3
 
-from ..database import SQLiteDatabase
+from ..storage.database import SQLiteDatabase
 from .attachment_deletion import AttachmentDeletionStore
 from .attachment_uploads import recover_attachment_uploads
 

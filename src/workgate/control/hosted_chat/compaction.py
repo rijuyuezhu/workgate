@@ -6,8 +6,11 @@ import json
 import logging
 from collections.abc import Callable
 
-from ...hosted_chat import agent_runtime
-from ...hosted_chat.agent_runtime import AgentLoopState, RuntimeSafetyError
+from ...hosted_chat.agents import agent_runtime
+from ...hosted_chat.agents.agent_runtime import (
+    AgentLoopState,
+    RuntimeSafetyError,
+)
 from ...hosted_chat.context.compaction import (
     CompactionFailed,
     SummaryResponseError,
@@ -36,8 +39,8 @@ from ...hosted_chat.context.context_calibration import (
     clamp_calibration_ratio,
 )
 from ...hosted_chat.context.context_usage import _context_options
-from ...hosted_chat.generation_actor_lease import ActorLeaseLost
-from ...hosted_chat.generations import GenerationStore
+from ...hosted_chat.generations.generation_actor_lease import ActorLeaseLost
+from ...hosted_chat.generations.generations import GenerationStore
 from ...hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelThought,

@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from workgate.hosted_chat.agent_runtime import (
+from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     ToolBatchOutput,

@@ -4,7 +4,10 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
+from workgate.hosted_chat.agents.agent_runtime import (
+    AgentContext,
+    AgentLoopState,
+)
 from workgate.hosted_chat.attachments.attachment_deletion import (
     AttachmentDeletionStore,
 )
@@ -14,16 +17,16 @@ from workgate.hosted_chat.attachments.attachment_history import (
 from workgate.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
 from workgate.hosted_chat.providers.provider_common import (
     ModelToolCall,
     ProviderConfig,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
-from workgate.hosted_chat.tool_attachment_publication import (
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )

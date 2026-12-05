@@ -7,14 +7,14 @@ import json
 import time
 from collections.abc import Awaitable, Callable, Collection
 
-from ...hosted_chat.agent_runtime import AgentContext, AgentLoopState
-from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.generations import Generation
+from ...hosted_chat.agents.agent_runtime import AgentContext, AgentLoopState
+from ...hosted_chat.generations.generations import Generation
 from ...hosted_chat.providers.provider_common import ModelToolCall
 from ...hosted_chat.providers.providers import (
     stream_model,
     stream_model_with_tools,
 )
+from ...hosted_chat.storage.database import SQLiteDatabase
 from ...hosted_chat.subagents.detached_subagents import DetachedReservation
 from ...hosted_chat.subagents.detached_task_lease import reconcile_reservations
 from ..runtime import ControlRuntime

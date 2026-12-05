@@ -4,8 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.memory.memory import (
     MemoryLimitExceeded,
     MemoryRepository,
@@ -14,7 +13,8 @@ from workgate.hosted_chat.memory.memory import (
     memory_enabled,
 )
 from workgate.hosted_chat.memory.memory_protection import MemoryContentBlocked
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.tokenizer import count_tokens
 
 

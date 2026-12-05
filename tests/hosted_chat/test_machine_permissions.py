@@ -4,8 +4,9 @@ import time
 
 import pytest
 
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.machine_permissions import (
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate.hosted_chat.tools.machine_permissions import (
     MachineReadOnlyError,
     access_level,
     agent_access_policy,
@@ -16,7 +17,6 @@ from workgate.hosted_chat.machine_permissions import (
     resolve_access,
     validate_access_map,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.protocol.ids import new_executor_id
 
 LOCAL = "exec_" + "a" * 22
@@ -292,7 +292,7 @@ def test_live_agent_ceiling_context_and_revocation(tmp_path):
 def test_draft_machine_permissions_persisted_on_new_conversation_only(
     tmp_path,
 ) -> None:
-    from workgate.hosted_chat.generations import GenerationStore
+    from workgate.hosted_chat.generations.generations import GenerationStore
 
     db = SQLiteDatabase(tmp_path)
     store = GenerationStore(db)

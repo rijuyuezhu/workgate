@@ -14,7 +14,7 @@ from ...hosted_chat.content_filters import (
     filtered_tool_output,
     filters_from_snapshot,
 )
-from ...hosted_chat.tool_attachment_publication import (
+from ...hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )

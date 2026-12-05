@@ -7,9 +7,9 @@ from dataclasses import asdict
 
 from ..approvals.approval_claims import ApprovalClaimStore
 from ..approvals.approval_runtime import prepare_approval_batch
-from ..checkpoint_types import LoopSnapshot
 from ..content_filters import filters_from_snapshot
-from ..loop_checkpoint import OwnedLoopCheckpoint
+from ..graph.checkpoint_types import LoopSnapshot
+from ..graph.loop_checkpoint import OwnedLoopCheckpoint
 from ..providers.provider_common import ModelToolCall
 from .memory import (
     MemoryRepository,

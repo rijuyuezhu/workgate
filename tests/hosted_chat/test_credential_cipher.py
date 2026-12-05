@@ -7,11 +7,11 @@ from threading import Barrier
 import pytest
 from cryptography.fernet import Fernet
 
-from workgate.hosted_chat.credential_cipher import (
+from workgate.hosted_chat.storage.credential_cipher import (
     CredentialCipher,
     CredentialUnavailable,
 )
-from workgate.hosted_chat.database import SQLiteDatabase
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.utils.private_files import write_private_bytes
 
 

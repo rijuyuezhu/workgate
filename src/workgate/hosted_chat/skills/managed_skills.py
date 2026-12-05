@@ -11,8 +11,8 @@ from ..content_filters import (
     filters_from_snapshot,
     inspect_content,
 )
-from ..database import SQLiteDatabase
-from ..storage import _now, _stamp
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import _now, _stamp
 
 _MAX_BODY = 512 * 1024
 _MAX_SKILLS = 256

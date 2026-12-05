@@ -14,7 +14,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
-from ..credential_cipher import CredentialUnavailable
+from ..storage.credential_cipher import CredentialUnavailable
 from .action_runtime import ActionHTTPTransport
 from .actions import ActionRepository
 

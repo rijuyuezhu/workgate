@@ -6,7 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 from uuid import UUID
 
-from .generation_actor_lease import ActorLease
+from ..generations.generation_actor_lease import ActorLease
 from .graph_topology import graph_members
 
 

@@ -5,7 +5,6 @@ import json
 import httpx
 
 from workgate.control.hosted_chat.foreground_loop import safe_generation_error
-from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.error_diagnostics import generation_failure
 from workgate.hosted_chat.memory.memory import MemoryRepository
 from workgate.hosted_chat.providers.provider_errors import (
@@ -14,7 +13,8 @@ from workgate.hosted_chat.providers.provider_errors import (
     redact_provider_value,
     request_credentials,
 )
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.virtual_channels import cooldown_for
 
 

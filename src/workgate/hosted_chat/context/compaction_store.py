@@ -12,9 +12,9 @@ from ..content_filters import (
     inspect_content,
     model_message_fragments,
 )
-from ..generation_actor_lease import ActorLease
-from ..generations import GenerationStore, generation_model_history
-from ..semantic_index_source import canonical_semantic_appendix
+from ..generations.generation_actor_lease import ActorLease
+from ..generations.generations import GenerationStore, generation_model_history
+from ..storage.semantic_index_source import canonical_semantic_appendix
 from ..subagents.subagents import SUBAGENT_TOOL_NAME
 from ..tokenizer import count_tokens
 from .compaction import build_summary_carrier_text

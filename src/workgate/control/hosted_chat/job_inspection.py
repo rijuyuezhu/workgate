@@ -14,7 +14,7 @@ from ...audit import (
     audit_tool_call_start,
     new_audit_call_id,
 )
-from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.generations.generation_actor_lease import ActorLease
 from ...hosted_chat.providers.provider_common import (
     ModelToolCall,
     complete_tool_batch,

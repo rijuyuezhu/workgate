@@ -5,13 +5,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat import generation_actor_lease
-from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.generation_actor_lease import (
+from workgate.hosted_chat.generations import generation_actor_lease
+from workgate.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
     active_run_ids,
 )
+from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.fixture

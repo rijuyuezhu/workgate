@@ -18,7 +18,7 @@ from ..providers.provider_common import (
     ModelToolCall,
     complete_tool_batch,
 )
-from ..result_projection import truncate_approval_result
+from ..tools.result_projection import truncate_approval_result
 from .tool_approval import resolve_tool_approval_resume
 
 _DEFAULT_DECISIONS = ("approve", "reject", "edit")

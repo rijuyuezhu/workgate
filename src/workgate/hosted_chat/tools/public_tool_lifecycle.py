@@ -3,7 +3,7 @@
 import json
 import sqlite3
 
-from .generation_protocol import NATIVE_TOOL_EVENT
+from ..generations.generation_protocol import NATIVE_TOOL_EVENT
 
 
 def publish_checkpoint_tools(

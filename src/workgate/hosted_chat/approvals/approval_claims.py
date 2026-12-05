@@ -13,28 +13,28 @@ from collections.abc import Collection, Mapping
 from dataclasses import asdict
 
 from ..actions.actions import ActionRepository
-from ..ask_user_tools import (
-    ASK_USER_QUESTION_TOOL_NAME,
-    build_ask_user_payload,
-    resolve_ask_user_question_resume,
-)
-from ..checkpoint_types import LoopSnapshot
-from ..checkpoints import SQLiteCheckpointSaver
 from ..content_filters import (
     filters_from_snapshot,
     validate_message_submission,
     validate_tool_arguments,
 )
-from ..database import SQLiteDatabase
-from ..generation_actor_lease import ActorLease, ActorLeaseLost
-from ..generation_protocol import MAX_EVENT_BYTES
-from ..generations import GenerationStore, _json
-from ..graph_human_request import GraphHumanRequest
-from ..graph_member_scope import GraphMemberScope
-from ..loop_checkpoint import OwnedLoopCheckpoint
+from ..generations.generation_actor_lease import ActorLease, ActorLeaseLost
+from ..generations.generation_protocol import MAX_EVENT_BYTES
+from ..generations.generations import GenerationStore, _json
+from ..graph.checkpoint_types import LoopSnapshot
+from ..graph.checkpoints import SQLiteCheckpointSaver
+from ..graph.graph_human_request import GraphHumanRequest
+from ..graph.graph_member_scope import GraphMemberScope
+from ..graph.loop_checkpoint import OwnedLoopCheckpoint
 from ..providers.provider_common import ModelToolCall
-from ..storage import _now
+from ..storage.database import SQLiteDatabase
+from ..storage.storage import _now
 from ..subagents.durable_tasks import DurableTaskRepository
+from ..tools.ask_user_tools import (
+    ASK_USER_QUESTION_TOOL_NAME,
+    build_ask_user_payload,
+    resolve_ask_user_question_resume,
+)
 from .approval_runtime import (
     ApprovalBatch,
     build_approval_payload,
@@ -320,7 +320,7 @@ class ApprovalClaimStore:
             state["pendingAction"] = pending
             state["approvalCheckpointId"] = identity
             if graph_interrupt is not None:
-                from ..graph_checkpoint import verify_graph_interrupt
+                from ..graph.graph_checkpoint import verify_graph_interrupt
 
                 interrupt_id, request = graph_interrupt
                 verify_graph_interrupt(
@@ -495,7 +495,7 @@ class ApprovalClaimStore:
             ):
                 raise ValueError("Graph approval checkpoint identity changed")
             request.scope.resolve_owned(db, saver.owner, row["id"])
-            from ..graph_checkpoint import verify_graph_interrupt
+            from ..graph.graph_checkpoint import verify_graph_interrupt
 
             verify_graph_interrupt(
                 db,

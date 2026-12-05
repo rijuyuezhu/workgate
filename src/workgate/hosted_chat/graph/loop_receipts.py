@@ -6,14 +6,14 @@ from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from typing import Any
 
-from .agent_execution import (
+from ..agents.agent_execution import (
     execute_tool_batch,
     replay_key,
     validate_settled_proposal,
 )
+from ..providers.provider_common import ModelToolCall, complete_tool_batch
 from .checkpoint_types import LoopSnapshot
 from .loop_checkpoint import OwnedLoopCheckpoint
-from .providers.provider_common import ModelToolCall, complete_tool_batch
 
 _RECEIPT_CHANNEL = "tool_receipt"
 

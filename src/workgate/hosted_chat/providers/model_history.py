@@ -6,7 +6,7 @@ import json
 import sqlite3
 import time
 
-from ..checkpoint_types import LoopSnapshot
+from ..graph.checkpoint_types import LoopSnapshot
 
 
 def history_boundary(history: list[dict]) -> dict:

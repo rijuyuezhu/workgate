@@ -15,9 +15,9 @@ from workgate.control.hosted_chat.external_mcp import (
     external_mcp_definitions,
     validate_external_mcp_call,
 )
-from workgate.hosted_chat.generation_actor_lease import ActorLease
+from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import ModelToolCall
-from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 
 
