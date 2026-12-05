@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Any, cast
 
 from mcp.server.mcpserver import MCPServer
+
 from workgate.config.control import ControlConfig
 from workgate.persistence import FileStateStore
 from workgate.tools.catalog import ToolCatalog

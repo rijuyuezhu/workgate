@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
 from pydantic import JsonValue
+
 from workgate.protocol.credentials import executor_credential_matches
 from workgate.protocol.endpoint_migration import (
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,

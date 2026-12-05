@@ -2,7 +2,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from tests.e2e.helpers import DebugHttpToolClient, run_http_process
 
 pytestmark = pytest.mark.integration

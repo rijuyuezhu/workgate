@@ -30,6 +30,7 @@ from tests.e2e.helpers import (  # noqa: E402
     wait_for_http_ready,
     write_yaml_config,
 )
+
 from workgate.executor.connection_status import (  # noqa: E402
     ExecutorConnectionStatusStore,
 )

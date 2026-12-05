@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import yaml
+
 from workgate.app_paths import app_paths, ensure_private_directory
 from workgate.config.control import (
     CONTROL_SETTING_NAMES,

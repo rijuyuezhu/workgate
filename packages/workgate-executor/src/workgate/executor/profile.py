@@ -7,6 +7,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 from workgate.persistence import StateStore
 from workgate.protocol.credentials import ExecutorCredential
 from workgate.protocol.ids import ExecutorId

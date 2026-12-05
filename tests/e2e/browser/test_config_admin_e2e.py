@@ -1,7 +1,6 @@
 """Live Chromium normal-login and automatic read-only config inspection."""
 
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import BrowserHarness
 
 

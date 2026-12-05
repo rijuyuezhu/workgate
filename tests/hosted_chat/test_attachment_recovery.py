@@ -7,8 +7,8 @@ from pathlib import Path
 from threading import Event
 
 import pytest
-
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.attachments import attachment_recovery

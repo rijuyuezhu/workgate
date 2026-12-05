@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import JsonValue
+
 from workgate.audit import audit
 from workgate.config.control import ControlConfig
 from workgate.errors import exception_from_tool_error

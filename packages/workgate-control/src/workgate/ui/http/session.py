@@ -5,6 +5,7 @@ from authlib.oauth2.rfc6749.errors import OAuth2Error
 from fastapi import HTTPException
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import JSONResponse, Response
+
 from workgate.audit import audit
 from workgate.oauth.core.service import exchange_authorization_code
 from workgate.oauth.http.auth import verify_oauth

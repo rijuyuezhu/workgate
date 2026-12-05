@@ -8,6 +8,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any, Literal
 
 from pydantic import JsonValue, TypeAdapter
+
 from workgate.errors import (
     BrowserUnavailableError,
     GuiUnavailableError,

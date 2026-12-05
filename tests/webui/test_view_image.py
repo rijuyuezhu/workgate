@@ -5,11 +5,11 @@ from typing import cast
 
 import pytest
 from mcp.types import CallToolResult, ImageContent, TextContent
-
-import workgate.executor.image as image_ops
 from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
+
+import workgate.executor.image as image_ops
 from workgate.config.executor import ExecutorConfig, resolve_executor_config
 from workgate.config.settings import (
     Settings,

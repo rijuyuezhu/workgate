@@ -9,8 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 from tests.executor.test_executor_service import _paired_manager
+
 from workgate.colocate import service as colocate_service
 from workgate.executor import service as executor_service
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore

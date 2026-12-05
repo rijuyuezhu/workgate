@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 
 import pytest
-
 from tests.executor.test_executor_connection import _hello, _policy
+
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.control_client import ExecutorControlError
 from workgate.executor.profile import ExecutorProfile

@@ -7,10 +7,10 @@ from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.support.paired import build_paired_http_app
 
 import workgate.executor.fs.ui_files as executor_ui_files_module
 import workgate.ui.http.files as ui_files_module
-from tests.support.paired import build_paired_http_app
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,

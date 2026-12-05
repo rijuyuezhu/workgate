@@ -5,7 +5,6 @@ import json
 import sys
 
 import pytest
-
 from tests.e2e.helpers import isolated_process_env, run_http_process
 
 pytestmark = pytest.mark.integration

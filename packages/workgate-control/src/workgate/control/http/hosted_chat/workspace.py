@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.memory.memory import memory_config
 from workgate.hosted_chat.providers.sampling import validate_sampling
 from workgate.hosted_chat.storage.bookmarks import BookmarkConflict, Bookmarks

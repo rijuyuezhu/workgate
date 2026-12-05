@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from starlette.responses import JSONResponse
+
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,

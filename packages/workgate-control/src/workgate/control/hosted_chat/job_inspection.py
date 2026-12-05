@@ -7,6 +7,7 @@ from collections import Counter
 from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from workgate.audit import (
     audit_call_context,
     audit_tool_call_end,

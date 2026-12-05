@@ -8,6 +8,7 @@ from typing import Any, cast
 from fastapi import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
+
 from workgate.audit import (
     audit_query_snapshot,
     get_audit_entry,

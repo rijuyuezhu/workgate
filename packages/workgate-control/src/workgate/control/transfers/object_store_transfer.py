@@ -13,6 +13,7 @@ from pydantic import (
     StringConstraints,
     ValidationError,
 )
+
 from workgate.persistence import StateStore
 
 _OBJECT_STORE_STATE_VERSION = 1

@@ -6,11 +6,11 @@ import pytest
 from mcp.types import CallToolResult, ImageContent
 from PIL import Image
 from pydantic import TypeAdapter, ValidationError
-
-import workgate.executor.gui.base as gui_base
 from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
+
+import workgate.executor.gui.base as gui_base
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import (
     Settings,

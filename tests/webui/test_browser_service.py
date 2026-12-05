@@ -14,12 +14,12 @@ import pytest
 from mcp.types import CallToolResult
 from playwright.async_api import Error as PlaywrightError
 from pydantic import TypeAdapter, ValidationError
-
-import workgate.executor.browser as browser_ops
-import workgate.executor.tool_composition as tool_comp
 from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
+
+import workgate.executor.browser as browser_ops
+import workgate.executor.tool_composition as tool_comp
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings, clear_settings_cache
 from workgate.control.http.app import build_http_app

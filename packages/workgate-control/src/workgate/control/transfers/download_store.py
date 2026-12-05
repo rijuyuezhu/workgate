@@ -17,6 +17,7 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
+
 from workgate.audit import audit
 from workgate.persistence import get_state_store
 from workgate.protocol.ids import LinkId, PayloadId, SessionId

@@ -4,6 +4,7 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.provider_plugins.routes import handle_plugin_request
 from workgate.hosted_chat.providers.model_discovery import (
     CatalogUnavailable,

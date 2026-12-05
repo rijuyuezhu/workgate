@@ -13,7 +13,10 @@ from pathlib import Path
 
 
 def _source_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    resolved = Path(__file__).resolve()
+    if len(resolved.parents) > 4 and resolved.parents[3].name == "packages":
+        return resolved.parents[4]
+    return resolved.parents[2]
 
 
 def _git_value(root: Path, *args: str) -> str | None:

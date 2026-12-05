@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.request import getproxies
 
 import httpx
+
 from workgate.platform.process import run_bounded_capture
 from workgate.version import __version__
 

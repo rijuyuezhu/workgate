@@ -9,9 +9,9 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
-
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
+
 from workgate.agent_bridge.mcp import AgentMcpTool
 from workgate.app_paths import app_paths
 from workgate.config.settings import clear_settings_cache, get_settings

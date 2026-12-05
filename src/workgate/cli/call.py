@@ -15,6 +15,7 @@ import httpx2
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CallToolResult
+
 from workgate.config.settings import load_settings
 
 _MAX_JSON_BYTES = 1024 * 1024

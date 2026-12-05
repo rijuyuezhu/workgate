@@ -4,10 +4,10 @@ import json
 from dataclasses import replace
 
 import pytest
-
 from tests.agent.test_control_wide_skills import install
 from tests.hosted_chat.test_content_filters import _policy
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.hosted_chat.installed_skills import (
     installed_catalog,
     installed_result,

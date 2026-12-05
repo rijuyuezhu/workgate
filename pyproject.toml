@@ -118,6 +118,13 @@ workgate = "workgate.main:main"
 [tool.ruff]
 line-length = 80
 target-version = "py314"
+src = [
+    "src",
+    "packages/workgate-core/src",
+    "packages/workgate-control/src",
+    "packages/workgate-executor/src",
+    "packages/workgate-hosted-chat/src",
+]
 
 [tool.ruff.per-file-target-version]
 "packages/workgate-executor/src/workgate/executor/gui/linux_atspi_helper.py" = "py310"
@@ -126,6 +133,9 @@ target-version = "py314"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["workgate"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -131,11 +131,11 @@ jobs:
       - name: Verify clean Windows wheel installation
         shell: pwsh
         run: |
-          uv build --wheel --out-dir dist
-          $wheel = (Get-ChildItem dist -Filter '*.whl' | Select-Object -First 1).FullName
+          uv build --all-packages --wheel --out-dir dist
+          $wheel = (Get-ChildItem dist -Filter 'workgate-*.whl' | Where-Object { $_.Name -match '^workgate-[0-9]' } | Select-Object -First 1).FullName
           $environment = Join-Path $env:RUNNER_TEMP 'wg391-wheel'
           uv venv --python 3.14 $environment
-          uv pip install --python (Join-Path $environment 'Scripts/python.exe') $wheel
+          uv pip install --python (Join-Path $environment 'Scripts/python.exe') --find-links dist $wheel
           & (Join-Path $environment 'Scripts/workgate.exe') --version
       - name: Verify optional Hosted Chat dependencies
         run: |
@@ -360,7 +360,7 @@ jobs:
       - name: Package the pinned workspace and check assets
         run: |
           python scripts/release/stage-hosted-chat-assets.py
-          uv build --out-dir /tmp/workgate-chat-dist
+          uv build --all-packages --out-dir /tmp/workgate-chat-dist
           python scripts/validation/check-python-dist.py /tmp/workgate-chat-dist --require-hosted-chat-assets
 
   ci-gate:

@@ -3,9 +3,9 @@
 import json
 
 import pytest
-
 from tests.hosted_chat.test_content_filters import _policy
 from tests.hosted_chat.test_installed_skill_runtime import state as state
+
 from workgate.control.hosted_chat.installed_skills import installed_result
 from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.agents.agent_runtime import (
@@ -202,8 +202,8 @@ def test_manual_budget_and_policy(state):
 
 def test_http_manual_skills_reach_provider_only(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-
     from tests.support.hosted_chat_http import provider, runtime_for
+
     from workgate.control.http import hosted_chat
     from workgate.control.http.app import build_http_app
 

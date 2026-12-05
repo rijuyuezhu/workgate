@@ -6,8 +6,8 @@ from dataclasses import replace
 import httpx
 import pytest
 from starlette.testclient import TestClient
-
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.control.execution_context import control_execution_context
 from workgate.control.hosted_chat.external_mcp import eligible_control_servers
 from workgate.control.http.app import build_http_app

@@ -9,6 +9,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 from starlette.routing import BaseRoute
+
 from workgate.config.control import resolve_control_config
 from workgate.config.settings import get_settings
 from workgate.oauth.core.security import validate_public_oauth_configuration

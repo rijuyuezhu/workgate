@@ -8,6 +8,7 @@ from mcp.types import CallToolResult, ImageContent
 from pydantic import TypeAdapter, ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+
 from workgate.errors import GuiStaleStateError, GuiUnavailableError
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,

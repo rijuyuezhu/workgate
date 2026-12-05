@@ -5,6 +5,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+
 from workgate.config.editing import ConfigEditError, save_config
 from workgate.config.inspection import current_startup_config
 from workgate.oauth.core.context import (

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from mcp.types import CallToolResult, ImageContent, TextContent
+
 from workgate.config.executor import ExecutorConfig
 from workgate.schemas.result_models.image import ViewImageOutput
 from workgate.utils.image_types import detect_image_type

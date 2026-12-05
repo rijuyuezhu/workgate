@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 
 from tests.support.sessions import build_tool_session_store
+
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.session_orientation import (

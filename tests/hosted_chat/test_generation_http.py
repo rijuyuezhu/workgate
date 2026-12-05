@@ -6,8 +6,8 @@ import json
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http import hosted_chat
@@ -403,6 +403,7 @@ async def test_generation_http_approval_scope_and_edited_policy(
     tmp_path, monkeypatch
 ):
     from tests.support.paired import build_paired_control_harness
+
     from workgate.hosted_chat.providers.provider_common import ModelToolCall
 
     harness = build_paired_control_harness(
@@ -688,6 +689,7 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
     tmp_path, monkeypatch
 ):
     from tests.support.paired import build_paired_control_harness
+
     from workgate.hosted_chat.generations.generation_actor_lease import (
         ActorLease,
     )

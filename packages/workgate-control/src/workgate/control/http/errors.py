@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+
 from workgate.errors import SessionTerminationRequestedError, public_error_type
 
 

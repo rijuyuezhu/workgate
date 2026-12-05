@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
+
 from workgate.utils.private_files import (
     atomic_write_private_bytes,
     private_file_lock,

@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import JsonValue
 from starlette.requests import Request
 from starlette.responses import Response
+
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
 
 from .common import json_error as _json_error

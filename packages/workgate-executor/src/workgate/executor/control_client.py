@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 
 import httpx
 from pydantic import ValidationError
+
 from workgate.protocol.credentials import executor_credential_verifier
 from workgate.protocol.endpoint_migration import (
     endpoint_identity_proof,

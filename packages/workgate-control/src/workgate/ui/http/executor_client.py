@@ -3,6 +3,7 @@
 from typing import Any, Protocol, cast
 
 from pydantic import JsonValue
+
 from workgate.errors import exception_from_tool_error
 
 

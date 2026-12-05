@@ -12,6 +12,7 @@ from collections.abc import Collection, Sequence
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
+
 from workgate.oauth.core.scopes import (
     SCOPE_SHELL_EXECUTE,
     SCOPE_SHELL_READ,

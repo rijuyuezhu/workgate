@@ -4,6 +4,7 @@ from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 
 from starlette.types import ASGIApp, Receive, Scope, Send
+
 from workgate.config.control import ControlConfig
 from workgate.config.role_config import use_role_config
 from workgate.jobs.managed import ManagedJobsRuntime, use_managed_jobs_runtime

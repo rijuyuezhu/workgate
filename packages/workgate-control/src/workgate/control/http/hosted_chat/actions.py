@@ -7,6 +7,7 @@ import sqlite3
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.actions.actions import ActionRepository
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.storage.credential_cipher import CredentialUnavailable

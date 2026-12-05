@@ -1,8 +1,8 @@
 """External event execution shares the unattended host, never native grants."""
 
 import pytest
-
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.control.hosted_chat import event_host as host
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.events.event_bindings import EventBindings

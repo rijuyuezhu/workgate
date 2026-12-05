@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pathspec import PathSpec
+
 from workgate.platform.process import noninteractive_creationflags
 from workgate.schemas.result_models.secret_scan import (
     SecretFinding,

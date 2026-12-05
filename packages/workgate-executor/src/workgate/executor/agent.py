@@ -208,6 +208,7 @@ class ExecutorAgentBridgeService:
     ) -> dict:
         """Mutate executor-owned stdio MCP entries in the canonical manifest."""
         from pydantic import ValidationError
+
         from workgate.agent_bridge.management import (
             ManagedMcpConfig,
             manage_mcp_manifest,

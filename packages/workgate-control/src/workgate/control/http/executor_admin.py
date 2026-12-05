@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
+
 from workgate.agent_bridge.auth import credential_store_key, oauth_status
 from workgate.agent_bridge.auth_management import manage_mcp_auth
 from workgate.agent_bridge.auth_store import AgentAuthStore

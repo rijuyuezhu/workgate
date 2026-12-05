@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import html
+import importlib.util
 import re
 from pathlib import Path, PurePosixPath
 
@@ -45,20 +46,34 @@ _ROOT_ASSETS = {
 
 
 def _packaged_assets() -> Path:
+    spec = importlib.util.find_spec("workgate.hosted_chat")
+    locations = list(spec.submodule_search_locations or ()) if spec else []
+    for location in locations:
+        packaged = Path(location) / "workspace_assets"
+        if (packaged / "index.html").is_file():
+            return packaged
     packaged = (
-        Path(__file__).resolve().parents[2] / "hosted_chat" / "workspace_assets"
+        Path(locations[0]) / "workspace_assets"
+        if locations
+        else Path(__file__).resolve().parents[2]
+        / "hosted_chat"
+        / "workspace_assets"
     )
     if (packaged / "index.html").is_file():
         return packaged
-    source_dist = (
-        Path(__file__).resolve().parents[4]
-        / "ui"
-        / "workspace"
-        / "client"
-        / "dist"
-    )
-    if (source_dist / "index.html").is_file():
-        return source_dist
+    resolved = Path(__file__).resolve()
+    for parent_index in (6, 4):
+        if len(resolved.parents) <= parent_index:
+            continue
+        source_dist = (
+            resolved.parents[parent_index]
+            / "ui"
+            / "workspace"
+            / "client"
+            / "dist"
+        )
+        if (source_dist / "index.html").is_file():
+            return source_dist
     return packaged
 
 

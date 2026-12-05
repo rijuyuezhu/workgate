@@ -3,7 +3,6 @@ from typing import Literal
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
-
 from tests.e2e.browser.harness import BrowserHarness
 from tests.e2e.browser.scenario_auth_dashboard import run_auth_dashboard
 from tests.e2e.browser.scenario_background_polling import run_background_polling

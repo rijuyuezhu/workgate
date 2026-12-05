@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+
 from workgate.protocol.executor import (
     ReservedJobStartRequest,
     ReservedShellStartRequest,

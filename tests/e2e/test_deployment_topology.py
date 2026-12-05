@@ -3,7 +3,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from tests.e2e.helpers import (
     DebugHttpToolClient,
     free_tcp_port,
@@ -16,6 +15,7 @@ from tests.e2e.helpers import (
     wait_for_http_ready,
     write_yaml_config,
 )
+
 from workgate.persistence import FileStateStore
 
 pytestmark = [

@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient as FastAPITestClient
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.config.control import ControlConfig, resolve_control_config
 from workgate.config.settings import (
     clear_settings_cache,

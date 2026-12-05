@@ -5,7 +5,6 @@ import time
 
 import httpx
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import BrowserHarness
 from tests.e2e.helpers import (
     PROJECT_ROOT,
@@ -13,6 +12,7 @@ from tests.e2e.helpers import (
     isolated_xdg_env,
     write_yaml_config,
 )
+
 from workgate.executor.profile import ExecutorProfileStore
 from workgate.persistence import FileStateStore
 

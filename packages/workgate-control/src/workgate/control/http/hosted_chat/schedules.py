@@ -3,6 +3,7 @@
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.schedules.schedule_occurrences import (
     ScheduleOccurrences,
 )

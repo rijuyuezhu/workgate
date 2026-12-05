@@ -8,10 +8,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
-
-import workgate.agent_bridge.mcp as agent_mcp_module
 from tests.support.paired import build_paired_control_harness
 from tests.support.sessions import build_tool_session_store
+
+import workgate.agent_bridge.mcp as agent_mcp_module
 from workgate.config.control import resolve_control_config
 from workgate.config.executor import ExecutorConfig, resolve_executor_config
 from workgate.config.settings import Settings

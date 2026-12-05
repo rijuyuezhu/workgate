@@ -10,6 +10,7 @@ import jwt
 from starlette.requests import Request
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.actions.action_effects import ACTION_CAPABILITY
 from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.hosted_chat.attachments.attachment_history import (

@@ -3,12 +3,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from mcp.server.mcpserver.exceptions import ToolError
-
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.errors import (
     PathNotFoundError,

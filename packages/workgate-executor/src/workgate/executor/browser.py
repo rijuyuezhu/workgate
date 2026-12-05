@@ -18,6 +18,7 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 from pydantic import TypeAdapter, ValidationError
+
 from workgate.app_paths import ensure_private_directory
 from workgate.config.executor import ExecutorConfig
 from workgate.errors import BrowserUnavailableError

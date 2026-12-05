@@ -8,6 +8,7 @@ from contextlib import suppress
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from workgate.persistence import StateStore
 from workgate.protocol.credentials import executor_credential_verifier
 from workgate.protocol.endpoint_migration import https_origin

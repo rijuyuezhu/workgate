@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 import idna
 import jwt
+
 from workgate.config.control import get_control_config
 from workgate.oauth.core.security import oauth_signing_secret
 from workgate.oauth.core.state import oauth_state

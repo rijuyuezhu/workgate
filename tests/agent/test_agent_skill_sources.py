@@ -2,11 +2,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-import workgate.agent_bridge.sources as source_module
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
+import workgate.agent_bridge.sources as source_module
 from workgate.agent_bridge.models import SkillSource as ModelSkillSource
 from workgate.agent_bridge.registry import build_agent_registry
 from workgate.agent_bridge.service import (

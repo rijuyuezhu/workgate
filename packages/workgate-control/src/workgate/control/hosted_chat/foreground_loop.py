@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 
 import httpx
+
 from workgate.hosted_chat import chat_goal
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,

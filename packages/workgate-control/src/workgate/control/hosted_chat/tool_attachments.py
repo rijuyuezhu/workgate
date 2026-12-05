@@ -5,6 +5,7 @@ import mimetypes
 from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict, Field
+
 from workgate.hosted_chat.attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     publish_attachment,

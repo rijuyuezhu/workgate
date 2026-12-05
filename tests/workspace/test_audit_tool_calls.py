@@ -4,9 +4,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 from mcp.server.mcpserver.exceptions import ToolError
-
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
+
 from workgate.config.settings import clear_settings_cache, get_settings
 
 

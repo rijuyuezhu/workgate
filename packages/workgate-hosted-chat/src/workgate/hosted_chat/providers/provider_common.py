@@ -22,6 +22,7 @@ from urllib.parse import urlsplit, urlunsplit
 from urllib.parse import urlsplit as _urlsplit
 
 import httpx
+
 from workgate.version import __version__ as _WORKGATE_VERSION
 
 from ..provider_plugins.accounts import client_options

@@ -7,9 +7,9 @@ import zipfile
 
 import httpx
 import pytest
-
 from tests.hosted_chat.test_content_filters import _policy
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.skills import managed_skill_import as importer

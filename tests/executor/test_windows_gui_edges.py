@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-
 from tests.executor.test_windows_gui import Control
 from tests.executor.test_windows_gui import provider as fake_provider
+
 from workgate.errors import GuiUnavailableError
 from workgate.executor.gui import windows
 from workgate.executor.gui.windows import WindowsGuiBackend

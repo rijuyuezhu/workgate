@@ -3,9 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 from mcp.types import CallToolResult, ImageContent
-
 from tests.executor.test_gui_service import FakeGuiBackend
 from tests.support.paired import build_paired_http_app
+
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.errors import GuiUnavailableError
 from workgate.oauth.core.scopes import SCOPE_GUI_USE, SCOPE_SHELL_READ

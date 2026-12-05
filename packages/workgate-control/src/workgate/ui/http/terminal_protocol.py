@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from pydantic import ValidationError
+
 from workgate.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,

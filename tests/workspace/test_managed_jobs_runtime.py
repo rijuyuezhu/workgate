@@ -1,10 +1,10 @@
 import asyncio
 
 import pytest
-
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
 from workgate.config.role_config import (
     get_role_config,
     resolve_shared_role_config,

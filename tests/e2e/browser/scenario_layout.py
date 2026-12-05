@@ -1,7 +1,6 @@
 """Upstream v5 WebUI shell and responsive page-structure regression."""
 
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import BrowserHarness
 from tests.e2e.browser.scenario_text_readability import (
     assert_narrow_text_readable,

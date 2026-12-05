@@ -10,8 +10,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import JsonValue, TypeAdapter
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.control.state import ExecutorTrustRecord

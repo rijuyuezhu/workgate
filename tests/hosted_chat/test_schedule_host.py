@@ -4,8 +4,8 @@ import asyncio
 from dataclasses import replace
 
 import pytest
-
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.control.hosted_chat import schedule_host as host
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease

@@ -9,6 +9,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, ToolAnnotations
+
 from workgate.audit import (
     audit,
     audit_call_context,

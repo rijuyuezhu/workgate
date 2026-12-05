@@ -4,7 +4,6 @@ from urllib.parse import urlencode
 
 import httpx
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import PROJECT_ROOT, BrowserHarness
 
 _LIVE_WORKSPACE_HTML = (

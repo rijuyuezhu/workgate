@@ -3,12 +3,12 @@
 import math
 
 import pytest
-
 from tests.executor.test_executor_transport import (
     _Clock,
     _hello,
     _running_transport,
 )
+
 from workgate.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,

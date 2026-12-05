@@ -3,6 +3,7 @@
 from urllib.parse import urlparse
 
 from mcp.server.transport_security import TransportSecuritySettings
+
 from workgate.config.control import ControlConfig, get_control_config
 
 

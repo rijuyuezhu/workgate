@@ -7,8 +7,8 @@ from typing import Any, cast
 
 import pytest
 from PIL import Image
-
 from tests.executor.test_gui_service import service
+
 from workgate.executor.gui.stream import (
     ExecutorDesktopStream,
     compress_desktop_frame,
@@ -158,10 +158,10 @@ async def test_desktop_stream_real_loopback_websockets(tmp_path, monkeypatch):
 
     import uvicorn
     from starlette.applications import Starlette
+    from tests.control.test_control_stream_routes import _Transport
     from websockets.asyncio.client import connect
     from websockets.typing import Subprotocol
 
-    from tests.control.test_control_stream_routes import _Transport
     from workgate.control.http.stream_routes import desktop_stream_routes
     from workgate.control.streams import ControlStreamHub
     from workgate.executor.gui.stream import connect_executor_desktop_stream

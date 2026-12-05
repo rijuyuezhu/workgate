@@ -3,6 +3,7 @@
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.memory.memory import MemoryRepository, memory_config
 from workgate.hosted_chat.memory.memory_preferences import (
     automatic_memory_preferences,

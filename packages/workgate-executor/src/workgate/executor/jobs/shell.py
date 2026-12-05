@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from pydantic import TypeAdapter
+
 from workgate.audit import audit
 from workgate.config.executor import ExecutorConfig
 from workgate.errors import public_error_type

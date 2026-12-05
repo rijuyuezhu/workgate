@@ -3,8 +3,8 @@
 from dataclasses import replace
 
 from fastapi.testclient import TestClient
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.app_paths import app_paths
 from workgate.config.settings import Settings
 

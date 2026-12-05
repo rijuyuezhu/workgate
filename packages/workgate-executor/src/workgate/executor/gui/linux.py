@@ -13,8 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-import workgate.executor.gui.linux_kwin as linux_kwin
 from PIL import Image
+
+import workgate.executor.gui.linux_kwin as linux_kwin
 from workgate.errors import GuiStaleStateError, GuiUnavailableError
 
 from .base import (

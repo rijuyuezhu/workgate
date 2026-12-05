@@ -11,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidStatus, SecurityError
+
 from workgate.protocol.terminal import (
     EXECUTOR_TERMINAL_STREAM_ROUTE,
     PERSISTENT_SHELL_MAX_COLUMNS,

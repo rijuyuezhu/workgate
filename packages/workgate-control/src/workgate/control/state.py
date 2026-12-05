@@ -12,6 +12,7 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
+
 from workgate.persistence import StateStore
 from workgate.protocol.credentials import ExecutorCredentialVerifier
 from workgate.protocol.ids import ExecutorId, SessionId, TaskId

@@ -17,6 +17,7 @@ from PIL import Image
 from pydantic import TypeAdapter
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import SecurityError
+
 from workgate.protocol.desktop import (
     DESKTOP_CAPTURE_INTERVAL_S,
     DESKTOP_MAX_CONTROL_BYTES,

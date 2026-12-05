@@ -5,6 +5,7 @@ import json
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.events.event_bindings import EventBindings
 from workgate.hosted_chat.events.event_delivery_queue import (
     EventDeliveryQueue,

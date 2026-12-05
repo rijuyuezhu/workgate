@@ -9,6 +9,7 @@ from collections.abc import Callable
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+
 from workgate.audit import audit
 from workgate.config.control import ControlConfig
 from workgate.config.role_config import use_role_config

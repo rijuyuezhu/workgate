@@ -14,6 +14,7 @@ from typing import Any, Protocol
 
 from mcp.types import CallToolResult, ContentBlock, ImageContent, TextContent
 from PIL import Image, features
+
 from workgate.config.executor import ExecutorConfig
 from workgate.errors import GuiStaleStateError, GuiUnavailableError
 from workgate.utils.image_types import detect_image_type

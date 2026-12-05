@@ -12,6 +12,7 @@ import re
 from collections.abc import Awaitable, Callable
 
 import httpx
+
 from workgate.version import __version__ as _WORKGATE_VERSION
 
 from ..web.network import provider_client

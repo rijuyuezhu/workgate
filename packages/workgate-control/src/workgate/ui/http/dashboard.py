@@ -10,6 +10,7 @@ from typing import Any
 from fastapi import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
+
 from workgate.build_info import normalize_build_info
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ
 

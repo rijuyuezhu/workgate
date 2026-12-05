@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import JsonValue
 from websockets.exceptions import ConnectionClosedOK
+
 from workgate.config.executor import ExecutorConfig
 from workgate.config.role_config import use_role_config
 from workgate.persistence import use_state_store

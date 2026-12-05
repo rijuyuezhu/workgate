@@ -6,6 +6,7 @@ from typing import Any
 
 from mcp.types import CallToolResult
 from pydantic import ValidationError
+
 from workgate.agent_bridge.management import ManagedMcpConfig
 from workgate.errors import PublicToolValueError
 from workgate.tools.contracts import McpToolContext, ToolRegistry

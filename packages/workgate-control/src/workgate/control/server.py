@@ -3,6 +3,7 @@
 from typing import Any
 
 import uvicorn
+
 from workgate.config.control import ControlConfig
 
 _GRACEFUL_SHUTDOWN_TIMEOUT_S = 10

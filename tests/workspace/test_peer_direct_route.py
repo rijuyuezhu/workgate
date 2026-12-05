@@ -4,11 +4,11 @@ import hashlib
 from types import SimpleNamespace
 
 import pytest
-
 from tests.workspace.test_session_copy import (
     _fresh_cross_executor_service,
     _ObjectStoreStub,
 )
+
 from workgate.protocol.executor import (
     ExecutorResult,
     OperationError,

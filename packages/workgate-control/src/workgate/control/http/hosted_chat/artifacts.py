@@ -5,6 +5,7 @@ import sqlite3
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.artifact_edits import (
     ArtifactConflict,
     update_artifact,

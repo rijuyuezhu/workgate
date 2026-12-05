@@ -152,8 +152,8 @@ def test_usage_setting_limit_and_atomic_failure(bound, monkeypatch):
 
 def test_foreground_usage_http_replay(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-
     from tests.support.hosted_chat_http import provider, runtime_for
+
     from workgate.control.http import hosted_chat
     from workgate.control.http.app import build_http_app
 

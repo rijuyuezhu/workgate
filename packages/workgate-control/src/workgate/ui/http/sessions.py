@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from pydantic import TypeAdapter, ValidationError
 from starlette.requests import Request
 from starlette.responses import Response
+
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,

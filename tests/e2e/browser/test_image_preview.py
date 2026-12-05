@@ -5,7 +5,6 @@ import json
 
 import pytest
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import PROJECT_ROOT, BrowserHarness
 
 _HTML = PROJECT_ROOT / "src/workgate/control/mcp/image_preview.html"

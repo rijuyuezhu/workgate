@@ -1,30 +1,15 @@
 """Control composition owner for long-lived server processes."""
 
 import asyncio
+import importlib.util
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from workgate.config.control import ControlConfig, resolve_control_config
 from workgate.config.settings import Settings
-from workgate.hosted_chat.generations.generation_event_retention import (
-    serve_generation_event_retention,
-)
-from workgate.hosted_chat.generations.generation_supervisor import (
-    GenerationSupervisor,
-)
-from workgate.hosted_chat.graph.checkpoints import (
-    migrate_legacy_checkpoint_database,
-    serve_checkpoint_maintenance,
-)
-from workgate.hosted_chat.providers.model_discovery import (
-    REFRESH_INTERVAL,
-    refresh_model_channels,
-)
-from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
-from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
-from workgate.hosted_chat.storage.database import DB_NAME, SQLiteDatabase
 from workgate.jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_last_activity_for_sessions,
@@ -57,7 +42,17 @@ from .transfers.peer_links import ControlPeerLinkService
 from .transfers.session_copy import ControlSessionCopyService
 from .transfers.transfer_gateway import ControlTransferGateway
 
+if TYPE_CHECKING:
+    from workgate.hosted_chat.generations.generation_supervisor import (
+        GenerationSupervisor,
+    )
+
 logger = logging.getLogger(__name__)
+
+
+def hosted_chat_installed() -> bool:
+    """Return whether the optional workgate-hosted-chat package is available."""
+    return importlib.util.find_spec("workgate.hosted_chat") is not None
 
 
 @dataclass
@@ -106,8 +101,8 @@ class ControlRuntime:
     """Control-owned public tool catalog."""
     agent_bridge: ControlAgentBridgeService
     """Shared MCP discovery and management authority for tools and WebUI."""
-    generation_supervisor: GenerationSupervisor = field(
-        default_factory=GenerationSupervisor, init=False, repr=False
+    _generation_supervisor: GenerationSupervisor | None = field(
+        default=None, init=False, repr=False
     )
     """Control-owned authenticated Hosted Chat drivers; idle until admitted."""
     _idle_sweep_task: asyncio.Task[None] | None = field(
@@ -125,6 +120,17 @@ class ControlRuntime:
     _started: bool = field(default=False, init=False, repr=False)
     _closed: bool = field(default=False, init=False, repr=False)
     _close_complete: bool = field(default=False, init=False, repr=False)
+
+    @property
+    def generation_supervisor(self) -> GenerationSupervisor:
+        """Lazily construct the Hosted Chat generation supervisor on demand."""
+        if self._generation_supervisor is None:
+            from workgate.hosted_chat.generations.generation_supervisor import (
+                GenerationSupervisor,
+            )
+
+            self._generation_supervisor = GenerationSupervisor()
+        return self._generation_supervisor
 
     def configure_generation_cleanup(
         self, cleanup: Callable[[], Awaitable[None]]
@@ -157,8 +163,9 @@ class ControlRuntime:
             await self.human_ui_runtime.start()
             human_ui_started = True
         except BaseException:
-            with suppress(BaseException):
-                await self.generation_supervisor.aclose()
+            if self._generation_supervisor is not None:
+                with suppress(BaseException):
+                    await self._generation_supervisor.aclose()
             with suppress(BaseException):
                 await self.stream_hub.aclose()
             with suppress(BaseException):
@@ -189,8 +196,28 @@ class ControlRuntime:
             raise
 
         self._started = True
-        self.generation_supervisor.start_cleanup()
-        if self.config.ui_enabled and self.config.hosted_chat_enabled:
+        if self._generation_supervisor is not None:
+            self._generation_supervisor.start_cleanup()
+        if (
+            self.config.ui_enabled
+            and self.config.hosted_chat_enabled
+            and hosted_chat_installed()
+        ):
+            from workgate.hosted_chat.generations.generation_event_retention import (
+                serve_generation_event_retention,
+            )
+            from workgate.hosted_chat.graph.checkpoints import (
+                migrate_legacy_checkpoint_database,
+                serve_checkpoint_maintenance,
+            )
+            from workgate.hosted_chat.provider_plugins import (
+                packages as plugin_packages,
+            )
+            from workgate.hosted_chat.storage.database import (
+                DB_NAME,
+                SQLiteDatabase,
+            )
+
             if (self.config.state_dir / "hosted-chat" / DB_NAME).is_file():
                 await asyncio.to_thread(
                     migrate_legacy_checkpoint_database,
@@ -207,10 +234,6 @@ class ControlRuntime:
                 serve_generation_event_retention(self.config.state_dir),
                 name="workgate-chat-event-retention",
             )
-            from workgate.hosted_chat.provider_plugins import (
-                packages as plugin_packages,
-            )
-
             with suppress(OSError):
                 plugin_packages.cleanup(self.config.state_dir)
         if (
@@ -222,6 +245,21 @@ class ControlRuntime:
             )
 
     async def _run_model_refresh(self) -> None:
+        from workgate.hosted_chat.providers.model_discovery import (
+            REFRESH_INTERVAL,
+            refresh_model_channels,
+        )
+        from workgate.hosted_chat.providers.provider_profiles import (
+            ProviderRepository,
+        )
+        from workgate.hosted_chat.storage.credential_cipher import (
+            CredentialCipher,
+        )
+        from workgate.hosted_chat.storage.database import (
+            DB_NAME,
+            SQLiteDatabase,
+        )
+
         while True:
             try:
                 # An enabled but unused Chat must not create its database.
@@ -301,7 +339,7 @@ class ControlRuntime:
             with suppress(asyncio.CancelledError):
                 await self._model_refresh_task
             self._model_refresh_task = None
-        if self.config.hosted_chat_enabled:
+        if self.config.hosted_chat_enabled and hosted_chat_installed():
             from workgate.hosted_chat.provider_plugins import (
                 flows as plugin_flows,
             )
@@ -321,7 +359,8 @@ class ControlRuntime:
             except BaseException as exc:
                 errors.append(exc)
 
-        await close_async(self.generation_supervisor.aclose)
+        if self._generation_supervisor is not None:
+            await close_async(self._generation_supervisor.aclose)
         await close_async(self.managed_jobs_runtime.aclose)
         await close_async(self.stream_hub.aclose)
         await close_async(self.desktop_stream_hub.aclose)

@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import TypeAdapter, ValidationError
 from starlette.requests import Request
 from starlette.responses import Response
+
 from workgate.config.control import get_control_config
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
 from workgate.protocol.ids import TaskId

@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-import workgate.audit.payloads as audit_payload_module
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
+import workgate.audit.payloads as audit_payload_module
 from workgate.audit import (
     audit,
     audit_call_context,

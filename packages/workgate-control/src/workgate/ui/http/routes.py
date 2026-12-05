@@ -16,6 +16,7 @@ from starlette.responses import (
     Response,
 )
 from starlette.routing import BaseRoute, Route
+
 from workgate.config.control import ControlConfig, get_control_config
 from workgate.oauth.core.scopes import default_scope
 from workgate.oauth.core.urls import issuer_url, resource_url

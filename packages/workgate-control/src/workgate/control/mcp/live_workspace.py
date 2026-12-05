@@ -10,6 +10,7 @@ from urllib.parse import urlencode, urlparse
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import ToolAnnotations
+
 from workgate.audit import current_audit_call_id, query_audit
 from workgate.config.control import ControlConfig
 from workgate.errors import PublicToolValueError

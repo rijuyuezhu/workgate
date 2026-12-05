@@ -3,6 +3,7 @@
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.storage.database import SQLiteDatabase

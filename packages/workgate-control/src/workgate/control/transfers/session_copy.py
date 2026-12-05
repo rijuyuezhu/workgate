@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from pydantic import JsonValue
+
 from workgate.jobs.managed import (
     ManagedJobContext,
     ManagedJobHandler,

@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import BaseRoute, Route
+
 from workgate.hosted_chat.actions.action_oauth_flow import (
     _CALLBACK,
     ActionOAuthFlows,

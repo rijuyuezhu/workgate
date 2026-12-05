@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from pydantic import JsonValue
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
+
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ
 
 from ..security import UI_API_PREFIX

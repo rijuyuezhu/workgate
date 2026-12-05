@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import TypedDict
 
 import pytest
+from tests.support.sessions import build_tool_session_store
 
 import workgate.executor.transfers.peer_receiver as peer_module
-from tests.support.sessions import build_tool_session_store
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.transfers.peer_receiver import PeerReceiverManager

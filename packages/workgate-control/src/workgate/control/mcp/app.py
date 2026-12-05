@@ -7,6 +7,7 @@ from typing import cast
 from mcp.server.mcpserver import MCPServer
 from starlette.applications import Starlette
 from starlette.routing import BaseRoute, Mount
+
 from workgate.audit import audit
 from workgate.config.control import ControlConfig, resolve_control_config
 from workgate.config.settings import get_settings

@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from pydantic import JsonValue
+
 from workgate.config.executor import ExecutorConfig
 from workgate.protocol.executor import EXECUTOR_TRANSFER_TOKEN_HEADER
 from workgate.protocol.transfer import (

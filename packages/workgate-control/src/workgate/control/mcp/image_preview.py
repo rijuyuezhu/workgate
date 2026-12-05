@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import ToolAnnotations
+
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,

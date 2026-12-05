@@ -12,6 +12,7 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
+
 from workgate.jobs.persistence import (
     JOB_STORE_LEGACY_VERSIONS,
     JOB_STORE_VERSION,

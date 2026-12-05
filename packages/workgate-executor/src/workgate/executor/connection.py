@@ -11,6 +11,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from pydantic import JsonValue, TypeAdapter
+
 from workgate.errors import tool_error_payload
 from workgate.protocol.errors import ProtocolErrorCode
 from workgate.protocol.executor import (
