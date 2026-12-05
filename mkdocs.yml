@@ -61,32 +61,26 @@ extra_javascript:
 
 nav:
   - Home: index.md
-  - Get started:
+  - Get Started:
       - Quickstart: getting-started/quickstart.md
-      - Install Workgate: getting-started/install-options.md
-      - Connect ChatGPT: getting-started/chatgpt-connector.md
-      - Connect Gemini Task mode: getting-started/gemini-task-mode.md
-      - Connect an MCP client: getting-started/mcp-clients.md
-      - Choose a deployment: getting-started/deployment.md
-  - Use Workgate:
+      - Install & Deployment: getting-started/install-options.md
+      - Connect a Client: getting-started/clients.md
+      - VPS & HTTPS: getting-started/vps.md
+  - Guides:
       - Common workflows: guides/common-workflows.md
       - WebUI: guides/webui.md
       - Hosted Chat & Workspace: guides/hosted-chat.md
       - Executors: guides/executors.md
       - Skills and MCP integrations: guides/agent-bridge.md
   - Operations:
-      - VPS deployment: getting-started/vps.md
-      - Migrate an older installation: guides/migrate-frozen.md
       - Audit log: guides/audit-log.md
-      - Troubleshooting: troubleshooting.md
       - Security: security.md
+      - Troubleshooting: troubleshooting.md
   - Reference:
       - CLI: reference/cli.md
       - Configuration: reference/configuration.md
       - Tools: reference/tools.md
-  - Development:
+  - Architecture & Development:
       - Architecture: architecture.md
       - Development guide: development.md
-      - Colocate from source: getting-started/colocate.md
-      - Control service from source: getting-started/control-service.md
       - Windows platform: maintenance/windows-platform-backends.md

@@ -46,7 +46,7 @@ If Control requires OAuth, provide an existing access token through an owner-pri
 
 ## Control administration
 
-Control provides **init-config** and native service management commands. For an existing development checkout, see [Control service](../getting-started/control-service.md).
+Control provides **init-config** and native service management commands. For an existing development checkout, see [Manage native services](../getting-started/install-options.md#manage-native-services).
 
 ## Configuration and tools
 
