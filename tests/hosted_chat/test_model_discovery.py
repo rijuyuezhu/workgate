@@ -3,8 +3,8 @@
 import httpx
 import pytest
 
-from workgate.hosted_chat import model_discovery as discovery
-from workgate.hosted_chat.model_discovery import _fetch_models
+from workgate.hosted_chat.providers import model_discovery as discovery
+from workgate.hosted_chat.providers.model_discovery import _fetch_models
 
 
 @pytest.mark.asyncio
@@ -135,7 +135,9 @@ async def test_discovery_bounds_and_pagination_errors(
 def profiles(tmp_path):
     from workgate.hosted_chat.credential_cipher import CredentialCipher
     from workgate.hosted_chat.database import SQLiteDatabase
-    from workgate.hosted_chat.provider_profiles import ProviderRepository
+    from workgate.hosted_chat.providers.provider_profiles import (
+        ProviderRepository,
+    )
 
     db = SQLiteDatabase(tmp_path)
     return ProviderRepository(db, CredentialCipher(db))
@@ -353,11 +355,11 @@ async def test_auto_save_fallback_requires_same_connection(
 
     monkeypatch.setattr(discovery, "_fetch_models", failed)
     body = profile_body(auto_discover=True, model_contexts={"old": 4096})
-    from workgate.hosted_chat.provider_profiles import _validate
+    from workgate.hosted_chat.providers.provider_profiles import _validate
 
     value = _validate(body)
     assert await discovery.prepare_auto_save(profiles, value, previous) is None
-    from workgate.hosted_chat.provider_profiles import apply_auto_save
+    from workgate.hosted_chat.providers.provider_profiles import apply_auto_save
 
     apply_auto_save(value, previous, None)
     assert (
@@ -379,7 +381,7 @@ async def test_auto_save_fallback_requires_same_connection(
 
 @pytest.mark.asyncio
 async def test_auto_save_catalog_and_stale_write(profiles, monkeypatch):
-    from workgate.hosted_chat.provider_profiles import ChannelConflict
+    from workgate.hosted_chat.providers.provider_profiles import ChannelConflict
 
     async def success(kind, base, token, **kwargs):
         assert token == "stored-secret"

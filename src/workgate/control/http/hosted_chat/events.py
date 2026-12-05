@@ -7,10 +7,10 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from ....hosted_chat.database import SQLiteDatabase
-from ....hosted_chat.event_bindings import EventBindings
-from ....hosted_chat.event_delivery_queue import EventDeliveryQueue, _iso
-from ....hosted_chat.event_envelope import _TOKEN, EventConflict, _string
-from ....hosted_chat.event_source_keys import EventSourceKeys
+from ....hosted_chat.events.event_bindings import EventBindings
+from ....hosted_chat.events.event_delivery_queue import EventDeliveryQueue, _iso
+from ....hosted_chat.events.event_envelope import _TOKEN, EventConflict, _string
+from ....hosted_chat.events.event_source_keys import EventSourceKeys
 from ....hosted_chat.machine_permissions import require_machine_scope
 from ....ui.http.routes import UI_API_PREFIX
 from ...runtime import ControlRuntime

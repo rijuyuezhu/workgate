@@ -3,13 +3,13 @@
 import asyncio
 
 from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.event_generation_queue import (
+from ...hosted_chat.events.event_generation_queue import (
     EventGeneration,
     EventGenerations,
 )
 from ...hosted_chat.generation_actor_lease import ActorLease
 from ...hosted_chat.generation_supervisor import GenerationCapacityExceeded
-from ...hosted_chat.providers import stream_model
+from ...hosted_chat.providers.providers import stream_model
 from ..runtime import ControlRuntime
 from .schedule_host import run_model_only_generation
 

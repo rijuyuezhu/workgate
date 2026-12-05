@@ -10,7 +10,7 @@ from workgate.hosted_chat.credential_cipher import (
     CredentialUnavailable,
 )
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.provider_profiles import (
+from workgate.hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
     validate_connection,

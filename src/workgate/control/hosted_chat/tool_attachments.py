@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...hosted_chat.attachment_uploads import (
+from ...hosted_chat.attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     publish_attachment,
 )

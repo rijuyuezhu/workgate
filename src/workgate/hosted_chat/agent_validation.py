@@ -361,7 +361,7 @@ def clean_agent_config(payload: Any, *, create: bool = False) -> dict:
             raise ValueError("Invalid memory scope")
         result["memory_scope"] = obj["memory_scope"]
     if "approval_mode" in obj:
-        from .approval_settings import validate_mode
+        from .approvals.approval_settings import validate_mode
 
         result["approval_mode"] = validate_mode(
             obj["approval_mode"], inherit=True

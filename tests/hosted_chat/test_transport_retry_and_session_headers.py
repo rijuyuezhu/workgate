@@ -9,9 +9,9 @@ from workgate.hosted_chat.agent_runtime import (
     _model_retry_delay,
     _retryable_model_error,
 )
-from workgate.hosted_chat.provider_common import ProviderConfig
-from workgate.hosted_chat.provider_errors import ProviderStreamError
-from workgate.hosted_chat.providers import (
+from workgate.hosted_chat.providers.provider_common import ProviderConfig
+from workgate.hosted_chat.providers.provider_errors import ProviderStreamError
+from workgate.hosted_chat.providers.providers import (
     MODEL_USER_AGENT,
     apply_model_cache_options,
     bind_model_session,

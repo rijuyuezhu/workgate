@@ -3,7 +3,7 @@
 import pytest
 
 from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.approval_settings import (
+from workgate.hosted_chat.approvals.approval_settings import (
     GLOBAL_KEY,
     call_decision,
     effective_mode,

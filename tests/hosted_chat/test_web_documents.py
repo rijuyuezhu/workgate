@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.hosted_chat import web_documents as docs
+from workgate.hosted_chat.web import web_documents as docs
 
 URL = "https://example.org/paper"
 

@@ -12,12 +12,15 @@ from ...hosted_chat.agent_runtime import (
     RuntimeSafetyError,
     run_agent_loop,
 )
-from ...hosted_chat.durable_tasks import DurableTaskRepository
 from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ...hosted_chat.provider_common import ModelToolCall
-from ...hosted_chat.providers import stream_model, stream_model_with_tools
-from ...hosted_chat.subagent_scope import SubagentScope
-from ...hosted_chat.subagents import (
+from ...hosted_chat.providers.provider_common import ModelToolCall
+from ...hosted_chat.providers.providers import (
+    stream_model,
+    stream_model_with_tools,
+)
+from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from ...hosted_chat.subagents.subagent_scope import SubagentScope
+from ...hosted_chat.subagents.subagents import (
     MAX_SUBAGENT_DEPTH,
     SUBAGENT_TOOL_NAME,
     SubagentConfig,

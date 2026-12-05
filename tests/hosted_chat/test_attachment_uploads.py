@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.attachment_uploads import (
+from workgate.hosted_chat.attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     publish_attachment,
     recover_attachment_uploads,

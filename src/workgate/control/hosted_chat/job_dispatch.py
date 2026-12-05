@@ -6,9 +6,12 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ...hosted_chat.durable_tasks import DurableTaskRepository
 from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    complete_tool_batch,
+)
+from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from ...protocol.ids import ReservedJobId, SessionId
 from ..runtime import ControlRuntime
 from .cancellation import cancel_native_jobs

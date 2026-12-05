@@ -11,9 +11,13 @@ import pytest
 from tests.support.hosted_chat_http import runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat import attachment_recovery
-from workgate.hosted_chat.attachment_recovery import recover_private_attachments
-from workgate.hosted_chat.attachment_uploads import publish_attachment
+from workgate.hosted_chat.attachments import attachment_recovery
+from workgate.hosted_chat.attachments.attachment_recovery import (
+    recover_private_attachments,
+)
+from workgate.hosted_chat.attachments.attachment_uploads import (
+    publish_attachment,
+)
 from workgate.hosted_chat.database import SQLiteDatabase
 
 

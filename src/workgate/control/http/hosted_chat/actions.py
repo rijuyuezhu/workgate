@@ -8,7 +8,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from ....hosted_chat.actions import ActionRepository
+from ....hosted_chat.actions.actions import ActionRepository
 from ....hosted_chat.content_filters import ContentFilterBlocked
 from ....hosted_chat.credential_cipher import CredentialUnavailable
 from ....hosted_chat.database import SQLiteDatabase

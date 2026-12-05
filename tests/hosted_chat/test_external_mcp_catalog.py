@@ -15,10 +15,10 @@ from workgate.control.hosted_chat.external_mcp import (
     external_mcp_definitions,
     validate_external_mcp_call,
 )
-from workgate.hosted_chat.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease
-from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.storage import WorkspaceRepository
+from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 
 
 def _setup(tmp_path):

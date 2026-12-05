@@ -15,7 +15,7 @@ from typing import Annotated, Any, TypedDict, cast
 
 from .agent_runtime import AgentSuspended, RuntimeSafetyError
 from .agents import AgentRepository
-from .approval_claims import ApprovalClaimStore
+from .approvals.approval_claims import ApprovalClaimStore
 from .generation_actor_lease import ActorLease
 from .graph_human_request import GraphHumanActionRequested, GraphHumanRequest
 from .graph_member_scope import GraphMemberScope
@@ -25,7 +25,9 @@ from .graph_topology import (
     endpoints,
     graph_members,
 )
-from .handoff import (
+from .message_reducers import agent_messages_reducer, messages_state_reducer
+from .providers.model_history import completed_model_steps
+from .subagents.handoff import (
     PARENT,
     HandoffRouting,
     combine_handoff_commands,
@@ -34,9 +36,7 @@ from .handoff import (
     merge_handoff_state,
     receive_handoff,
 )
-from .message_reducers import agent_messages_reducer, messages_state_reducer
-from .model_history import completed_model_steps
-from .subagent_scope import (
+from .subagents.subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
     SubagentScope,

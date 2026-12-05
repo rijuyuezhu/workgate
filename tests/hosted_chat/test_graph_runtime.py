@@ -12,7 +12,7 @@ from workgate.hosted_chat.graph_runtime import (
     GraphMemberResult,
     run_multi_agent_graph,
 )
-from workgate.hosted_chat.handoff import (
+from workgate.hosted_chat.subagents.handoff import (
     HandoffLimitError,
     build_handoff_command,
 )
@@ -517,11 +517,13 @@ async def test_member_checkpoint_and_receipts_are_isolated_and_recover_exact_act
     from dataclasses import replace
 
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-    from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+    from workgate.hosted_chat.approvals.approval_claims import (
+        ApprovalClaimStore,
+    )
     from workgate.hosted_chat.generation_actor_lease import ActorLeaseLost
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.loop_receipts import execute_checkpointed_batch
-    from workgate.hosted_chat.provider_common import (
+    from workgate.hosted_chat.providers.provider_common import (
         ModelToolCall,
         ProviderConfig,
     )

@@ -26,7 +26,7 @@ from .database import DB_NAME, SQLiteDatabase
 from .generation_actor_lease import ActorLease, ActorLeaseLost
 from .graph_member_scope import GraphMemberScope
 from .public_tool_lifecycle import publish_checkpoint_tools
-from .subagent_scope import (
+from .subagents.subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
     SubagentScope,

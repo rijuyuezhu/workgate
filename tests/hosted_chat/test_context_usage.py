@@ -6,7 +6,7 @@ from dataclasses import replace
 import pytest
 
 from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
-from workgate.hosted_chat.context_usage import record_root_context_usage
+from workgate.hosted_chat.context.context_usage import record_root_context_usage
 from workgate.hosted_chat.credential_cipher import CredentialCipher
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.generation_actor_lease import (
@@ -14,8 +14,11 @@ from workgate.hosted_chat.generation_actor_lease import (
     ActorLeaseLost,
 )
 from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.provider_common import ModelUsage, ProviderConfig
-from workgate.hosted_chat.provider_profiles import ProviderRepository
+from workgate.hosted_chat.providers.provider_common import (
+    ModelUsage,
+    ProviderConfig,
+)
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage import WorkspaceRepository
 
 
@@ -120,7 +123,7 @@ def test_usage_rejects_invalid_and_private_observations(bound):
 
 
 def test_usage_setting_limit_and_atomic_failure(bound, monkeypatch):
-    from workgate.hosted_chat import context_usage
+    from workgate.hosted_chat.context import context_usage
 
     store, job, lease, state = bound
     repo = WorkspaceRepository(store.database)

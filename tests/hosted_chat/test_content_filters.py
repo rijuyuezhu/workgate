@@ -642,7 +642,9 @@ def test_missing_optional_regex_fails_closed_without_affecting_unconfigured_chat
     import builtins
 
     from workgate.hosted_chat.content_patterns import _compile
-    from workgate.hosted_chat.memory_protection import project_stored_memories
+    from workgate.hosted_chat.memory.memory_protection import (
+        project_stored_memories,
+    )
 
     original = builtins.__import__
 

@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.approval_runtime import (
+from workgate.hosted_chat.approvals.approval_runtime import (
     approval_policy_decision,
     build_approval_payload,
     execute_approval_batch,
     prepare_approval_batch,
     truncate_approval_result,
 )
-from workgate.hosted_chat.provider_common import ModelToolCall
+from workgate.hosted_chat.providers.provider_common import ModelToolCall
 
 
 def _oracle(script, cases):

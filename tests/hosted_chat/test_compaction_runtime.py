@@ -9,13 +9,13 @@ from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.provider_common import (
+from workgate.hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelThought,
     ModelToolCall,
     ModelUsage,
 )
-from workgate.hosted_chat.provider_profiles import ProviderRepository
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage import WorkspaceRepository
 
 

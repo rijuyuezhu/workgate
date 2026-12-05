@@ -62,6 +62,16 @@ graph TD
 | **L1 — Shared Services** | `config`, `oauth`, `audit`, `jobs`, `agent_bridge`, `tools`, `supervisor` | Cross-cutting domain services shared by one or more runtimes. |
 | **L0 — Core Primitives** | `protocol`, `schemas`, `errors`, `platform`, `persistence`, `app_paths`, `version`, `build_info`, `utils` | Wire types, Pydantic/typed schemas, OS abstractions, SQLite/file primitives, paths, and stateless helpers. |
 
+### Runtime Subpackage Hierarchy
+
+The three large L2 runtimes decompose into domain subpackages:
+
+| Runtime | Subpackages | Scope |
+| :--- | :--- | :--- |
+| `control` | `http/` (`hosted_chat/`), `mcp/`, `hosted_chat/`, `transfers/` | REST & MCP transport adapters, Hosted Chat orchestration/routes, and download/payload/transfer coordination. |
+| `executor` | `fs/`, `shell/`, `transfers/`, `source/`, `gui/`, `jobs/`, `patch/`, `search/`, `terminal/`, `tool_session/` | Scoped local filesystem, shell execution, cross-executor transfers, source updates/migration, GUI, and session runtime. |
+| `hosted_chat` | `providers/`, `provider_plugins/`, `memory/`, `events/`, `schedules/`, `attachments/`, `actions/`, `skills/`, `web/`, `context/`, `subagents/`, `approvals/` | LLM provider integration, persistent memory, event/schedule loops, attachments, actions, skills, web research, context compaction, subagents, and approvals. |
+
 ## Automated Enforcement & Active Debt
 
 `tests/repo/test_architecture.py` enforces:

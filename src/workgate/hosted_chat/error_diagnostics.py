@@ -4,8 +4,8 @@ import json
 import traceback
 from pathlib import Path
 
-from .compaction import SummaryResponseError
-from .provider_errors import ProviderStreamError
+from .context.compaction import SummaryResponseError
+from .providers.provider_errors import ProviderStreamError
 
 _KNOWN_SAFETY_REASONS = frozenset(
     {

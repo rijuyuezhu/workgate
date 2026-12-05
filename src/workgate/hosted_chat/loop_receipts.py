@@ -13,7 +13,7 @@ from .agent_execution import (
 )
 from .checkpoint_types import LoopSnapshot
 from .loop_checkpoint import OwnedLoopCheckpoint
-from .provider_common import ModelToolCall, complete_tool_batch
+from .providers.provider_common import ModelToolCall, complete_tool_batch
 
 _RECEIPT_CHANNEL = "tool_receipt"
 

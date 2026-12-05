@@ -14,7 +14,7 @@ from collections import OrderedDict
 from datetime import UTC, datetime
 from typing import Any
 
-from .attachment_history import (
+from .attachments.attachment_history import (
     response_attachments,
     visible_response_attachments,
 )

@@ -22,9 +22,12 @@ from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.bookmarks import Bookmarks
 from workgate.hosted_chat.credential_cipher import CredentialCipher
-from workgate.hosted_chat.memory import MemoryRepository
-from workgate.hosted_chat.provider_common import ModelFinish, ModelToolCall
-from workgate.hosted_chat.provider_profiles import ProviderRepository
+from workgate.hosted_chat.memory.memory import MemoryRepository
+from workgate.hosted_chat.providers.provider_common import (
+    ModelFinish,
+    ModelToolCall,
+)
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage import WorkspaceRepository
 from workgate.ui.http.workspace_assets import workspace_asset_routes
 

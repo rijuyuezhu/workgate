@@ -14,18 +14,18 @@ from ...hosted_chat.agent_runtime import (
     run_agent_loop,
 )
 from ...hosted_chat.database import SQLiteDatabase
-from ...hosted_chat.detached_task_lease import DetachedTaskLease
-from ...hosted_chat.durable_tasks import DurableTaskRepository
 from ...hosted_chat.generation_actor_lease import ActorLeaseLost
 from ...hosted_chat.generations import Generation
 from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ...hosted_chat.provider_common import ModelToolCall
-from ...hosted_chat.providers import (
+from ...hosted_chat.providers.provider_common import ModelToolCall
+from ...hosted_chat.providers.providers import (
     selected_provider,
     stream_model,
     stream_model_with_tools,
 )
-from ...hosted_chat.subagent_scope import DetachedExecutionScope
+from ...hosted_chat.subagents.detached_task_lease import DetachedTaskLease
+from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from ...hosted_chat.subagents.subagent_scope import DetachedExecutionScope
 from ..runtime import ControlRuntime
 from .graph_loop import run_native_graph
 from .native_creation import _grant

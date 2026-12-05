@@ -10,8 +10,10 @@ from tests.support.hosted_chat_http import runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents import AgentRepository
-from workgate.hosted_chat.attachment_uploads import publish_attachment
-from workgate.hosted_chat.context_extraction import extract_context_text
+from workgate.hosted_chat.attachments.attachment_uploads import (
+    publish_attachment,
+)
+from workgate.hosted_chat.context.context_extraction import extract_context_text
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
@@ -224,7 +226,7 @@ async def test_agent_upload_route_scope_ownership_and_metadata(tmp_path):
 async def test_recovery_during_extraction_cannot_publish_missing_bytes(
     tmp_path,
 ):
-    from workgate.hosted_chat.attachment_uploads import (
+    from workgate.hosted_chat.attachments.attachment_uploads import (
         recover_attachment_uploads,
     )
 

@@ -7,7 +7,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from ....hosted_chat.agents import AgentRepository
-from ....hosted_chat.approval_settings import (
+from ....hosted_chat.approvals.approval_settings import (
     CHAT_PREFIX,
     GLOBAL_KEY,
     effective_mode,
@@ -28,7 +28,7 @@ from ....hosted_chat.machine_permissions import (
     validate_access_map,
 )
 from ....hosted_chat.storage import WorkspaceRepository
-from ....hosted_chat.web_research import effective_web_preference
+from ....hosted_chat.web.web_research import effective_web_preference
 from ....ui.http.routes import UI_API_PREFIX
 from ...hosted_chat.native_creation import _registered
 from ...runtime import ControlRuntime

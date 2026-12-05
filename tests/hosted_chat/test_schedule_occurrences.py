@@ -9,8 +9,13 @@ from tests.support.hosted_chat_http import provider, runtime_for
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
-from workgate.hosted_chat.schedule_occurrences import ScheduleOccurrences
-from workgate.hosted_chat.schedules import ScheduleConflict, ScheduleRepository
+from workgate.hosted_chat.schedules.schedule_occurrences import (
+    ScheduleOccurrences,
+)
+from workgate.hosted_chat.schedules.schedules import (
+    ScheduleConflict,
+    ScheduleRepository,
+)
 from workgate.hosted_chat.storage import _now
 
 

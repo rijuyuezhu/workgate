@@ -10,8 +10,8 @@ from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.control.runtime import build_control_runtime
-from workgate.hosted_chat import action_oauth_flow as oauth
-from workgate.hosted_chat.approval_claims import ApprovalClaimStore
+from workgate.hosted_chat.actions import action_oauth_flow as oauth
+from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 

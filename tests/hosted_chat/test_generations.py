@@ -13,7 +13,7 @@ from workgate.hosted_chat.generation_actor_lease import (
     ActorLeaseLost,
 )
 from workgate.hosted_chat.generations import GenerationConflict, GenerationStore
-from workgate.hosted_chat.provider_profiles import ProviderRepository
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage import WorkspaceRepository
 
 

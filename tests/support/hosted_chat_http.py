@@ -6,7 +6,7 @@ from workgate.config.settings import Settings
 from workgate.control.runtime import build_control_runtime
 from workgate.hosted_chat.credential_cipher import CredentialCipher
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.provider_profiles import ProviderRepository
+from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 
 
 def runtime_for(

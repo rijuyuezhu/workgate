@@ -17,7 +17,10 @@ from workgate.hosted_chat.generation_actor_lease import (
     ActorLeaseLost,
 )
 from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.provider_common import ModelToolCall, ProviderConfig
+from workgate.hosted_chat.providers.provider_common import (
+    ModelToolCall,
+    ProviderConfig,
+)
 
 
 @pytest.fixture

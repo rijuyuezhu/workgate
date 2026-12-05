@@ -8,7 +8,7 @@ import pytest
 from tests.support.hosted_chat_http import runtime_for
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.actions import ActionRepository
+from workgate.hosted_chat.actions.actions import ActionRepository
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.oauth.core.urls import resource_url

@@ -14,13 +14,13 @@ from ...audit import (
     new_audit_call_id,
 )
 from ...errors import PublicToolValueError
-from ...hosted_chat.durable_tasks import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.providers.provider_common import ModelToolCall
+from ...hosted_chat.subagents.durable_tasks import (
     DurableTaskRepository,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ...hosted_chat.generation_actor_lease import ActorLease
-from ...hosted_chat.provider_common import ModelToolCall
 from ...jobs.managed import (
     lookup_managed_job_attempt,
     stop_managed_job_without_session_admission,

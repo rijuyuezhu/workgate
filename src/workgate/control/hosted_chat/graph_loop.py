@@ -12,8 +12,6 @@ from ...hosted_chat.agent_runtime import (
     AgentLoopState,
     run_agent_loop,
 )
-from ...hosted_chat.detached_task_lease import DetachedTaskLease
-from ...hosted_chat.durable_tasks import DurableTaskRepository
 from ...hosted_chat.generation_actor_lease import ActorLease
 from ...hosted_chat.generations import GenerationStore
 from ...hosted_chat.graph_member_scope import GraphMemberScope
@@ -23,10 +21,15 @@ from ...hosted_chat.graph_runtime import (
     run_multi_agent_graph,
 )
 from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ...hosted_chat.provider_common import ModelToolCall
-from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.providers.provider_common import ModelToolCall
+from ...hosted_chat.providers.providers import (
+    stream_model,
+    stream_model_with_tools,
+)
 from ...hosted_chat.steering import SteeringStore, reconcile_applied_steers
-from ...hosted_chat.subagent_scope import (
+from ...hosted_chat.subagents.detached_task_lease import DetachedTaskLease
+from ...hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from ...hosted_chat.subagents.subagent_scope import (
     DetachedExecutionScope,
     SubagentGraphScope,
     SubagentScope,

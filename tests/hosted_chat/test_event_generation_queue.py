@@ -4,9 +4,9 @@ import pytest
 
 from workgate.hosted_chat.agents import AgentRepository
 from workgate.hosted_chat.database import SQLiteDatabase
-from workgate.hosted_chat.event_delivery_queue import EventDeliveryQueue
-from workgate.hosted_chat.event_generation_queue import EventGenerations
-from workgate.hosted_chat.event_source_keys import EventSourceKeys
+from workgate.hosted_chat.events.event_delivery_queue import EventDeliveryQueue
+from workgate.hosted_chat.events.event_generation_queue import EventGenerations
+from workgate.hosted_chat.events.event_source_keys import EventSourceKeys
 from workgate.hosted_chat.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations import GenerationStore
 
@@ -130,7 +130,7 @@ def test_expiry_before_admission(state):
 
 
 def test_bound_batch(state):
-    from workgate.hosted_chat.event_bindings import EventBindings
+    from workgate.hosted_chat.events.event_bindings import EventBindings
 
     db, _, source, queue, body, events = state
     agent = body["target"]["agentId"]

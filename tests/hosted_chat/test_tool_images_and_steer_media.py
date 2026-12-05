@@ -12,7 +12,7 @@ from workgate.hosted_chat.mcp_projection import (
     mcp_tool_history_message,
     project_artifact_messages,
 )
-from workgate.hosted_chat.provider_common import (
+from workgate.hosted_chat.providers.provider_common import (
     UnsupportedImageInput,
     check_image_response,
     image_input_rejected,

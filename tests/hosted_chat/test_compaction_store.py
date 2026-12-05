@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from workgate.hosted_chat.compaction_store import (
+from workgate.hosted_chat.context.compaction_store import (
     commit_compaction,
     plan_compaction,
     project_compaction,
