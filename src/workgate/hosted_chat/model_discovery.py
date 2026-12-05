@@ -342,8 +342,12 @@ async def discover_models(repo: ProviderRepository, body: dict) -> dict:
     channel = body.get("existing_channel")
     if token is None and channel is not None and not keyless:
         saved = repo.profile(channel)
+        if saved.get("provider_plugin"):
+            raise ValueError("Plugin models are discovered through the plugin")
         if saved.get("oauth_id"):
-            raise ValueError("Account discovery requires account authorization")
+            raise ValueError(
+                "Reconnect the legacy channel using a provider plugin"
+            )
         token = saved.get("api_key")
         if token and (saved["provider"], saved["base_url"]) != (kind, base):
             raise ValueError(
@@ -456,8 +460,8 @@ async def _refresh_snapshot(
     if value.get("auto_discover") is not True:
         return False
     try:
-        if value.get("oauth_id"):
-            raise ValueError("Account discovery requires account authorization")
+        if value.get("oauth_id") or value.get("provider_plugin"):
+            return False
         kind, base, _ = validate_connection(value)
         catalog = await _fetch_models(
             kind,

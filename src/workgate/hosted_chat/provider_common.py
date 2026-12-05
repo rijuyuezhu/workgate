@@ -17,14 +17,15 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from dataclasses import replace as _replace
 from hashlib import sha256 as _sha256
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from urllib.parse import urlsplit as _urlsplit
 
 import httpx
 
 from .. import __version__ as _WORKGATE_VERSION
-from .model_oauth import adapter
 from .network import provider_client
+from .provider_plugins.accounts import client_options
 from .provider_profiles import ProviderRepository
 
 MAX_TOOL_ARGUMENTS = 1024 * 1024
@@ -40,19 +41,21 @@ class ProviderConfig:
     token: str = field(repr=False)
     timeout_s: float = 180.0
     sampling: dict = field(default_factory=dict)
-    account_channel: str | None = None
     account_id: str | None = None
-    auth_method: str | None = None
     channel: str | None = None
     allow_private_http: bool = False
     session_id: str | None = None
-    account_repository: ProviderRepository | None = field(
-        default=None, repr=False, compare=False
-    )
     virtual_repository: ProviderRepository | None = field(
         default=None, repr=False, compare=False
     )
     max_output_tokens: int | None = None
+    plugin: dict | None = field(default=None, repr=False, compare=False)
+    plugin_repository: ProviderRepository | None = field(
+        default=None, repr=False, compare=False
+    )
+    plugin_state_dir: Path | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 def provider_scope(config: ProviderConfig) -> str:
@@ -70,49 +73,22 @@ def provider_scope(config: ProviderConfig) -> str:
     ).hexdigest()
 
 
-def validate_account_config(config: ProviderConfig) -> bool:
-    """Require an explicit account capability, never infer it from an endpoint."""
-    if not any(
-        (
-            config.account_id,
-            config.auth_method,
-            config.account_channel,
-            config.account_repository,
-        )
-    ):
-        return False
-    if (
-        not config.account_id
-        or not config.account_channel
-        or not config.auth_method
-        or config.account_repository is None
-        or config.channel != config.account_channel
-        or config.token
-        or config.allow_private_http
-    ):
-        raise ValueError("Account authorization service is not available")
-    auth = adapter(config.auth_method)
-    if (
-        config.provider != auth.protocol
-        or config.url != auth.base_url + "/responses"
-    ):
-        raise ValueError(
-            "Account authorization cannot be used at a different API endpoint"
-        )
-    return True
-
-
 def provider_http_client(config: ProviderConfig) -> httpx.AsyncClient:
-    validate_account_config(config)
+    if config.account_id and not config.plugin:
+        raise ValueError(
+            "Legacy account channel: reconnect with a provider plugin"
+        )
     url = urlsplit(config.url)
     if url.fragment or (
         url.query and (config.provider != "google" or url.query != "alt=sse")
     ):
         raise ValueError("Invalid provider request URL")
-    base = urlunsplit((url.scheme, url.netloc, url.path, "", ""))
     timeout = httpx.Timeout(
         connect=20, read=config.timeout_s, write=30, pool=10
     )
+    if config.plugin:
+        return httpx.AsyncClient(timeout=timeout, **client_options(config))
+    base = urlunsplit((url.scheme, url.netloc, url.path, "", ""))
     return provider_client(
         base, allow_private_http=config.allow_private_http, timeout=timeout
     )
@@ -469,18 +445,6 @@ def _official_endpoint(
     )
 
 
-def _chatgpt_session_endpoint(config: ProviderConfig) -> bool:
-    return config.provider == "openai-responses" and (
-        _official_endpoint(
-            config, "chatgpt.com", "/backend-api/codex/responses"
-        )
-        or (
-            config.auth_method == "chatgpt"
-            and _official_endpoint(config, "api.openai.com", "/v1/responses")
-        )
-    )
-
-
 def _cache_session_id(config: ProviderConfig) -> str | None:
     session_id = config.session_id
     if session_id and not _re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", session_id):
@@ -504,8 +468,6 @@ def model_request_headers(config: ProviderConfig) -> dict[str, str]:
         headers["X-OpenRouter-Title"] = "Workgate"
         if session_id:
             headers["x-session-id"] = session_id
-    elif session_id and _chatgpt_session_endpoint(config):
-        headers["session-id"] = session_id
     return headers
 
 
@@ -524,7 +486,6 @@ def apply_model_cache_options(config: ProviderConfig, body: dict) -> None:
         return
     if (
         config.provider in {"openai", "openai-responses"}
-        and not _chatgpt_session_endpoint(config)
         and any(
             _official_endpoint(config, "api.openai.com", path)
             for path in ("/v1/chat/completions", "/v1/responses")

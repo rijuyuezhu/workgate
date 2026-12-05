@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { request } from 'librechat-data-provider';
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import ModelProviders from './ModelProviders';
 
 jest.mock('~/hooks/useLocalize', () => ({
@@ -194,6 +195,81 @@ it('deletes a named channel with the native JSON contract', async () => {
   }));
 });
 
+it('installs a provider plugin and uses the unified OAuth code flow', async () => {
+  get.mockImplementation(async (target) => target.endsWith('/plugins') ?
+    { plugins: [], installed: {} } : { providers: [], canManage: true });
+  post.mockImplementation(async (_target, body) => {
+    const params = body as Record<string, unknown>;
+    if (params.action === 'install') return { plugin: 'fixture', plugins: ['fixture'], installed: { fixture: 'fixture-plugin@1' } };
+    if (params.action === 'inspect') return { providers: [{ id: 'fixture', name: 'Fixture', methods: [{ index: 0, type: 'oauth', label: 'Browser' }] }] };
+    if (params.action === 'prompt') return { complete: true };
+    if (params.action === 'authorize') return { flow: 'fixture-flow', url: 'https://login.example.invalid/authorize', instructions: 'Enter the fixture code', method: 'code' };
+    if (params.action === 'status') return { state: 'pending' };
+    return { ok: true };
+  });
+  mount();
+  await screen.findByText(/No channels added yet/);
+  fireEvent.click(screen.getByRole('button', { name: 'Add channel' }));
+  expect(screen.queryByRole('menuitem', { name: 'Continue with ChatGPT' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'OpenCode · Model provider' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.change(within(dialog).getByPlaceholderText('package@version'), { target: { value: 'fixture-plugin@1' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Install plugin' }));
+  await screen.findByRole('option', { name: 'fixture-plugin@1' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+  await screen.findByRole('option', { name: 'Browser' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+  fireEvent.click(await within(dialog).findByRole('button', { name: 'Start authorization' }));
+  expect(await within(dialog).findByText('Enter the fixture code')).toBeInTheDocument();
+  fireEvent.change(within(dialog).getByLabelText('Authorization code'), { target: { value: 'fixture-code' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Complete authorization' }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith(path + '/plugins', {
+    action: 'code', flow: 'fixture-flow', code: 'fixture-code',
+  }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith(path + '/plugins', { action: 'cancel', flow: 'fixture-flow' }));
+});
+
+it('offers plugin reauthorization for a legacy account without changing the channel name', async () => {
+  get.mockImplementation(async (target) => target.endsWith('/plugins') ?
+    { plugins: ['fixture'], installed: { fixture: 'fixture-plugin' } } :
+    { providers: [{ ...existing, name: 'Legacy', auth_method: 'chatgpt', oauth_error: 'reconnect', configured: false }], canManage: true });
+  post.mockResolvedValue({ providers: [{ id: 'fixture', name: 'Fixture', methods: [{ index: 0, type: 'api', label: 'API key' }] }] });
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: 'Reauthorize' }));
+  const dialog = await screen.findByRole('dialog');
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeEnabled());
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+  const name = await within(dialog).findByLabelText('Channel name');
+  expect(name).toHaveValue('Legacy');
+  expect(name).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+});
+
+it('opens the editor above settings and cancels without modifying the saved channel', async () => {
+  get.mockResolvedValue({ providers: [{ ...existing, auto_discover: false }], canManage: true });
+  const closeSettings = jest.fn();
+  render(<QueryClientProvider client={new QueryClient()}>
+    <Dialog open onClose={closeSettings}>
+      <DialogPanel><DialogTitle>Settings</DialogTitle><ModelProviders /></DialogPanel>
+    </Dialog>
+  </QueryClientProvider>);
+  const parent = screen.getByRole('dialog', { name: 'Settings' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit DeepSeek' }));
+  const editor = screen.getByRole('dialog', { name: 'Edit DeepSeek' });
+  expect(editor).toBeInTheDocument();
+  expect(parent).not.toContainElement(editor);
+  fireEvent.change(within(editor).getByLabelText('Channel name'), { target: { value: 'Unsaved' } });
+  fireEvent.click(within(editor).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit DeepSeek' })).not.toBeInTheDocument());
+  expect(closeSettings).not.toHaveBeenCalled();
+  expect(put).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit DeepSeek' }));
+  expect(screen.getByLabelText('Channel name')).toHaveValue('DeepSeek');
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog', { name: 'Edit DeepSeek' })).not.toBeInTheDocument();
+});
+
 it('keeps the modal and draft visible when saving fails', async () => {
   get.mockResolvedValue({ providers: [{ ...existing, auto_discover: false }], canManage: true });
   put.mockRejectedValueOnce(new Error('Unable to save channel'));
@@ -261,41 +337,4 @@ it('allows nested virtual members while excluding self and channels that would c
     routes: { parent: [{ channel: 'Child', model: 'child', weight: 1 },
       { channel: 'Independent', model: 'other', weight: 1 }] },
   }));
-});
-
-it('starts manual ChatGPT OAuth onboarding on non-loopback hosts and submits callback URL', async () => {
-  const openSpy = jest.spyOn(window, 'open').mockReturnValue(null);
-  post
-    .mockResolvedValueOnce({
-      flow: 'flow-1',
-      authorization_url: 'https://auth.openai.com/oauth/authorize?state=abc',
-      manual: true,
-    })
-    .mockResolvedValueOnce({ status: 'pending' });
-  get
-    .mockResolvedValueOnce({ providers: [], canManage: true })
-    .mockResolvedValueOnce({ status: 'pending' });
-  mount();
-  await screen.findByText(/No channels added yet/);
-  fireEvent.click(screen.getByRole('button', { name: 'Add channel' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Continue with ChatGPT' }));
-  expect(screen.getByRole('dialog', { name: 'Connect account' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Start authorization' }));
-  await waitFor(() =>
-    expect(post).toHaveBeenCalledWith(path + '/oauth/start', {
-      method: 'chatgpt',
-      name: 'Codex',
-      reauthorize: false,
-      manual: true,
-    }),
-  );
-  const textarea = await screen.findByLabelText('Full callback URL');
-  fireEvent.change(textarea, { target: { value: 'http://127.0.0.1:1455/auth/callback?code=1&state=abc' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Complete authorization' }));
-  await waitFor(() =>
-    expect(post).toHaveBeenCalledWith(path + '/oauth/status?flow=flow-1', {
-      callback_url: 'http://127.0.0.1:1455/auth/callback?code=1&state=abc',
-    }),
-  );
-  openSpy.mockRestore();
 });

@@ -201,6 +201,12 @@ class ControlRuntime:
                 serve_generation_event_retention(self.config.state_dir),
                 name="workgate-chat-event-retention",
             )
+            from ..hosted_chat.provider_plugins import (
+                packages as plugin_packages,
+            )
+
+            with suppress(OSError):
+                plugin_packages.cleanup(self.config.state_dir)
         if (
             self.config.task_idle_block_after_s
             or self.config.agent_session_retention_s
@@ -289,6 +295,11 @@ class ControlRuntime:
             with suppress(asyncio.CancelledError):
                 await self._model_refresh_task
             self._model_refresh_task = None
+        if self.config.hosted_chat_enabled:
+            from ..hosted_chat.provider_plugins import flows as plugin_flows
+
+            with suppress(BaseException):
+                await plugin_flows.shutdown()
 
         if self._idle_sweep_task is not None:
             self._idle_sweep_task.cancel()

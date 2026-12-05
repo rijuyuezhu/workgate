@@ -9,7 +9,6 @@ from typing import Any
 
 import httpx
 
-from .model_oauth import ReauthorizationRequired
 from .provider_common import (
     ModelThought,
     ModelToolCall,
@@ -110,8 +109,6 @@ def choose(
 
 
 def cooldown_for(error: Exception) -> float | None:
-    if isinstance(error, ReauthorizationRequired):
-        return 300.0
     if isinstance(error, httpx.HTTPStatusError):
         status = error.response.status_code
         if status == 429:

@@ -3044,5 +3044,8 @@
   "com_lsm_context_copy_image": "複製圖片網址",
   "com_lsm_context_open_image": "在新分頁開啟圖片",
   "com_lsm_context_copy_page": "複製頁面連結",
-  "com_lsm_context_copy_selection": "複製選取文字"
+  "com_lsm_context_copy_selection": "複製選取文字",
+  "com_lsm_channel_plugin_trust": "外掛程式將在控制端執行程式碼。僅安裝你信任的外掛程式，並使用供應商授權的存取方式。",
+  "com_lsm_channel_plugin_install": "安裝外掛程式",
+  "com_lsm_channel_plugin_code": "授權碼"
 }

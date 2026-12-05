@@ -341,13 +341,15 @@ def configured(value: dict, *, lookup=None) -> bool:
                 value, model, lookup=lookup
             )
         )
+    if value.get("oauth_id") and not value.get("provider_plugin"):
+        return False
     return bool(
         value["models"]
         and (
-            value.get("api_key")
+            value.get("provider_plugin")
+            or value.get("api_key")
             or value.get("api_key_ciphertext")
             or value.get("keyless")
-            or (value.get("oauth_id") and not value.get("oauth_error"))
             or (
                 value["provider"] in {"openai", "openai-responses"}
                 and urlsplit(value["base_url"]).hostname
@@ -394,9 +396,14 @@ def _redact(value: dict, *, lookup=None) -> dict:
             else {}
         ),
         **(
+            {"provider_plugin": value["provider_plugin"]["plugin"]}
+            if value.get("provider_plugin")
+            else {}
+        ),
+        **(
             {
                 "auth_method": value["auth_method"],
-                "oauth_error": value.get("oauth_error"),
+                "oauth_error": "Reconnect using a provider plugin",
             }
             if value.get("oauth_id")
             else {}
@@ -713,7 +720,23 @@ class ProviderRepository:
                 )
             if previous.get("oauth_id"):
                 raise ChannelConflict(
-                    "Account channels require the account authorization service"
+                    "Reconnect the legacy channel using a provider plugin"
+                )
+            if previous.get("provider_plugin"):
+                if (
+                    supplied is not None
+                    or value["base_url"] != previous["base_url"]
+                    or value["provider"] != previous["provider"]
+                    or value["auto_discover"]
+                    or set(value["models"])
+                    - set(previous["provider_plugin"]["models"])
+                ):
+                    raise ValueError(
+                        "Plugin channel authentication, endpoint and model source cannot be changed"
+                    )
+                value["provider_plugin"] = previous["provider_plugin"]
+                value["model_output_limits"] = previous.get(
+                    "model_output_limits", {}
                 )
             if "keyless" not in body and supplied is None:
                 value["keyless"] = previous.get("keyless", False)

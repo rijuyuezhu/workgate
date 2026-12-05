@@ -3123,5 +3123,8 @@
   "com_lsm_context_copy_image": "复制图片地址",
   "com_lsm_context_open_image": "在新标签页打开图片",
   "com_lsm_context_copy_page": "复制页面链接",
-  "com_lsm_context_copy_selection": "复制选中文本"
+  "com_lsm_context_copy_selection": "复制选中文本",
+  "com_lsm_channel_plugin_trust": "插件将在控制端执行代码。仅安装你信任的插件，并使用供应商授权的访问方式。",
+  "com_lsm_channel_plugin_install": "安装插件",
+  "com_lsm_channel_plugin_code": "授权码"
 }
