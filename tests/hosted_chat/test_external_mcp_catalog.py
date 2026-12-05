@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.support.hosted_chat_http import provider, runtime_for
-from workgate.control.hosted_chat_external_mcp import (
+from workgate.control.hosted_chat.external_mcp import (
     EXTERNAL_MCP_CALL_TOOL,
     EXTERNAL_MCP_READ_TOOLS,
     eligible_control_servers,

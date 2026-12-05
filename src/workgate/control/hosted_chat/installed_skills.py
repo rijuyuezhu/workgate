@@ -1,12 +1,12 @@
 """Chat projection of native Control Skills without a second installed catalog."""
 
-from ..agent_bridge.models import SkillRecord, validate_skill_name
-from ..agent_bridge.skills import activate_skill, read_agent_skill_file
-from ..hosted_chat.content_filters import ContentFilterBlocked
-from ..hosted_chat.managed_skill_files import skill_path
-from ..hosted_chat.managed_skills import enforce_policy, skill_states
-from ..hosted_chat.skill_selection import skill_selected
-from .runtime import ControlRuntime
+from ...agent_bridge.models import SkillRecord, validate_skill_name
+from ...agent_bridge.skills import activate_skill, read_agent_skill_file
+from ...hosted_chat.content_filters import ContentFilterBlocked
+from ...hosted_chat.managed_skill_files import skill_path
+from ...hosted_chat.managed_skills import enforce_policy, skill_states
+from ...hosted_chat.skill_selection import skill_selected
+from ..runtime import ControlRuntime
 
 
 def _selected(

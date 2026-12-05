@@ -8,41 +8,41 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..audit import (
+from ...audit import (
     audit_call_context,
     audit_tool_call_end,
     audit_tool_call_start,
     new_audit_call_id,
 )
-from ..hosted_chat.durable_tasks import (
+from ...hosted_chat.durable_tasks import (
     DurableTaskRepository,
     Intent,
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
-from ..jobs.managed import lookup_managed_job_attempt, managed_job_tail_execute
-from ..jobs.persistence import TERMINAL_STATUSES
-from ..protocol.executor import JOB_LIST_ATTEMPTS_OP, ReservedJobAttemptRequest
-from ..protocol.ids import ReservedJobId, SessionId
-from ..schemas.result_models.jobs import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...jobs.managed import lookup_managed_job_attempt, managed_job_tail_execute
+from ...jobs.persistence import TERMINAL_STATUSES
+from ...protocol.executor import JOB_LIST_ATTEMPTS_OP, ReservedJobAttemptRequest
+from ...protocol.ids import ReservedJobId, SessionId
+from ...schemas.result_models.jobs import (
     JobInfo,
     JobOutput,
     JobTailOutput,
     ReservedJobAttemptBatchReceipt,
 )
-from .execution_context import control_execution_context
-from .hosted_chat_native_creation import (
+from ..execution_context import control_execution_context
+from ..jobs import _list_page
+from ..runtime import ControlRuntime
+from ..session_copy import SESSION_COPY_MANAGED_KIND
+from ..tool_timeouts import tool_timeout_s
+from .native_creation import (
     NativeCreationUncertain,
     _grant,
     _job_attempt_receipt,
     _registered,
 )
-from .jobs import _list_page
-from .runtime import ControlRuntime
-from .session_copy import SESSION_COPY_MANAGED_KIND
-from .tool_timeouts import tool_timeout_s
 
 
 class NativeJobPollRequest(BaseModel):

@@ -5,14 +5,14 @@ import copy
 import time
 from typing import Any
 
-from ..audit import (
+from ...audit import (
     audit_call_context,
     audit_tool_call_end,
     audit_tool_call_start,
     new_audit_call_id,
 )
-from ..errors import PublicToolError, PublicToolValueError
-from ..hosted_chat.durable_tasks import (
+from ...errors import PublicToolError, PublicToolValueError
+from ...hosted_chat.durable_tasks import (
     DurableTaskRepository,
     Intent,
     NativeTaskOwnershipError,
@@ -21,16 +21,16 @@ from ..hosted_chat.durable_tasks import (
     reserved_job_request,
     reserved_shell_request,
 )
-from ..hosted_chat.generation_actor_lease import ActorLease
-from ..hosted_chat.provider_common import ModelToolCall, complete_tool_batch
-from ..jobs.managed import (
+from ...hosted_chat.generation_actor_lease import ActorLease
+from ...hosted_chat.provider_common import ModelToolCall, complete_tool_batch
+from ...jobs.managed import (
     ReservedManagedJobRetryRejected,
     lookup_managed_job_attempt,
     managed_job_tail_execute,
 )
-from ..oauth.core.context import current_oauth_claims
-from ..oauth.core.scopes import scope_set
-from ..protocol.executor import (
+from ...oauth.core.context import current_oauth_claims
+from ...oauth.core.scopes import scope_set
+from ...protocol.executor import (
     JOB_LOOKUP_ATTEMPT_OP,
     JOB_RETRY_RESERVED_OP,
     JOB_START_RESERVED_OP,
@@ -39,21 +39,21 @@ from ..protocol.executor import (
     ReservedJobAttemptRequest,
     ReservedShellLookupResult,
 )
-from ..schemas.result_models.jobs import (
+from ...schemas.result_models.jobs import (
     JobOutput,
     JobRetryOutput,
     JobStartOutput,
     ReservedJobAttemptReceipt,
 )
-from ..schemas.result_models.session import SessionStartOutput
-from ..schemas.result_models.shell import (
+from ...schemas.result_models.session import SessionStartOutput
+from ...schemas.result_models.shell import (
     RunPythonCodeOutput,
     ShellExecutionOutput,
 )
-from .execution_context import control_execution_context
-from .runtime import ControlRuntime
-from .session_copy import SESSION_COPY_MANAGED_KIND
-from .tool_timeouts import tool_timeout_s
+from ..execution_context import control_execution_context
+from ..runtime import ControlRuntime
+from ..session_copy import SESSION_COPY_MANAGED_KIND
+from ..tool_timeouts import tool_timeout_s
 
 
 class NativeCreationUncertain(RuntimeError):

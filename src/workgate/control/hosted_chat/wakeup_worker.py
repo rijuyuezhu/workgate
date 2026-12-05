@@ -6,20 +6,20 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from ..hosted_chat.agent_runtime import AgentContext, AgentLoopState
-from ..hosted_chat.database import SQLiteDatabase
-from ..hosted_chat.durable_tasks import DurableTaskRepository
-from ..hosted_chat.generation_actor_lease import ActorLeaseLost
-from ..hosted_chat.generation_context import with_agent_instructions
-from ..hosted_chat.generations import Generation
-from ..hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ..hosted_chat.provider_common import ModelToolCall
-from ..hosted_chat.providers import stream_model, stream_model_with_tools
-from ..hosted_chat.subagent_wakeup import WakeupLease, reconcile_wakeups
-from .hosted_chat_foreground_loop import run_foreground_native_loop
-from .hosted_chat_native_creation import _grant
-from .hosted_chat_native_tool_node import NativeLoopToolNode
-from .runtime import ControlRuntime
+from ...hosted_chat.agent_runtime import AgentContext, AgentLoopState
+from ...hosted_chat.database import SQLiteDatabase
+from ...hosted_chat.durable_tasks import DurableTaskRepository
+from ...hosted_chat.generation_actor_lease import ActorLeaseLost
+from ...hosted_chat.generation_context import with_agent_instructions
+from ...hosted_chat.generations import Generation
+from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.provider_common import ModelToolCall
+from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.subagent_wakeup import WakeupLease, reconcile_wakeups
+from ..runtime import ControlRuntime
+from .foreground_loop import run_foreground_native_loop
+from .native_creation import _grant
+from .native_tool_node import NativeLoopToolNode
 
 _RENEW_SECONDS = 20
 

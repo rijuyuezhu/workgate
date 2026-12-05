@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.control import hosted_chat_compaction
-from workgate.control.hosted_chat_compaction import (
+from workgate.control.hosted_chat import compaction as hosted_chat_compaction
+from workgate.control.hosted_chat.compaction import (
     ForegroundCompaction,
     _SummaryResponseError,
 )

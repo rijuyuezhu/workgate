@@ -7,30 +7,30 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
     run_agent_loop,
 )
-from ..hosted_chat.database import SQLiteDatabase
-from ..hosted_chat.detached_task_lease import DetachedTaskLease
-from ..hosted_chat.durable_tasks import DurableTaskRepository
-from ..hosted_chat.generation_actor_lease import ActorLeaseLost
-from ..hosted_chat.generations import Generation
-from ..hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
-from ..hosted_chat.provider_common import ModelToolCall
-from ..hosted_chat.providers import (
+from ...hosted_chat.database import SQLiteDatabase
+from ...hosted_chat.detached_task_lease import DetachedTaskLease
+from ...hosted_chat.durable_tasks import DurableTaskRepository
+from ...hosted_chat.generation_actor_lease import ActorLeaseLost
+from ...hosted_chat.generations import Generation
+from ...hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
+from ...hosted_chat.provider_common import ModelToolCall
+from ...hosted_chat.providers import (
     selected_provider,
     stream_model,
     stream_model_with_tools,
 )
-from ..hosted_chat.subagent_scope import DetachedExecutionScope
-from .hosted_chat_graph_loop import run_native_graph
-from .hosted_chat_native_creation import _grant
-from .hosted_chat_native_tool_node import NativeLoopToolNode
-from .hosted_chat_subagent_loop import ForegroundDelegation
-from .runtime import ControlRuntime
+from ...hosted_chat.subagent_scope import DetachedExecutionScope
+from ..runtime import ControlRuntime
+from .graph_loop import run_native_graph
+from .native_creation import _grant
+from .native_tool_node import NativeLoopToolNode
+from .subagent_loop import ForegroundDelegation
 
 _RENEW_SECONDS = 5
 _TIMEOUT_SECONDS = 30 * 60

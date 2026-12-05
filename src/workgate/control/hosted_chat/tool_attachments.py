@@ -6,23 +6,23 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..hosted_chat.attachment_uploads import (
+from ...hosted_chat.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     publish_attachment,
 )
-from ..hosted_chat.content_filters import (
+from ...hosted_chat.content_filters import (
     filtered_tool_output,
     filters_from_snapshot,
 )
-from ..hosted_chat.tool_attachment_publication import (
+from ...hosted_chat.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )
-from ..protocol.ids import SessionId
-from ..protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES
-from .downloads import _safe_download_filename
-from .hosted_chat_native_dispatch import _envelope
-from .runtime import ControlRuntime
+from ...protocol.ids import SessionId
+from ...protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES
+from ..downloads import _safe_download_filename
+from ..runtime import ControlRuntime
+from .native_dispatch import _envelope
 
 
 class PublishAttachmentRequest(BaseModel):

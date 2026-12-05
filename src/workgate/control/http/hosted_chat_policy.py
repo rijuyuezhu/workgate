@@ -30,7 +30,7 @@ from ...hosted_chat.machine_permissions import (
 from ...hosted_chat.storage import WorkspaceRepository
 from ...hosted_chat.web_research import effective_web_preference
 from ...ui.http.routes import UI_API_PREFIX
-from ..hosted_chat_native_creation import _registered
+from ..hosted_chat.native_creation import _registered
 from ..runtime import ControlRuntime
 from .hosted_chat import _HEADERS, _principal
 

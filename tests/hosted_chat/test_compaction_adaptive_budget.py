@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from workgate.control.hosted_chat_compaction import ForegroundCompaction
+from workgate.control.hosted_chat.compaction import ForegroundCompaction
 from workgate.hosted_chat.compaction import (
     SummaryResponseError,
     rejected_summary_context_usage,

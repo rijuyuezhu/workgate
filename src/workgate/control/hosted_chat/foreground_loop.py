@@ -8,8 +8,8 @@ from contextlib import suppress
 
 import httpx
 
-from ..hosted_chat import chat_goal
-from ..hosted_chat.agent_runtime import (
+from ...hosted_chat import chat_goal
+from ...hosted_chat.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
@@ -17,22 +17,22 @@ from ..hosted_chat.agent_runtime import (
     ToolBatchOutput,
     run_agent_loop,
 )
-from ..hosted_chat.context_usage import record_root_context_usage
-from ..hosted_chat.conversation_titles import generate_conversation_title
-from ..hosted_chat.generation_actor_lease import ActorLeaseLost
-from ..hosted_chat.generations import GenerationStore
-from ..hosted_chat.model_history import completed_model_steps
-from ..hosted_chat.provider_common import (
+from ...hosted_chat.context_usage import record_root_context_usage
+from ...hosted_chat.conversation_titles import generate_conversation_title
+from ...hosted_chat.generation_actor_lease import ActorLeaseLost
+from ...hosted_chat.generations import GenerationStore
+from ...hosted_chat.model_history import completed_model_steps
+from ...hosted_chat.provider_common import (
     ModelFinish,
     ModelThought,
     ModelToolCall,
     ModelUsage,
 )
-from ..hosted_chat.provider_errors import ProviderStreamError
-from ..hosted_chat.providers import stream_model, stream_model_with_tools
-from ..hosted_chat.steering import SteeringStore, reconcile_applied_steers
-from .hosted_chat_compaction import ForegroundCompaction
-from .hosted_chat_native_tool_node import NativeLoopToolNode
+from ...hosted_chat.provider_errors import ProviderStreamError
+from ...hosted_chat.providers import stream_model, stream_model_with_tools
+from ...hosted_chat.steering import SteeringStore, reconcile_applied_steers
+from .compaction import ForegroundCompaction
+from .native_tool_node import NativeLoopToolNode
 
 
 class ObservableStreamInterrupted(RuntimeSafetyError):

@@ -12,9 +12,9 @@ from workgate.audit import query_audit
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.hosted_chat_cancellation import sweep_native_cancellations
-from workgate.control.hosted_chat_job_inspection import inspect_native_jobs
-from workgate.control.hosted_chat_native_creation import (
+from workgate.control.hosted_chat.cancellation import sweep_native_cancellations
+from workgate.control.hosted_chat.job_inspection import inspect_native_jobs
+from workgate.control.hosted_chat.native_creation import (
     NativeCreationUncertain,
     NativeRetryRejected,
     create_native,
@@ -2044,7 +2044,7 @@ async def test_empty_job_list_requires_owned_session(bound):
 
 
 async def cancel_native(harness, repo, lease, call, *, scopes=None):
-    from workgate.control.hosted_chat_cancellation import cancel_native_jobs
+    from workgate.control.hosted_chat.cancellation import cancel_native_jobs
 
     return await cancel_native_jobs(
         harness.control,
@@ -2114,7 +2114,7 @@ async def test_explicit_cancel_preflights_and_pins_replayed_attempt(
 async def test_unified_owned_job_dispatch_uses_exact_operation_adapters(
     bound, tracked_shells
 ):
-    from workgate.control.hosted_chat_job_dispatch import dispatch_native_job
+    from workgate.control.hosted_chat.job_dispatch import dispatch_native_job
 
     harness, repo, lease, _ = bound
     _, sid = await native_session(harness, repo, lease)
@@ -2162,7 +2162,7 @@ async def test_unified_owned_job_dispatch_uses_exact_operation_adapters(
 async def test_owned_file_reads_use_native_catalog_and_live_acl(
     bound, tmp_path
 ):
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
     from workgate.protocol.ids import new_session_id
@@ -2247,7 +2247,7 @@ async def test_owned_file_reads_use_native_catalog_and_live_acl(
 async def test_owned_file_read_discards_result_on_revocation(
     bound, tmp_path, monkeypatch
 ):
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
 
@@ -2294,7 +2294,7 @@ async def test_owned_file_read_discards_result_on_revocation(
 async def test_owned_file_read_rechecks_while_native_call_is_pending(
     bound, tmp_path, monkeypatch
 ):
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
 
@@ -2364,7 +2364,7 @@ async def test_owned_shell_read_and_list_hide_unowned_native_handles(
     reserved_shell_backend,
     monkeypatch,
 ):
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
     from workgate.protocol.ids import new_reserved_shell_id
@@ -2460,7 +2460,7 @@ async def test_owned_shell_read_and_list_hide_unowned_native_handles(
 async def test_owned_shell_cancel_is_durable_and_replay_does_not_kill_other_shells(
     bound, reserved_shell_backend, monkeypatch
 ):
-    from workgate.control.hosted_chat_cancellation import cancel_native_shell
+    from workgate.control.hosted_chat.cancellation import cancel_native_shell
     from workgate.protocol.ids import new_reserved_shell_id
 
     harness, repo, lease, _ = bound
@@ -2548,7 +2548,7 @@ async def test_owned_shell_effects_are_claimed_once_and_fenced_on_replay(
 ):
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
     from workgate.protocol.ids import new_reserved_shell_id
@@ -2701,7 +2701,7 @@ async def test_owned_shell_effects_are_claimed_once_and_fenced_on_replay(
     with pytest.raises(NativeCreationUncertain, match="do not resend"):
         await dispatch(lost)
     assert sent == [(owned, "hello", True), (owned, "once", True)]
-    from workgate.control.hosted_chat_cancellation import cancel_native_shell
+    from workgate.control.hosted_chat.cancellation import cancel_native_shell
 
     with pytest.raises(PermissionError, match="cannot change"):
         await cancel_native_shell(
@@ -2733,7 +2733,7 @@ async def test_owned_file_effects_preserve_native_grounding_and_replay(
 ):
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
     from workgate.protocol.ids import new_session_id
@@ -2867,7 +2867,7 @@ async def test_owned_file_effects_preserve_native_grounding_and_replay(
 
 @pytest.mark.asyncio
 async def test_bounded_command_mode_and_replay(bound):
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
 
@@ -2920,7 +2920,7 @@ async def test_bounded_command_mode_and_replay(bound):
 
 @pytest.mark.asyncio
 async def test_owned_task_metadata_and_plan(bound):
-    from workgate.control.hosted_chat_task_tools import NativeTaskDispatcher
+    from workgate.control.hosted_chat.task_tools import NativeTaskDispatcher
     from workgate.protocol.ids import new_task_id
 
     harness, repo, lease, _ = bound
@@ -3000,8 +3000,8 @@ async def test_owned_task_metadata_and_plan(bound):
 async def test_owned_native_session_lifecycle_recovers_close(
     bound, tmp_path, monkeypatch, tracked_shells
 ):
-    from workgate.control.hosted_chat_cancellation import close_native_session
-    from workgate.control.hosted_chat_session_tools import (
+    from workgate.control.hosted_chat.cancellation import close_native_session
+    from workgate.control.hosted_chat.session_tools import (
         NativeSessionDispatcher,
     )
     from workgate.protocol.executor import SESSION_TERMINATE_OP
@@ -3157,7 +3157,7 @@ async def test_owned_native_session_lifecycle_recovers_close(
 async def test_owned_task_terminal_transitions_and_confirmed_deletion(bound):
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.control.hosted_chat_task_tools import NativeTaskDispatcher
+    from workgate.control.hosted_chat.task_tools import NativeTaskDispatcher
     from workgate.protocol.ids import new_task_id
 
     harness, repo, lease, _ = bound
@@ -3250,7 +3250,7 @@ async def test_owned_task_delete_lost_response_is_not_reoffered(
 ):
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.control.hosted_chat_task_tools import NativeTaskDispatcher
+    from workgate.control.hosted_chat.task_tools import NativeTaskDispatcher
 
     harness, repo, lease, _ = bound
     task = await invoke(
@@ -3301,7 +3301,7 @@ async def test_owned_task_delete_lost_response_is_not_reoffered(
 async def test_native_dispatch_composes_only_selected_owned_adapters(
     bound, tmp_path, tracked_shells, reserved_shell_backend
 ):
-    from workgate.control.hosted_chat_native_dispatch import (
+    from workgate.control.hosted_chat.native_dispatch import (
         NATIVE_TOOLS,
         NativeToolDispatcher,
     )
@@ -3442,7 +3442,7 @@ async def test_native_dispatch_composes_only_selected_owned_adapters(
 
 @pytest.mark.asyncio
 async def test_native_catalog_uses_live_machine_scope_and_selected_agent(bound):
-    from workgate.control.hosted_chat_native_dispatch import (
+    from workgate.control.hosted_chat.native_dispatch import (
         NATIVE_TOOLS,
         NativeToolDispatcher,
     )
@@ -3571,7 +3571,7 @@ async def test_native_catalog_uses_live_machine_scope_and_selected_agent(bound):
 async def test_model_batch_resolves_only_confirmed_owned_native_targets(
     bound, tmp_path, monkeypatch
 ):
-    from workgate.control.hosted_chat_native_dispatch import (
+    from workgate.control.hosted_chat.native_dispatch import (
         NATIVE_TOOLS,
         NativeToolDispatcher,
     )
@@ -3694,7 +3694,7 @@ async def test_model_batch_resolves_only_confirmed_owned_native_targets(
 async def test_native_tool_node_runs_model_tools_cycle_and_reuses_receipts(
     bound, tmp_path
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import (
         AgentContext,
         AgentLoopState,
@@ -3809,7 +3809,7 @@ async def test_native_tool_node_runs_model_tools_cycle_and_reuses_receipts(
 async def test_native_tool_node_checks_current_selection_and_principal_on_replay(
     bound, tmp_path
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -3911,10 +3911,10 @@ async def test_native_tool_node_checks_current_selection_and_principal_on_replay
 async def test_foreground_loop_suspends_then_resumes_exact_native_tool_edge(
     bound,
 ):
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         run_foreground_native_loop,
     )
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.provider_common import (
@@ -4068,11 +4068,11 @@ async def test_foreground_loop_suspends_then_resumes_exact_native_tool_edge(
 async def test_foreground_loop_does_not_replay_uncheckpointed_public_stream(
     bound,
 ):
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         ObservableStreamInterrupted,
         run_foreground_native_loop,
     )
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -4145,7 +4145,7 @@ async def test_foreground_loop_does_not_replay_uncheckpointed_public_stream(
 def test_foreground_safe_generation_error_does_not_leak_provider_details():
     import httpx
 
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         safe_generation_error,
     )
 
@@ -4166,7 +4166,7 @@ def test_foreground_safe_generation_error_does_not_leak_provider_details():
 async def test_native_approval_mixed_batch_edit_reject_and_replay(
     bound, tmp_path
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import (
         AgentContext,
         AgentLoopState,
@@ -4310,7 +4310,7 @@ async def test_native_approval_mixed_batch_edit_reject_and_replay(
 async def test_native_approval_edit_foreign_target_blocks_siblings(
     bound, tmp_path
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import (
         AgentContext,
         AgentLoopState,
@@ -4406,7 +4406,7 @@ async def test_native_approval_edit_foreign_target_blocks_siblings(
 )
 @pytest.mark.asyncio
 async def test_native_approval_live_policy_changes(bound, tmp_path, change):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import (
         AgentContext,
         AgentLoopState,
@@ -4605,10 +4605,10 @@ async def test_pending_approval_terminal_preserves_native_cancellation_boundary(
 async def test_foreground_ask_user_without_machine_grants_resumes_exact_answer(
     bound,
 ):
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         run_foreground_native_loop,
     )
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
     from workgate.hosted_chat.approval_claims import ApprovalClaimStore
     from workgate.hosted_chat.approval_settings import save_mode
@@ -4718,7 +4718,7 @@ async def test_foreground_ask_user_without_machine_grants_resumes_exact_answer(
 async def test_ask_user_explicit_review_edit_then_answer_and_receipt_replay(
     bound,
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import (
         AgentContext,
         AgentLoopState,
@@ -4812,7 +4812,7 @@ async def test_ask_user_explicit_review_edit_then_answer_and_receipt_replay(
 
 @pytest.mark.asyncio
 async def test_ask_user_requires_live_opt_in_and_lone_valid_proposal(bound):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -4889,10 +4889,10 @@ async def test_ask_user_requires_live_opt_in_and_lone_valid_proposal(bound):
 async def test_foreground_steering_preserves_fifo_and_safe_tool_boundary(
     bound, preempt
 ):
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         run_foreground_native_loop,
     )
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -5012,10 +5012,10 @@ async def test_foreground_steering_preserves_fifo_and_safe_tool_boundary(
 async def test_foreground_steering_recovers_committed_delivery_without_replay(
     bound, monkeypatch, with_tool
 ):
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         run_foreground_native_loop,
     )
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -5139,7 +5139,7 @@ async def test_graph_native_activation_identity_and_live_member_ceiling(bound):
     from dataclasses import replace
     from uuid import uuid4
 
-    from workgate.control.hosted_chat_native_dispatch import (
+    from workgate.control.hosted_chat.native_dispatch import (
         NATIVE_TOOLS,
         NativeToolDispatcher,
     )
@@ -5248,7 +5248,7 @@ async def test_graph_native_activation_identity_and_live_member_ceiling(bound):
 async def test_graph_cached_native_receipt_cannot_cross_member_revocation(
     bound,
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.graph_runtime import (
@@ -5349,7 +5349,7 @@ async def test_graph_cached_native_receipt_cannot_cross_member_revocation(
 async def test_native_graph_member_model_loop_and_completed_recovery(
     bound, edge_type
 ):
-    from workgate.control.hosted_chat_graph_loop import run_native_graph
+    from workgate.control.hosted_chat.graph_loop import run_native_graph
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -5498,7 +5498,7 @@ async def test_native_graph_parallel_approval_preserves_completed_siblings(
     monkeypatch,
     recovery,
 ):
-    from workgate.control.hosted_chat_graph_loop import run_native_graph
+    from workgate.control.hosted_chat.graph_loop import run_native_graph
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.approval_claims import ApprovalClaimStore
@@ -5668,7 +5668,7 @@ async def test_native_graph_parallel_approval_preserves_completed_siblings(
 
 @pytest.mark.asyncio
 async def test_native_graph_approval_then_ask_user_same_activation(bound):
-    from workgate.control.hosted_chat_graph_loop import run_native_graph
+    from workgate.control.hosted_chat.graph_loop import run_native_graph
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentSuspended
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.approval_claims import ApprovalClaimStore
@@ -5806,7 +5806,7 @@ async def test_native_graph_approval_then_ask_user_same_activation(bound):
 async def test_native_graph_steering_elects_one_recipient_and_recovers(
     bound, monkeypatch, crash
 ):
-    from workgate.control.hosted_chat_graph_loop import run_native_graph
+    from workgate.control.hosted_chat.graph_loop import run_native_graph
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -5964,7 +5964,7 @@ async def test_native_graph_steering_elects_one_recipient_and_recovers(
 async def test_native_graph_handoff_keeps_post_tool_steer_with_recipient(
     bound, preempt
 ):
-    from workgate.control.hosted_chat_graph_loop import run_native_graph
+    from workgate.control.hosted_chat.graph_loop import run_native_graph
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -6065,7 +6065,7 @@ async def test_native_graph_handoff_keeps_post_tool_steer_with_recipient(
 async def test_child_native_node_replays_private_receipt_without_parent_approval(
     bound, approval
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
@@ -6194,8 +6194,8 @@ async def test_child_native_node_replays_private_receipt_without_parent_approval
 @pytest.mark.asyncio
 @pytest.mark.parametrize("ordinary", [False, True])
 async def test_foreground_subagent_model_loop_and_replay(bound, ordinary):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-    from workgate.control.hosted_chat_subagent_loop import ForegroundDelegation
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -6344,8 +6344,8 @@ async def test_foreground_subagent_model_loop_and_replay(bound, ordinary):
 async def test_foreground_subagent_recovery_rejects_changed_disclosure_ceiling(
     bound,
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-    from workgate.control.hosted_chat_subagent_loop import ForegroundDelegation
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.provider_common import ProviderConfig
@@ -6408,8 +6408,8 @@ async def test_foreground_subagent_recovery_rejects_changed_disclosure_ceiling(
 async def test_foreground_subagent_nested_result_is_fenced_by_leaf_revision(
     bound,
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-    from workgate.control.hosted_chat_subagent_loop import ForegroundDelegation
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -6521,8 +6521,8 @@ async def test_foreground_subagent_nested_result_is_fenced_by_leaf_revision(
 @pytest.mark.asyncio
 async def test_foreground_team_result_only_native_effects_and_recovery(bound):
     pytest.importorskip("langgraph")
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-    from workgate.control.hosted_chat_subagent_loop import ForegroundDelegation
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.subagent_loop import ForegroundDelegation
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
@@ -6692,7 +6692,7 @@ async def test_foreground_team_result_only_native_effects_and_recovery(bound):
 def test_foreground_team_definition_requires_optional_graph_support(
     monkeypatch,
 ):
-    from workgate.control import hosted_chat_subagent_loop as module
+    from workgate.control.hosted_chat import subagent_loop as module
     from workgate.hosted_chat.subagents import (
         SubagentConfig,
         chat_subagent_config,
@@ -6730,7 +6730,7 @@ async def test_detached_native_worker_recovery_and_cancellation(
 ):
     import asyncio
 
-    from workgate.control import hosted_chat_detached_worker as worker
+    from workgate.control.hosted_chat import detached_worker as worker
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.artifact_prompts import generate_artifacts_prompt
@@ -7015,8 +7015,8 @@ async def test_authenticated_wakeup_reuses_foreground_loop(
 ):
     import asyncio
 
-    from workgate.control import hosted_chat_wakeup_worker as worker
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat import wakeup_worker as worker
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.detached_subagents import reserve_detached_child
@@ -7234,7 +7234,7 @@ async def test_detached_team_result_only_native_effects_and_recovery(
     pytest.importorskip("langgraph")
     import asyncio
 
-    from workgate.control.hosted_chat_detached_worker import (
+    from workgate.control.hosted_chat.detached_worker import (
         run_detached_subagent,
     )
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
@@ -7493,7 +7493,7 @@ async def test_detached_team_result_only_native_effects_and_recovery(
 async def test_detached_worker_nested_foreground_catalogue(bound, mode):
     import asyncio
 
-    from workgate.control.hosted_chat_detached_worker import (
+    from workgate.control.hosted_chat.detached_worker import (
         run_detached_subagent,
     )
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
@@ -7748,8 +7748,8 @@ async def test_detached_worker_nested_foreground_catalogue(bound, mode):
 
 @pytest.mark.asyncio
 async def test_root_detached_delegation_dispatch_and_replay(bound):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-    from workgate.control.hosted_chat_root_delegation import RootDelegation
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.root_delegation import RootDelegation
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.detached_task_lease import DetachedTaskLease
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -7883,9 +7883,9 @@ async def test_root_detached_delegation_dispatch_and_replay(bound):
 async def test_authenticated_child_host_lifecycle(bound, monkeypatch, mode):
     import asyncio
 
-    from workgate.control import hosted_chat_child_host as host_module
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
-    from workgate.control.hosted_chat_root_delegation import RootDelegation
+    from workgate.control.hosted_chat import child_host as host_module
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.root_delegation import RootDelegation
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.agents import AgentRepository
     from workgate.hosted_chat.detached_subagents import DetachedReservation
@@ -8115,8 +8115,10 @@ async def test_authenticated_child_host_lifecycle(bound, monkeypatch, mode):
 async def test_authenticated_generation_host(bound, monkeypatch, mode):
     import asyncio
 
-    from workgate.control import hosted_chat_child_host
-    from workgate.control.hosted_chat_generation_host import (
+    from workgate.control.hosted_chat import (
+        child_host as hosted_chat_child_host,
+    )
+    from workgate.control.hosted_chat.generation_host import (
         run_authenticated_generation,
     )
     from workgate.hosted_chat.agents import AgentRepository
@@ -8295,11 +8297,13 @@ async def test_authenticated_generation_host(bound, monkeypatch, mode):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["visible", "hidden", "interrupt"])
 async def test_authenticated_root_graph_output(bound, monkeypatch, mode):
-    from workgate.control import hosted_chat_child_host
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat import (
+        child_host as hosted_chat_child_host,
+    )
+    from workgate.control.hosted_chat.foreground_loop import (
         ObservableStreamInterrupted,
     )
-    from workgate.control.hosted_chat_generation_host import (
+    from workgate.control.hosted_chat.generation_host import (
         run_authenticated_generation,
     )
     from workgate.hosted_chat.agents import AgentRepository
@@ -8485,10 +8489,10 @@ async def test_authenticated_root_graph_output(bound, monkeypatch, mode):
     "mode", ["context", "argument", "live", "output", "replay", "history"]
 )
 async def test_live_content_policy_native_loop(bound, mode):
-    from workgate.control.hosted_chat_foreground_loop import (
+    from workgate.control.hosted_chat.foreground_loop import (
         run_foreground_native_loop,
     )
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext
     from workgate.hosted_chat.content_filters import ContentFilterBlocked
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -8613,7 +8617,7 @@ async def test_live_content_policy_native_loop(bound, mode):
 async def test_native_chat_attachment_publication_uses_owned_snapshot(
     bound, tmp_path, monkeypatch, mode
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.attachment_deletion import AttachmentDeletionStore
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
@@ -8731,7 +8735,7 @@ async def test_native_chat_attachment_publication_uses_owned_snapshot(
 async def test_native_chat_attachment_requires_write_scope_and_owned_session(
     bound,
 ):
-    from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+    from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
     from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
     from workgate.hosted_chat.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.provider_common import ProviderConfig

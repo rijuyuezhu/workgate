@@ -4,7 +4,7 @@ import json
 
 import httpx
 
-from workgate.control.hosted_chat_foreground_loop import safe_generation_error
+from workgate.control.hosted_chat.foreground_loop import safe_generation_error
 from workgate.hosted_chat.database import SQLiteDatabase
 from workgate.hosted_chat.error_diagnostics import generation_failure
 from workgate.hosted_chat.memory import MemoryRepository

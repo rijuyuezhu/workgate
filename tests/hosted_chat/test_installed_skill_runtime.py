@@ -8,11 +8,11 @@ import pytest
 from tests.agent.test_control_wide_skills import install
 from tests.hosted_chat.test_content_filters import _policy
 from tests.support.hosted_chat_http import runtime_for
-from workgate.control.hosted_chat_installed_skills import (
+from workgate.control.hosted_chat.installed_skills import (
     installed_catalog,
     installed_result,
 )
-from workgate.control.hosted_chat_native_tool_node import NativeLoopToolNode
+from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.agent_runtime import AgentContext, AgentLoopState
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.database import SQLiteDatabase
