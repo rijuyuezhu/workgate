@@ -109,6 +109,8 @@ class Settings(BaseSettings):
     """Default executor working directory; missing defaults fall back to the filesystem root."""
     state_dir: Path = Field(default_factory=lambda: app_paths().state_dir)
     """Directory for durable Workgate runtime state."""
+    state_backend: Literal["file", "sqlite"] = "file"
+    """Control state persistence backend (file or sqlite WAL)."""
     data_dir: Path = Field(default_factory=lambda: app_paths().data_dir)
     """Directory for durable Workgate application data such as immutable control payloads."""
 

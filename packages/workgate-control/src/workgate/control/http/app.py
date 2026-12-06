@@ -14,7 +14,7 @@ from workgate.config.control import resolve_control_config
 from workgate.config.settings import get_settings
 from workgate.oauth.core.security import validate_public_oauth_configuration
 from workgate.oauth.http.middleware import AuthMiddleware
-from workgate.persistence import FileStateStore
+from workgate.persistence import build_state_store
 from workgate.protocol.executor import EXECUTOR_TRANSFER_PREFIX
 from workgate.tools.catalog import ToolCatalog
 from workgate.version import __version__
@@ -150,7 +150,9 @@ def build_http_app(
     state_store = (
         runtime.state_store
         if runtime is not None
-        else FileStateStore(lambda: settings.state_dir)
+        else build_state_store(
+            settings.state_backend, lambda: settings.state_dir
+        )
     )
     app.add_middleware(
         ControlExecutionContextMiddleware,

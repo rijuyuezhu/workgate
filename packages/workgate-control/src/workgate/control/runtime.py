@@ -14,7 +14,11 @@ from workgate.jobs.managed import (
     use_managed_jobs_runtime,
 )
 from workgate.oauth.core.state import OAuthState, build_oauth_state
-from workgate.persistence import FileStateStore
+from workgate.persistence import (
+    SqliteStateStore,
+    StateStore,
+    build_state_store,
+)
 from workgate.protocol.desktop import (
     DESKTOP_MAX_FRAME_BYTES,
     DESKTOP_MAX_STREAMS,
@@ -50,7 +54,7 @@ class ControlRuntime:
 
     config: ControlConfig
     """Resolved control-owned authority."""
-    state_store: FileStateStore
+    state_store: StateStore
     """Control-private durable state owned by this runtime."""
     control_state: ControlState
     """Restart-critical durable control facts backed by the shared state store."""
@@ -126,6 +130,14 @@ class ControlRuntime:
         human_ui_started = False
         executor_transport_started = False
         try:
+            if isinstance(self.state_store, SqliteStateStore):
+                report = self.state_store.migrate_from_file_store(backup=True)
+                if report.migrated_count > 0:
+                    logger.info(
+                        "Migrated %d legacy JSON state files into SQLite (%s)",
+                        report.migrated_count,
+                        self.state_store.db_path,
+                    )
             self.control_state.start()
             self.executor_transport.start()
             executor_transport_started = True
@@ -163,6 +175,9 @@ class ControlRuntime:
                     await self.executor_transport.aclose()
             with suppress(BaseException):
                 self.control_state.close()
+            if isinstance(self.state_store, SqliteStateStore):
+                with suppress(BaseException):
+                    self.state_store.close()
             self._closed = True
             raise
 
@@ -262,6 +277,11 @@ class ControlRuntime:
             self.control_state.close()
         except BaseException as exc:
             errors.append(exc)
+        if isinstance(self.state_store, SqliteStateStore):
+            try:
+                self.state_store.close()
+            except BaseException as exc:
+                errors.append(exc)
 
         self._started = False
         if errors:
@@ -285,7 +305,9 @@ def build_control_runtime(
 ) -> ControlRuntime:
     """Construct one control graph from one resolved role configuration."""
     config = resolve_control_config(settings)
-    state_store = FileStateStore(lambda: config.state_dir)
+    state_store = build_state_store(
+        config.state_backend, lambda: config.state_dir
+    )
     control_state = ControlState(state_store)
     executor_transport = ExecutorTransport(
         control_state,

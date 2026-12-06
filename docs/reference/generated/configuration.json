@@ -318,6 +318,26 @@
         ],
         [
           {
+            "code": "state_backend"
+          },
+          {
+            "lines": [
+              {
+                "code": "--state-backend"
+              }
+            ]
+          },
+          {
+            "code": "WORKGATE_STATE_BACKEND"
+          },
+          "file | sqlite",
+          {
+            "code": "file"
+          },
+          "Control state persistence backend (file or sqlite WAL)."
+        ],
+        [
+          {
             "code": "data_dir"
           },
           {
@@ -2300,6 +2320,22 @@
       "nullable": false,
       "section": "Paths and state",
       "type": "path",
+      "unset_cli": null
+    },
+    {
+      "choices": [
+        "file",
+        "sqlite"
+      ],
+      "cli": "--state-backend",
+      "default": "file",
+      "default_display": "file",
+      "description": "Control state persistence backend (file or sqlite WAL).",
+      "env": "WORKGATE_STATE_BACKEND",
+      "name": "state_backend",
+      "nullable": false,
+      "section": "Paths and state",
+      "type": "file | sqlite",
       "unset_cli": null
     },
     {

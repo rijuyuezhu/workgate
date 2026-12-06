@@ -7,7 +7,7 @@ from typing import Any, cast
 from mcp.server.mcpserver import MCPServer
 
 from workgate.config.control import ControlConfig
-from workgate.persistence import FileStateStore
+from workgate.persistence import StateStore, build_state_store
 from workgate.tools.catalog import ToolCatalog
 from workgate.tools.contracts import McpToolContext
 from workgate.version import __version__
@@ -22,11 +22,13 @@ from .watchdogs import WorkgateMCPServer
 
 def _control_state_store(
     runtime: ControlRuntime | None, settings: ControlConfig
-) -> FileStateStore:
+) -> StateStore:
     return (
         runtime.state_store
         if runtime is not None
-        else FileStateStore(lambda: settings.state_dir)
+        else build_state_store(
+            settings.state_backend, lambda: settings.state_dir
+        )
     )
 
 
