@@ -89,7 +89,12 @@ def control_http_routes(
             chat_assets = workspace_asset_routes(settings.ui_path)
             ui_routes.extend(chat_assets)
             ui_public_routes.extend(chat_assets)
-        for plugin in runtime.active_plugins():
+        active_plugins = (
+            runtime.active_plugins()
+            if hasattr(runtime, "active_plugins")
+            else ()
+        )
+        for plugin in active_plugins:
             plugin_routes = plugin.register_routes(runtime)
             ui_routes.extend(plugin_routes.protected)
             ui_routes.extend(plugin_routes.public)
