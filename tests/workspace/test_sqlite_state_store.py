@@ -1,7 +1,5 @@
 """Tests for SqliteStateStore parity, ACID transactions, concurrency, and migration."""
 
-from __future__ import annotations
-
 import os
 import sqlite3
 import subprocess

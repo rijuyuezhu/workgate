@@ -1,7 +1,5 @@
 """SQLite (WAL) implementation of the shared private-state contract."""
 
-from __future__ import annotations
-
 import contextlib
 import json
 import os
