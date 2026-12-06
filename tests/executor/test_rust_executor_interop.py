@@ -198,7 +198,8 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             args={"path": "greeting.txt:raw"},
             timeout_s=10.0,
         )
-        assert raw_read.ok and raw_read.result["content"] == "hello-rust-sqlite"
+        assert raw_read.ok and isinstance(raw_read.result, dict)
+        assert raw_read.result["content"] == "hello-rust-sqlite"
 
         # Grounded hashline_edit round-trip + connector search/fetch + run_python_code + dashboard
         hl_edit = await transport.call(
@@ -210,7 +211,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             },
             timeout_s=10.0,
         )
-        assert hl_edit.ok, hl_edit
+        assert hl_edit.ok and isinstance(hl_edit.result, dict), hl_edit
         assert hl_edit.result["hunk_count"] == 1
 
         ws_search = await transport.call(
@@ -220,7 +221,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             args={"query": "hello-rust-hashline"},
             timeout_s=10.0,
         )
-        assert ws_search.ok and len(ws_search.result["results"]) == 1
+        assert ws_search.ok and isinstance(ws_search.result, dict)
+        ws_results = ws_search.result["results"]
+        assert isinstance(ws_results, list) and len(ws_results) == 1
 
         fetched = await transport.call(
             executor_id,
@@ -229,7 +232,8 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             args={"id": "greeting.txt"},
             timeout_s=10.0,
         )
-        assert fetched.ok and fetched.result["text"] == "hello-rust-hashline"
+        assert fetched.ok and isinstance(fetched.result, dict)
+        assert fetched.result["text"] == "hello-rust-hashline"
 
         py_run = await transport.call(
             executor_id,
@@ -238,7 +242,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             args={"code": "print('py-ok')"},
             timeout_s=15.0,
         )
-        assert py_run.ok and py_run.result["stdout"].strip() == "py-ok"
+        assert py_run.ok and isinstance(py_run.result, dict)
+        py_stdout = py_run.result["stdout"]
+        assert isinstance(py_stdout, str) and py_stdout.strip() == "py-ok"
 
         dash = await transport.call(
             executor_id,
@@ -247,7 +253,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             args={},
             timeout_s=10.0,
         )
-        assert dash.ok and dash.result["session_count"] >= 1
+        assert dash.ok and isinstance(dash.result, dict)
+        sess_count = dash.result["session_count"]
+        assert isinstance(sess_count, int) and sess_count >= 1
 
         bash_res = await transport.call(
             executor_id,
