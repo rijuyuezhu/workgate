@@ -79,7 +79,6 @@ explicit = true
 
 [tool.uv.build-backend]
 module-name = "workgate"
-namespace = true
 source-include = [
     "ui-terminal/**",
     "ui/workspace/**",
@@ -136,7 +135,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor"]
+known-first-party = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor", "workgate_chat"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -163,7 +162,7 @@ parallel = true
 patch = ["subprocess"]
 relative_files = true
 sigterm = true
-source = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor"]
+source = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor", "workgate_chat"]
 
 [tool.coverage.paths]
 source = [
@@ -172,7 +171,7 @@ source = [
     "packages/workgate-core/src/workgate_core",
     "packages/workgate-control/src/workgate_control",
     "packages/workgate-executor/src/workgate_executor",
-    "packages/workgate-hosted-chat/src/workgate",
+    "packages/workgate-hosted-chat/src/workgate_chat",
     "workgate",
     "*/runtime/workgate",
     "*/runtimes/*/workgate",

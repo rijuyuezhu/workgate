@@ -3,14 +3,14 @@
 import httpx
 import pytest
 
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelThought,
     ModelToolCall,
     ModelUsage,
     ProviderConfig,
     provider_scope,
 )
-from workgate.hosted_chat.subagents.virtual_channels import (
+from workgate_chat.hosted_chat.subagents.virtual_channels import (
     Health,
     VirtualUnavailable,
     _health,

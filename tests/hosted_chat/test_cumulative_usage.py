@@ -2,10 +2,10 @@
 
 import pytest
 
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.providers.provider_common import ModelUsage
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.providers.provider_common import ModelUsage
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 OWNER = "alice"
 

@@ -6,26 +6,32 @@ import pytest
 from tests.hosted_chat.test_content_filters import _policy
 from tests.hosted_chat.test_installed_skill_runtime import state as state
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
 )
-from workgate.hosted_chat.control_host.installed_skills import installed_result
-from workgate.hosted_chat.control_host.native_tool_node import (
+from workgate_chat.hosted_chat.control_host.installed_skills import (
+    installed_result,
+)
+from workgate_chat.hosted_chat.control_host.native_tool_node import (
     NativeLoopToolNode,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.provider_common import ProviderConfig
-from workgate.hosted_chat.skills.managed_skill_runtime import SKILL_TOOLS
-from workgate.hosted_chat.skills.managed_skills import ManagedSkills
-from workgate.hosted_chat.skills.manual_skills import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.provider_common import ProviderConfig
+from workgate_chat.hosted_chat.skills.managed_skill_runtime import SKILL_TOOLS
+from workgate_chat.hosted_chat.skills.managed_skills import ManagedSkills
+from workgate_chat.hosted_chat.skills.manual_skills import (
     manual_context,
     manual_skill_ids,
 )
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
 
 OWNER = "local-user"
 ADMISSION = {"scopes": ["shell:read"], "task_machine": None}
@@ -206,7 +212,7 @@ def test_http_manual_skills_reach_provider_only(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from tests.support.hosted_chat_http import provider, runtime_for
 
-    from workgate.hosted_chat import http as hosted_chat
+    from workgate_chat.hosted_chat import http as hosted_chat
     from workgate_control.control.http.app import build_http_app
 
     runtime = runtime_for(tmp_path)

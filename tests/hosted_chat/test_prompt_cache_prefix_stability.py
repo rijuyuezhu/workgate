@@ -2,7 +2,9 @@
 
 from types import SimpleNamespace
 
-from workgate.hosted_chat.control_host.compaction import ForegroundCompaction
+from workgate_chat.hosted_chat.control_host.compaction import (
+    ForegroundCompaction,
+)
 
 
 class _FakeCheckpoint:

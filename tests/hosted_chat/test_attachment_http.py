@@ -7,7 +7,7 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 from workgate_control.control.execution_context import control_execution_context
 from workgate_control.control.http.app import build_http_app
 from workgate_control.oauth.core.urls import resource_url
@@ -146,7 +146,7 @@ async def test_attachment_http_validation_and_private_path(
             await client.request("DELETE", PREFIX, json={"file_ids": [None]})
         ).status_code == 400
         assert (await client.get(PREFIX)).json() == []
-        from workgate.hosted_chat.http import (
+        from workgate_chat.hosted_chat.http import (
             attachments as hosted_chat_attachments,
         )
 

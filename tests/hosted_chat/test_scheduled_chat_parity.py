@@ -3,14 +3,14 @@
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.control_host.schedule_host import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.control_host.schedule_host import (
     run_scheduled_generation,
 )
-from workgate.hosted_chat.schedules.schedule_occurrences import (
+from workgate_chat.hosted_chat.schedules.schedule_occurrences import (
     ScheduleOccurrences,
 )
-from workgate.hosted_chat.schedules.schedules import ScheduleRepository
+from workgate_chat.hosted_chat.schedules.schedules import ScheduleRepository
 
 OWNER = "local-user"
 

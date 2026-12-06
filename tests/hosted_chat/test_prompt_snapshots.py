@@ -1,13 +1,13 @@
 """Tests for immutable per-conversation prompt snapshots (#475)."""
 
-from workgate.hosted_chat.prompt_snapshots import (
+from workgate_chat.hosted_chat.prompt_snapshots import (
     automatic_context,
     load_manual_skill_context,
     save_manual_skill_context,
 )
-from workgate.hosted_chat.skills.managed_skills import ManagedSkills
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.skills.managed_skills import ManagedSkills
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 OWNER = "alice"
 

@@ -2,9 +2,9 @@
 
 import pytest
 
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.tools.machine_permissions import (
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.tools.machine_permissions import (
     agent_access_policy,
     effective_machine_access,
     machine_access_context,

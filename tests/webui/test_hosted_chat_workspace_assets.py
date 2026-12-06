@@ -4,7 +4,9 @@ import hashlib
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.hosted_chat.http.workspace_assets import workspace_asset_routes
+from workgate_chat.hosted_chat.http.workspace_assets import (
+    workspace_asset_routes,
+)
 
 
 def test_workspace_assets_are_isolated(tmp_path):

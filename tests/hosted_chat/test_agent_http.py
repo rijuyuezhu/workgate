@@ -4,11 +4,11 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat.generations.generation_context import (
+from workgate_chat.hosted_chat.generations.generation_context import (
     GenerationContextResolver,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 from workgate_control.control.execution_context import control_execution_context
 from workgate_control.control.http.app import build_http_app
 from workgate_control.oauth.core.urls import resource_url

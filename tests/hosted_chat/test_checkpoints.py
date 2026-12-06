@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.graph.checkpoints import (
+from workgate_chat.hosted_chat.graph.checkpoints import (
     EVENT_ACTOR_KEY,
     NAMESPACE_KEY,
     OWNER_KEY,
@@ -17,7 +17,7 @@ from workgate.hosted_chat.graph.checkpoints import (
     SQLiteCheckpointSaver,
     has_resumable_write,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def stored_tuple(value):
@@ -278,7 +278,7 @@ def test_size_limits_expiry_and_input_validation(saver, monkeypatch, caplog):
         is None
     )
     monkeypatch.setattr(
-        "workgate.hosted_chat.graph.checkpoints.time.time", lambda: 10**15
+        "workgate_chat.hosted_chat.graph.checkpoints.time.time", lambda: 10**15
     )
     assert small.get_tuple(current) is None
     assert small.prune_expired() == 1
@@ -320,7 +320,7 @@ def test_size_limits_expiry_and_input_validation(saver, monkeypatch, caplog):
 def test_live_generation_requires_matching_fence_for_every_checkpoint_write(
     tmp_path,
 ):
-    from workgate.hosted_chat.generations.generation_actor_lease import (
+    from workgate_chat.hosted_chat.generations.generation_actor_lease import (
         ActorLease,
         ActorLeaseLost,
     )

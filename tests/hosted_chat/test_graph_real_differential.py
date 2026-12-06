@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.graph.message_reducers import messages_state_reducer
+from workgate_chat.hosted_chat.graph.message_reducers import (
+    messages_state_reducer,
+)
 
 FIXTURE = Path(__file__).parent.parent / "fixtures/hosted_chat"
 VECTORS = json.loads((FIXTURE / "graph_runtime_real_vectors.json").read_text())
@@ -86,7 +88,7 @@ async def test_python_stategraph_vs_js_real_message_fanout_join_trace():
     pytest.importorskip("langgraph")
     from langgraph.graph import END, START, StateGraph
 
-    from workgate.hosted_chat.graph.graph_runtime import MultiAgentState
+    from workgate_chat.hosted_chat.graph.graph_runtime import MultiAgentState
 
     trace = []
     builder = StateGraph(MultiAgentState)
@@ -126,7 +128,7 @@ async def test_python_command_and_send_traces_match_js_original():
     from langgraph.graph import START, StateGraph
     from langgraph.types import Command, Send
 
-    from workgate.hosted_chat.graph.graph_runtime import MultiAgentState
+    from workgate_chat.hosted_chat.graph.graph_runtime import MultiAgentState
 
     command = StateGraph(MultiAgentState)
     trace = []

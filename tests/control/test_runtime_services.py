@@ -431,8 +431,8 @@ async def test_control_shutdown_drains_generation_drivers_before_native_services
 ):
     import asyncio
 
-    from workgate.hosted_chat.control_plugin import HostedChatControlPlugin
-    from workgate.hosted_chat.plugin_state import generation_supervisor
+    from workgate_chat.hosted_chat.control_plugin import HostedChatControlPlugin
+    from workgate_chat.hosted_chat.plugin_state import generation_supervisor
 
     runtime = build_control_runtime(
         Settings(

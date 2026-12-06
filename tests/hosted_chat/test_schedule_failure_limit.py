@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.schedules.schedule_occurrences import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.schedules.schedule_occurrences import (
     ScheduleOccurrences,
     _settle,
 )
-from workgate.hosted_chat.schedules.schedules import ScheduleRepository
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.schedules.schedules import ScheduleRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def test_continuous_schedule_disables_after_consecutive_failure_limit_and_resets_on_reenable(

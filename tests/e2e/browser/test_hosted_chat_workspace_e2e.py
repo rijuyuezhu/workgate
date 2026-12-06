@@ -17,18 +17,22 @@ from playwright.sync_api import expect, sync_playwright
 from tests.hosted_chat.test_generation_http import fake_stream
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat import http as hosted_chat
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.http.workspace_assets import workspace_asset_routes
-from workgate.hosted_chat.memory.memory import MemoryRepository
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat import http as hosted_chat
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.http.workspace_assets import (
+    workspace_asset_routes,
+)
+from workgate_chat.hosted_chat.memory.memory import MemoryRepository
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelToolCall,
 )
-from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
-from workgate.hosted_chat.storage.bookmarks import Bookmarks
-from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.providers.provider_profiles import (
+    ProviderRepository,
+)
+from workgate_chat.hosted_chat.storage.bookmarks import Bookmarks
+from workgate_chat.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 from workgate_control.control.http.app import build_http_app
 
 

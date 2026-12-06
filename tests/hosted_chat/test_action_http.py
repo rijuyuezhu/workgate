@@ -6,9 +6,9 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.hosted_chat.actions.actions import ActionRepository
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.actions.actions import ActionRepository
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 from workgate_control.control.execution_context import control_execution_context
 from workgate_control.control.http.app import build_http_app
 from workgate_control.oauth.core.urls import resource_url
@@ -110,7 +110,7 @@ async def test_action_http_crud_and_scopes(tmp_path, monkeypatch):
         assert (
             await client.post(path, headers=alice, json=[])
         ).status_code == 400
-        from workgate.hosted_chat.http import (
+        from workgate_chat.hosted_chat.http import (
             actions as hosted_chat_actions,
         )
 

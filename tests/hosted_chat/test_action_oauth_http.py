@@ -6,8 +6,10 @@ import httpx
 import pytest
 from tests.hosted_chat.test_action_oauth_flow import BASE, pause, started
 
-from workgate.hosted_chat.actions import action_oauth_flow as oauth
-from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
+from workgate_chat.hosted_chat.actions import action_oauth_flow as oauth
+from workgate_chat.hosted_chat.approvals.approval_claims import (
+    ApprovalClaimStore,
+)
 from workgate_control.control.execution_context import control_execution_context
 from workgate_control.control.http.app import build_http_app
 from workgate_control.control.runtime import build_control_runtime

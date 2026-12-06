@@ -4,23 +4,27 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import (
     GenerationStore,
     generation_model_history,
 )
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.model_history import completed_model_steps
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.model_history import (
+    completed_model_steps,
+)
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelToolCall,
     ProviderConfig,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def call(ident="a"):
@@ -164,7 +168,7 @@ def test_interrupted_suffix_only_retains_complete_prefix(tail):
 async def test_interrupted_terminal_checkpoint_recovery(
     tmp_path, status, damage
 ):
-    from workgate.hosted_chat.approvals.approval_claims import (
+    from workgate_chat.hosted_chat.approvals.approval_claims import (
         ApprovalClaimStore,
     )
 

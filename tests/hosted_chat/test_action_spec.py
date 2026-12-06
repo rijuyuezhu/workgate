@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.actions import action_spec as action
+from workgate_chat.hosted_chat.actions import action_spec as action
 
 
 def spec():

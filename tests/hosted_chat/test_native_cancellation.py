@@ -5,15 +5,19 @@ import time
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.hosted_chat.control_host.cancellation import (
+from workgate_chat.hosted_chat.control_host.cancellation import (
     sweep_native_cancellations,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.providers.provider_common import ModelToolCall
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.providers.provider_common import ModelToolCall
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
 from workgate_control.control.executor_transport import ExecutorTransportError
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.errors import ProtocolErrorCode

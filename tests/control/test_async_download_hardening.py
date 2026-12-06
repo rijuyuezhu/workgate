@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from workgate.hosted_chat.control_host import (
+from workgate_chat.hosted_chat.control_host import (
     session_tools as hosted_chat_session_tools,
 )
 

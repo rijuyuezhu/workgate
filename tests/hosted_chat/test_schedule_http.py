@@ -4,9 +4,9 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.control_host import schedule_host as host
-from workgate.hosted_chat.plugin_state import generation_supervisor
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.control_host import schedule_host as host
+from workgate_chat.hosted_chat.plugin_state import generation_supervisor
 from workgate_control.control.execution_context import control_execution_context
 from workgate_control.control.http.app import build_http_app
 from workgate_control.oauth.core.urls import resource_url

@@ -4,21 +4,21 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.hosted_chat.agents import agent_runtime
-from workgate.hosted_chat.context.compaction import CompactionFailed
-from workgate.hosted_chat.context.context_budget import (
+from workgate_chat.hosted_chat.agents import agent_runtime
+from workgate_chat.hosted_chat.context.compaction import CompactionFailed
+from workgate_chat.hosted_chat.context.context_budget import (
     DEFAULT_COMPACTION_RATIO,
     SummaryRequestLimits,
     should_trigger_summarization,
 )
-from workgate.hosted_chat.control_host import (
+from workgate_chat.hosted_chat.control_host import (
     compaction as hosted_chat_compaction,
 )
-from workgate.hosted_chat.control_host.compaction import (
+from workgate_chat.hosted_chat.control_host.compaction import (
     ForegroundCompaction,
     _SummaryResponseError,
 )
-from workgate.hosted_chat.providers.provider_common import ModelFinish
+from workgate_chat.hosted_chat.providers.provider_common import ModelFinish
 
 
 class _StubNode:

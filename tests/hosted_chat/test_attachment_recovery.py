@@ -9,16 +9,16 @@ from threading import Event
 import pytest
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.hosted_chat import http as hosted_chat
-from workgate.hosted_chat.attachments import attachment_recovery
-from workgate.hosted_chat.attachments.attachment_recovery import (
+from workgate_chat.hosted_chat import http as hosted_chat
+from workgate_chat.hosted_chat.attachments import attachment_recovery
+from workgate_chat.hosted_chat.attachments.attachment_recovery import (
     recover_private_attachments,
 )
-from workgate.hosted_chat.attachments.attachment_uploads import (
+from workgate_chat.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
-from workgate.hosted_chat.plugin_state import generation_supervisor
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.plugin_state import generation_supervisor
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 from workgate_control.control.http.app import build_http_app
 
 

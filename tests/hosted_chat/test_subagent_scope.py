@@ -7,32 +7,34 @@ from typing import Literal, cast
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     RuntimeSafetyError,
 )
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.generations.generation_actor_lease import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.graph.checkpoints import SQLiteCheckpointSaver
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.graph.checkpoints import SQLiteCheckpointSaver
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelToolCall,
     ProviderConfig,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.subagents.detached_subagents import (
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.subagents.detached_subagents import (
     reserve_detached_child,
 )
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.hosted_chat.subagents.subagent_scope import (
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
+from workgate_chat.hosted_chat.subagents.subagent_scope import (
     DetachedExecutionScope,
     SubagentScope,
 )
-from workgate.hosted_chat.subagents.subagents import (
+from workgate_chat.hosted_chat.subagents.subagents import (
     build_subagent_configs,
     chat_subagent_config,
     invoke_subagent,
@@ -315,7 +317,9 @@ async def test_ordinary_chat_child_and_forged_admission(tmp_path):
 async def test_graph_member_parent_and_live_revision_chain(setup):
     from uuid import uuid4
 
-    from workgate.hosted_chat.graph.graph_member_scope import GraphMemberScope
+    from workgate_chat.hosted_chat.graph.graph_member_scope import (
+        GraphMemberScope,
+    )
 
     lease, parent, child, leaf = setup
     repo = AgentRepository(lease.database)
@@ -398,7 +402,7 @@ async def test_team_scope_pins_all_member_revisions(setup):
 async def test_native_child_scope_caps_grant_and_fences_historical_cleanup(
     setup,
 ):
-    from workgate.hosted_chat.subagents.durable_tasks import (
+    from workgate_chat.hosted_chat.subagents.durable_tasks import (
         DurableTaskRepository,
     )
     from workgate_protocol.protocol.ids import new_executor_id
@@ -491,7 +495,7 @@ async def test_native_child_scope_caps_grant_and_fences_historical_cleanup(
 
 @pytest.mark.asyncio
 async def test_native_nested_scope_intersects_all_ancestor_acl(setup):
-    from workgate.hosted_chat.subagents.durable_tasks import (
+    from workgate_chat.hosted_chat.subagents.durable_tasks import (
         DurableTaskRepository,
     )
     from workgate_protocol.protocol.ids import new_executor_id
@@ -589,11 +593,15 @@ async def test_team_graph_saver_and_member_activation_are_isolated(setup):
     from langchain_core.runnables import RunnableConfig
     from langgraph.checkpoint.base import empty_checkpoint
 
-    from workgate.hosted_chat.graph.checkpoints import SQLiteCheckpointSaver
-    from workgate.hosted_chat.graph.graph_checkpoint import (
+    from workgate_chat.hosted_chat.graph.checkpoints import (
+        SQLiteCheckpointSaver,
+    )
+    from workgate_chat.hosted_chat.graph.graph_checkpoint import (
         OwnedGraphCheckpointer,
     )
-    from workgate.hosted_chat.subagents.subagent_scope import SubagentGraphScope
+    from workgate_chat.hosted_chat.subagents.subagent_scope import (
+        SubagentGraphScope,
+    )
 
     lease, parent, child, leaf = setup
     repo = AgentRepository(lease.database)
@@ -860,7 +868,7 @@ async def test_detached_thread_continuation_fences_busy_scope_and_history(
 
 @pytest.mark.asyncio
 async def test_detached_reservation_limit_and_expiry(setup, monkeypatch):
-    from workgate.hosted_chat.subagents import detached_subagents
+    from workgate_chat.hosted_chat.subagents import detached_subagents
 
     monkeypatch.setattr(detached_subagents, "_RUNNING_PER_SCOPE", 1)
     lease, parent, child, _ = setup
@@ -888,7 +896,7 @@ async def test_detached_reservation_limit_and_expiry(setup, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_detached_lease_recovery_and_atomic_completion(setup):
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
 
@@ -954,7 +962,7 @@ async def test_detached_lease_recovery_and_atomic_completion(setup):
 
 @pytest.mark.asyncio
 async def test_detached_lease_cancel_and_live_authority(setup):
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
         request_cancel,
     )
@@ -1018,7 +1026,7 @@ async def test_detached_lease_cancel_and_live_authority(setup):
 
 @pytest.mark.asyncio
 async def test_detached_reconcile_only_idle_reservations(setup):
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
         reconcile_reservations,
         request_cancel,
@@ -1070,13 +1078,15 @@ async def test_detached_reconcile_only_idle_reservations(setup):
 async def test_detached_generation_is_private_and_settles_atomically(
     setup, outcome
 ):
-    from workgate.hosted_chat.generations.generations import GenerationStore
-    from workgate.hosted_chat.graph.steering import (
+    from workgate_chat.hosted_chat.generations.generations import (
+        GenerationStore,
+    )
+    from workgate_chat.hosted_chat.graph.steering import (
         SteeringStore,
         SteerRejection,
     )
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
         reconcile_reservations,
         request_cancel,
@@ -1219,8 +1229,8 @@ async def test_detached_generation_is_private_and_settles_atomically(
 async def test_detached_native_scope_keeps_parent_authority_and_child_resources(
     setup,
 ):
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
     from workgate_protocol.protocol.ids import new_executor_id
@@ -1419,10 +1429,10 @@ async def test_detached_native_scope_keeps_parent_authority_and_child_resources(
 
 @pytest.mark.asyncio
 async def test_detached_controls_claim_and_replay(setup):
-    from workgate.hosted_chat.subagents.detached_task_controls import (
+    from workgate_chat.hosted_chat.subagents.detached_task_controls import (
         check_detached_task,
     )
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
 
@@ -1482,10 +1492,10 @@ async def test_detached_controls_claim_and_replay(setup):
 
 @pytest.mark.asyncio
 async def test_detached_controls_cancel_fences_live_worker(setup):
-    from workgate.hosted_chat.subagents.detached_task_controls import (
+    from workgate_chat.hosted_chat.subagents.detached_task_controls import (
         check_detached_task,
     )
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
 
@@ -1533,13 +1543,13 @@ async def test_detached_controls_cancel_fences_live_worker(setup):
 
 @pytest.mark.asyncio
 async def test_detached_steering_claim_withdraw_recover_and_acknowledge(setup):
-    from workgate.hosted_chat.subagents.detached_task_controls import (
+    from workgate_chat.hosted_chat.subagents.detached_task_controls import (
         check_detached_task,
     )
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
-    from workgate.hosted_chat.subagents.subagent_scope import (
+    from workgate_chat.hosted_chat.subagents.subagent_scope import (
         DetachedExecutionScope,
     )
 
@@ -1636,10 +1646,10 @@ async def test_detached_steering_claim_withdraw_recover_and_acknowledge(setup):
 async def test_detached_steering_validation_capacity_and_terminal_controls(
     setup,
 ):
-    from workgate.hosted_chat.subagents.detached_task_controls import (
+    from workgate_chat.hosted_chat.subagents.detached_task_controls import (
         check_detached_task,
     )
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
 
@@ -1735,11 +1745,11 @@ async def test_detached_steering_validation_capacity_and_terminal_controls(
 async def test_completion_wakeup_registered_once_with_parent_anchor(
     setup, enabled
 ):
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
-    from workgate.hosted_chat.subagents.detached_task_controls import (
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.subagents.detached_task_controls import (
         check_detached_task,
     )
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
 
@@ -1816,7 +1826,7 @@ async def test_completion_wakeup_registered_once_with_parent_anchor(
 async def test_completion_wakeup_registration_rolls_back_reservation(
     setup, monkeypatch
 ):
-    from workgate.hosted_chat.subagents import detached_subagents
+    from workgate_chat.hosted_chat.subagents import detached_subagents
 
     lease, parent, child, _ = setup
     db = lease.database
@@ -1858,7 +1868,9 @@ async def test_completion_wakeup_registration_rolls_back_reservation(
 
 @pytest.mark.asyncio
 async def test_completion_wakeup_rejects_unadmitted_and_nested_edges(setup):
-    from workgate.hosted_chat.subagents.subagent_wakeup import register_wakeup
+    from workgate_chat.hosted_chat.subagents.subagent_wakeup import (
+        register_wakeup,
+    )
 
     lease, parent, child, leaf = setup
     db = lease.database
@@ -1909,13 +1921,15 @@ async def test_completion_wakeup_rejects_unadmitted_and_nested_edges(setup):
     ],
 )
 async def test_wakeup_atomic_admission_and_recovery(setup, outcome):
-    from workgate.hosted_chat.generations.generations import GenerationStore
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.generations.generations import (
+        GenerationStore,
+    )
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
         request_cancel,
     )
-    from workgate.hosted_chat.subagents.subagent_wakeup import WakeupLease
+    from workgate_chat.hosted_chat.subagents.subagent_wakeup import WakeupLease
 
     old, parent, child, _ = setup
     db = old.database
@@ -2071,12 +2085,14 @@ async def test_wakeup_atomic_admission_and_recovery(setup, outcome):
     "outcome", ["retry", "revoked", "deleted", "lost-run", "failed", "complete"]
 )
 async def test_wakeup_dispatch_reconciliation_and_bounded_retry(setup, outcome):
-    from workgate.hosted_chat.generations.generations import GenerationStore
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.generations.generations import (
+        GenerationStore,
+    )
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
-    from workgate.hosted_chat.subagents.subagent_wakeup import (
+    from workgate_chat.hosted_chat.subagents.subagent_wakeup import (
         WakeupLease,
         dead_wakeups,
         reconcile_wakeups,
@@ -2225,10 +2241,10 @@ async def test_detached_team_graph_saver_and_member_activation_are_isolated(
 ):
     from uuid import uuid4
 
-    from workgate.hosted_chat.subagents.detached_task_controls import (
+    from workgate_chat.hosted_chat.subagents.detached_task_controls import (
         check_detached_task,
     )
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
     from workgate_protocol.protocol.ids import new_executor_id
@@ -2237,11 +2253,15 @@ async def test_detached_team_graph_saver_and_member_activation_are_isolated(
     from langchain_core.runnables import RunnableConfig
     from langgraph.checkpoint.base import empty_checkpoint
 
-    from workgate.hosted_chat.graph.checkpoints import SQLiteCheckpointSaver
-    from workgate.hosted_chat.graph.graph_checkpoint import (
+    from workgate_chat.hosted_chat.graph.checkpoints import (
+        SQLiteCheckpointSaver,
+    )
+    from workgate_chat.hosted_chat.graph.graph_checkpoint import (
         OwnedGraphCheckpointer,
     )
-    from workgate.hosted_chat.subagents.subagent_scope import SubagentGraphScope
+    from workgate_chat.hosted_chat.subagents.subagent_scope import (
+        SubagentGraphScope,
+    )
 
     lease, parent, child, leaf = setup
     repo = AgentRepository(lease.database)
@@ -2474,8 +2494,8 @@ async def test_detached_team_graph_saver_and_member_activation_are_isolated(
 
 @pytest.mark.asyncio
 async def test_nested_foreground_beneath_detached_actor_keeps_authority(setup):
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
-    from workgate.hosted_chat.subagents.detached_task_lease import (
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
     from workgate_protocol.protocol.ids import new_executor_id
@@ -2608,7 +2628,7 @@ async def test_nested_foreground_beneath_detached_actor_keeps_authority(setup):
 
 @pytest.mark.asyncio
 async def test_external_mcp_live_foreground_ceiling_and_scope(setup):
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
     lease, parent, child, _ = setup
     agents = AgentRepository(lease.database)

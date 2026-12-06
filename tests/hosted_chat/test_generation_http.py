@@ -8,10 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat import http as hosted_chat
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.plugin_state import generation_supervisor
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat import http as hosted_chat
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.plugin_state import generation_supervisor
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 from workgate_control.control.execution_context import control_execution_context
 from workgate_control.control.http.app import build_http_app
 from workgate_control.oauth.core.urls import resource_url
@@ -304,7 +304,9 @@ def test_generation_http_cookie_csrf_and_binding(tmp_path, monkeypatch):
 
 
 def test_generation_http_question_resolution_is_one_shot(tmp_path, monkeypatch):
-    from workgate.hosted_chat.providers.provider_common import ModelToolCall
+    from workgate_chat.hosted_chat.providers.provider_common import (
+        ModelToolCall,
+    )
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)
@@ -407,7 +409,9 @@ async def test_generation_http_approval_scope_and_edited_policy(
 ):
     from tests.support.paired import build_paired_control_harness
 
-    from workgate.hosted_chat.providers.provider_common import ModelToolCall
+    from workgate_chat.hosted_chat.providers.provider_common import (
+        ModelToolCall,
+    )
 
     harness = build_paired_control_harness(
         Settings(
@@ -693,11 +697,13 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
 ):
     from tests.support.paired import build_paired_control_harness
 
-    from workgate.hosted_chat.generations.generation_actor_lease import (
+    from workgate_chat.hosted_chat.generations.generation_actor_lease import (
         ActorLease,
     )
-    from workgate.hosted_chat.providers.provider_common import ModelToolCall
-    from workgate.hosted_chat.subagents.durable_tasks import (
+    from workgate_chat.hosted_chat.providers.provider_common import (
+        ModelToolCall,
+    )
+    from workgate_chat.hosted_chat.subagents.durable_tasks import (
         DurableTaskRepository,
     )
 
@@ -823,7 +829,9 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
 
 
 def test_generation_http_abort_pending_question(tmp_path, monkeypatch):
-    from workgate.hosted_chat.providers.provider_common import ModelToolCall
+    from workgate_chat.hosted_chat.providers.provider_common import (
+        ModelToolCall,
+    )
 
     runtime = runtime_for(tmp_path)
     provider(runtime)
@@ -871,7 +879,7 @@ def test_generation_http_abort_pending_question(tmp_path, monkeypatch):
 
 
 def test_memory_reaches_provider_only(tmp_path, monkeypatch):
-    from workgate.hosted_chat.memory.memory import MemoryRepository
+    from workgate_chat.hosted_chat.memory.memory import MemoryRepository
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)
@@ -920,8 +928,10 @@ def test_memory_reaches_provider_only(tmp_path, monkeypatch):
 
 
 def test_memory_tool_requires_confirmation(tmp_path, monkeypatch):
-    from workgate.hosted_chat.memory.memory import MemoryRepository
-    from workgate.hosted_chat.providers.provider_common import ModelToolCall
+    from workgate_chat.hosted_chat.memory.memory import MemoryRepository
+    from workgate_chat.hosted_chat.providers.provider_common import (
+        ModelToolCall,
+    )
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)
@@ -982,8 +992,10 @@ def test_memory_tool_requires_confirmation(tmp_path, monkeypatch):
     "mode", ["success", "failure", "reject_manual", "optout"]
 )
 def test_automatic_memory_root_completion(tmp_path, monkeypatch, mode):
-    from workgate.hosted_chat.memory.memory import MemoryRepository
-    from workgate.hosted_chat.providers.provider_common import ModelToolCall
+    from workgate_chat.hosted_chat.memory.memory import MemoryRepository
+    from workgate_chat.hosted_chat.providers.provider_common import (
+        ModelToolCall,
+    )
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)

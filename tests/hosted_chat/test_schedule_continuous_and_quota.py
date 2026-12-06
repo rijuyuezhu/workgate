@@ -2,17 +2,17 @@
 
 import pytest
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.schedules.schedule_cadence import next_run
-from workgate.hosted_chat.schedules.schedule_occurrences import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.schedules.schedule_cadence import next_run
+from workgate_chat.hosted_chat.schedules.schedule_occurrences import (
     ScheduleOccurrences,
     _settle,
 )
-from workgate.hosted_chat.schedules.schedules import (
+from workgate_chat.hosted_chat.schedules.schedules import (
     SCHEDULE_LIMITS,
     ScheduleRepository,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def test_continuous_cadence_validation_and_next_run() -> None:

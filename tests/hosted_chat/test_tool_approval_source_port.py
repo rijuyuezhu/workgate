@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.approvals.tool_approval import (
+from workgate_chat.hosted_chat.approvals.tool_approval import (
     is_tool_approval_payload_valid,
     map_tool_approval_resolutions,
     resolve_tool_approval_resume,

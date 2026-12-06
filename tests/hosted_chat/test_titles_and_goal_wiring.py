@@ -5,16 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat import chat_goal
-from workgate.hosted_chat.conversation_titles import (
+from workgate_chat.hosted_chat import chat_goal
+from workgate_chat.hosted_chat.conversation_titles import (
     TitleUpdate,
     generate_conversation_title,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.providers.provider_common import ProviderConfig
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.providers.provider_common import ProviderConfig
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.mark.asyncio

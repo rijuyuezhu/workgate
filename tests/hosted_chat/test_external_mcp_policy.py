@@ -8,15 +8,19 @@ import pytest
 from starlette.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.control_host.external_mcp import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.control_host.external_mcp import (
     eligible_control_servers,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.hosted_chat.tools.external_mcp_policy import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
+from workgate_chat.hosted_chat.tools.external_mcp_policy import (
     effective_mcp_servers,
     validate_mcp_servers,
 )

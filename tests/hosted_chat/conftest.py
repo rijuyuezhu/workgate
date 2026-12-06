@@ -2,7 +2,7 @@
 
 import pytest
 
-from workgate.hosted_chat.control_plugin import (
+from workgate_chat.hosted_chat.control_plugin import (
     HOSTED_CHAT_PLUGIN_NAME,
     HostedChatControlPlugin,
 )

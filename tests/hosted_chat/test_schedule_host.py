@@ -6,24 +6,26 @@ from dataclasses import replace
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.control_host import schedule_host as host
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generation_supervisor import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.control_host import schedule_host as host
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generation_supervisor import (
     GenerationCapacityExceeded,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.plugin_state import generation_supervisor
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.plugin_state import generation_supervisor
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelThought,
     ModelToolCall,
     ModelUsage,
 )
-from workgate.hosted_chat.schedules.schedule_occurrences import (
+from workgate_chat.hosted_chat.schedules.schedule_occurrences import (
     ScheduleOccurrences,
 )
-from workgate.hosted_chat.schedules.schedules import ScheduleRepository
+from workgate_chat.hosted_chat.schedules.schedules import ScheduleRepository
 
 
 @pytest.fixture

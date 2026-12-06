@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from starlette.requests import Request
 
-from workgate.hosted_chat.generations.generation_protocol import (
+from workgate_chat.hosted_chat.generations.generation_protocol import (
     GENERATION_PROTOCOL_HEADER,
     job_generation_protocol,
     negotiate_generation_protocol,

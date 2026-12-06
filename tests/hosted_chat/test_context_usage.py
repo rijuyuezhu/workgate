@@ -5,24 +5,28 @@ from dataclasses import replace
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
 )
-from workgate.hosted_chat.context.context_usage import record_root_context_usage
-from workgate.hosted_chat.generations.generation_actor_lease import (
+from workgate_chat.hosted_chat.context.context_usage import (
+    record_root_context_usage,
+)
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelUsage,
     ProviderConfig,
 )
-from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
-from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.providers.provider_profiles import (
+    ProviderRepository,
+)
+from workgate_chat.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture
@@ -126,7 +130,7 @@ def test_usage_rejects_invalid_and_private_observations(bound):
 
 
 def test_usage_setting_limit_and_atomic_failure(bound, monkeypatch):
-    from workgate.hosted_chat.context import context_usage
+    from workgate_chat.hosted_chat.context import context_usage
 
     store, job, lease, state = bound
     repo = WorkspaceRepository(store.database)
@@ -154,7 +158,7 @@ def test_foreground_usage_http_replay(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from tests.support.hosted_chat_http import provider, runtime_for
 
-    from workgate.hosted_chat import http as hosted_chat
+    from workgate_chat.hosted_chat import http as hosted_chat
     from workgate_control.control.http.app import build_http_app
 
     runtime = runtime_for(tmp_path)

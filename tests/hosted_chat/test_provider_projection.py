@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.providers.provider_multimodal import (
+from workgate_chat.hosted_chat.providers.provider_multimodal import (
     inline_media,
     native_content_parts,
 )
-from workgate.hosted_chat.tools.mcp_content import (
+from workgate_chat.hosted_chat.tools.mcp_content import (
     format_tool_content,
     mcp_result_envelope,
 )
-from workgate.hosted_chat.tools.mcp_projection import (
+from workgate_chat.hosted_chat.tools.mcp_projection import (
     HARD_MAX_TOOL_RESULT_CHARS,
     _Accumulator,
     _compact_segment,
@@ -25,7 +25,7 @@ from workgate.hosted_chat.tools.mcp_projection import (
     openai_wire_messages,
     project_artifact_messages,
 )
-from workgate.hosted_chat.tools.result_projection import (
+from workgate_chat.hosted_chat.tools.result_projection import (
     truncate_approval_result,
 )
 from workgate_core.agent_bridge.mcp import normalize_tool_result
@@ -427,7 +427,7 @@ def test_duplicate_result_is_not_projected_as_complete_batch():
 
 
 def test_native_envelope_projection_is_bounded_and_keeps_structured_content():
-    from workgate.hosted_chat.tools.mcp_projection import (
+    from workgate_chat.hosted_chat.tools.mcp_projection import (
         native_tool_history_message,
     )
 

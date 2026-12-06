@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from workgate.hosted_chat.providers import (
+from workgate_chat.hosted_chat.providers import (
     model_discovery,
     model_metadata,
 )

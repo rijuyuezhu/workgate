@@ -2,7 +2,7 @@
 
 import pytest
 
-from workgate.hosted_chat.content_filters import (
+from workgate_chat.hosted_chat.content_filters import (
     ContentFilterBlocked,
     ContentFragment,
     _nested_strings,
@@ -301,7 +301,9 @@ def test_pattern_recognizes_all_original_content_source_categories():
 
 
 def test_model_parameter_fields_are_inspected_independently():
-    from workgate.hosted_chat.content_filters import validate_model_parameters
+    from workgate_chat.hosted_chat.content_filters import (
+        validate_model_parameters,
+    )
 
     filters = _policy(
         "modelParameters",
@@ -430,7 +432,9 @@ def test_audit_aggregates_field_provenance_and_rule_separately():
 
 
 def test_oversized_model_parameter_nested_data_is_fail_closed():
-    from workgate.hosted_chat.content_filters import validate_model_parameters
+    from workgate_chat.hosted_chat.content_filters import (
+        validate_model_parameters,
+    )
 
     config = _policy("modelParameters", fields=["metadata"])
     long = {"metadata": {"a": "x" * 300_000}}
@@ -457,7 +461,7 @@ def test_audit_logger_failure_cannot_denial_of_service_a_permitted_generation():
 
 
 def test_model_parameter_source_aliases_wrappers_and_unknown_request_fields():
-    from workgate.hosted_chat.content_filters import (
+    from workgate_chat.hosted_chat.content_filters import (
         model_parameter_fragments,
         validate_model_parameters,
     )
@@ -607,7 +611,7 @@ def test_fragment_overflow_only_blocks_fields_selected_by_the_policy():
 
 
 def test_aggregate_scan_budget_blocks_only_blocking_policy(monkeypatch):
-    from workgate.hosted_chat import content_filters
+    from workgate_chat.hosted_chat import content_filters
 
     monkeypatch.setattr(content_filters, "_MAX_SCAN_SECONDS", 0.0)
     records = [ContentFragment("message", "content_part", "normal")]
@@ -641,8 +645,8 @@ def test_missing_optional_regex_fails_closed_without_affecting_unconfigured_chat
 ):
     import builtins
 
-    from workgate.hosted_chat.content_patterns import _compile
-    from workgate.hosted_chat.memory.memory_protection import (
+    from workgate_chat.hosted_chat.content_patterns import _compile
+    from workgate_chat.hosted_chat.memory.memory_protection import (
         project_stored_memories,
     )
 
@@ -673,10 +677,12 @@ def test_missing_optional_regex_fails_closed_without_affecting_unconfigured_chat
 
 
 def test_owned_admission_checks_policy_inside_transaction(tmp_path):
-    from workgate.hosted_chat.agents.agents import AgentRepository
-    from workgate.hosted_chat.generations.generations import GenerationStore
-    from workgate.hosted_chat.storage.database import SQLiteDatabase
-    from workgate.hosted_chat.storage.storage import WorkspaceRepository
+    from workgate_chat.hosted_chat.agents.agents import AgentRepository
+    from workgate_chat.hosted_chat.generations.generations import (
+        GenerationStore,
+    )
+    from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+    from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
     db = SQLiteDatabase(tmp_path)
     workspace = WorkspaceRepository(db)

@@ -2,8 +2,8 @@
 
 import pytest
 
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_message_bookmarks_crud_owner_isolation_and_cascade(tmp_path) -> None:

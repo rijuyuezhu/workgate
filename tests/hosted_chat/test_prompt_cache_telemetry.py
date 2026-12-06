@@ -1,10 +1,10 @@
 """Tests for prompt cache telemetry and tool token attribution (#456)."""
 
-from workgate.hosted_chat.context.context_budget import (
+from workgate_chat.hosted_chat.context.context_budget import (
     context_usage_snapshot,
     provider_usage_snapshot,
 )
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelUsage,
     _usage_frame,
 )
