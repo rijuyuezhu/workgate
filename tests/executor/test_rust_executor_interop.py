@@ -32,7 +32,10 @@ _DEBUG_BIN = _CRATE_DIR / "target" / "debug" / _BIN_NAME
 def _ensure_rust_binary() -> Path | None:
     if _DEBUG_BIN.is_file():
         return _DEBUG_BIN
-    if shutil.which("cargo") is None:
+    if (
+        os.environ.get("WORKGATE_BUILD_RUST_IN_PYTEST") != "1"
+        or shutil.which("cargo") is None
+    ):
         return None
     proc = subprocess.run(
         ["cargo", "build", "--manifest-path", str(_CRATE_DIR / "Cargo.toml")],
@@ -394,6 +397,69 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert isinstance(first_finding, dict)
         assert first_finding["rule"] == "aws_access_key"
         assert first_finding["redacted_preview"] == "AKIA****"
+
+        tx_stat = await transport.call(
+            executor_id,
+            op="transfer.stat",
+            session_id=session_id,
+            args={"path": "leak.env"},
+            timeout_s=10.0,
+        )
+        assert tx_stat.ok, tx_stat
+        assert isinstance(tx_stat.result, dict)
+        tx_sha = str(tx_stat.result["sha256"])
+
+        tx_chunk = await transport.call(
+            executor_id,
+            op="transfer.read_chunk",
+            session_id=session_id,
+            args={"path": "leak.env", "offset": 0, "length": 1024},
+            timeout_s=10.0,
+        )
+        assert tx_chunk.ok, tx_chunk
+        assert isinstance(tx_chunk.result, dict)
+        chunk_b64 = str(tx_chunk.result["data_b64"])
+
+        tx_begin = await transport.call(
+            executor_id,
+            op="transfer.begin_write",
+            session_id=session_id,
+            args={
+                "transfer_id": "tx_interop_1",
+                "path": "leak_copy.env",
+                "overwrite": True,
+            },
+            timeout_s=10.0,
+        )
+        assert tx_begin.ok, tx_begin
+
+        tx_write = await transport.call(
+            executor_id,
+            op="transfer.write_chunk",
+            session_id=session_id,
+            args={
+                "transfer_id": "tx_interop_1",
+                "offset": 0,
+                "data_b64": chunk_b64,
+            },
+            timeout_s=10.0,
+        )
+        assert tx_write.ok, tx_write
+
+        tx_done = await transport.call(
+            executor_id,
+            op="transfer.finish_write",
+            session_id=session_id,
+            args={
+                "transfer_id": "tx_interop_1",
+                "expected_sha256": tx_sha,
+            },
+            timeout_s=10.0,
+        )
+        assert tx_done.ok, tx_done
+        assert (workdir / "leak_copy.env").read_bytes() == (
+            workdir / "leak.env"
+        ).read_bytes()
 
         term_res = await transport.call(
             executor_id,
