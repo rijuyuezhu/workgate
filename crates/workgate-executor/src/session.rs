@@ -244,4 +244,28 @@ impl SessionStore {
     }
 
 
+
+    pub async fn handle_dashboard_snapshot(
+        &self,
+        cmd: &ExecutorCommand,
+        jobs: &JobManager,
+        shells: &ShellManager,
+    ) -> ExecutorResult {
+        let sessions = self.inventory(jobs, shells).await;
+        let job_list = jobs.inventory().await;
+        let shell_list = shells.inventory();
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "platform": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+                "default_workdir": self.default_workdir.to_string_lossy(),
+                "session_count": sessions.len(),
+                "job_count": job_list.len(),
+                "shell_count": shell_list.len(),
+                "sessions": sessions,
+                "jobs": job_list,
+                "shells": shell_list,
+            }),
+        )
+    }
 }

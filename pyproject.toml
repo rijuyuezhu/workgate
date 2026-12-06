@@ -152,6 +152,8 @@ known-first-party = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Allow collecting optional hosted-chat tests when syncing without --extra hosted-chat.
+pythonpath = ["packages/workgate-hosted-chat/src"]
 asyncio_mode = "auto"
 timeout = 120
 timeout_method = "thread"

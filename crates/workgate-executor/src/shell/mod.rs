@@ -1,10 +1,11 @@
-//! L1 shell, background job, and persistent PTY domain services.
+//! L1 shell, Python runner, background job, and persistent PTY domain services.
 
 pub mod bash;
 pub mod job_handlers;
 pub mod jobs;
 pub mod pty;
 pub mod pty_handlers;
+pub mod python;
 
 pub use bash::handle_bash;
 pub use job_handlers::{
@@ -18,3 +19,4 @@ pub use pty_handlers::{
     handle_shell_read_output, handle_shell_resize, handle_shell_send_input,
     handle_shell_start,
 };
+pub use python::handle_run_python_code;

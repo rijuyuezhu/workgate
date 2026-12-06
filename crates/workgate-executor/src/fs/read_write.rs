@@ -5,33 +5,109 @@ use std::path::Path;
 use serde_json::{json, Value};
 use tokio::fs;
 
+use crate::fs::snapshot::{
+    display_rel_path, format_numbered_content, parse_read_selector,
+    SnapshotStore,
+};
 use crate::path::{resolve_path, truncate_utf8};
 use crate::protocol::{ExecutorCommand, ExecutorResult};
 
 const DEFAULT_MAX_READ_BYTES: usize = 2 * 1024 * 1024;
 
-pub async fn handle_read(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
-    else {
+pub async fn handle_read(
+    cmd: &ExecutorCommand,
+    snapshots: &SnapshotStore,
+    workdir: &Path,
+) -> ExecutorResult {
+    let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str) else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
             "read requires string 'path'",
         );
     };
-    let base = workdir.to_path_buf();
-    let path = resolve_path(&base, raw_path);
+    let sel = parse_read_selector(raw_path);
+    let raw_mode = sel.raw
+        || cmd.args.get("raw").and_then(Value::as_bool).unwrap_or(false);
+    let path = resolve_path(workdir, &sel.path);
     match fs::read(&path).await {
         Ok(bytes) => {
-            let (content, truncated) =
+            let file_sha256 = SnapshotStore::sha256_hex(&bytes);
+            let (full_content, truncated) =
                 truncate_utf8(&bytes, DEFAULT_MAX_READ_BYTES);
+            let all_lines: Vec<&str> = full_content.lines().collect();
+            let total_lines = all_lines.len();
+            let ranges = if sel.ranges.is_empty() {
+                if total_lines == 0 {
+                    Vec::new()
+                } else {
+                    vec![(1, total_lines)]
+                }
+            } else {
+                sel.ranges
+                    .iter()
+                    .filter_map(|&(s, e)| {
+                        if s > total_lines || total_lines == 0 {
+                            None
+                        } else {
+                            Some((s, e.min(total_lines)))
+                        }
+                    })
+                    .collect()
+            };
+            let selected: Vec<(usize, &str)> = ranges
+                .iter()
+                .flat_map(|&(s, e)| (s..=e).map(|n| (n, all_lines[n - 1])))
+                .collect();
+            let snapshot_id =
+                snapshots.record(path.clone(), file_sha256.clone(), ranges.clone());
+            let display = display_rel_path(workdir, &path);
+            let numbered =
+                format_numbered_content(&display, &snapshot_id, &selected);
+            let content = if raw_mode {
+                if sel.ranges.is_empty() {
+                    full_content.clone()
+                } else {
+                    selected
+                        .iter()
+                        .map(|(_, t)| *t)
+                        .collect::<Vec<_>>()
+                        .join("
+")
+                }
+            } else {
+                numbered.clone()
+            };
+            let start_line = selected.first().map(|(n, _)| *n);
+            let end_line = selected.last().map(|(n, _)| *n);
+            let seen_json: Vec<Value> = ranges
+                .iter()
+                .map(|&(s, e)| json!({"start": s, "end": e}))
+                .collect();
             ExecutorResult::ok(
                 &cmd.id,
                 json!({
-                    "path": path.to_string_lossy(),
+                    "kind": "file",
+                    "path": display,
+                    "raw": raw_mode,
                     "content": content,
                     "bytes": bytes.len(),
                     "truncated": truncated,
+                    "snapshot_id": snapshot_id,
+                    "file_sha256": file_sha256,
+                    "file": {
+                        "path": display,
+                        "bytes": bytes.len(),
+                        "total_lines": total_lines,
+                        "start_line": start_line,
+                        "end_line": end_line,
+                        "line_count": selected.len(),
+                        "session_id": cmd.session_id,
+                        "snapshot_id": snapshot_id,
+                        "file_sha256": file_sha256,
+                        "seen_ranges": seen_json,
+                        "truncated": truncated,
+                    },
                 }),
             )
         }
