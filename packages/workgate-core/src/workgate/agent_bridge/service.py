@@ -4,9 +4,8 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict
 from typing import Any
 
-from ..config.control import ControlConfig, get_control_config
-from ..errors import RedactedAgentMcpError
-from ..schemas.result_models.agent import (
+from workgate.errors import RedactedAgentMcpError
+from workgate.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     AgentConfigStatusOutput,
     CallAgentMcpToolOutput,
@@ -14,6 +13,8 @@ from ..schemas.result_models.agent import (
     ListAgentMcpToolsOutput,
     ListAgentSkillsOutput,
 )
+
+from ..config.control import ControlConfig, get_control_config
 from ..utils.serialization import to_jsonable
 from .auth import (
     manager_redaction_cursor,

@@ -17,6 +17,7 @@ class ControlConfig(SharedRoleConfig):
     port: int
     log_level: Literal["critical", "error", "warning", "info", "debug"]
     forwarded_allow_ips: str
+    state_backend: Literal["file", "sqlite"]
     data_dir: Path
     base_url: str | None
     resolved_base_url: str
@@ -98,6 +99,7 @@ def resolve_control_config(settings: Settings) -> ControlConfig:
         log_level=settings.log_level,
         forwarded_allow_ips=settings.forwarded_allow_ips,
         state_dir=settings.state_dir.resolve(strict=False),
+        state_backend=settings.state_backend,
         data_dir=settings.data_dir.resolve(strict=False),
         base_url=settings.base_url,
         resolved_base_url=settings.resolved_base_url,

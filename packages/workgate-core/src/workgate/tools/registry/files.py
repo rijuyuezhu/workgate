@@ -1,6 +1,6 @@
 """File operation tool registry."""
 
-from ...schemas.input_models.files import (
+from workgate.schemas.input_models.files import (
     EditEndLineArg,
     EditStartLineArg,
     FileContentArg,
@@ -13,14 +13,15 @@ from ...schemas.input_models.files import (
     RecursiveArg,
     SnapshotIdArg,
 )
-from ...schemas.input_models.session import SessionIdArg
-from ...schemas.result_models.files import (
+from workgate.schemas.input_models.session import SessionIdArg
+from workgate.schemas.result_models.files import (
     DeleteFileOrDirOutput,
     EditLinesOutput,
     HashlineEditOutput,
     ListFilesOutput,
     WriteFileOutput,
 )
+
 from ..contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry
 

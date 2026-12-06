@@ -12,29 +12,30 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from ..audit import audit
-from ..config.role_config import (
-    SharedRoleConfig,
-    get_role_config,
-    use_role_config,
-)
-from ..errors import public_error_type
-from ..persistence import StateStore, use_state_store
-from ..persistence.runtime_identity import (
-    MANAGED_JOB_LEASE_VERSION,
-    PROCESS_INSTANCE_ID,
-    ManagedJobLease,
-    managed_job_lease_state,
-)
-from ..protocol.executor import ReservedJobAttemptRequest
-from ..protocol.ids import ReservedJobId
-from ..schemas.result_models.jobs import (
+from workgate.errors import public_error_type
+from workgate.protocol.executor import ReservedJobAttemptRequest
+from workgate.protocol.ids import ReservedJobId
+from workgate.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobRetryOutput,
     JobStartOutput,
     JobStopOutput,
     JobTailOutput,
+)
+
+from ..audit import audit
+from ..config.role_config import (
+    SharedRoleConfig,
+    get_role_config,
+    use_role_config,
+)
+from ..persistence import StateStore, use_state_store
+from ..persistence.runtime_identity import (
+    MANAGED_JOB_LEASE_VERSION,
+    PROCESS_INSTANCE_ID,
+    ManagedJobLease,
+    managed_job_lease_state,
 )
 from ..utils.private_files import write_private_text
 from . import persistence as job_persistence

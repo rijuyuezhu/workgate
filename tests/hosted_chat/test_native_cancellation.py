@@ -7,7 +7,9 @@ from tests.support.paired import build_paired_control_harness
 
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.hosted_chat.cancellation import sweep_native_cancellations
+from workgate.hosted_chat.control_host.cancellation import (
+    sweep_native_cancellations,
+)
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.hosted_chat.providers.provider_common import ModelToolCall

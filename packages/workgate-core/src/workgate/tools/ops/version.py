@@ -1,7 +1,8 @@
 """Version-reporting operation helpers."""
 
+from workgate.tools.schemas.result_models.version import VersionInfoOutput
+
 from ...version import version_info
-from ..schemas.result_models.version import VersionInfoOutput
 
 
 def version_info_execute() -> VersionInfoOutput:

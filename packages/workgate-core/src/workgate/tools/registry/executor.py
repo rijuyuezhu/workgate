@@ -1,12 +1,13 @@
 """Executor fleet discovery and administration tool registry."""
 
-from ...config.control import ControlConfig
-from ...schemas.input_models.executor import (
+from workgate.schemas.input_models.executor import (
     ExecutorActionArg,
     ExecutorIdArg,
     ExecutorNameArg,
 )
-from ...schemas.result_models.executor import ExecutorFleetOutput
+from workgate.schemas.result_models.executor import ExecutorFleetOutput
+
+from ...config.control import ControlConfig
 from ..declarative import DeclarativeToolRegistry
 
 

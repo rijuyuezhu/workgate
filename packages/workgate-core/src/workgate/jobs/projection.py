@@ -1,6 +1,6 @@
 """Shared bounded Job metadata projection."""
 
-from ..schemas.result_models.jobs import JobInfo
+from workgate.schemas.result_models.jobs import JobInfo
 
 
 def _preview(text: str, maximum_bytes: int) -> str:

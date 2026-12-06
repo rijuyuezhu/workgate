@@ -174,6 +174,7 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
         example_default="/absolute/path/to/workgate-state",
         dynamic_default_label="platform user-state directory",
     ),
+    SettingSpec("state_backend", "Paths and state"),
     SettingSpec(
         "data_dir",
         "Paths and state",

@@ -146,7 +146,7 @@ async def test_attachment_http_validation_and_private_path(
             await client.request("DELETE", PREFIX, json={"file_ids": [None]})
         ).status_code == 400
         assert (await client.get(PREFIX)).json() == []
-        from workgate.control.http.hosted_chat import (
+        from workgate.hosted_chat.http import (
             attachments as hosted_chat_attachments,
         )
 

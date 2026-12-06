@@ -36,6 +36,9 @@ ui_terminal_max_connections: 8
 # Directory for durable Workgate runtime state.
 # Default when omitted: platform user-state directory.
 # state_dir: "/absolute/path/to/workgate-state"
+# Control state persistence backend (file or sqlite WAL).
+# Choices: file, sqlite.
+state_backend: "file"
 # Directory for durable Workgate application data such as immutable control payloads.
 # Default when omitted: platform persistent-data directory.
 # data_dir: "/absolute/path/to/workgate-data"

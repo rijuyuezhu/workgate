@@ -45,3 +45,6 @@ site/
 /ui/workspace/**/junit.xml
 
 /src/workgate/hosted_chat/workspace_assets/
+
+# Rust native executor build outputs
+/crates/*/target/

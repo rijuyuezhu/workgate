@@ -6,6 +6,7 @@ requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
     "workgate-core==6.0.0a1",
+    "workgate-control==6.0.0a1",
     "httpcore>=1.0,<2",
     "zstandard>=0.23.0,<1",
     "xlrd>=2.0.2,<3",
@@ -17,6 +18,9 @@ dependencies = [
     "regex>=2024.5,<2027",
     "ddgs>=9,<10",
 ]
+
+[project.entry-points."workgate.control_plugins"]
+hosted_chat = "workgate.hosted_chat.control_plugin:HostedChatControlPlugin"
 
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]

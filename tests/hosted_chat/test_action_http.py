@@ -110,7 +110,7 @@ async def test_action_http_crud_and_scopes(tmp_path, monkeypatch):
         assert (
             await client.post(path, headers=alice, json=[])
         ).status_code == 400
-        from workgate.control.http.hosted_chat import (
+        from workgate.hosted_chat.http import (
             actions as hosted_chat_actions,
         )
 

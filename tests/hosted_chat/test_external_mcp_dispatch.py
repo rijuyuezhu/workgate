@@ -8,19 +8,21 @@ import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
 from workgate.agent_bridge.service import RedactedAgentMcpError
-from workgate.control.hosted_chat.external_mcp import (
-    EXTERNAL_MCP_CALL_TOOL,
-    EXTERNAL_MCP_READ_TOOLS,
-    authorize_external_mcp_receipt,
-    execute_external_mcp_call,
-)
-from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
 from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
+from workgate.hosted_chat.control_host.external_mcp import (
+    EXTERNAL_MCP_CALL_TOOL,
+    EXTERNAL_MCP_READ_TOOLS,
+    authorize_external_mcp_receipt,
+    execute_external_mcp_call,
+)
+from workgate.hosted_chat.control_host.native_tool_node import (
+    NativeLoopToolNode,
+)
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint

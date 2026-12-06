@@ -6,11 +6,13 @@ import pytest
 from tests.hosted_chat.test_content_filters import _policy
 from tests.hosted_chat.test_installed_skill_runtime import state as state
 
-from workgate.control.hosted_chat.installed_skills import installed_result
-from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
+)
+from workgate.hosted_chat.control_host.installed_skills import installed_result
+from workgate.hosted_chat.control_host.native_tool_node import (
+    NativeLoopToolNode,
 )
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generations import GenerationStore
@@ -204,8 +206,8 @@ def test_http_manual_skills_reach_provider_only(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from tests.support.hosted_chat_http import provider, runtime_for
 
-    from workgate.control.http import hosted_chat
     from workgate.control.http.app import build_http_app
+    from workgate.hosted_chat import http as hosted_chat
 
     runtime = runtime_for(tmp_path)
     database = provider(runtime)

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.control.http.hosted_chat import providers as mod
+from workgate.hosted_chat.http import providers as mod
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
 
 ACME = (

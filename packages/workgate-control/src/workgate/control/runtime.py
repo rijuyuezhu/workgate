@@ -1,12 +1,10 @@
 """Control composition owner for long-lived server processes."""
 
 import asyncio
-import importlib.util
 import logging
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
 
 from workgate.config.control import ControlConfig, resolve_control_config
 from workgate.config.settings import Settings
@@ -16,7 +14,11 @@ from workgate.jobs.managed import (
     use_managed_jobs_runtime,
 )
 from workgate.oauth.core.state import OAuthState, build_oauth_state
-from workgate.persistence import FileStateStore
+from workgate.persistence import (
+    SqliteStateStore,
+    StateStore,
+    build_state_store,
+)
 from workgate.protocol.desktop import (
     DESKTOP_MAX_FRAME_BYTES,
     DESKTOP_MAX_STREAMS,
@@ -30,6 +32,7 @@ from .executor_transport import ExecutorTransport
 from .executors import ControlExecutorFleetService
 from .jobs import ControlJobService
 from .pairing import ExecutorPairingService
+from .plugins import ControlPlugin, discover_control_plugins
 from .sessions import ControlSessionCoordinator
 from .state import ControlState
 from .streams import ControlStreamHub
@@ -42,26 +45,7 @@ from .transfers.peer_links import ControlPeerLinkService
 from .transfers.session_copy import ControlSessionCopyService
 from .transfers.transfer_gateway import ControlTransferGateway
 
-if TYPE_CHECKING:
-    from workgate.hosted_chat.generations.generation_supervisor import (
-        GenerationSupervisor,
-    )
-
 logger = logging.getLogger(__name__)
-
-
-def hosted_chat_installed() -> bool:
-    """Return whether the optional workgate-hosted-chat package is available."""
-    return importlib.util.find_spec("workgate.hosted_chat") is not None
-
-
-async def refresh_model_channels(repository: object) -> object:
-    """Lazily delegate Hosted Chat model-channel refresh when installed."""
-    from workgate.hosted_chat.providers.model_discovery import (
-        refresh_model_channels as _refresh_model_channels,
-    )
-
-    return await _refresh_model_channels(repository)  # type: ignore[arg-type]
 
 
 @dataclass
@@ -70,7 +54,7 @@ class ControlRuntime:
 
     config: ControlConfig
     """Resolved control-owned authority."""
-    state_store: FileStateStore
+    state_store: StateStore
     """Control-private durable state owned by this runtime."""
     control_state: ControlState
     """Restart-critical durable control facts backed by the shared state store."""
@@ -110,44 +94,29 @@ class ControlRuntime:
     """Control-owned public tool catalog."""
     agent_bridge: ControlAgentBridgeService
     """Shared MCP discovery and management authority for tools and WebUI."""
-    _generation_supervisor: GenerationSupervisor | None = field(
-        default=None, init=False, repr=False
+    plugins: tuple[ControlPlugin, ...] = field(
+        default_factory=discover_control_plugins
     )
-    """Control-owned authenticated Hosted Chat drivers; idle until admitted."""
+    """Optional Control plugins discovered via entry points or injected in tests."""
+    plugin_state: dict[str, object] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    """Per-runtime state bag keyed by plugin name."""
+    _started_plugins: list[ControlPlugin] = field(
+        default_factory=list, init=False, repr=False
+    )
     _idle_sweep_task: asyncio.Task[None] | None = field(
-        default=None, init=False, repr=False
-    )
-    _model_refresh_task: asyncio.Task[None] | None = field(
-        default=None, init=False, repr=False
-    )
-    _checkpoint_maintenance_task: asyncio.Task[None] | None = field(
-        default=None, init=False, repr=False
-    )
-    _event_retention_task: asyncio.Task[None] | None = field(
         default=None, init=False, repr=False
     )
     _started: bool = field(default=False, init=False, repr=False)
     _closed: bool = field(default=False, init=False, repr=False)
     _close_complete: bool = field(default=False, init=False, repr=False)
 
-    @property
-    def generation_supervisor(self) -> GenerationSupervisor:
-        """Lazily construct the Hosted Chat generation supervisor on demand."""
-        if self._generation_supervisor is None:
-            from workgate.hosted_chat.generations.generation_supervisor import (
-                GenerationSupervisor,
-            )
-
-            self._generation_supervisor = GenerationSupervisor()
-        return self._generation_supervisor
-
-    def configure_generation_cleanup(
-        self, cleanup: Callable[[], Awaitable[None]]
-    ) -> None:
-        """Configure cleanup from the HTTP composition without importing drivers."""
-        self.generation_supervisor.configure_cleanup(cleanup)
-        if self._started:
-            self.generation_supervisor.start_cleanup()
+    def active_plugins(self) -> tuple[ControlPlugin, ...]:
+        """Return plugins enabled for this runtime's Control configuration."""
+        return tuple(
+            plugin for plugin in self.plugins if plugin.is_enabled(self.config)
+        )
 
     async def start(self) -> None:
         """Start services owned by this control runtime."""
@@ -161,6 +130,14 @@ class ControlRuntime:
         human_ui_started = False
         executor_transport_started = False
         try:
+            if isinstance(self.state_store, SqliteStateStore):
+                report = self.state_store.migrate_from_file_store(backup=True)
+                if report.migrated_count > 0:
+                    logger.info(
+                        "Migrated %d legacy JSON state files into SQLite (%s)",
+                        report.migrated_count,
+                        self.state_store.db_path,
+                    )
             self.control_state.start()
             self.executor_transport.start()
             executor_transport_started = True
@@ -172,9 +149,6 @@ class ControlRuntime:
             await self.human_ui_runtime.start()
             human_ui_started = True
         except BaseException:
-            if self._generation_supervisor is not None:
-                with suppress(BaseException):
-                    await self._generation_supervisor.aclose()
             with suppress(BaseException):
                 await self.stream_hub.aclose()
             with suppress(BaseException):
@@ -201,50 +175,13 @@ class ControlRuntime:
                     await self.executor_transport.aclose()
             with suppress(BaseException):
                 self.control_state.close()
+            if isinstance(self.state_store, SqliteStateStore):
+                with suppress(BaseException):
+                    self.state_store.close()
             self._closed = True
             raise
 
         self._started = True
-        if self._generation_supervisor is not None:
-            self._generation_supervisor.start_cleanup()
-        if (
-            self.config.ui_enabled
-            and self.config.hosted_chat_enabled
-            and hosted_chat_installed()
-        ):
-            from workgate.hosted_chat.generations.generation_event_retention import (
-                serve_generation_event_retention,
-            )
-            from workgate.hosted_chat.graph.checkpoints import (
-                migrate_legacy_checkpoint_database,
-                serve_checkpoint_maintenance,
-            )
-            from workgate.hosted_chat.provider_plugins import (
-                packages as plugin_packages,
-            )
-            from workgate.hosted_chat.storage.database import (
-                DB_NAME,
-                SQLiteDatabase,
-            )
-
-            if (self.config.state_dir / "hosted-chat" / DB_NAME).is_file():
-                await asyncio.to_thread(
-                    migrate_legacy_checkpoint_database,
-                    SQLiteDatabase(self.config.state_dir),
-                )
-            self._model_refresh_task = asyncio.create_task(
-                self._run_model_refresh(), name="workgate-chat-model-refresh"
-            )
-            self._checkpoint_maintenance_task = asyncio.create_task(
-                serve_checkpoint_maintenance(self.config.state_dir),
-                name="workgate-chat-checkpoint-maintenance",
-            )
-            self._event_retention_task = asyncio.create_task(
-                serve_generation_event_retention(self.config.state_dir),
-                name="workgate-chat-event-retention",
-            )
-            with suppress(OSError):
-                plugin_packages.cleanup(self.config.state_dir)
         if (
             self.config.task_idle_block_after_s
             or self.config.agent_session_retention_s
@@ -252,36 +189,13 @@ class ControlRuntime:
             self._idle_sweep_task = asyncio.create_task(
                 self._run_idle_sweep(), name="workgate-task-idle-sweep"
             )
-
-    async def _run_model_refresh(self) -> None:
-        from workgate.hosted_chat.providers.model_discovery import (
-            REFRESH_INTERVAL,
-        )
-        from workgate.hosted_chat.providers.provider_profiles import (
-            ProviderRepository,
-        )
-        from workgate.hosted_chat.storage.credential_cipher import (
-            CredentialCipher,
-        )
-        from workgate.hosted_chat.storage.database import (
-            DB_NAME,
-            SQLiteDatabase,
-        )
-
-        while True:
+        for plugin in self.active_plugins():
             try:
-                # An enabled but unused Chat must not create its database.
-                if (self.config.state_dir / "hosted-chat" / DB_NAME).is_file():
-                    database = SQLiteDatabase(self.config.state_dir)
-                    await refresh_model_channels(
-                        ProviderRepository(database, CredentialCipher(database))
-                    )
-            except Exception as error:
-                # Network or storage failures must neither leak keys nor stop Control.
-                logger.warning(
-                    "Chat model refresh failed: %s", type(error).__name__
-                )
-            await asyncio.sleep(REFRESH_INTERVAL)
+                await plugin.start(self)
+            except BaseException:
+                await self.aclose()
+                raise
+            self._started_plugins.append(plugin)
 
     async def _run_idle_sweep(self) -> None:
         while True:
@@ -330,31 +244,6 @@ class ControlRuntime:
         self._closed = True
         errors: list[BaseException] = []
 
-        if self._event_retention_task is not None:
-            self._event_retention_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._event_retention_task
-            self._event_retention_task = None
-
-        if self._checkpoint_maintenance_task is not None:
-            self._checkpoint_maintenance_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._checkpoint_maintenance_task
-            self._checkpoint_maintenance_task = None
-
-        if self._model_refresh_task is not None:
-            self._model_refresh_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._model_refresh_task
-            self._model_refresh_task = None
-        if self.config.hosted_chat_enabled and hosted_chat_installed():
-            from workgate.hosted_chat.provider_plugins import (
-                flows as plugin_flows,
-            )
-
-            with suppress(BaseException):
-                await plugin_flows.shutdown()
-
         if self._idle_sweep_task is not None:
             self._idle_sweep_task.cancel()
             with suppress(asyncio.CancelledError):
@@ -367,8 +256,9 @@ class ControlRuntime:
             except BaseException as exc:
                 errors.append(exc)
 
-        if self._generation_supervisor is not None:
-            await close_async(self._generation_supervisor.aclose)
+        for plugin in reversed(self._started_plugins):
+            await close_async(lambda plugin=plugin: plugin.aclose(self))
+        self._started_plugins.clear()
         await close_async(self.managed_jobs_runtime.aclose)
         await close_async(self.stream_hub.aclose)
         await close_async(self.desktop_stream_hub.aclose)
@@ -387,6 +277,11 @@ class ControlRuntime:
             self.control_state.close()
         except BaseException as exc:
             errors.append(exc)
+        if isinstance(self.state_store, SqliteStateStore):
+            try:
+                self.state_store.close()
+            except BaseException as exc:
+                errors.append(exc)
 
         self._started = False
         if errors:
@@ -403,10 +298,16 @@ class ControlRuntime:
             await self.aclose()
 
 
-def build_control_runtime(settings: Settings) -> ControlRuntime:
+def build_control_runtime(
+    settings: Settings,
+    *,
+    plugins: tuple[ControlPlugin, ...] | None = None,
+) -> ControlRuntime:
     """Construct one control graph from one resolved role configuration."""
     config = resolve_control_config(settings)
-    state_store = FileStateStore(lambda: config.state_dir)
+    state_store = build_state_store(
+        config.state_backend, lambda: config.state_dir
+    )
     control_state = ControlState(state_store)
     executor_transport = ExecutorTransport(
         control_state,
@@ -555,4 +456,5 @@ def build_control_runtime(settings: Settings) -> ControlRuntime:
             audit_service,
             agent_bridge,
         ),
+        plugins=discover_control_plugins() if plugins is None else plugins,
     )

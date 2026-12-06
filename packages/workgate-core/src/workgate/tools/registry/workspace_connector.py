@@ -1,18 +1,19 @@
 """ChatGPT connector-compatible read-only workspace search/fetch tools."""
 
-from ...schemas.input_models.session import SessionIdArg
+from workgate.schemas.input_models.session import SessionIdArg
+from workgate.tools.schemas.input_models.workspace_connector import (
+    ConnectorFetchIdArg,
+    ConnectorSearchQueryArg,
+)
+from workgate.tools.schemas.result_models.workspace_connector import (
+    FetchOutput,
+    SearchOutput,
+)
+
 from ..declarative import DeclarativeToolRegistry
 from ..ops.workspace_connector import (
     fetch_error_output,
     search_error_output,
-)
-from ..schemas.input_models.workspace_connector import (
-    ConnectorFetchIdArg,
-    ConnectorSearchQueryArg,
-)
-from ..schemas.result_models.workspace_connector import (
-    FetchOutput,
-    SearchOutput,
 )
 
 

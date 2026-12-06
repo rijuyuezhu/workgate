@@ -161,6 +161,16 @@ def test_main_cli_stays_a_thin_composition_root() -> None:
 
 
 def test_control_is_used_only_through_process_and_public_adapters() -> None:
+    plugin_control_targets = {
+        f"{_PACKAGE_NAME}.control.plugins",
+        f"{_PACKAGE_NAME}.control.runtime",
+        f"{_PACKAGE_NAME}.control.execution_context",
+        f"{_PACKAGE_NAME}.control.jobs",
+        f"{_PACKAGE_NAME}.control.tool_timeouts",
+        f"{_PACKAGE_NAME}.control.mcp.composition",
+        f"{_PACKAGE_NAME}.control.transfers.downloads",
+        f"{_PACKAGE_NAME}.control.transfers.session_copy",
+    }
     edges = (
         (importer, target)
         for importer, target in _local_imports()
@@ -169,14 +179,42 @@ def test_control_is_used_only_through_process_and_public_adapters() -> None:
     )
 
     for importer, target in edges:
-        assert (
+        is_cli_adapter = (
             importer
             in {
                 f"{_PACKAGE_NAME}.main",
                 f"{_PACKAGE_NAME}.colocate.temporary_control",
             }
             and target == f"{_PACKAGE_NAME}.control.cli"
-        ), (importer, target)
+        )
+        is_hosted_chat_plugin = (
+            importer
+            in {
+                f"{_PACKAGE_NAME}.hosted_chat.control_plugin",
+                f"{_PACKAGE_NAME}.hosted_chat.plugin_state",
+            }
+            or importer.startswith(
+                (
+                    f"{_PACKAGE_NAME}.hosted_chat.control_host.",
+                    f"{_PACKAGE_NAME}.hosted_chat.http.",
+                )
+            )
+            or importer == f"{_PACKAGE_NAME}.hosted_chat.http"
+        ) and target in plugin_control_targets
+        assert is_cli_adapter or is_hosted_chat_plugin, (importer, target)
+
+
+def test_control_does_not_depend_on_hosted_chat() -> None:
+    actual = frozenset(
+        (importer, target)
+        for importer, target in _local_imports()
+        if importer.startswith(
+            (f"{_PACKAGE_NAME}.control", f"{_PACKAGE_NAME}.ui")
+        )
+        and target.startswith(f"{_PACKAGE_NAME}.hosted_chat")
+    )
+
+    assert actual == frozenset()
 
 
 def test_control_does_not_depend_on_executor_composition() -> None:
@@ -631,10 +669,10 @@ _MALH_LAYERS: dict[str, int] = {
     "supervisor": 1,
     "audit": 1,
     "jobs": 1,
-    "oauth": 1,
     "agent_bridge": 1,
     "tools": 1,
     # L2: Role runtimes & transport/UI adapters
+    "oauth": 2,
     "control": 2,
     "ui": 2,
     "executor": 2,
@@ -702,10 +740,11 @@ def test_top_level_packages_have_no_untracked_mutual_cycles() -> None:
 
 
 _FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
+    # workgate-protocol (pure Pydantic wire schemas & error contracts)
+    "protocol": "workgate-protocol",
+    "schemas": "workgate-protocol",
+    "errors": "workgate-protocol",
     # workgate-core (L0 + shared L1)
-    "protocol": "workgate-core",
-    "schemas": "workgate-core",
-    "errors": "workgate-core",
     "platform": "workgate-core",
     "persistence": "workgate-core",
     "app_paths": "workgate-core",
@@ -716,12 +755,12 @@ _FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
     "supervisor": "workgate-core",
     "audit": "workgate-core",
     "jobs": "workgate-core",
-    "oauth": "workgate-core",
     "agent_bridge": "workgate-core",
     "tools": "workgate-core",
     # L2 distribution packages
     "executor": "workgate-executor",
     "hosted_chat": "workgate-hosted-chat",
+    "oauth": "workgate-control",
     "control": "workgate-control",
     "ui": "workgate-control",
     # L3 meta/CLI entrypoint package
@@ -736,10 +775,15 @@ _ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
         ("workgate-cli", "workgate-executor"),
         ("workgate-cli", "workgate-hosted-chat"),
         ("workgate-cli", "workgate-core"),
-        ("workgate-control", "workgate-hosted-chat"),
+        ("workgate-cli", "workgate-protocol"),
         ("workgate-control", "workgate-core"),
+        ("workgate-control", "workgate-protocol"),
         ("workgate-executor", "workgate-core"),
+        ("workgate-executor", "workgate-protocol"),
+        ("workgate-hosted-chat", "workgate-control"),
         ("workgate-hosted-chat", "workgate-core"),
+        ("workgate-hosted-chat", "workgate-protocol"),
+        ("workgate-core", "workgate-protocol"),
     }
 )
 

@@ -38,15 +38,16 @@ Workgate organizes `src/workgate/` according to **MALH**:
 ```mermaid
 graph TD
     L3["L3 Entrypoints & Composition Root<br/>cli · colocate · main"]
-    L2A["L2 Control & Web<br/>control · ui"]
-    L2B["L2 Executor Runtime<br/>executor"]
-    L2C["L2 Hosted Chat<br/>hosted_chat"]
-    L1["L1 Shared Services & Mechanisms<br/>config · oauth · audit · jobs · agent_bridge · tools · supervisor"]
-    L0["L0 Core Primitives (Zero Business Logic)<br/>protocol · schemas · errors · platform · persistence · app_paths · version · build_info · utils"]
+    L2C["L2 Hosted Chat Plugin<br/>hosted_chat (via ControlPlugin SPI)"]
+    L2A["L2 Control & Web<br/>control · ui · oauth"]
+    L2B["L2 Executor Runtime<br/>executor (Python) / crates/workgate-executor (Rust)"]
+    L1["L1 Shared Services & Mechanisms<br/>config · audit · jobs · agent_bridge · tools · supervisor"]
+    L0["L0 Core & Wire Protocol<br/>protocol · schemas · errors · platform · persistence · app_paths · version · build_info · utils"]
 
     L3 --> L2A
     L3 --> L2B
     L3 --> L2C
+    L2C --> L2A
     L2A --> L1
     L2B --> L1
     L2C --> L1
@@ -58,9 +59,9 @@ graph TD
 | Layer | Packages / Modules | Responsibility |
 | :--- | :--- | :--- |
 | **L3 — Entrypoints** | `main`, `cli`, `colocate` | CLI argument parsing, role dispatch, and colocate process composition. |
-| **L2 — Runtimes** | `control`, `ui`, `executor`, `hosted_chat` | Role-specific servers, HTTP/WS adapters, WebUI routes, Executor agent, and Hosted Chat backend. Runtimes must not import each other's internals. |
-| **L1 — Shared Services** | `config`, `oauth`, `audit`, `jobs`, `agent_bridge`, `tools`, `supervisor` | Cross-cutting domain services shared by one or more runtimes. |
-| **L0 — Core Primitives** | `protocol`, `schemas`, `errors`, `platform`, `persistence`, `app_paths`, `version`, `build_info`, `utils` | Wire types, Pydantic/typed schemas, OS abstractions, SQLite/file primitives, paths, and stateless helpers. |
+| **L2 — Runtimes** | `control`, `ui`, `oauth`, `executor`, `hosted_chat` | Role-specific servers, HTTP/WS adapters, OAuth server, WebUI routes, Executor agent, and optional Hosted Chat plugin (`ControlPlugin` SPI). |
+| **L1 — Shared Services** | `config`, `audit`, `jobs`, `agent_bridge`, `tools`, `supervisor` | Cross-cutting domain services shared by one or more runtimes. |
+| **L0 — Core & Protocol** | `protocol`, `schemas`, `errors`, `platform`, `persistence`, `app_paths`, `version`, `build_info`, `utils` | Zero-runtime Pydantic wire models (`workgate-protocol`), OS abstractions, `FileStateStore` & WAL-mode `SqliteStateStore`, paths, and stateless helpers. |
 
 ### Runtime Subpackage Hierarchy
 
@@ -68,9 +69,15 @@ The three large L2 runtimes decompose into domain subpackages:
 
 | Runtime | Subpackages | Scope |
 | :--- | :--- | :--- |
-| `control` | `http/` (`hosted_chat/`), `mcp/`, `hosted_chat/`, `transfers/` | REST & MCP transport adapters, Hosted Chat orchestration/routes, and download/payload/transfer coordination. |
+| `control` | `http/`, `mcp/`, `transfers/`, `plugins` | REST & MCP transport adapters, download/payload/transfer coordination, and `ControlPlugin` (`workgate.control_plugins` entry point) lifecycle/route mounting. |
 | `executor` | `fs/`, `shell/`, `transfers/`, `source/`, `gui/`, `jobs/`, `patch/`, `search/`, `terminal/`, `tool_session/` | Scoped local filesystem, shell execution, cross-executor transfers, source updates/migration, GUI, and session runtime. |
-| `hosted_chat` | `graph/`, `generations/`, `agents/`, `storage/`, `tools/`, `providers/`, `provider_plugins/`, `memory/`, `events/`, `schedules/`, `attachments/`, `actions/`, `skills/`, `web/`, `context/`, `subagents/`, `approvals/` | LLM provider integration, persistent memory, event/schedule loops, attachments, actions, skills, web research, context compaction, subagents, and approvals. |
+| `hosted_chat` | `control_host/`, `http/`, `graph/`, `generations/`, `agents/`, `storage/`, `tools/`, `providers/`, `provider_plugins/`, `memory/`, `events/`, `schedules/`, `attachments/`, `actions/`, `skills/`, `web/`, `context/`, `subagents/`, `approvals/` | `HostedChatControlPlugin`, LLM provider integration, persistent memory, event/schedule loops, attachments, actions, skills, web research, context compaction, subagents, and approvals. |
+
+## Control Plugin SPI & Persistence
+
+- **`ControlPlugin` SPI** (`workgate.control.plugins`): `ControlRuntime` discovers optional plugins via the `workgate.control_plugins` entry-point group. `workgate-hosted-chat` registers `HostedChatControlPlugin` and depends on `workgate-control`; `workgate-control` has zero imports or dependency edges back to `workgate-hosted-chat`.
+- **Unified WAL SQLite Persistence** (`workgate.persistence.sqlite_store`): `SqliteStateStore` implements the `StateStore` protocol in WAL mode (`synchronous=FULL`, `BEGIN IMMEDIATE` + nested `SAVEPOINT` ACID transactions, versioned `schema_migrations`, and idempotent `migrate_from_file_store()` with `.pre-sqlite-backup`). Controlled via `state_backend = "file" | "sqlite"` (`--state-backend` / `WORKGATE_STATE_BACKEND`).
+- **Native Single-Binary Rust Executor** (`crates/workgate-executor/`): Standalone Rust implementation of Executor Protocol v1 (`hello`, `validate`, `heartbeat`, `poll`, `result`, device-code `pair`, sessions, filesystem/search/tree tools, tracked background jobs, and cross-platform `portable-pty` persistent shells), verified against Python Control in `tests/executor/test_rust_executor_interop.py` and `.github/workflows/rust-executor.yml`.
 
 ## Automated Enforcement & Active Debt
 
@@ -79,21 +86,24 @@ The three large L2 runtimes decompose into domain subpackages:
 1. **Complete layer classification**: Every top-level package/module across `src/workgate/` and `packages/workgate-*/src/workgate/` must be assigned to `L0`–`L3`.
 2. **Downward-only layer flow**: No lower layer may import from a higher layer.
 3. **Zero module cycles & ratcheted package acyclicity**: File-level imports are strictly acyclic; top-level package 2-cycles are ratcheted down toward zero.
-4. **Role isolation**: `control` and `cli` remain importable without `executor` or native terminal/GUI dependencies, and `workgate-control` lazily loads optional `workgate-hosted-chat`.
-5. **`uv` workspace package boundaries**: Enforces zero cross-package violations across the five physical PEP 420 distribution packages (`workgate-core`, `workgate-executor`, `workgate-hosted-chat`, `workgate-control`, `workgate`).
+4. **Role & plugin isolation**: `control` and `cli` remain importable without `executor` or native terminal/GUI dependencies, and `workgate-control` has zero dependency on `workgate-hosted-chat`.
+5. **`uv` workspace package boundaries**: Enforces zero cross-package violations across the six physical PEP 420 distribution packages (`workgate-protocol`, `workgate-core`, `workgate-control`, `workgate-executor`, `workgate-hosted-chat`, `workgate`).
 6. **Subpackage 2-cycle ratchet**: Prevents new mutual cycles between subpackages inside `control`, `executor`, and `hosted_chat`.
+7. **Wire protocol JSON Schema contract**: `scripts/generation/export-protocol-schemas.py` and `tests/contracts/test_protocol_schema_export.py` enforce deterministic JSON Schema export for all 30 Pydantic wire models in `workgate-protocol`.
 
-### Physical `uv` Workspace Layout
+### Physical Workspace Layout
 
-Workgate is organized as a five-package PEP 420 implicit-namespace (`workgate.*`) `uv` workspace with zero boundary violations:
+Workgate is organized as a six-package Python `uv` workspace plus the native Rust Executor crate:
 
-| Distribution Package | Workspace Path | Included Modules | Internal Dependencies |
+| Package / Crate | Workspace Path | Included Modules | Internal Dependencies |
 | :--- | :--- | :--- | :--- |
-| `workgate-core` | `packages/workgate-core` | All L0 + L1 packages (`protocol`..`utils`, `config`..`tools`, `version`, `build_info`) | *(none)* |
-| `workgate-executor` | `packages/workgate-executor` | `executor` | `workgate-core` |
-| `workgate-hosted-chat` | `packages/workgate-hosted-chat` | `hosted_chat` | `workgate-core` |
-| `workgate-control` | `packages/workgate-control` | `control`, `ui` | `workgate-core`, `workgate-hosted-chat` (optional extra) |
-| `workgate` (meta / CLI) | `.` (root) | `main`, `cli`, `colocate` | `workgate-core`, `workgate-control`, `workgate-executor` |
+| `workgate-protocol` | `packages/workgate-protocol` | `protocol`, `schemas`, `errors` (depends only on `pydantic`) | *(none)* |
+| `workgate-core` | `packages/workgate-core` | L0 + L1 shared primitives & services (`persistence`, `config`, `audit`, `jobs`, `tools`, `agent_bridge`, `platform`, `utils`, ...) | `workgate-protocol` |
+| `workgate-control` | `packages/workgate-control` | `control`, `ui`, `oauth` | `workgate-protocol`, `workgate-core` |
+| `workgate-executor` | `packages/workgate-executor` | `executor` (Python runtime) | `workgate-protocol`, `workgate-core` |
+| `workgate-hosted-chat` | `packages/workgate-hosted-chat` | `hosted_chat` (`ControlPlugin` entry point) | `workgate-protocol`, `workgate-core`, `workgate-control` |
+| `workgate` (meta / CLI) | `.` (root) | `main`, `cli`, `colocate` | `workgate-protocol`, `workgate-core`, `workgate-control`, `workgate-executor` |
+| `workgate-executor` (Rust) | `crates/workgate-executor` | Native single-binary Rust Executor (protocol v1) | *(wire protocol only)* |
 
 ### Current Architecture Status
 
