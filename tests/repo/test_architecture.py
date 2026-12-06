@@ -1,4 +1,5 @@
 import ast
+import re
 import subprocess
 import sys
 import textwrap
@@ -862,3 +863,93 @@ def test_runtime_subpackages_have_no_untracked_mutual_cycles() -> None:
             f"new: {sorted(cycles - known)}; "
             f"fixed to remove: {sorted(known - cycles)}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Native Rust Executor (crates/workgate-executor) MALH enforcement
+# ---------------------------------------------------------------------------
+_RUST_EXECUTOR_SRC = (
+    Path(__file__).resolve().parents[2] / "crates" / "workgate-executor" / "src"
+)
+_RUST_MALH_LAYERS: dict[str, int] = {
+    # L0 — Core & wire protocol
+    "path": 0,
+    "profile": 0,
+    "protocol": 0,
+    # L1 — Domain services
+    "fs": 1,
+    "search": 1,
+    "shell": 1,
+    "transfer": 1,
+    # L2 — Runtime orchestration
+    "client": 2,
+    "dispatch": 2,
+    "session": 2,
+    # L3 — Crate composition & CLI entrypoints
+    "lib": 3,
+    "main": 3,
+}
+_RUST_CRATE_IMPORT_RE = re.compile(r"\buse\s+crate::([a-z_][a-z0-9_]*)\b")
+
+
+def _rust_top_module(path: Path) -> str:
+    rel = path.relative_to(_RUST_EXECUTOR_SRC)
+    return rel.parts[0] if len(rel.parts) > 1 else rel.stem
+
+
+def test_rust_executor_malh_layers_and_acyclicity() -> None:
+    """Every Rust executor module has an explicit MALH layer and downward-only imports."""
+    rs_files = sorted(_RUST_EXECUTOR_SRC.rglob("*.rs"))
+    discovered = {_rust_top_module(path) for path in rs_files}
+    assert discovered == set(_RUST_MALH_LAYERS), (
+        f"Rust MALH layer map drift — "
+        f"unclassified: {sorted(discovered - set(_RUST_MALH_LAYERS))}; "
+        f"stale: {sorted(set(_RUST_MALH_LAYERS) - discovered)}"
+    )
+
+    edges: set[tuple[str, str]] = set()
+    upward: list[tuple[str, int, str, int, str]] = []
+    for path in rs_files:
+        src_mod = _rust_top_module(path)
+        src_layer = _RUST_MALH_LAYERS[src_mod]
+        text = path.read_text(encoding="utf-8")
+        for match in _RUST_CRATE_IMPORT_RE.finditer(text):
+            dst_mod = match.group(1)
+            if dst_mod == src_mod or dst_mod not in _RUST_MALH_LAYERS:
+                continue
+            dst_layer = _RUST_MALH_LAYERS[dst_mod]
+            edges.add((src_mod, dst_mod))
+            if src_layer < dst_layer:
+                upward.append(
+                    (
+                        src_mod,
+                        src_layer,
+                        dst_mod,
+                        dst_layer,
+                        str(
+                            path.relative_to(
+                                Path(__file__).resolve().parents[2]
+                            )
+                        ),
+                    )
+                )
+    assert upward == [], f"Upward Rust MALH layer edges: {upward}"
+
+    cycles = {(a, b) for a, b in edges if a < b and (b, a) in edges}
+    assert cycles == set(), f"Rust module mutual cycles: {sorted(cycles)}"
+
+
+def test_rust_executor_no_monolithic_files() -> None:
+    """Keep Rust executor modules modular and dispatch.rs a thin router."""
+    oversized: list[tuple[str, int]] = []
+    for path in sorted(_RUST_EXECUTOR_SRC.rglob("*.rs")):
+        line_count = len(path.read_text(encoding="utf-8").splitlines())
+        limit = 300 if path.name == "dispatch.rs" else 550
+        if line_count > limit:
+            oversized.append(
+                (
+                    str(path.relative_to(Path(__file__).resolve().parents[2])),
+                    line_count,
+                )
+            )
+    assert oversized == [], f"Oversized Rust modules: {oversized}"

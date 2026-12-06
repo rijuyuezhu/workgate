@@ -400,7 +400,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_stat = await transport.call(
             executor_id,
-            op="transfer.stat",
+            op="transfer_stat",
             session_id=session_id,
             args={"path": "leak.env"},
             timeout_s=10.0,
@@ -411,7 +411,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_chunk = await transport.call(
             executor_id,
-            op="transfer.read_chunk",
+            op="transfer_read_chunk",
             session_id=session_id,
             args={"path": "leak.env", "offset": 0, "length": 1024},
             timeout_s=10.0,
@@ -422,7 +422,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_begin = await transport.call(
             executor_id,
-            op="transfer.begin_write",
+            op="transfer_begin_write",
             session_id=session_id,
             args={
                 "transfer_id": "tx_interop_1",
@@ -435,7 +435,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_write = await transport.call(
             executor_id,
-            op="transfer.write_chunk",
+            op="transfer_write_chunk",
             session_id=session_id,
             args={
                 "transfer_id": "tx_interop_1",
@@ -448,7 +448,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_done = await transport.call(
             executor_id,
-            op="transfer.finish_write",
+            op="transfer_finish_write",
             session_id=session_id,
             args={
                 "transfer_id": "tx_interop_1",
