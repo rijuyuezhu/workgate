@@ -1,0 +1,105 @@
+//! L1 line-level and grounded file edit handlers.
+
+use std::path::Path;
+
+use serde_json::{json, Value};
+use tokio::fs;
+
+use crate::path::resolve_path;
+use crate::protocol::{ExecutorCommand, ExecutorResult};
+
+pub async fn handle_edit_lines(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
+    let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
+    else {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_args",
+            "edit_lines requires string 'path'",
+        );
+    };
+    let Some(start_line) =
+        cmd.args.get("start_line").and_then(Value::as_u64)
+    else {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_args",
+            "edit_lines requires positive integer 'start_line'",
+        );
+    };
+    let Some(end_line) = cmd.args.get("end_line").and_then(Value::as_u64)
+    else {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_args",
+            "edit_lines requires positive integer 'end_line'",
+        );
+    };
+    let Some(replacement) =
+        cmd.args.get("replacement").and_then(Value::as_str)
+    else {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_args",
+            "edit_lines requires string 'replacement'",
+        );
+    };
+    if start_line == 0 || end_line < start_line {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_args",
+            "edit_lines requires 1 <= start_line <= end_line",
+        );
+    }
+
+    let base = workdir.to_path_buf();
+    let path = resolve_path(&base, raw_path);
+    let content = match fs::read_to_string(&path).await {
+        Ok(c) => c,
+        Err(err) => {
+            return ExecutorResult::err(
+                &cmd.id,
+                "io_error",
+                format!("failed to read {}: {err}", path.display()),
+            );
+        }
+    };
+    let had_trailing_nl = content.ends_with('\n');
+    let mut lines: Vec<&str> = content.lines().collect();
+    let start_idx = (start_line - 1) as usize;
+    let end_idx = end_line as usize;
+    if end_idx > lines.len() {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_range",
+            format!(
+                "end_line {end_line} exceeds file line count {}",
+                lines.len()
+            ),
+        );
+    }
+    let rep_lines: Vec<&str> = if replacement.is_empty() {
+        Vec::new()
+    } else {
+        replacement.lines().collect()
+    };
+    lines.splice(start_idx..end_idx, rep_lines);
+    let mut updated = lines.join("\n");
+    if had_trailing_nl && !updated.is_empty() {
+        updated.push('\n');
+    }
+    match fs::write(&path, updated.as_bytes()).await {
+        Ok(()) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "path": path.to_string_lossy(),
+                "lines": lines.len(),
+            }),
+        ),
+        Err(err) => ExecutorResult::err(
+            &cmd.id,
+            "io_error",
+            format!("failed to write {}: {err}", path.display()),
+        ),
+    }
+}
+

@@ -1,12 +1,20 @@
 //! Workgate native Rust executor library.
 
-pub mod client;
-pub mod dispatch;
-pub mod jobs;
+// L0 — Core & wire protocol
+pub mod path;
 pub mod profile;
 pub mod protocol;
-pub mod pty;
+
+// L1 — Domain services
+pub mod fs;
+pub mod search;
+pub mod shell;
 pub mod transfer;
+
+// L2 — Runtime orchestration
+pub mod client;
+pub mod dispatch;
+pub mod session;
 
 use std::path::PathBuf;
 use std::time::Duration;
