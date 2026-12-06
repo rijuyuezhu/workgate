@@ -1,0 +1,192 @@
+//! Workgate native Rust executor library.
+
+pub mod client;
+pub mod dispatch;
+pub mod profile;
+pub mod protocol;
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use tokio::sync::watch;
+use tracing::{error, info, warn};
+
+use crate::client::{ControlClient, ControlError};
+use crate::dispatch::Dispatcher;
+use crate::profile::ExecutorProfile;
+use crate::protocol::{
+    ExecutorHelloRequest, ExecutorRuntimeOwnership, ExecutorRuntimeSummary,
+    EXECUTOR_CAPABILITY_SESSIONS,
+};
+
+pub const DEFAULT_WORKGATE_VERSION: &str = "6.0.0a1";
+
+pub fn runtime_platform() -> String {
+    format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH)
+}
+
+pub async fn build_hello_request(
+    profile: &ExecutorProfile,
+    dispatcher: &Dispatcher,
+    workgate_version: &str,
+) -> ExecutorHelloRequest {
+    ExecutorHelloRequest {
+        runtime: ExecutorRuntimeSummary {
+            workgate_version: workgate_version.to_string(),
+            build: Some(format!("rust-native-{}", env!("CARGO_PKG_VERSION"))),
+            platform: Some(runtime_platform()),
+            ownership: ExecutorRuntimeOwnership::SelfContained,
+        },
+        capabilities: vec![EXECUTOR_CAPABILITY_SESSIONS.to_string()],
+        overlay: None,
+        boot_id: None,
+        default_workdir: dispatcher
+            .default_workdir()
+            .to_string_lossy()
+            .into_owned(),
+        sessions: dispatcher.session_inventory().await,
+        shells: Vec::new(),
+        jobs: Vec::new(),
+        connected_control_url: Some(profile.control_url.clone()),
+        endpoint_migration_ready: false,
+    }
+}
+
+/// Run the authenticated hello -> heartbeat + long-poll -> dispatch loop until
+/// `shutdown_rx` signals `true` or a non-retryable auth error occurs.
+pub async fn run_executor(
+    profile: ExecutorProfile,
+    default_workdir: PathBuf,
+    workgate_version: String,
+    mut shutdown_rx: watch::Receiver<bool>,
+) -> Result<(), ControlError> {
+    let client = ControlClient::new(&profile)?;
+    let dispatcher = Dispatcher::new(default_workdir);
+    let mut backoff_s = 1u64;
+
+    loop {
+        if *shutdown_rx.borrow() {
+            info!("shutdown requested before hello");
+            return Ok(());
+        }
+
+        let hello_req =
+            build_hello_request(&profile, &dispatcher, &workgate_version).await;
+        let hello_resp = match client.hello(&hello_req).await {
+            Ok(resp) => {
+                backoff_s = 1;
+                info!(
+                    executor_id = %profile.executor_id,
+                    heartbeat_interval_s = resp.heartbeat_interval_s,
+                    poll_timeout_s = resp.poll_timeout_s,
+                    "connected to workgate control"
+                );
+                resp
+            }
+            Err(err) if err.is_retryable() => {
+                warn!(error = %err, backoff_s, "hello failed; retrying");
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_secs(backoff_s)) => {}
+                    _ = shutdown_rx.changed() => return Ok(()),
+                }
+                backoff_s = (backoff_s * 2).min(30);
+                continue;
+            }
+            Err(err) => {
+                error!(error = %err, "fatal hello error");
+                return Err(err);
+            }
+        };
+
+        let (rehello_tx, mut rehello_rx) = watch::channel(false);
+
+        // Spawn heartbeat loop for this connection epoch.
+        let hb_client = client.clone();
+        let hb_interval = Duration::from_secs(hello_resp.heartbeat_interval_s.max(1));
+        let mut hb_shutdown = shutdown_rx.clone();
+        let hb_rehello_tx = rehello_tx.clone();
+        let hb_handle = tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(hb_interval);
+            ticker.tick().await; // skip immediate tick right after hello
+            loop {
+                tokio::select! {
+                    _ = ticker.tick() => {
+                        match hb_client.heartbeat().await {
+                            Ok(None) => {}
+                            Ok(Some(hint)) => {
+                                info!(
+                                    required_version = %hint.required_workgate_version,
+                                    "heartbeat requested re-hello"
+                                );
+                                let _ = hb_rehello_tx.send(true);
+                                break;
+                            }
+                            Err(err) => {
+                                warn!(error = %err, "heartbeat failed; triggering re-hello");
+                                let _ = hb_rehello_tx.send(true);
+                                break;
+                            }
+                        }
+                    }
+                    _ = hb_shutdown.changed() => break,
+                }
+            }
+        });
+
+        // Main long-poll & dispatch loop for this connection epoch.
+        let poll_timeout_s = hello_resp.poll_timeout_s;
+        let mut fatal_err: Option<ControlError> = None;
+
+        loop {
+            if *shutdown_rx.borrow() || *rehello_rx.borrow() {
+                break;
+            }
+
+            let poll_res = tokio::select! {
+                res = client.poll(poll_timeout_s) => res,
+                _ = shutdown_rx.changed() => break,
+                _ = rehello_rx.changed() => break,
+            };
+
+            match poll_res {
+                Ok(None) => continue,
+                Ok(Some(cmd)) => {
+                    let disp = dispatcher.clone();
+                    let res_client = client.clone();
+                    tokio::spawn(async move {
+                        let result = disp.execute(&cmd).await;
+                        if let Err(err) = res_client.submit_result(&result).await {
+                            warn!(
+                                command_id = %cmd.id,
+                                op = %cmd.op,
+                                error = %err,
+                                "failed to submit command result"
+                            );
+                        }
+                    });
+                }
+                Err(err) if err.is_retryable() => {
+                    warn!(error = %err, "poll failed; reconnecting");
+                    break;
+                }
+                Err(err) => {
+                    error!(error = %err, "fatal poll error");
+                    fatal_err = Some(err);
+                    break;
+                }
+            }
+        }
+
+        hb_handle.abort();
+        if let Some(err) = fatal_err {
+            return Err(err);
+        }
+        if *shutdown_rx.borrow() {
+            return Ok(());
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+            _ = shutdown_rx.changed() => return Ok(()),
+        }
+    }
+}

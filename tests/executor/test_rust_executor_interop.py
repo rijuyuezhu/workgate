@@ -1,0 +1,218 @@
+"""Cross-language interop test: Python ControlRuntime <-> Rust native Executor."""
+
+import asyncio
+import json
+import os
+import shutil
+import socket
+import subprocess
+from pathlib import Path
+
+import pytest
+import uvicorn
+from starlette.applications import Starlette
+
+from workgate.control.executor_transport import ExecutorTransport
+from workgate.control.http.executor_routes import executor_routes
+from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate.persistence import SqliteStateStore
+from workgate.protocol.credentials import (
+    executor_credential_verifier,
+    new_executor_credential,
+)
+from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate.version import __version__
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_CRATE_DIR = _REPO_ROOT / "crates" / "workgate-executor"
+_BIN_NAME = "workgate-executor.exe" if os.name == "nt" else "workgate-executor"
+_DEBUG_BIN = _CRATE_DIR / "target" / "debug" / _BIN_NAME
+
+
+def _ensure_rust_binary() -> Path | None:
+    if _DEBUG_BIN.is_file():
+        return _DEBUG_BIN
+    if shutil.which("cargo") is None:
+        return None
+    proc = subprocess.run(
+        ["cargo", "build", "--manifest-path", str(_CRATE_DIR / "Cargo.toml")],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    if proc.returncode != 0 or not _DEBUG_BIN.is_file():
+        return None
+    return _DEBUG_BIN
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+async def test_rust_executor_connects_and_executes_against_python_control(
+    tmp_path: Path,
+) -> None:
+    binary = _ensure_rust_binary()
+    if binary is None:
+        pytest.skip("Rust toolchain / workgate-executor binary not available")
+
+    workdir = tmp_path / "workdir"
+    workdir.mkdir()
+    state_dir = tmp_path / "control-state"
+
+    store = SqliteStateStore(lambda: state_dir)
+    state = ControlState(store)
+    state.start()
+
+    executor_id = new_executor_id()
+    credential = new_executor_credential()
+    state.put_executor(
+        ExecutorTrustRecord(
+            executor_id=executor_id,
+            name="rust-native-interop",
+            credential_verifier=executor_credential_verifier(credential),
+            created_at=1,
+        )
+    )
+
+    transport = ExecutorTransport(
+        state,
+        max_pending_commands=4,
+        heartbeat_interval_s=5,
+        offline_after_s=20,
+        poll_timeout_s=2,
+    )
+    transport.start()
+
+    port = _free_port()
+    control_url = f"http://127.0.0.1:{port}"
+    app = Starlette(routes=executor_routes(transport))
+    config = uvicorn.Config(
+        app, host="127.0.0.1", port=port, log_level="warning"
+    )
+    server = uvicorn.Server(config)
+    serve_task = asyncio.create_task(server.serve())
+
+    profile_path = tmp_path / "profile.json"
+    profile_path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "control_url": control_url,
+                "executor_id": executor_id,
+                "credential": credential,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # Wait for uvicorn to start listening.
+    for _ in range(50):
+        if server.started:
+            break
+        await asyncio.sleep(0.05)
+    assert server.started
+
+    # 1. Verify `validate` subcommand succeeds against live Control.
+    val_proc = await asyncio.create_subprocess_exec(
+        str(binary),
+        "validate",
+        "--profile",
+        str(profile_path),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    val_out, val_err = await asyncio.wait_for(
+        val_proc.communicate(), timeout=15
+    )
+    assert val_proc.returncode == 0, f"validate failed: {val_out!r} {val_err!r}"
+
+    # 2. Spawn `run` subcommand and verify hello + live RPC dispatch.
+    exec_proc = await asyncio.create_subprocess_exec(
+        str(binary),
+        "run",
+        "--profile",
+        str(profile_path),
+        "--default-workdir",
+        str(workdir),
+        "--workgate-version",
+        __version__,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        for _ in range(100):
+            if await transport.inventory(executor_id) is not None:
+                break
+            await asyncio.sleep(0.05)
+
+        live = await transport.inventory(executor_id)
+        assert live is not None, "Rust executor did not complete hello"
+        assert live.runtime.ownership == "self-contained"
+        assert "sessions.v1" in live.capabilities
+
+        session_id = new_session_id()
+        created = await transport.call(
+            executor_id,
+            op="session.create",
+            session_id=session_id,
+            args={"workdir": "."},
+            timeout_s=10.0,
+        )
+        assert created.ok, created
+
+        written = await transport.call(
+            executor_id,
+            op="write_file",
+            session_id=session_id,
+            args={"path": "greeting.txt", "content": "hello-rust-sqlite"},
+            timeout_s=10.0,
+        )
+        assert written.ok, written
+
+        read_res = await transport.call(
+            executor_id,
+            op="read",
+            session_id=session_id,
+            args={"path": "greeting.txt"},
+            timeout_s=10.0,
+        )
+        assert read_res.ok, read_res
+        assert isinstance(read_res.result, dict)
+        assert read_res.result["content"] == "hello-rust-sqlite"
+
+        bash_res = await transport.call(
+            executor_id,
+            op="bash",
+            session_id=session_id,
+            args={"command": "cat greeting.txt"},
+            timeout_s=10.0,
+        )
+        assert bash_res.ok, bash_res
+        assert isinstance(bash_res.result, dict)
+        assert bash_res.result["exit_code"] == 0
+        assert bash_res.result["stdout"] == "hello-rust-sqlite"
+
+        term_res = await transport.call(
+            executor_id,
+            op="session.terminate",
+            session_id=session_id,
+            args={},
+            timeout_s=10.0,
+        )
+        assert term_res.ok, term_res
+    finally:
+        exec_proc.terminate()
+        try:
+            await asyncio.wait_for(exec_proc.wait(), timeout=5)
+        except TimeoutError:
+            exec_proc.kill()
+            await exec_proc.wait()
+        server.should_exit = True
+        await serve_task
+        await transport.aclose()
+        state.close()
+        store.close()
