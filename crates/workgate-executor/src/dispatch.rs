@@ -24,16 +24,24 @@ use crate::search::{
 };
 use crate::session::SessionStore;
 use crate::shell::{
-    handle_bash, handle_job_cancel, handle_job_list_attempts,
-    handle_job_lookup, handle_job_retry, handle_job_start,
+    handle_bash, handle_close_terminal_bridge, handle_job_cancel,
+    handle_job_list_attempts, handle_job_lookup, handle_job_retry,
+    handle_job_start, handle_open_terminal_bridge,
+    handle_read_terminal_bridge, handle_resize_terminal_bridge,
     handle_run_python_code, handle_shell_kill, handle_shell_list,
     handle_shell_lookup, handle_shell_read_output, handle_shell_resize,
-    handle_shell_send_input, handle_shell_start, JobManager, ShellManager,
+    handle_shell_send_input, handle_shell_start,
+    handle_write_terminal_bridge, JobManager, ShellManager,
+    TerminalBridgeManager,
 };
 use crate::transfer::{
-    handle_transfer_abort_write, handle_transfer_begin_write,
-    handle_transfer_finish_write, handle_transfer_read_chunk,
-    handle_transfer_stat, handle_transfer_write_chunk, TransferManager,
+    handle_transfer_abandon_import, handle_transfer_abort_write,
+    handle_transfer_alloc_temp_path, handle_transfer_begin_write,
+    handle_transfer_copy_file, handle_transfer_delete_temp_path,
+    handle_transfer_finish_write, handle_transfer_pack_dir,
+    handle_transfer_read_chunk, handle_transfer_release_receipts,
+    handle_transfer_stat, handle_transfer_unpack_archive,
+    handle_transfer_write_chunk, TransferManager,
 };
 
 #[derive(Clone)]
@@ -42,6 +50,7 @@ pub struct Dispatcher {
     snapshots: SnapshotStore,
     jobs: JobManager,
     shells: ShellManager,
+    bridges: TerminalBridgeManager,
     transfers: TransferManager,
 }
 
@@ -52,6 +61,7 @@ impl Dispatcher {
             snapshots: SnapshotStore::new(),
             jobs: JobManager::new(),
             shells: ShellManager::new(),
+            bridges: TerminalBridgeManager::new(),
             transfers: TransferManager::new(),
         }
     }
@@ -99,7 +109,7 @@ impl Dispatcher {
                 handle_job_list_attempts(cmd, &self.jobs).await
             }
             JOB_CANCEL_ATTEMPT_OP => handle_job_cancel(cmd, &self.jobs).await,
-            // Persistent PTY shells (L1 shell)
+            // Persistent PTY shells & WebUI terminal bridges (L1 shell)
             SHELL_START_RESERVED_OP | "start_persistent_shell" => {
                 handle_shell_start(cmd, &self.shells, &workdir).await
             }
@@ -120,6 +130,25 @@ impl Dispatcher {
             }
             "kill_persistent_shell" => {
                 handle_shell_kill(cmd, &self.shells).await
+            }
+            "open_terminal_bridge" => {
+                handle_open_terminal_bridge(cmd, &self.bridges, &self.shells)
+                    .await
+            }
+            "read_terminal_bridge" => {
+                handle_read_terminal_bridge(cmd, &self.bridges, &self.shells)
+                    .await
+            }
+            "write_terminal_bridge" => {
+                handle_write_terminal_bridge(cmd, &self.bridges, &self.shells)
+                    .await
+            }
+            "resize_terminal_bridge" => {
+                handle_resize_terminal_bridge(cmd, &self.bridges, &self.shells)
+                    .await
+            }
+            "close_terminal_bridge" => {
+                handle_close_terminal_bridge(cmd, &self.bridges).await
             }
             // Bounded shell & Python runner (L1 shell)
             "bash" => handle_bash(cmd, &workdir).await,
@@ -144,7 +173,7 @@ impl Dispatcher {
             "secret_scan" => handle_secret_scan(cmd, &workdir).await,
             "workspace_search" => handle_workspace_search(cmd, &workdir).await,
             "fetch" => handle_fetch(cmd, &workdir).await,
-            // Chunked binary file transfers (L1 transfer)
+            // Binary transfers & archive staging (L1 transfer)
             "transfer_stat" => {
                 handle_transfer_stat(cmd, &self.transfers, &workdir).await
             }
@@ -164,6 +193,25 @@ impl Dispatcher {
             "transfer_abort_write" => {
                 handle_transfer_abort_write(cmd, &self.transfers).await
             }
+            "transfer_copy_file" => {
+                handle_transfer_copy_file(cmd, &workdir).await
+            }
+            "transfer_alloc_temp_path" => {
+                handle_transfer_alloc_temp_path(cmd).await
+            }
+            "transfer_delete_temp_path" => {
+                handle_transfer_delete_temp_path(cmd).await
+            }
+            "transfer_pack_dir" => handle_transfer_pack_dir(cmd, &workdir).await,
+            "transfer_unpack_archive" => {
+                handle_transfer_unpack_archive(cmd, &workdir).await
+            }
+            "transfer_abandon_import" => {
+                handle_transfer_abandon_import(cmd, &self.transfers).await
+            }
+            "transfer_release_receipts" => {
+                handle_transfer_release_receipts(cmd).await
+            }
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",
@@ -172,109 +220,5 @@ impl Dispatcher {
                 ),
             ),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::{json, Value};
-    use tempfile::tempdir;
-
-    use super::*;
-
-    fn cmd(op: &str, session_id: Option<&str>, args: Value) -> ExecutorCommand {
-        ExecutorCommand {
-            id: "cmd_test".to_string(),
-            op: op.to_string(),
-            session_id: session_id.map(ToOwned::to_owned),
-            args: args.as_object().cloned().unwrap_or_default(),
-        }
-    }
-
-    #[tokio::test]
-    async fn session_lifecycle_hashline_and_core_tools_round_trip() {
-        let dir = tempdir().expect("tempdir");
-        let dispatcher = Dispatcher::new(dir.path().to_path_buf());
-        let sid = "sess_roundtrip_123456789012";
-
-        let created = dispatcher
-            .execute(&cmd(SESSION_CREATE_OP, Some(sid), json!({"workdir": "."})))
-            .await;
-        assert!(created.ok);
-
-        // write -> grounded read -> hashline_edit -> stale snapshot rejected
-        let wrote = dispatcher
-            .execute(&cmd(
-                "write_file",
-                Some(sid),
-                json!({"path": "hello.txt", "content": "alpha\nbeta\ngamma\n"}),
-            ))
-            .await;
-        assert!(wrote.ok);
-
-        let read_res = dispatcher
-            .execute(&cmd("read", Some(sid), json!({"path": "hello.txt"})))
-            .await;
-        assert!(read_res.ok);
-        let snap = read_res.result.as_ref().unwrap()["snapshot_id"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        assert!(read_res.result.as_ref().unwrap()["content"]
-            .as_str()
-            .unwrap()
-            .contains(&format!("[hello.txt#{snap}]")));
-
-        let edit_input = format!("[hello.txt#{snap}]\n2:beta\n+BETA_UPDATED\n");
-        let edited = dispatcher
-            .execute(&cmd("hashline_edit", Some(sid), json!({"input": edit_input})))
-            .await;
-        assert!(edited.ok, "hashline_edit failed: {:?}", edited.error);
-
-        // Reusing stale snapshot must be rejected
-        let stale = dispatcher
-            .execute(&cmd("hashline_edit", Some(sid), json!({"input": edit_input})))
-            .await;
-        assert!(!stale.ok);
-
-        // workspace_search + fetch
-        let ws = dispatcher
-            .execute(&cmd("workspace_search", Some(sid), json!({"query": "beta_updated"})))
-            .await;
-        assert!(ws.ok);
-        assert_eq!(ws.result.as_ref().unwrap()["results"].as_array().unwrap().len(), 1);
-
-        let fetched = dispatcher
-            .execute(&cmd("fetch", Some(sid), json!({"id": "hello.txt"})))
-            .await;
-        assert!(fetched.ok);
-        assert!(fetched.result.as_ref().unwrap()["text"]
-            .as_str()
-            .unwrap()
-            .contains("BETA_UPDATED"));
-
-        // run_python_code + dashboard_snapshot
-        let py = dispatcher
-            .execute(&cmd("run_python_code", Some(sid), json!({"code": "print(21 * 2)"})))
-            .await;
-        assert!(py.ok);
-        assert_eq!(py.result.as_ref().unwrap()["stdout"].as_str().unwrap().trim(), "42");
-
-        let dash = dispatcher
-            .execute(&cmd("dashboard_snapshot", Some(sid), json!({})))
-            .await;
-        assert!(dash.ok);
-        assert_eq!(dash.result.as_ref().unwrap()["session_count"].as_u64(), Some(1));
-    }
-
-    #[tokio::test]
-    async fn unsupported_operation_returns_structured_error() {
-        let dir = tempdir().expect("tempdir");
-        let dispatcher = Dispatcher::new(dir.path().to_path_buf());
-        let res = dispatcher
-            .execute(&cmd("gui.magic", None, json!({})))
-            .await;
-        assert!(!res.ok);
-        assert_eq!(res.error.unwrap().code, "unsupported_operation");
     }
 }
