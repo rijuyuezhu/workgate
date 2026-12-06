@@ -30,6 +30,7 @@ from .executor_transport import ExecutorTransport
 from .executors import ControlExecutorFleetService
 from .jobs import ControlJobService
 from .pairing import ExecutorPairingService
+from .plugins import ControlPlugin, discover_control_plugins
 from .sessions import ControlSessionCoordinator
 from .state import ControlState
 from .streams import ControlStreamHub
@@ -110,6 +111,17 @@ class ControlRuntime:
     """Control-owned public tool catalog."""
     agent_bridge: ControlAgentBridgeService
     """Shared MCP discovery and management authority for tools and WebUI."""
+    plugins: tuple[ControlPlugin, ...] = field(
+        default_factory=discover_control_plugins
+    )
+    """Optional Control plugins discovered via entry points or injected in tests."""
+    plugin_state: dict[str, object] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    """Per-runtime state bag keyed by plugin name."""
+    _started_plugins: list[ControlPlugin] = field(
+        default_factory=list, init=False, repr=False
+    )
     _generation_supervisor: GenerationSupervisor | None = field(
         default=None, init=False, repr=False
     )
@@ -129,6 +141,12 @@ class ControlRuntime:
     _started: bool = field(default=False, init=False, repr=False)
     _closed: bool = field(default=False, init=False, repr=False)
     _close_complete: bool = field(default=False, init=False, repr=False)
+
+    def active_plugins(self) -> tuple[ControlPlugin, ...]:
+        """Return plugins enabled for this runtime's Control configuration."""
+        return tuple(
+            plugin for plugin in self.plugins if plugin.is_enabled(self.config)
+        )
 
     @property
     def generation_supervisor(self) -> GenerationSupervisor:
@@ -252,6 +270,13 @@ class ControlRuntime:
             self._idle_sweep_task = asyncio.create_task(
                 self._run_idle_sweep(), name="workgate-task-idle-sweep"
             )
+        for plugin in self.active_plugins():
+            try:
+                await plugin.start(self)
+            except BaseException:
+                await self.aclose()
+                raise
+            self._started_plugins.append(plugin)
 
     async def _run_model_refresh(self) -> None:
         from workgate.hosted_chat.providers.model_discovery import (
@@ -367,6 +392,9 @@ class ControlRuntime:
             except BaseException as exc:
                 errors.append(exc)
 
+        for plugin in reversed(self._started_plugins):
+            await close_async(lambda plugin=plugin: plugin.aclose(self))
+        self._started_plugins.clear()
         if self._generation_supervisor is not None:
             await close_async(self._generation_supervisor.aclose)
         await close_async(self.managed_jobs_runtime.aclose)
@@ -403,7 +431,11 @@ class ControlRuntime:
             await self.aclose()
 
 
-def build_control_runtime(settings: Settings) -> ControlRuntime:
+def build_control_runtime(
+    settings: Settings,
+    *,
+    plugins: tuple[ControlPlugin, ...] | None = None,
+) -> ControlRuntime:
     """Construct one control graph from one resolved role configuration."""
     config = resolve_control_config(settings)
     state_store = FileStateStore(lambda: config.state_dir)
@@ -555,4 +587,5 @@ def build_control_runtime(settings: Settings) -> ControlRuntime:
             audit_service,
             agent_bridge,
         ),
+        plugins=discover_control_plugins() if plugins is None else plugins,
     )
