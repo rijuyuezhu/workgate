@@ -1,5 +1,6 @@
-"""Shared durable-state layout and filesystem storage primitives."""
+"""Shared durable-state layout and storage primitives."""
 
+from .sqlite_store import MigrationReport, SqliteStateStore
 from .store import (
     FileStateStore,
     StateLayout,
@@ -10,6 +11,8 @@ from .store import (
 
 __all__ = [
     "FileStateStore",
+    "MigrationReport",
+    "SqliteStateStore",
     "StateLayout",
     "StateStore",
     "get_state_store",
