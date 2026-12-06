@@ -24,6 +24,7 @@ use crate::protocol::{
     SHELL_START_RESERVED_OP,
 };
 use crate::pty::{ShellManager, StartShellSpec};
+use crate::transfer::TransferManager;
 
 const DEFAULT_BASH_TIMEOUT_S: u64 = 60;
 const DEFAULT_MAX_OUTPUT_BYTES: usize = 256 * 1024;
@@ -42,6 +43,7 @@ pub struct Dispatcher {
     sessions: Arc<RwLock<HashMap<String, SessionEntry>>>,
     jobs: JobManager,
     shells: ShellManager,
+    transfers: TransferManager,
 }
 
 fn now_unix_s() -> f64 {
@@ -75,6 +77,7 @@ impl Dispatcher {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             jobs: JobManager::new(),
             shells: ShellManager::new(),
+            transfers: TransferManager::new(),
         }
     }
 
@@ -160,6 +163,20 @@ impl Dispatcher {
             "tree_view" => self.handle_tree_view(cmd).await,
             "secret_scan" => self.handle_secret_scan(cmd).await,
             "apply_patch" => self.handle_apply_patch(cmd).await,
+            "transfer.stat" => self.handle_transfer_stat(cmd).await,
+            "transfer.read_chunk" => self.handle_transfer_read_chunk(cmd).await,
+            "transfer.begin_write" => {
+                self.handle_transfer_begin_write(cmd).await
+            }
+            "transfer.write_chunk" => {
+                self.handle_transfer_write_chunk(cmd).await
+            }
+            "transfer.finish_write" => {
+                self.handle_transfer_finish_write(cmd).await
+            }
+            "transfer.abort_write" => {
+                self.handle_transfer_abort_write(cmd).await
+            }
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",
@@ -1496,6 +1513,157 @@ impl Dispatcher {
             }
         }
         ExecutorResult::ok(&cmd.id, json!({ "applied": true }))
+    }
+
+    async fn handle_transfer_stat(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.stat requires string 'path'",
+            );
+        };
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let path = resolve_path(&base, raw_path);
+        match self.transfers.stat(&path) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
+        }
+    }
+
+    async fn handle_transfer_read_chunk(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.read_chunk requires string 'path'",
+            );
+        };
+        let offset = cmd.args.get("offset").and_then(Value::as_u64).unwrap_or(0);
+        let length = cmd
+            .args
+            .get("length")
+            .and_then(Value::as_u64)
+            .map(|n| n as usize);
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let path = resolve_path(&base, raw_path);
+        match self.transfers.read_chunk(&path, offset, length) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
+        }
+    }
+
+    async fn handle_transfer_begin_write(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(transfer_id) =
+            cmd.args.get("transfer_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.begin_write requires string 'transfer_id'",
+            );
+        };
+        let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.begin_write requires string 'path'",
+            );
+        };
+        let overwrite = cmd
+            .args
+            .get("overwrite")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let dest = resolve_path(&base, raw_path);
+        match self
+            .transfers
+            .begin_write(transfer_id.to_string(), dest, overwrite)
+        {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
+        }
+    }
+
+    async fn handle_transfer_write_chunk(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(transfer_id) =
+            cmd.args.get("transfer_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.write_chunk requires string 'transfer_id'",
+            );
+        };
+        let offset = cmd.args.get("offset").and_then(Value::as_u64).unwrap_or(0);
+        let Some(data_b64) = cmd.args.get("data_b64").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.write_chunk requires string 'data_b64'",
+            );
+        };
+        match self.transfers.write_chunk(transfer_id, offset, data_b64) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
+        }
+    }
+
+    async fn handle_transfer_finish_write(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(transfer_id) =
+            cmd.args.get("transfer_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.finish_write requires string 'transfer_id'",
+            );
+        };
+        let expected_sha256 =
+            cmd.args.get("expected_sha256").and_then(Value::as_str);
+        match self.transfers.finish_write(transfer_id, expected_sha256) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
+        }
+    }
+
+    async fn handle_transfer_abort_write(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(transfer_id) =
+            cmd.args.get("transfer_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "transfer.abort_write requires string 'transfer_id'",
+            );
+        };
+        match self.transfers.abort_write(transfer_id) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
+        }
     }
 }
 

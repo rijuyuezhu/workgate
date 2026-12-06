@@ -6,6 +6,7 @@ pub mod jobs;
 pub mod profile;
 pub mod protocol;
 pub mod pty;
+pub mod transfer;
 
 use std::path::PathBuf;
 use std::time::Duration;
