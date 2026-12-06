@@ -375,7 +375,7 @@ class Settings(BaseSettings):
             return None
         if not isinstance(value, str):
             raise ValueError("executor_migration_url must be a string")
-        from ..protocol.endpoint_migration import https_origin
+        from workgate.protocol.endpoint_migration import https_origin
 
         return https_origin(value)
 
