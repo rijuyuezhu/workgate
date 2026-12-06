@@ -32,7 +32,10 @@ _DEBUG_BIN = _CRATE_DIR / "target" / "debug" / _BIN_NAME
 def _ensure_rust_binary() -> Path | None:
     if _DEBUG_BIN.is_file():
         return _DEBUG_BIN
-    if shutil.which("cargo") is None:
+    if (
+        os.environ.get("WORKGATE_BUILD_RUST_IN_PYTEST") != "1"
+        or shutil.which("cargo") is None
+    ):
         return None
     proc = subprocess.run(
         ["cargo", "build", "--manifest-path", str(_CRATE_DIR / "Cargo.toml")],
