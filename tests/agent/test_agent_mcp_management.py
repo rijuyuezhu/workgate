@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
-
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
+
 from workgate.agent_bridge.management import (
     ManagedMcpConfig,
     manage_mcp_manifest,
@@ -330,6 +330,7 @@ async def test_refresh_reprobes_executor_and_updates_discovery_cache(
     tmp_path: Path,
 ) -> None:
     from tests.support.paired import build_paired_control_harness
+
     from workgate.agent_bridge.management import ManagedMcpConfig
     from workgate.config.control import resolve_control_config
     from workgate.control.agent_bridge import ControlAgentBridgeService

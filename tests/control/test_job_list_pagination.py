@@ -4,9 +4,9 @@ from collections.abc import Iterable
 from typing import Any
 
 import pytest
+from tests.control.test_control_jobs import FakeSessions, _job, _service
 
 import workgate.control.jobs as control_jobs
-from tests.control.test_control_jobs import FakeSessions, _job, _service
 from workgate.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
@@ -261,6 +261,7 @@ async def test_paired_mcp_job_list_page_and_poll_full_details(
     """Real Control -> Executor path: page results and poll still operate."""
     from tests.support.paired import build_paired_mcp
     from tests.support.responses import mcp_structured, python_shell_command
+
     from workgate.config.settings import clear_settings_cache, get_settings
 
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")

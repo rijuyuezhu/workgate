@@ -4,8 +4,8 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.config.settings import Settings
 
 BASE = "https://workgate.example"
@@ -95,6 +95,7 @@ async def test_executor_management_rpc_does_not_require_an_active_session(
     tmp_path,
 ):
     from tests.support.paired import build_paired_control_harness
+
     from workgate.protocol.ids import new_session_id
 
     project = tmp_path / "project"

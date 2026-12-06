@@ -8,11 +8,11 @@ import time
 from pathlib import Path
 
 import pytest
-
-import workgate.executor.transfers.transfer as transfer_ops
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
+import workgate.executor.transfers.transfer as transfer_ops
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import build_mcp

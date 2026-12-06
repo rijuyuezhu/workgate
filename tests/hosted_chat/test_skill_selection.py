@@ -1,6 +1,6 @@
 import pytest
-
 from tests.hosted_chat.test_content_filters import _policy
+
 from workgate.hosted_chat.agents.agent_validation import clean_agent_config
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.skills.managed_skills import ManagedSkills

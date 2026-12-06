@@ -14,9 +14,9 @@ from urllib.parse import urlsplit
 import pytest
 import uvicorn
 from playwright.sync_api import expect, sync_playwright
-
 from tests.hosted_chat.test_generation_http import fake_stream
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents.agents import AgentRepository

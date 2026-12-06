@@ -1,0 +1,520 @@
+"""Connection-scoped raw terminal bridges for persistent shells.
+
+Raw native attachments belong to one WebUI client; closing an attachment must
+preserve the underlying persistent shell.
+"""
+
+import asyncio
+import base64
+import contextlib
+import re
+import secrets
+import threading
+import time
+from collections.abc import Generator
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from typing import Any
+
+from workgate.platform.contracts import TerminalAttachment
+from workgate.platform.terminal import terminal_attachment_factory
+from workgate.protocol.terminal import (
+    PERSISTENT_SHELL_MAX_COLUMNS,
+    PERSISTENT_SHELL_MAX_ROWS,
+    PERSISTENT_SHELL_MIN_COLUMNS,
+    PERSISTENT_SHELL_MIN_ROWS,
+    TERMINAL_BRIDGE_MAX_CHUNK_BYTES,
+    TerminalBridgeBusyError,
+    TerminalBridgeError,
+    TerminalBridgeNotFoundError,
+)
+
+TERMINAL_BRIDGE_MAX_WAIT_MS = 1_000
+_TERMINAL_BRIDGE_HARD_IDLE_TIMEOUT_S = 300
+_BRIDGE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{20,128}$")
+_SHELL_ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+
+def _bounded_int(
+    value: Any,
+    *,
+    default: int,
+    minimum: int,
+    maximum: int,
+    label: str,
+) -> int:
+    if value is None or value == "":
+        normalized = default
+    else:
+        try:
+            normalized = int(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{label} must be an integer") from exc
+    if not minimum <= normalized <= maximum:
+        raise ValueError(f"{label} must be between {minimum} and {maximum}")
+    return normalized
+
+
+def _shell_id(value: Any) -> str:
+    normalized = str(value or "")
+    if not _SHELL_ID_PATTERN.fullmatch(normalized):
+        raise ValueError(
+            "shell_id must be 1-64 characters using letters, digits, '.', '_' or '-'"
+        )
+    return normalized
+
+
+def _bridge_id(value: Any) -> str:
+    normalized = str(value or "")
+    if not _BRIDGE_ID_PATTERN.fullmatch(normalized):
+        raise TerminalBridgeNotFoundError("Terminal bridge is unavailable")
+    return normalized
+
+
+def _terminal_size(cols: Any, rows: Any) -> tuple[int, int]:
+    columns = _bounded_int(
+        cols,
+        default=120,
+        minimum=PERSISTENT_SHELL_MIN_COLUMNS,
+        maximum=PERSISTENT_SHELL_MAX_COLUMNS,
+        label="cols",
+    )
+    lines = _bounded_int(
+        rows,
+        default=36,
+        minimum=PERSISTENT_SHELL_MIN_ROWS,
+        maximum=PERSISTENT_SHELL_MAX_ROWS,
+        label="rows",
+    )
+    return columns, lines
+
+
+def _decode_chunk(value: Any) -> bytes:
+    encoded = str(value or "")
+    if len(encoded) > ((TERMINAL_BRIDGE_MAX_CHUNK_BYTES + 2) // 3) * 4 + 4:
+        raise ValueError("Terminal bridge input is too large")
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("Terminal bridge input must be valid base64") from exc
+    if len(data) > TERMINAL_BRIDGE_MAX_CHUNK_BYTES:
+        raise ValueError("Terminal bridge input is too large")
+    return data
+
+
+@dataclass
+class _Bridge:
+    bridge_id: str
+    shell_id: str
+    process: TerminalAttachment
+    cols: int
+    rows: int
+    idle_timeout_s: float
+    last_activity: float = field(default_factory=time.monotonic)
+    timer: threading.Timer | None = None
+
+
+class TerminalBridgeRegistry:
+    """Own raw-terminal bridge live state for one process runtime."""
+
+    def __init__(
+        self,
+        *,
+        idle_timeout_s: int = _TERMINAL_BRIDGE_HARD_IDLE_TIMEOUT_S,
+        max_connections: int = 8,
+    ) -> None:
+        configured_idle = int(idle_timeout_s)
+        self.idle_timeout_s = float(
+            _TERMINAL_BRIDGE_HARD_IDLE_TIMEOUT_S
+            if configured_idle <= 0
+            else max(
+                60,
+                min(configured_idle, _TERMINAL_BRIDGE_HARD_IDLE_TIMEOUT_S),
+            )
+        )
+        self.max_connections = max(1, min(int(max_connections), 128))
+        self.bridges: dict[str, _Bridge] = {}
+        self.pending_bridges: set[str] = set()
+        self.lock = threading.Lock()
+        self._operations: dict[asyncio.Task[Any], int] = {}
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._closed = False
+
+    async def start(self) -> None:
+        """Bind async operation tracking to the owning event loop."""
+        if self._closed:
+            raise RuntimeError("terminal bridge registry is closed")
+        loop = asyncio.get_running_loop()
+        if self._loop is not None and self._loop is not loop:
+            raise RuntimeError(
+                "terminal bridge registry cannot span event loops"
+            )
+        self._loop = loop
+
+    def has_active_resources(self) -> bool:
+        """Read existing live bridge and pending-operation state."""
+        with self.lock:
+            return bool(
+                self.bridges or self.pending_bridges or self._operations
+            )
+
+    def stop_admission(self) -> None:
+        """Reject new bridge operations while shutdown drains existing work."""
+        self._closed = True
+
+    def require_open(self) -> None:
+        """Reject work after runtime shutdown starts."""
+        if self._closed:
+            raise TerminalBridgeError("terminal bridge registry is closed")
+
+    def begin_operation(self) -> asyncio.Task[Any] | None:
+        """Track one in-flight async bridge operation on the owning loop."""
+        self.require_open()
+        loop = asyncio.get_running_loop()
+        if self._loop is None:
+            self._loop = loop
+        elif self._loop is not loop:
+            raise RuntimeError(
+                "terminal bridge registry cannot span event loops"
+            )
+        task = asyncio.current_task()
+        if task is not None:
+            self._operations[task] = self._operations.get(task, 0) + 1
+        return task
+
+    def end_operation(self, task: asyncio.Task[Any] | None) -> None:
+        """Release one nested operation reference for the current task."""
+        if task is None:
+            return
+        count = self._operations.get(task, 0)
+        if count <= 1:
+            self._operations.pop(task, None)
+        else:
+            self._operations[task] = count - 1
+
+    async def aclose(self) -> None:
+        """Cancel in-flight operations, then close every registered bridge."""
+        loop = asyncio.get_running_loop()
+        if self._loop is not None and self._loop is not loop:
+            raise RuntimeError(
+                "terminal bridge registry must close on its owning event loop"
+            )
+        self.stop_admission()
+
+        current = asyncio.current_task()
+        operations = tuple(
+            task
+            for task in self._operations
+            if task is not current and not task.done()
+        )
+        for task in operations:
+            task.cancel()
+        if operations:
+            await asyncio.gather(*operations, return_exceptions=True)
+
+        with self.lock:
+            bridges = list(self.bridges.values())
+            self.bridges.clear()
+            self.pending_bridges.clear()
+            for bridge in bridges:
+                if bridge.timer is not None:
+                    bridge.timer.cancel()
+                    bridge.timer = None
+        self._operations.clear()
+
+        if bridges:
+            results = await asyncio.gather(
+                *(
+                    asyncio.to_thread(bridge.process.close_sync)
+                    for bridge in bridges
+                ),
+                return_exceptions=True,
+            )
+            errors = [
+                result
+                for result in results
+                if isinstance(result, BaseException)
+            ]
+            if errors:
+                raise RuntimeError(
+                    f"failed to close {len(errors)} terminal bridge(s)"
+                ) from errors[0]
+
+
+_TERMINAL_BRIDGE_CONTEXT: ContextVar[TerminalBridgeRegistry | None] = (
+    ContextVar("workgate_terminal_bridge_context", default=None)
+)
+
+
+@contextlib.contextmanager
+def use_terminal_bridge_registry(
+    registry: TerminalBridgeRegistry,
+) -> Generator[None]:
+    """Bind one executor-owned bridge registry to this execution context."""
+    token = _TERMINAL_BRIDGE_CONTEXT.set(registry)
+    try:
+        yield
+    finally:
+        _TERMINAL_BRIDGE_CONTEXT.reset(token)
+
+
+def _bridge_registry() -> TerminalBridgeRegistry:
+    registry = _TERMINAL_BRIDGE_CONTEXT.get()
+    if registry is None:
+        raise RuntimeError(
+            "terminal bridge registry is not configured in this execution context"
+        )
+    return registry
+
+
+def _schedule_expiry_locked(
+    registry: TerminalBridgeRegistry,
+    bridge: _Bridge,
+    delay: float | None = None,
+) -> None:
+    timer = threading.Timer(
+        max(1.0, delay if delay is not None else bridge.idle_timeout_s),
+        _expire_bridge,
+        args=(registry, bridge.bridge_id),
+    )
+    timer.daemon = True
+    bridge.timer = timer
+    timer.start()
+
+
+def _expire_bridge(registry: TerminalBridgeRegistry, bridge_id: str) -> None:
+    process: TerminalAttachment | None = None
+    with registry.lock:
+        bridge = registry.bridges.get(bridge_id)
+        if bridge is None:
+            return
+        remaining = bridge.idle_timeout_s - (
+            time.monotonic() - bridge.last_activity
+        )
+        if remaining > 0:
+            _schedule_expiry_locked(registry, bridge, remaining)
+            return
+        registry.bridges.pop(bridge_id, None)
+        process = bridge.process
+        bridge.timer = None
+    if process is not None:
+        process.close_sync()
+
+
+def _lookup_bridge(
+    registry: TerminalBridgeRegistry,
+    bridge_id: Any,
+    *,
+    touch: bool = True,
+) -> _Bridge:
+    normalized = _bridge_id(bridge_id)
+    with registry.lock:
+        bridge = registry.bridges.get(normalized)
+        if bridge is None:
+            raise TerminalBridgeNotFoundError("Terminal bridge is unavailable")
+        if touch:
+            bridge.last_activity = time.monotonic()
+        return bridge
+
+
+def _detach_bridge(
+    registry: TerminalBridgeRegistry, bridge_id: Any
+) -> _Bridge | None:
+    normalized = _bridge_id(bridge_id)
+    with registry.lock:
+        bridge = registry.bridges.pop(normalized, None)
+        if bridge is None:
+            return None
+        if bridge.timer is not None:
+            bridge.timer.cancel()
+            bridge.timer = None
+        return bridge
+
+
+async def open_terminal_bridge_execute(
+    shell_id: str,
+    cols: int = 120,
+    rows: int = 36,
+) -> dict[str, Any]:
+    """Open one raw PTY attachment to a persistent tmux shell."""
+    registry = _bridge_registry()
+    operation = registry.begin_operation()
+    try:
+        normalized_shell = _shell_id(shell_id)
+        columns, lines = _terminal_size(cols, rows)
+
+        bridge_id = secrets.token_urlsafe(32)
+        maximum = registry.max_connections
+        with registry.lock:
+            if len(registry.bridges) + len(registry.pending_bridges) >= maximum:
+                raise TerminalBridgeBusyError(
+                    "Too many active raw terminal bridges"
+                )
+            registry.pending_bridges.add(bridge_id)
+
+        process: TerminalAttachment | None = None
+        try:
+
+            async def create_process() -> TerminalAttachment:
+                return await asyncio.to_thread(
+                    terminal_attachment_factory(),
+                    normalized_shell,
+                    columns,
+                    lines,
+                )
+
+            creation_task = asyncio.create_task(create_process())
+            try:
+                process = await asyncio.shield(creation_task)
+            except asyncio.CancelledError:
+                while not creation_task.done():
+                    try:
+                        await asyncio.shield(creation_task)
+                    except asyncio.CancelledError:
+                        continue
+                if not creation_task.cancelled():
+                    with contextlib.suppress(BaseException):
+                        process = creation_task.result()
+                raise
+
+            assert process is not None
+            bridge = _Bridge(
+                bridge_id=bridge_id,
+                shell_id=normalized_shell,
+                process=process,
+                cols=columns,
+                rows=lines,
+                idle_timeout_s=registry.idle_timeout_s,
+            )
+            with registry.lock:
+                registry.pending_bridges.discard(bridge_id)
+                registry.require_open()
+                registry.bridges[bridge_id] = bridge
+                _schedule_expiry_locked(registry, bridge)
+            process = None
+            return {
+                "bridge_id": bridge_id,
+                "shell_id": normalized_shell,
+                "cols": columns,
+                "rows": lines,
+                "backend": bridge.process.backend,
+            }
+        finally:
+            with registry.lock:
+                registry.pending_bridges.discard(bridge_id)
+            if process is not None:
+                await asyncio.to_thread(process.close_sync)
+    finally:
+        registry.end_operation(operation)
+
+
+async def read_terminal_bridge_execute(
+    bridge_id: str,
+    max_bytes: int = TERMINAL_BRIDGE_MAX_CHUNK_BYTES,
+    wait_ms: int = 250,
+) -> dict[str, Any]:
+    """Read one bounded raw byte chunk from a terminal bridge."""
+    registry = _bridge_registry()
+    operation = registry.begin_operation()
+    try:
+        limit = _bounded_int(
+            max_bytes,
+            default=TERMINAL_BRIDGE_MAX_CHUNK_BYTES,
+            minimum=1,
+            maximum=TERMINAL_BRIDGE_MAX_CHUNK_BYTES,
+            label="max_bytes",
+        )
+        wait = _bounded_int(
+            wait_ms,
+            default=250,
+            minimum=0,
+            maximum=TERMINAL_BRIDGE_MAX_WAIT_MS,
+            label="wait_ms",
+        )
+        bridge = _lookup_bridge(registry, bridge_id)
+        data, eof = await asyncio.to_thread(
+            bridge.process.read_wait, limit, wait
+        )
+        if len(data) > limit:
+            raise TerminalBridgeError(
+                "Terminal bridge returned an oversized chunk"
+            )
+        if eof:
+            detached = _detach_bridge(registry, bridge.bridge_id)
+            if detached is not None:
+                await asyncio.to_thread(detached.process.close_sync)
+        return {
+            "bridge_id": bridge.bridge_id,
+            "data_b64": base64.b64encode(data).decode("ascii"),
+            "bytes": len(data),
+            "eof": bool(eof),
+        }
+    finally:
+        registry.end_operation(operation)
+
+
+async def write_terminal_bridge_execute(
+    bridge_id: str,
+    data_b64: str,
+) -> dict[str, Any]:
+    """Write one bounded raw byte chunk to a terminal bridge in order."""
+    registry = _bridge_registry()
+    operation = registry.begin_operation()
+    try:
+        data = _decode_chunk(data_b64)
+        bridge = _lookup_bridge(registry, bridge_id)
+        await asyncio.to_thread(bridge.process.write_all, data)
+        return {
+            "bridge_id": bridge.bridge_id,
+            "written_bytes": len(data),
+        }
+    finally:
+        registry.end_operation(operation)
+
+
+async def resize_terminal_bridge_execute(
+    bridge_id: str,
+    cols: int,
+    rows: int,
+) -> dict[str, Any]:
+    """Resize the PTY used by one raw terminal attachment."""
+    registry = _bridge_registry()
+    operation = registry.begin_operation()
+    try:
+        columns, lines = _terminal_size(cols, rows)
+        bridge = _lookup_bridge(registry, bridge_id)
+        resized = await asyncio.to_thread(
+            bridge.process.resize,
+            columns,
+            lines,
+        )
+        with registry.lock:
+            current = registry.bridges.get(bridge.bridge_id)
+            if current is not None:
+                current.cols = columns
+                current.rows = lines
+                current.last_activity = time.monotonic()
+        return {
+            "bridge_id": bridge.bridge_id,
+            "cols": columns,
+            "rows": lines,
+            "resized": bool(resized),
+            "backend": bridge.process.backend,
+        }
+    finally:
+        registry.end_operation(operation)
+
+
+async def close_terminal_bridge_execute(bridge_id: str) -> dict[str, Any]:
+    """Close a raw client without terminating its persistent shell."""
+    registry = _bridge_registry()
+    operation = registry.begin_operation()
+    try:
+        normalized = _bridge_id(bridge_id)
+        bridge = _detach_bridge(registry, normalized)
+        if bridge is None:
+            return {"bridge_id": normalized, "closed": False}
+        await asyncio.to_thread(bridge.process.close_sync)
+        return {"bridge_id": normalized, "closed": True}
+    finally:
+        registry.end_operation(operation)

@@ -5,8 +5,8 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
-
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.agent_bridge.service import RedactedAgentMcpError
 from workgate.control.hosted_chat.external_mcp import (
     EXTERNAL_MCP_CALL_TOOL,

@@ -36,6 +36,7 @@ GLOBAL_TRIGGERS = (
 HOSTED_CHAT_FRONTEND_PREFIXES = (
     "ui/workspace/",
     "src/workgate/hosted_chat/",
+    "packages/workgate-hosted-chat/",
     "tests/hosted_chat/",
     "tests/e2e/browser/test_hosted_chat_workspace_e2e.py",
     "scripts/install-bun-dependencies.sh",
@@ -43,6 +44,7 @@ HOSTED_CHAT_FRONTEND_PREFIXES = (
 )
 BROWSER_E2E_PREFIXES = (
     "src/workgate/ui/",
+    "packages/workgate-control/src/workgate/ui/",
     "src/workgate/browser/",
     "ui-terminal/",
     "tests/e2e/browser/",

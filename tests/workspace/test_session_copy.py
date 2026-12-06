@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from tests.support.paired import build_paired_control_harness
 
 import workgate.control.transfers.session_copy as session_copy_module
-from tests.support.paired import build_paired_control_harness
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.state import ControlSessionRecord
 from workgate.control.tool_routing import ControlToolRouter

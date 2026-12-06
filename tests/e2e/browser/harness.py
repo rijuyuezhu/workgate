@@ -22,7 +22,6 @@ from playwright.sync_api import (
     Playwright,
     expect,
 )
-
 from tests.e2e.helpers import (
     PROJECT_ROOT,
     control_env,
@@ -30,6 +29,7 @@ from tests.e2e.helpers import (
     free_tcp_port,
     provision_executor_pair,
 )
+
 from workgate.oauth.core.scopes import default_scope
 from workgate.ui.session import (
     UI_CSRF_HEADER,

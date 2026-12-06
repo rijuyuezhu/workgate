@@ -5,10 +5,10 @@ import time
 from pathlib import Path
 
 import pytest
-
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
 from workgate.config.settings import clear_settings_cache
 from workgate.jobs import managed as jobs_managed
 from workgate.jobs import persistence as job_persistence

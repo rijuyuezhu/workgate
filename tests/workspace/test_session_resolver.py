@@ -1,6 +1,6 @@
 import pytest
-
 from tests.support.sessions import build_tool_session_store
+
 from workgate.config.settings import Settings, clear_settings_cache
 from workgate.executor.tool_session import store as store_module
 from workgate.executor.tool_session.bindings import SessionBinding

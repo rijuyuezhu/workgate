@@ -5,9 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from starlette.websockets import WebSocketDisconnect
+from tests.support.paired import PairedControlHarness, build_paired_http_app
 
 import workgate.ui.http.terminals as terminal_module
-from tests.support.paired import PairedControlHarness, build_paired_http_app
 from workgate.config.settings import (
     Settings,
     clear_settings_cache,

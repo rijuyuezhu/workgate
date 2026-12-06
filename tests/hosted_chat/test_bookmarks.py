@@ -2,8 +2,8 @@
 
 import pytest
 from fastapi.testclient import TestClient
-
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.storage.bookmarks import BookmarkConflict, Bookmarks
 from workgate.hosted_chat.storage.database import SQLiteDatabase

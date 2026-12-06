@@ -3,7 +3,6 @@
 import re
 
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import BrowserHarness
 from tests.e2e.browser.scenario_files_todos_audit import (
     exercise_audit_pane_modes,

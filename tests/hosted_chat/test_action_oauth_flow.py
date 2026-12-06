@@ -6,8 +6,8 @@ import hashlib
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-
 from tests.hosted_chat.test_action_oauth_tokens import body
+
 from workgate.hosted_chat.actions import action_oauth_flow as oauth
 from workgate.hosted_chat.actions.action_effects import ActionEffects
 from workgate.hosted_chat.actions.action_spec import normalize_action_tool_name

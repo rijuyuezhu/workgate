@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate import main, supervisor
+import workgate.main as main
+import workgate.supervisor as supervisor
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Unix FD IPC")
 

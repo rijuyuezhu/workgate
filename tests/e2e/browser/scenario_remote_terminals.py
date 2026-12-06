@@ -3,7 +3,6 @@
 import time
 
 from playwright.sync_api import Page, expect
-
 from tests.e2e.browser.harness import BrowserHarness
 from tests.e2e.browser.scenario_terminals import (
     _send_terminal,

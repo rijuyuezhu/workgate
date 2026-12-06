@@ -8,19 +8,40 @@ from pathlib import Path
 from workgate.config.roles import EXECUTOR_ONLY_SETTING_NAMES
 
 _PROJECT_ROOT = Path(__file__).parents[2]
-_PACKAGE_ROOT = _PROJECT_ROOT / "src" / "workgate"
+_PACKAGE_ROOTS: tuple[Path, ...] = tuple(
+    root
+    for root in (
+        _PROJECT_ROOT / "src" / "workgate",
+        *sorted((_PROJECT_ROOT / "packages").glob("*/src/workgate")),
+    )
+    if root.is_dir()
+)
 _PACKAGE_NAME = "workgate"
 
 # Keep dependency cycles explicit. The current architecture has none.
 _ALLOWED_DEPENDENCY_CYCLES: frozenset[frozenset[str]] = frozenset()
 
 
+def _relative_package_path(path: Path) -> Path:
+    for root in _PACKAGE_ROOTS:
+        if path.is_relative_to(root):
+            return path.relative_to(root)
+    raise ValueError(f"{path} is outside configured workgate package roots")
+
+
 def _module_name(path: Path) -> str:
-    relative = path.relative_to(_PACKAGE_ROOT).with_suffix("")
+    relative = _relative_package_path(path).with_suffix("")
     parts = list(relative.parts)
     if parts[-1] == "__init__":
         parts.pop()
     return ".".join((_PACKAGE_NAME, *parts))
+
+
+def _all_package_py_files() -> list[Path]:
+    files: list[Path] = []
+    for root in _PACKAGE_ROOTS:
+        files.extend(root.rglob("*.py"))
+    return sorted(files)
 
 
 def _resolve_import_from(
@@ -48,9 +69,7 @@ def _resolve_import_from(
 
 
 def _source_modules() -> dict[str, Path]:
-    return {
-        _module_name(path): path for path in sorted(_PACKAGE_ROOT.rglob("*.py"))
-    }
+    return {_module_name(path): path for path in _all_package_py_files()}
 
 
 def _local_imports() -> set[tuple[str, str]]:
@@ -358,8 +377,19 @@ def test_control_shared_http_and_public_tools_do_not_read_executor_policy() -> (
 ):
     violations: list[tuple[str, int, str]] = []
     roots = (
-        _PACKAGE_ROOT / "control",
-        _PACKAGE_ROOT / "tools" / "registry",
+        _PROJECT_ROOT
+        / "packages"
+        / "workgate-control"
+        / "src"
+        / "workgate"
+        / "control",
+        _PROJECT_ROOT
+        / "packages"
+        / "workgate-core"
+        / "src"
+        / "workgate"
+        / "tools"
+        / "registry",
     )
     for root in roots:
         for path in sorted(root.rglob("*.py")):
@@ -432,7 +462,14 @@ def test_executor_runtime_never_imports_monolithic_settings_authority() -> None:
     """Executor code may use bootstrap helpers, but not ambient Settings authority."""
     forbidden = {"Settings", "get_settings", "configure_settings"}
     actual: list[tuple[str, str]] = []
-    root = _PACKAGE_ROOT / "executor"
+    root = (
+        _PROJECT_ROOT
+        / "packages"
+        / "workgate-executor"
+        / "src"
+        / "workgate"
+        / "executor"
+    )
     for path in sorted(root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
@@ -461,8 +498,8 @@ def test_normal_runtime_policy_does_not_read_ambient_settings() -> None:
     settings_module = f"{_PACKAGE_NAME}.config.settings"
     config_module = f"{_PACKAGE_NAME}.config"
     violations: list[str] = []
-    for path in sorted(_PACKAGE_ROOT.rglob("*.py")):
-        relative = path.relative_to(_PACKAGE_ROOT)
+    for path in _all_package_py_files():
+        relative = _relative_package_path(path)
         if relative in allowed:
             continue
         module = _module_name(path)
@@ -508,8 +545,8 @@ def test_only_control_bootstrap_installs_ambient_settings() -> None:
     }
     settings_module = f"{_PACKAGE_NAME}.config.settings"
     violations: list[str] = []
-    for path in sorted(_PACKAGE_ROOT.rglob("*.py")):
-        relative = path.relative_to(_PACKAGE_ROOT)
+    for path in _all_package_py_files():
+        relative = _relative_package_path(path)
         if relative in allowed:
             continue
         module = _module_name(path)

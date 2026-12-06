@@ -1,8 +1,8 @@
 """Regression tests for compaction status recovery (#541, #544)."""
 
 from starlette.testclient import TestClient
-
 from tests.support.paired import build_paired_control_harness
+
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app

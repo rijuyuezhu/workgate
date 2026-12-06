@@ -7,8 +7,8 @@ from io import BytesIO
 import pytest
 from mcp.types import ImageContent
 from PIL import Image
-
 from tests.executor.test_gui_service import service
+
 from workgate.executor.gui import base as gui_base
 from workgate.utils.image_types import detect_image_type
 

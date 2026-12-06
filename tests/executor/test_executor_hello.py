@@ -99,7 +99,9 @@ def test_executor_hello_advertises_gui_only_when_usable(
 
 
 def test_executor_hello_builder_does_not_import_resource_authorities() -> None:
-    source = Path("src/workgate/executor/hello.py").read_text(encoding="utf-8")
+    source = Path(
+        "packages/workgate-executor/src/workgate/executor/hello.py"
+    ).read_text(encoding="utf-8")
 
     assert "tool_session" not in source
     assert "remote_worker" not in source

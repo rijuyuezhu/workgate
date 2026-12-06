@@ -12,9 +12,6 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
-from websockets.asyncio.client import connect
-from websockets.typing import Subprotocol
-
 from tests.e2e.helpers import (
     free_tcp_port,
     isolated_xdg_env,
@@ -26,6 +23,8 @@ from tests.e2e.helpers import (
     wait_for_http_ready,
     write_yaml_config,
 )
+from websockets.asyncio.client import connect
+from websockets.typing import Subprotocol
 
 pytestmark = [pytest.mark.integration, pytest.mark.topology]
 

@@ -4,8 +4,8 @@ from dataclasses import replace
 
 import httpx
 import pytest
-
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.oauth.core.urls import resource_url

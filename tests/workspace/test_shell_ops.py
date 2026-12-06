@@ -11,9 +11,6 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 from mcp.server.mcpserver.exceptions import ToolError
-
-import workgate.control.mcp.watchdogs as mcp_watchdogs
-import workgate.executor.shell.shell as shell_ops
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
 from tests.support.responses import (
@@ -22,6 +19,9 @@ from tests.support.responses import (
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
+import workgate.control.mcp.watchdogs as mcp_watchdogs
+import workgate.executor.shell.shell as shell_ops
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app

@@ -6,8 +6,8 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
-
 from tests.control.test_control_stream_routes import _Transport
+
 from workgate.control.http.stream_routes import (
     desktop_stream_routes,
     terminal_stream_routes,

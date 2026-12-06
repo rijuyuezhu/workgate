@@ -423,7 +423,6 @@ async def test_replay_receive_delegates_after_buffered_messages():
 @pytest.mark.asyncio
 async def test_real_http_process_rejects_oversized_body(tmp_path):
     import httpx
-
     from tests.e2e.helpers import (
         free_tcp_port,
         isolated_xdg_env,

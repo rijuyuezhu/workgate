@@ -3,7 +3,7 @@
 import argparse
 from typing import Any
 
-from ..supervisor import ChildCommand, child_command, run_parent
+from workgate.supervisor import ChildCommand, child_command, run_parent
 
 
 def register_colocate_cli(subparsers: Any) -> argparse.ArgumentParser:

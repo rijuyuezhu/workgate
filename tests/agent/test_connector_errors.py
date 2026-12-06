@@ -1,10 +1,10 @@
 import asyncio
 
 import pytest
-
-import workgate.control.mcp.watchdogs as mcp_watchdogs
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
+
+import workgate.control.mcp.watchdogs as mcp_watchdogs
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.executor.dispatch import ExecutorDispatcher
 

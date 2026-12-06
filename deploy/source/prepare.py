@@ -340,11 +340,20 @@ def _asset_tree(root: Path) -> dict[str, str]:
     return result
 
 
+def _chat_assets_dir(checkout: Path) -> Path:
+    if (checkout / "src/workgate/hosted_chat").is_dir():
+        return checkout / "src/workgate/hosted_chat/workspace_assets"
+    return (
+        checkout
+        / "packages/workgate-hosted-chat/src/workgate/hosted_chat/workspace_assets"
+    )
+
+
 def _prepare_chat_assets(tag: str, checkout: Path) -> None:
     """Stage the exact official release's verified static workspace assets."""
     name = f"workgate-{tag[1:]}-py3-none-any.whl"
     source, digest = _release_asset(tag, name)
-    target = checkout / "src/workgate/hosted_chat/workspace_assets"
+    target = _chat_assets_dir(checkout)
     with tempfile.TemporaryDirectory(
         prefix=".chat-assets-", dir=checkout.parent
     ) as scratch:
@@ -626,7 +635,7 @@ def prepare(
                 )
             _prepare_chat_assets(tag, target)
             sync_args.extend(("--extra", "hosted-chat"))
-        elif (target / "src/workgate/hosted_chat/workspace_assets").is_dir():
+        elif _chat_assets_dir(target).is_dir():
             # A shared version checkout may already serve Control. Do not
             # uninstall its optional dependencies on an Executor retry.
             sync_args.extend(("--extra", "hosted-chat"))

@@ -4,8 +4,8 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.hosted_chat import native_tool_node as native
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents.agent_runtime import (

@@ -1,8 +1,8 @@
 import shutil
 
 import pytest
-
 from tests.support.sessions import build_tool_session_store
+
 from workgate import persistence
 from workgate.config import settings as settings_module
 from workgate.config.executor import resolve_executor_config

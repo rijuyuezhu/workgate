@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from tests.e2e.helpers import (
     isolated_process_env,
     isolated_xdg_env,
     provision_executor_pair,
 )
+
 from workgate.persistence import FileStateStore
 
 pytestmark = pytest.mark.skipif(

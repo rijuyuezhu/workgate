@@ -5,13 +5,13 @@ from contextvars import copy_context
 from pathlib import Path
 
 import pytest
-
-import workgate.executor.fs.files as files_ops
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
 from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
+
+import workgate.executor.fs.files as files_ops
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.executor.fs.files import (

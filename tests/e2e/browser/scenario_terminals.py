@@ -2,7 +2,6 @@ import secrets
 import time
 
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import BrowserHarness
 
 

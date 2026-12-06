@@ -15,9 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import httpx  # noqa: E402
-from websockets.asyncio.client import connect  # noqa: E402
-from websockets.typing import Subprotocol  # noqa: E402
-
 from tests.e2e.helpers import (  # noqa: E402
     free_tcp_port,
     isolated_xdg_env,
@@ -29,6 +26,8 @@ from tests.e2e.helpers import (  # noqa: E402
     wait_for_http_ready,
     write_yaml_config,
 )
+from websockets.asyncio.client import connect  # noqa: E402
+from websockets.typing import Subprotocol  # noqa: E402
 
 
 async def main() -> None:

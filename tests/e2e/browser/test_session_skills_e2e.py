@@ -2,7 +2,6 @@
 
 import pytest
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import BrowserHarness
 
 pytestmark = [pytest.mark.browser, pytest.mark.timeout(180)]

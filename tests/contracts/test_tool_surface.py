@@ -5,9 +5,9 @@ from fastapi.testclient import TestClient
 from jsonschema import validate
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent
-
 from tests.support.paired import build_paired_http_app
 from tests.support.responses import mcp_text
+
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.mcp.app import build_mcp

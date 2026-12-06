@@ -4,8 +4,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-
 from tests.hosted_chat.test_action_oauth_flow import BASE, pause, started
+
 from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app

@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 from fastapi.testclient import TestClient
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
 from workgate.oauth.protocol.token_codec import issue_access_token
