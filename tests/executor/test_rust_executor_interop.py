@@ -232,7 +232,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert isinstance(search_res.result, dict)
         matches = search_res.result["matches"]
         assert isinstance(matches, list) and len(matches) == 1
-        assert matches[0]["line"] == 2
+        first_match = matches[0]
+        assert isinstance(first_match, dict)
+        assert first_match["line"] == 2
 
         tree_res = await transport.call(
             executor_id,
@@ -243,7 +245,11 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         )
         assert tree_res.ok, tree_res
         assert isinstance(tree_res.result, dict)
-        assert tree_res.result["entries"][0]["path"] == "greeting.txt"
+        entries = tree_res.result["entries"]
+        assert isinstance(entries, list) and len(entries) >= 1
+        first_entry = entries[0]
+        assert isinstance(first_entry, dict)
+        assert first_entry["path"] == "greeting.txt"
 
         del_res = await transport.call(
             executor_id,
