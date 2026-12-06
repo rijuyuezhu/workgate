@@ -754,7 +754,7 @@ def test_top_level_packages_have_no_untracked_mutual_cycles() -> None:
     )
 
 
-_FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
+_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
     # workgate-protocol (pure Pydantic wire schemas & error contracts)
     "protocol": "workgate-protocol",
     "schemas": "workgate-protocol",
@@ -825,17 +825,17 @@ _KNOWN_SUBPACKAGE_2CYCLES: dict[str, frozenset[tuple[str, str]]] = {
 }
 
 
-def test_future_workspace_package_boundaries() -> None:
-    """Enforce zero-violation DAG boundaries for the target uv workspace split."""
-    assert set(_FUTURE_WORKSPACE_PACKAGE_MAP) == set(_MALH_LAYERS)
+def test_workspace_package_boundaries() -> None:
+    """Enforce zero-violation DAG boundaries across the six uv workspace packages."""
+    assert set(_WORKSPACE_PACKAGE_MAP) == set(_MALH_LAYERS)
     violations: list[tuple[str, str, str, str]] = []
     for importer, target in sorted(_local_imports()):
         src_pkg = _top_level_package(importer)
         dst_pkg = _top_level_package(target)
         if not src_pkg or not dst_pkg:
             continue
-        src_ws = _FUTURE_WORKSPACE_PACKAGE_MAP[src_pkg]
-        dst_ws = _FUTURE_WORKSPACE_PACKAGE_MAP[dst_pkg]
+        src_ws = _WORKSPACE_PACKAGE_MAP[src_pkg]
+        dst_ws = _WORKSPACE_PACKAGE_MAP[dst_pkg]
         if (
             src_ws != dst_ws
             and (src_ws, dst_ws) not in _ALLOWED_WORKSPACE_EDGES

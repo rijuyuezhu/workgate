@@ -33,6 +33,13 @@ gui = [
     "workgate-executor[gui]==6.0.0a1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/rijuyuezhu/workgate"
+Repository = "https://github.com/rijuyuezhu/workgate"
+
+[project.scripts]
+workgate = "workgate.main:main"
+
 [dependency-groups]
 dev = [
     "coverage[toml]>=7.15.2",
@@ -42,8 +49,8 @@ dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "pytest-timeout>=2.4.0",
-    # Exercise content policy on native CI; runtime dependency remains Control-only.
     "pytest-xdist>=3.8.0",
+    # Exercise content policy on native CI; runtime dependency remains Control-only.
     "regex>=2024.5,<2027",
     "ruff==0.17.0",
     "wheel>=0.46.3",
@@ -56,6 +63,9 @@ docs = [
 requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
 
+# ---------------------------------------------------------------------------
+# uv workspace & packaging
+# ---------------------------------------------------------------------------
 [tool.uv.workspace]
 members = ["packages/*"]
 
@@ -107,13 +117,9 @@ source-exclude = [
     "/ui/workspace/**/*.tsbuildinfo",
 ]
 
-[project.urls]
-Homepage = "https://github.com/rijuyuezhu/workgate"
-Repository = "https://github.com/rijuyuezhu/workgate"
-
-[project.scripts]
-workgate = "workgate.main:main"
-
+# ---------------------------------------------------------------------------
+# Lint, type-checking, tests, and coverage
+# ---------------------------------------------------------------------------
 [tool.ruff]
 line-length = 80
 target-version = "py314"
@@ -135,18 +141,17 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor", "workgate_chat"]
+known-first-party = [
+    "workgate",
+    "workgate_protocol",
+    "workgate_core",
+    "workgate_control",
+    "workgate_executor",
+    "workgate_chat",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [
-    "src",
-    "packages/workgate-protocol/src",
-    "packages/workgate-core/src",
-    "packages/workgate-control/src",
-    "packages/workgate-executor/src",
-    "packages/workgate-hosted-chat/src",
-]
 asyncio_mode = "auto"
 timeout = 120
 timeout_method = "thread"
@@ -162,7 +167,14 @@ parallel = true
 patch = ["subprocess"]
 relative_files = true
 sigterm = true
-source = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor", "workgate_chat"]
+source = [
+    "workgate",
+    "workgate_protocol",
+    "workgate_core",
+    "workgate_control",
+    "workgate_executor",
+    "workgate_chat",
+]
 
 [tool.coverage.paths]
 source = [
