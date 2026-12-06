@@ -5,8 +5,8 @@ from dataclasses import replace
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.app_paths import app_paths
-from workgate.config.settings import Settings
+from workgate_core.app_paths import app_paths
+from workgate_core.config.settings import Settings
 
 BASE = "https://workgate.example"
 
@@ -137,7 +137,7 @@ def test_session_skills_resolve_per_project_without_private_paths(
 def test_session_skills_requires_read_scope(monkeypatch, tmp_path):
     from fastapi import HTTPException
 
-    import workgate.ui.http.sessions as routes
+    import workgate_control.ui.http.sessions as routes
 
     workdir = tmp_path / "workdir"
     workdir.mkdir()

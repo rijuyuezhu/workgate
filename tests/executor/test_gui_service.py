@@ -10,19 +10,19 @@ from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
 
-import workgate.executor.gui.base as gui_base
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import (
+import workgate_executor.executor.gui.base as gui_base
+from workgate_control.control.mcp.app import build_mcp
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import (
     Settings,
     clear_settings_cache,
     get_settings,
 )
-from workgate.control.mcp.app import build_mcp
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
-from workgate.executor.gui.base import GuiService, GuiSnapshot
-from workgate.executor.sessions import ExecutorSessionService
-from workgate.executor.shell_service import ShellService
-from workgate.schemas.input_models.gui import GuiActionsArg
+from workgate_executor.executor.gui.base import GuiService, GuiSnapshot
+from workgate_executor.executor.sessions import ExecutorSessionService
+from workgate_executor.executor.shell_service import ShellService
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
+from workgate_protocol.schemas.input_models.gui import GuiActionsArg
 
 
 class FakeGuiBackend:
@@ -601,7 +601,7 @@ async def test_gui_state_native_content_crosses_session_executor_routing(
     backend = FakeGuiBackend()
     harness.executor.gui._backend = backend
     monkeypatch.setattr(
-        "workgate.executor.hello.gui_capability_available",
+        "workgate_executor.executor.hello.gui_capability_available",
         lambda: True,
     )
     mcp = build_mcp(runtime=harness.control)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.utils import service_logging
+from workgate_core.utils import service_logging
 
 
 def test_small_service_log_is_preserved(

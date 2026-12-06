@@ -6,14 +6,14 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.agent_bridge.skill_files import manage_skill_file
-from workgate.agent_bridge.skill_management import manage_skill
-from workgate.agent_bridge.skills import (
+from workgate_core.agent_bridge.skill_files import manage_skill_file
+from workgate_core.agent_bridge.skill_management import manage_skill
+from workgate_core.agent_bridge.skills import (
     activate_skill,
     read_agent_skill_file,
     scan_agent_skills,
 )
-from workgate.config.settings import Settings
+from workgate_core.config.settings import Settings
 
 ENTRY = "---\ndescription: Complete Skill bundle\n---\n# Instructions\n"
 
@@ -372,8 +372,8 @@ def test_reject_symlinked_config_root_and_non_utf8_file(tmp_path):
 
 
 def test_skill_file_http_rejects_missing_write_scope(tmp_path, monkeypatch):
-    from workgate.control.http import executor_admin
-    from workgate.oauth.core.context import MissingOAuthScopeError
+    from workgate_control.control.http import executor_admin
+    from workgate_control.oauth.core.context import MissingOAuthScopeError
 
     workdir = tmp_path / "workdir"
     workdir.mkdir()
@@ -449,7 +449,7 @@ def test_custom_nested_managed_root_stays_scoped(tmp_path):
 
 
 def test_auxiliary_file_scan_limit(tmp_path, monkeypatch):
-    from workgate.agent_bridge import skill_files
+    from workgate_core.agent_bridge import skill_files
 
     base = make_skill(tmp_path)
     manage_skill_file(base, "create", name="review", path="one.md", content="1")
@@ -460,7 +460,7 @@ def test_auxiliary_file_scan_limit(tmp_path, monkeypatch):
 
 
 def test_atomic_publication_never_scans_temporary_files(tmp_path, monkeypatch):
-    from workgate.agent_bridge import skill_files
+    from workgate_core.agent_bridge import skill_files
 
     base = make_skill(tmp_path)
     published = []
@@ -516,7 +516,7 @@ def test_auxiliary_fifo_get_does_not_block(tmp_path):
     script = (
         "from pathlib import Path\n"
         "import sys\n"
-        "from workgate.agent_bridge.skill_files import manage_skill_file\n"
+        "from workgate_core.agent_bridge.skill_files import manage_skill_file\n"
         "try:\n"
         "    manage_skill_file(Path(sys.argv[1]), 'get', name='review', path='stream.fifo')\n"
         "except ValueError:\n"
@@ -561,7 +561,7 @@ def test_auxiliary_update_keeps_executable_bits(tmp_path):
 
 
 def test_auxiliary_create_enforces_file_cap_before_mkdir(tmp_path, monkeypatch):
-    from workgate.agent_bridge import skill_files
+    from workgate_core.agent_bridge import skill_files
 
     base = make_skill(tmp_path)
     monkeypatch.setattr(skill_files, "MAX_AUXILIARY_FILES", 2)

@@ -11,38 +11,41 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.control import ControlConfig, resolve_control_config
-from workgate.config.settings import (
-    clear_settings_cache,
-    get_settings,
+from workgate_control.control.http.downloads import (
+    _token_fingerprint,
+    download_routes,
 )
-from workgate.control.http.downloads import _token_fingerprint, download_routes
-from workgate.control.mcp.app import build_mcp
-from workgate.control.transfers.download_snapshot import (
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.transfers.download_snapshot import (
     DownloadSnapshot,
     assert_shareable_size,
     new_staging_path,
     open_private_staging,
     snapshot_directory,
 )
-from workgate.control.transfers.download_store import backup_path
-from workgate.control.transfers.downloads import (
+from workgate_control.control.transfers.download_store import backup_path
+from workgate_control.control.transfers.downloads import (
     _list_file_links_owned,
     _register_snapshot,
     _revoke_file_link_owned,
     download_token_fingerprint,
 )
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.control_client import ExecutorControlClient
-from workgate.executor.profile import ExecutorProfile
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.executor import (
+from workgate_core.config.control import ControlConfig, resolve_control_config
+from workgate_core.config.settings import (
+    clear_settings_cache,
+    get_settings,
+)
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.control_client import ExecutorControlClient
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.executor import (
     EXECUTOR_RESULT_PATH,
     ExecutorHelloRequest,
     ExecutorResult,
     OperationError,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 
 def _reset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

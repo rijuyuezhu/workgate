@@ -1,6 +1,6 @@
 import pytest
 
-import workgate.ui.http.terminal_protocol as protocol
+import workgate_control.ui.http.terminal_protocol as protocol
 
 
 def test_terminal_argument_validation_is_bounded() -> None:

@@ -1277,7 +1277,7 @@ def test_chat_release_staging_retries_without_replacing_active_assets(
     module._prepare_chat_assets("v5.0.0a5", checkout)
     target = (
         checkout
-        / "packages/workgate-hosted-chat/src/workgate/hosted_chat/workspace_assets"
+        / "packages/workgate-hosted-chat/src/workgate_chat/hosted_chat/workspace_assets"
     )
     assert (target / "index.html").read_text() == "fixture"
     module._prepare_chat_assets("v5.0.0a5", checkout)

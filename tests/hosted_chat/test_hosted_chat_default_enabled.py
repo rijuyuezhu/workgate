@@ -1,6 +1,6 @@
 """Tests for G10 hosted_chat_enabled default True and explicit opt-out."""
 
-from workgate.config.settings import Settings
+from workgate_core.config.settings import Settings
 
 
 def test_hosted_chat_enabled_defaults_true_with_explicit_opt_out() -> None:

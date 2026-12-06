@@ -5,18 +5,18 @@ import hashlib
 
 import pytest
 
-import workgate.executor.transfers.peer_receiver as peer_module
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.executor import (
+import workgate_executor.executor.transfers.peer_receiver as peer_module
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_protocol.protocol.executor import (
     SESSION_CHANGE_WORKDIR_OP,
     SESSION_CREATE_OP,
     SESSION_TERMINATE_OP,
     ExecutorCommand,
     TrustedOverlay,
 )
-from workgate.protocol.ids import new_command_id, new_session_id
+from workgate_protocol.protocol.ids import new_command_id, new_session_id
 
 
 @pytest.mark.asyncio

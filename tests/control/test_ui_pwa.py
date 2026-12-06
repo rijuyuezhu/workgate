@@ -3,7 +3,7 @@
 from starlette.testclient import TestClient
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.control.http.app import build_http_app
+from workgate_control.control.http.app import build_http_app
 
 
 def test_control_webui_serves_manifest_and_icon_without_service_worker(

@@ -2,16 +2,16 @@
 
 import pytest
 
-from workgate.hosted_chat.conversation_titles import (
+from workgate_chat.hosted_chat.conversation_titles import (
     UNTITLED,
     clean_title,
     commit_title_update,
     generate_conversation_title,
     title_preferences,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_title_preferences_and_clean_title() -> None:

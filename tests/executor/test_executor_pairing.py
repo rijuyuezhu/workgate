@@ -3,31 +3,31 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.executor_transport import ExecutorTransport
-from workgate.control.pairing import (
+from workgate_control.control.executor_transport import ExecutorTransport
+from workgate_control.control.pairing import (
     ExecutorPairingError,
     ExecutorPairingService,
 )
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_matches,
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_executor_id
-from workgate.protocol.pairing import (
+from workgate_protocol.protocol.ids import new_executor_id
+from workgate_protocol.protocol.pairing import (
     PairApprovalRequest,
     PairDecision,
     PairingExecutorMetadata,
     PairStartRequest,
 )
-from workgate.version import __version__
 
 
 class _Clock:

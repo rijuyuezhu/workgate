@@ -2,16 +2,18 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings, clear_settings_cache
-from workgate.executor import secret_scan as secret_scan_module
-from workgate.executor.fs.files import files_config_from_executor_config
-from workgate.executor.fs.files_service import FilesService
-from workgate.executor.secret_scan import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings, clear_settings_cache
+from workgate_executor.executor import secret_scan as secret_scan_module
+from workgate_executor.executor.fs.files import (
+    files_config_from_executor_config,
+)
+from workgate_executor.executor.fs.files_service import FilesService
+from workgate_executor.executor.secret_scan import (
     SecretScanService,
     _is_placeholder_secret_match,
 )
-from workgate.executor.services import build_runtime_services
+from workgate_executor.executor.services import build_runtime_services
 
 
 def _services(tmp_path, monkeypatch):

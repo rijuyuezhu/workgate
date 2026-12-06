@@ -4,19 +4,19 @@ from dataclasses import replace
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     ToolBatchOutput,
     run_agent_loop,
 )
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelThought,
     ModelToolCall,
     ProviderConfig,
     provider_scope,
 )
-from workgate.hosted_chat.providers.provider_tool_protocols import (
+from workgate_chat.hosted_chat.providers.provider_tool_protocols import (
     native_messages,
 )
 

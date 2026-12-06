@@ -6,17 +6,19 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-import workgate.control.mcp.app as mcp_app
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import Settings, configure_settings
-from workgate.control.http.request_limits import RequestBodyLimitMiddleware
-from workgate.oauth.http.middleware import AuthMiddleware
-from workgate.persistence import FileStateStore
-from workgate.ui.session import (
+import workgate_control.control.mcp.app as mcp_app
+from workgate_control.control.http.request_limits import (
+    RequestBodyLimitMiddleware,
+)
+from workgate_control.oauth.http.middleware import AuthMiddleware
+from workgate_control.ui.session import (
     UI_SESSION_BINDING_HEADER,
     issue_ui_session,
     ui_session_cookie_name,
 )
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import Settings, configure_settings
+from workgate_core.persistence import FileStateStore
 
 
 async def _ok(request):
@@ -130,8 +132,8 @@ def test_build_mcp_http_app_does_not_restore_legacy_remote_routes():
 def test_build_mcp_http_app_uses_explicit_runtime_settings_not_ambient(
     monkeypatch, tmp_path
 ):
-    from workgate.config.control import get_control_config
-    from workgate.persistence import get_state_store
+    from workgate_core.config.control import get_control_config
+    from workgate_core.persistence import get_state_store
 
     configure_settings(
         Settings(

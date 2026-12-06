@@ -7,12 +7,12 @@ from threading import Barrier
 import pytest
 from cryptography.fernet import Fernet
 
-from workgate.hosted_chat.storage.credential_cipher import (
+from workgate_chat.hosted_chat.storage.credential_cipher import (
     CredentialCipher,
     CredentialUnavailable,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.utils.private_files import write_private_bytes
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_core.utils.private_files import write_private_bytes
 
 
 def test_restart_and_binding(tmp_path):

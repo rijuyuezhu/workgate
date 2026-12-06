@@ -4,8 +4,8 @@ import argparse
 
 import pytest
 
-from workgate.executor import cli
 from workgate.main import _build_parser
+from workgate_executor.executor import cli
 
 
 def test_setup_cli_contract_has_explicit_control_url_and_durable_paths():

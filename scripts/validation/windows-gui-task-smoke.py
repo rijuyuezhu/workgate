@@ -13,7 +13,7 @@ from pathlib import Path
 if os.name != "nt":
     raise RuntimeError("Run with Windows Python")
 
-from workgate.platform.windows_task import WindowsUserTask
+from workgate_core.platform.windows_task import WindowsUserTask
 
 
 def _run(argv):
@@ -27,7 +27,7 @@ def _desktop_probe(output: Path) -> None:
     """Create an isolated Tk window, inspect only that window, and dispose it."""
     import tkinter
 
-    from workgate.executor.gui.windows import (
+    from workgate_executor.executor.gui.windows import (
         WindowsGuiBackend,
         windows_desktop_available,
     )
@@ -207,12 +207,12 @@ def _desktop_probe(output: Path) -> None:
 
 def _assert_headless() -> None:
     """Native no-desktop contract: GUI is unavailable and never enumerates UIA."""
-    from workgate.errors import GuiUnavailableError
-    from workgate.executor.gui import gui_capability_available
-    from workgate.executor.gui.windows import (
+    from workgate_executor.executor.gui import gui_capability_available
+    from workgate_executor.executor.gui.windows import (
         WindowsGuiBackend,
         windows_desktop_available,
     )
+    from workgate_protocol.errors import GuiUnavailableError
 
     if windows_desktop_available():
         raise RuntimeError(
@@ -251,7 +251,9 @@ def main() -> None:
     if len(sys.argv) != 1 and not strict_ci:
         raise SystemExit("optional --ci for strict native desktop acceptance")
     if strict_ci:
-        from workgate.executor.gui.windows import windows_desktop_available
+        from workgate_executor.executor.gui.windows import (
+            windows_desktop_available,
+        )
 
         if not windows_desktop_available():
             _assert_headless()

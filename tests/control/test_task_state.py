@@ -5,16 +5,22 @@ import os
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ControlSessionRecord, ExecutorTrustRecord
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.protocol.credentials import (
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import (
+    ControlSessionRecord,
+    ExecutorTrustRecord,
+)
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.executor import SESSION_CREATE_OP
-from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate_protocol.protocol.executor import SESSION_CREATE_OP
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 def _configure(monkeypatch, tmp_path) -> None:
@@ -474,10 +480,11 @@ async def test_task_history_prunes_oldest_terminal_task_at_bound(
 ):
     _settings, harness = _harness(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL", 2
+        "workgate_control.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL",
+        2,
     )
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_TERMINAL_RETENTION_S", 10**9
+        "workgate_control.control.task_state._TASK_TERMINAL_RETENTION_S", 10**9
     )
     service = harness.control.task_service
 
@@ -501,10 +508,11 @@ async def test_task_retention_never_prunes_terminal_task_with_live_session(
 ):
     _settings, harness = _harness(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL", 1
+        "workgate_control.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL",
+        1,
     )
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_TERMINAL_RETENTION_S", 0
+        "workgate_control.control.task_state._TASK_TERMINAL_RETENTION_S", 0
     )
     service = harness.control.task_service
     task = await service.create_task(label="still executing")
@@ -537,10 +545,11 @@ async def test_task_prune_skips_known_live_task_without_repeated_rechecks(
         monkeypatch, tmp_path
     )
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL", 0
+        "workgate_control.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL",
+        0,
     )
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_TERMINAL_RETENTION_S", 0
+        "workgate_control.control.task_state._TASK_TERMINAL_RETENTION_S", 0
     )
     service = harness.control.task_service
     await service.cancel_task(task_id)
@@ -569,10 +578,11 @@ async def test_task_prune_rechecks_session_attached_after_fast_snapshot(
 ) -> None:
     _settings, harness = _harness(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL", 0
+        "workgate_control.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL",
+        0,
     )
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_TERMINAL_RETENTION_S", 0
+        "workgate_control.control.task_state._TASK_TERMINAL_RETENTION_S", 0
     )
     service = harness.control.task_service
     task = await service.create_task(label="to protect during prune")
@@ -612,7 +622,8 @@ async def test_task_history_limit_does_not_block_new_implicit_work(
 ):
     _settings, harness = _harness(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL", 2
+        "workgate_control.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL",
+        2,
     )
     service = harness.control.task_service
     first = await service.create_task(label="ongoing")
@@ -838,7 +849,7 @@ async def test_task_mutation_survives_audit_append_failure(
     def fail_audit(*_args, **_kwargs):
         raise RuntimeError("audit unavailable")
 
-    monkeypatch.setattr("workgate.control.task_state.audit", fail_audit)
+    monkeypatch.setattr("workgate_control.control.task_state.audit", fail_audit)
     updated = await harness.control.task_service.report_progress(
         task.task_id,
         summary="canonical write still succeeds",
@@ -871,7 +882,7 @@ async def test_task_continuation_claim_is_task_scoped_durable_and_single_owner(
 
     clock = [planned.updated_at + 901]
     monkeypatch.setattr(
-        "workgate.control.task_state.time.time", lambda: clock[0]
+        "workgate_control.control.task_state.time.time", lambda: clock[0]
     )
 
     status = await service.continuation_status(task.task_id)
@@ -936,7 +947,7 @@ async def test_task_continuation_invalidates_on_task_or_agent_activity(
     )
     clock = [planned.updated_at + 901]
     monkeypatch.setattr(
-        "workgate.control.task_state.time.time", lambda: clock[0]
+        "workgate_control.control.task_state.time.time", lambda: clock[0]
     )
 
     claimed = await service.claim_continuation(task.task_id)
@@ -977,7 +988,7 @@ async def test_task_continuation_backoff_bounds_and_terminal_plan_rules(
     )
     clock = [planned.updated_at + 901]
     monkeypatch.setattr(
-        "workgate.control.task_state.time.time", lambda: clock[0]
+        "workgate_control.control.task_state.time.time", lambda: clock[0]
     )
 
     for attempt in range(10):
@@ -1050,7 +1061,7 @@ async def test_task_continuation_expired_claim_can_be_replaced(
     )
     clock = [planned.updated_at + 901]
     monkeypatch.setattr(
-        "workgate.control.task_state.time.time", lambda: clock[0]
+        "workgate_control.control.task_state.time.time", lambda: clock[0]
     )
     old = await service.claim_continuation(task.task_id)
     assert old["claimed"] is True
@@ -1168,8 +1179,8 @@ async def test_idle_policy_respects_explicit_disable(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_idle_policy_uses_real_durable_job_states(tmp_path, monkeypatch):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1272,9 +1283,9 @@ async def test_idle_policy_custom_threshold(tmp_path, monkeypatch):
 async def test_idle_policy_audit_is_bound_to_own_control_store(
     tmp_path, monkeypatch
 ):
-    from workgate.config.role_config import get_role_config
-    from workgate.control import task_state
-    from workgate.persistence import (
+    from workgate_control.control import task_state
+    from workgate_core.config.role_config import get_role_config
+    from workgate_core.persistence import (
         FileStateStore,
         get_state_store,
         use_state_store,
@@ -1377,8 +1388,8 @@ async def test_idle_policy_requires_all_historical_sessions_retained(
 async def test_idle_policy_failed_explicit_session_create_restores_count(
     tmp_path, monkeypatch
 ):
-    from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_control.control.state import ControlSessionRecord
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1405,8 +1416,8 @@ async def test_idle_policy_failed_explicit_session_create_restores_count(
 async def test_idle_policy_does_not_discard_uncertain_session_create(
     tmp_path, monkeypatch
 ):
-    from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_control.control.state import ControlSessionRecord
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1450,7 +1461,7 @@ async def test_idle_policy_full_blockers_preserve_user_data(
 async def test_idle_policy_audit_failure_does_not_stop_following_tasks(
     tmp_path, monkeypatch, caplog
 ):
-    from workgate.control import task_state
+    from workgate_control.control import task_state
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1478,8 +1489,11 @@ async def test_idle_policy_audit_failure_does_not_stop_following_tasks(
 async def test_idle_policy_real_failed_session_start_restores_count(
     tmp_path, monkeypatch
 ):
-    from workgate.protocol.executor import ExecutorResult, OperationError
-    from workgate.protocol.ids import new_command_id
+    from workgate_protocol.protocol.executor import (
+        ExecutorResult,
+        OperationError,
+    )
+    from workgate_protocol.protocol.ids import new_command_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1510,8 +1524,8 @@ async def test_idle_policy_real_failed_session_start_restores_count(
 async def test_idle_policy_failed_session_publication_keeps_safe_overcount(
     tmp_path, monkeypatch
 ):
-    from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_control.control.state import ControlSessionRecord
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1544,8 +1558,8 @@ async def test_idle_policy_failed_session_publication_keeps_safe_overcount(
 async def test_idle_policy_failed_create_after_task_deletion_cleans_session(
     tmp_path, monkeypatch
 ):
-    from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_control.control.state import ControlSessionRecord
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1576,8 +1590,8 @@ async def test_idle_policy_failed_create_after_task_deletion_cleans_session(
 async def test_idle_policy_waits_a_full_interval_after_job_completion(
     tmp_path, monkeypatch
 ):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1614,8 +1628,8 @@ async def test_idle_policy_waits_a_full_interval_after_job_completion(
 async def test_idle_policy_uses_latest_job_activity_across_referenced_sessions(
     tmp_path, monkeypatch
 ):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1657,8 +1671,8 @@ async def test_idle_policy_uses_latest_job_activity_across_referenced_sessions(
 async def test_idle_policy_unknown_job_completion_time_is_not_assumed_idle(
     tmp_path, monkeypatch
 ):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1766,10 +1780,11 @@ async def test_active_tasks_do_not_consume_terminal_history_budget(
 ):
     _settings, harness = _harness(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL", 2
+        "workgate_control.control.task_state._TASK_HISTORY_LIMIT_PER_PRINCIPAL",
+        2,
     )
     monkeypatch.setattr(
-        "workgate.control.task_state._TASK_TERMINAL_RETENTION_S", 10**9
+        "workgate_control.control.task_state._TASK_TERMINAL_RETENTION_S", 10**9
     )
     service = harness.control.task_service
     for _ in range(4):
@@ -1782,6 +1797,6 @@ async def test_active_tasks_do_not_consume_terminal_history_budget(
 
 
 def test_idle_task_auto_block_is_opt_in_by_default():
-    from workgate.config.settings import Settings
+    from workgate_core.config.settings import Settings
 
     assert Settings.model_fields["task_idle_block_after_s"].default == 0

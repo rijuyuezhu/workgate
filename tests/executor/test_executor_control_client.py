@@ -3,14 +3,15 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from workgate.executor.control_client import (
+from workgate_core.version import __version__
+from workgate_executor.executor.control_client import (
     ExecutorControlClient,
     ExecutorControlError,
 )
-from workgate.executor.profile import ExecutorProfile
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_HEARTBEAT_PATH,
     EXECUTOR_HELLO_PATH,
     EXECUTOR_POLL_PATH,
@@ -20,8 +21,7 @@ from workgate.protocol.executor import (
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 
 def _profile() -> ExecutorProfile:
@@ -69,7 +69,8 @@ def test_executor_control_client_uses_env_proxy_only_for_https(
         return FakeHttpClient()
 
     monkeypatch.setattr(
-        "workgate.executor.control_client.httpx.AsyncClient", fake_async_client
+        "workgate_executor.executor.control_client.httpx.AsyncClient",
+        fake_async_client,
     )
 
     loopback = ExecutorProfile(

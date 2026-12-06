@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat import tokenizer
-from workgate.hosted_chat.tokenizer import count_tokens
+from workgate_chat.hosted_chat import tokenizer
+from workgate_chat.hosted_chat.tokenizer import count_tokens
 
 VECTORS = json.loads(
     (Path(__file__).parent / "fixtures/tokenizer_vectors.json").read_text(

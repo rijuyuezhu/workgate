@@ -5,18 +5,25 @@ import textwrap
 from collections import defaultdict
 from pathlib import Path
 
-from workgate.config.roles import EXECUTOR_ONLY_SETTING_NAMES
+from workgate_core.config.roles import EXECUTOR_ONLY_SETTING_NAMES
 
 _PROJECT_ROOT = Path(__file__).parents[2]
 _PACKAGE_ROOTS: tuple[Path, ...] = tuple(
     root
     for root in (
         _PROJECT_ROOT / "src" / "workgate",
-        *sorted((_PROJECT_ROOT / "packages").glob("*/src/workgate")),
+        *sorted((_PROJECT_ROOT / "packages").glob("*/src/workgate*")),
     )
     if root.is_dir()
 )
 _PACKAGE_NAME = "workgate"
+_EXPLICIT_TOP_LEVEL_PACKAGES = (
+    "workgate_protocol",
+    "workgate_core",
+    "workgate_control",
+    "workgate_executor",
+    "workgate_chat",
+)
 
 # Keep dependency cycles explicit. The current architecture has none.
 _ALLOWED_DEPENDENCY_CYCLES: frozenset[frozenset[str]] = frozenset()
@@ -87,6 +94,14 @@ def _local_imports() -> set[tuple[str, str]]:
             for target in targets:
                 if target.startswith(f"{_PACKAGE_NAME}."):
                     imports.add((importer, target))
+                else:
+                    for explicit in _EXPLICIT_TOP_LEVEL_PACKAGES:
+                        if target.startswith(f"{explicit}."):
+                            normalized = (
+                                f"{_PACKAGE_NAME}.{target[len(explicit) + 1 :]}"
+                            )
+                            imports.add((importer, normalized))
+                            break
     return imports
 
 
@@ -460,15 +475,15 @@ def test_control_builds_without_executor_or_native_terminal_dependencies(
 
         class BlockExecutorImports(importlib.abc.MetaPathFinder):
             def find_spec(self, fullname, path=None, target=None):
-                if fullname.startswith("workgate.executor"):
+                if fullname.startswith("workgate_executor.executor"):
                     raise ModuleNotFoundError(f"blocked executor dependency: {{fullname}}")
                 return None
 
         import sys
         sys.meta_path.insert(0, BlockExecutorImports())
 
-        from workgate.config.settings import Settings
-        from workgate.control.runtime import build_control_runtime
+        from workgate_core.config.settings import Settings
+        from workgate_control.control.runtime import build_control_runtime
 
         root = Path({str(tmp_path)!r})
         runtime = build_control_runtime(
@@ -618,12 +633,12 @@ def test_control_cli_imports_without_executor_dependencies() -> None:
 
         class BlockExecutorImports(importlib.abc.MetaPathFinder):
             def find_spec(self, fullname, path=None, target=None):
-                if fullname.startswith("workgate.executor"):
+                if fullname.startswith("workgate_executor.executor"):
                     raise ModuleNotFoundError(f"blocked executor dependency: {fullname}")
                 return None
 
         sys.meta_path.insert(0, BlockExecutorImports())
-        import workgate.control.cli
+        import workgate_control.control.cli
         """
     )
     completed = subprocess.run(

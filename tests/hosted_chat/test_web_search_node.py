@@ -6,28 +6,34 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
-from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
-from workgate.hosted_chat.control_host import native_tool_node as native
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.approvals.approval_claims import (
+    ApprovalClaimStore,
+)
+from workgate_chat.hosted_chat.control_host import native_tool_node as native
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelToolCall,
     ProviderConfig,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.hosted_chat.web.web_research import (
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
+from workgate_chat.hosted_chat.web.web_research import (
     WEB_SEARCH_CAPABILITY,
     web_search_requested,
 )
+from workgate_control.control.http.app import build_http_app
 
 OWNER = "local-user"
 

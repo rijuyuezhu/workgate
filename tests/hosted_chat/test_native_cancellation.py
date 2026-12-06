@@ -5,19 +5,23 @@ import time
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.executor_transport import ExecutorTransportError
-from workgate.hosted_chat.control_host.cancellation import (
+from workgate_chat.hosted_chat.control_host.cancellation import (
     sweep_native_cancellations,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.providers.provider_common import ModelToolCall
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import SESSION_TERMINATE_OP
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.providers.provider_common import ModelToolCall
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
+from workgate_control.control.executor_transport import ExecutorTransportError
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import SESSION_TERMINATE_OP
 
 SCOPES = {"shell:read", "shell:write", "shell:execute"}
 
@@ -262,7 +266,7 @@ async def test_task_cancel_does_not_stop_external_session(bound):
 async def test_reserved_session_cleanup_requires_original_binding_and_confirmed_absence(
     bound, monkeypatch
 ):
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     harness, repo = bound
     _, lease = generation(repo)

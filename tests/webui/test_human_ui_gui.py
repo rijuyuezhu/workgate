@@ -6,10 +6,10 @@ from mcp.types import CallToolResult, ImageContent
 from tests.executor.test_gui_service import FakeGuiBackend
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.errors import GuiUnavailableError
-from workgate.oauth.core.scopes import SCOPE_GUI_USE, SCOPE_SHELL_READ
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_control.oauth.core.scopes import SCOPE_GUI_USE, SCOPE_SHELL_READ
+from workgate_control.oauth.protocol.token_codec import issue_access_token
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_protocol.errors import GuiUnavailableError
 
 BASE_URL = "https://workgate.example"
 
@@ -224,7 +224,8 @@ async def test_gui_view_real_paired_executor_gui_service(tmp_path, monkeypatch):
     client, harness, session_id = await _setup(tmp_path, monkeypatch)
     # WSL test runner has no live desktop; expose a fake GUI-capable executor.
     monkeypatch.setattr(
-        "workgate.executor.hello.gui_capability_available", lambda: True
+        "workgate_executor.executor.hello.gui_capability_available",
+        lambda: True,
     )
     harness.executor.gui._backend = FakeGuiBackend()
     headers = _headers(SCOPE_GUI_USE)
@@ -403,7 +404,8 @@ async def test_gui_manual_act_uses_native_one_use_state_and_session_ownership(
 ):
     client, harness, session_id = await _setup(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        "workgate.executor.hello.gui_capability_available", lambda: True
+        "workgate_executor.executor.hello.gui_capability_available",
+        lambda: True,
     )
     backend = FakeGuiBackend()
     harness.executor.gui._backend = backend
@@ -450,7 +452,8 @@ async def test_gui_manual_stale_geometry_does_not_dispatch_input(
 ):
     client, harness, session_id = await _setup(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        "workgate.executor.hello.gui_capability_available", lambda: True
+        "workgate_executor.executor.hello.gui_capability_available",
+        lambda: True,
     )
     backend = FakeGuiBackend()
     harness.executor.gui._backend = backend

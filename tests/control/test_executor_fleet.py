@@ -5,30 +5,33 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from workgate.config.settings import Settings
-from workgate.control import executors as executor_fleet_module
-from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.mcp.app import build_mcp
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import (
+from workgate_control.control import executors as executor_fleet_module
+from workgate_control.control.executor_transport import ExecutorTransportError
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import (
     ControlSessionRecord,
     ControlState,
     ExecutorTrustRecord,
 )
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.protocol.credentials import (
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_SESSIONS,
     ExecutorHelloRequest,
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_executor_id, new_session_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 def _runtime(

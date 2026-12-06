@@ -9,8 +9,9 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.errors import (
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.path import resolve_path
+from workgate_protocol.errors import (
     PathNotFoundError,
     SessionTerminationRequestedError,
     ShellExecutableNotFoundError,
@@ -19,7 +20,6 @@ from workgate.errors import (
     syscall_path_not_found_error,
     tool_error_payload,
 )
-from workgate.executor.path import resolve_path
 
 
 def _configure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

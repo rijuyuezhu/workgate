@@ -5,22 +5,24 @@ import pytest
 from starlette.applications import Starlette
 from tests.support.sessions import build_tool_session_store
 
-import workgate.executor.transfers.transfer_http as transfer_http
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.transfers.payload_store import PayloadStore
-from workgate.control.transfers.transfer_gateway import ControlTransferGateway
-from workgate.executor.profile import ExecutorProfile
-from workgate.executor.transfers.transfer import (
+import workgate_executor.executor.transfers.transfer_http as transfer_http
+from workgate_control.control.executor_transport import ExecutorTransportError
+from workgate_control.control.transfers.payload_store import PayloadStore
+from workgate_control.control.transfers.transfer_gateway import (
+    ControlTransferGateway,
+)
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_executor.executor.transfers.transfer import (
     TransferContext,
     transfer_begin_write,
     transfer_finish_write,
     transfer_write_bytes,
 )
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 class _GatewayAuth:

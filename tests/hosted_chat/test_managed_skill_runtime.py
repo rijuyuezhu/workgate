@@ -1,16 +1,18 @@
 import pytest
 from tests.hosted_chat.test_content_filters import _policy
 
-from workgate.hosted_chat.content_filters import ContentFilterBlocked
-from workgate.hosted_chat.skills.managed_skill_files import ManagedSkillFiles
-from workgate.hosted_chat.skills.managed_skill_runtime import (
+from workgate_chat.hosted_chat.content_filters import ContentFilterBlocked
+from workgate_chat.hosted_chat.skills.managed_skill_files import (
+    ManagedSkillFiles,
+)
+from workgate_chat.hosted_chat.skills.managed_skill_runtime import (
     managed_catalog,
     managed_records,
     managed_result,
 )
-from workgate.hosted_chat.skills.managed_skills import ManagedSkills
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.skills.managed_skills import ManagedSkills
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture
@@ -112,7 +114,9 @@ def test_live_revocation_and_inheritance(state):
 
 
 def test_bounded_catalog_and_file(state, monkeypatch):
-    from workgate.hosted_chat.skills import managed_skill_runtime as runtime
+    from workgate_chat.hosted_chat.skills import (
+        managed_skill_runtime as runtime,
+    )
 
     db, repo, _, first, _, _ = state
     repo.update("alice", first, {"expectedVersion": 3, "body": "界" * 10000})
@@ -133,7 +137,9 @@ def test_bounded_catalog_and_file(state, monkeypatch):
 
 
 def test_catalog_reserves_bounded_instruction_budget(state, monkeypatch):
-    from workgate.hosted_chat.skills import managed_skill_runtime as runtime
+    from workgate_chat.hosted_chat.skills import (
+        managed_skill_runtime as runtime,
+    )
 
     db, repo, _, first, _, _ = state
     ordinary = repo.create(

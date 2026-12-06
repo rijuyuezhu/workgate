@@ -12,34 +12,34 @@ from starlette.applications import Starlette
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
 
-from workgate.agent_bridge.mcp import AgentMcpTool
-from workgate.app_paths import app_paths
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.mcp.app import (
+from workgate_control.control.mcp.app import (
     _add_public_routes_to_mcp_http_app,
     build_mcp,
 )
-from workgate.control.mcp.transport_security import (
+from workgate_control.control.mcp.transport_security import (
     transport_security_settings,
 )
-from workgate.oauth.core import service as oauth_service
-from workgate.oauth.core.client_store import client_store_path
-from workgate.oauth.core.models import AuthCode, OAuthClient
-from workgate.oauth.core.scopes import supported_scopes
-from workgate.oauth.core.service import _prune_clients, _prune_codes
-from workgate.oauth.core.state import (
+from workgate_control.oauth.core import service as oauth_service
+from workgate_control.oauth.core.client_store import client_store_path
+from workgate_control.oauth.core.models import AuthCode, OAuthClient
+from workgate_control.oauth.core.scopes import supported_scopes
+from workgate_control.oauth.core.service import _prune_clients, _prune_codes
+from workgate_control.oauth.core.state import (
     OAuthState,
     oauth_state,
     use_oauth_state,
 )
-from workgate.oauth.core.urls import resource_url
-from workgate.oauth.http.authorization import _authorize_form
-from workgate.oauth.http.responses import oauth_redirect
-from workgate.oauth.protocol.token_codec import (
+from workgate_control.oauth.core.urls import resource_url
+from workgate_control.oauth.http.authorization import _authorize_form
+from workgate_control.oauth.http.responses import oauth_redirect
+from workgate_control.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.tools.registry import agent as tools_module
+from workgate_core.agent_bridge.mcp import AgentMcpTool
+from workgate_core.app_paths import app_paths
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.tools.registry import agent as tools_module
 
 
 def _output_schema(tool: Any) -> dict[str, Any]:
@@ -1506,13 +1506,13 @@ async def test_browser_script_rejects_missing_browser_or_shell_scope() -> None:
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.config.control import resolve_control_config
-    from workgate.oauth.core.context import (
+    from workgate_control.oauth.core.context import (
         bind_oauth_claims,
         reset_oauth_claims,
     )
-    from workgate.tools.contracts import McpToolContext
-    from workgate.tools.registry.browser import BrowserToolRegistry
+    from workgate_core.config.control import resolve_control_config
+    from workgate_core.tools.contracts import McpToolContext
+    from workgate_core.tools.registry.browser import BrowserToolRegistry
 
     tool = next(
         tool

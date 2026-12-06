@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outputRoot = resolve(
   root,
-  "../packages/workgate-control/src/workgate/ui/static"
+  "../packages/workgate-control/src/workgate_control/ui/static"
 );
 const check = process.argv.includes("--check");
 const temporary = check ? resolve(root, ".build-check") : outputRoot;

@@ -6,16 +6,16 @@ import json
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.http.app import build_http_app
-from workgate.hosted_chat import http as hosted_chat
-from workgate.hosted_chat.agents.agent_resources import (
+from workgate_chat.hosted_chat import http as hosted_chat
+from workgate_chat.hosted_chat.agents.agent_resources import (
     agent_context_messages,
     context_file_ids,
     with_agent_context,
 )
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_control.control.http.app import build_http_app
 
 PREFIX = "/api/ui/chat/generations"
 
@@ -180,11 +180,13 @@ def test_reference_evidence_only_reaches_provider(tmp_path, monkeypatch):
 def test_compaction_preserves_live_reference_without_summarizing_it(
     tmp_path, monkeypatch
 ):
-    from workgate.hosted_chat.providers.provider_common import ModelFinish
-    from workgate.hosted_chat.providers.provider_profiles import (
+    from workgate_chat.hosted_chat.providers.provider_common import ModelFinish
+    from workgate_chat.hosted_chat.providers.provider_profiles import (
         ProviderRepository,
     )
-    from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
+    from workgate_chat.hosted_chat.storage.credential_cipher import (
+        CredentialCipher,
+    )
 
     runtime = runtime_for(tmp_path)
     db = provider(runtime)

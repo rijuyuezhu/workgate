@@ -2,8 +2,8 @@
 
 import sys
 
-from workgate.platform.host import HostOS
-from workgate.utils import processes
+from workgate_core.platform.host import HostOS
+from workgate_core.utils import processes
 
 
 def test_windows_venv_strips_executor_base_pythonhome(monkeypatch):

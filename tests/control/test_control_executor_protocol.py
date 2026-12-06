@@ -7,17 +7,18 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from workgate.protocol.credentials import (
+from workgate_core.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_is_trusted,
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import (
+from workgate_protocol.protocol.errors import (
     ProtocolError,
     ProtocolErrorCode,
     ProtocolErrorResponse,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     EXECUTOR_HEARTBEAT_PATH,
     EXECUTOR_HELLO_PATH,
     EXECUTOR_PAIR_POLL_PATH,
@@ -37,7 +38,7 @@ from workgate.protocol.executor import (
     SessionInventorySummary,
     ShellInventorySummary,
 )
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.ids import (
     new_command_id,
     new_device_code,
     new_executor_id,
@@ -45,7 +46,7 @@ from workgate.protocol.ids import (
     new_session_id,
     new_user_code,
 )
-from workgate.protocol.pairing import (
+from workgate_protocol.protocol.pairing import (
     PairApprovalRequest,
     PairDecision,
     PairingExecutorMetadata,
@@ -54,13 +55,12 @@ from workgate.protocol.pairing import (
     PairStartRequest,
     PairStartResponse,
 )
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobStopOutput,
     ReservedJobAttemptReceipt,
     ReservedJobCancelReceipt,
 )
-from workgate.version import __version__
 
 
 def _decoded_token_bytes(value: str, prefix: str) -> bytes:
@@ -508,8 +508,8 @@ def test_protocol_package_has_no_runtime_or_persistence_imports() -> None:
         for imported in imports:
             assert not (
                 (imported == "workgate" or imported.startswith("workgate."))
-                and imported != "workgate.protocol"
-                and not imported.startswith("workgate.protocol.")
+                and imported != "workgate_protocol.protocol"
+                and not imported.startswith("workgate_protocol.protocol.")
             ), f"{path} imports Workgate implementation dependency {imported}"
             assert not any(
                 imported == root or imported.startswith(root + ".")

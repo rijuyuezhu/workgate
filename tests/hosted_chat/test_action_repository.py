@@ -4,11 +4,15 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.actions.action_spec import normalize_action_tool_name
-from workgate.hosted_chat.actions.actions import ActionRepository
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.storage.credential_cipher import CredentialUnavailable
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.actions.action_spec import (
+    normalize_action_tool_name,
+)
+from workgate_chat.hosted_chat.actions.actions import ActionRepository
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.storage.credential_cipher import (
+    CredentialUnavailable,
+)
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def body(

@@ -6,21 +6,23 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.control.execution_context import control_execution_context
-from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.artifact_edits import (
+from workgate_chat.hosted_chat.artifact_edits import (
     ArtifactConflict,
     update_artifact,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import (
     GenerationStore,
     generation_model_history,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.oauth.core.urls import resource_url
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_control.control.execution_context import control_execution_context
+from workgate_control.control.http.app import build_http_app
+from workgate_control.oauth.core.urls import resource_url
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 
 FIRST = (
     'before 😀\n:::artifact{identifier="first"}\n```html\n<p>old</p>\n```\n:::'

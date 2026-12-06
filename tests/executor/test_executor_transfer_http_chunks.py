@@ -6,14 +6,14 @@ import httpx
 import pytest
 from tests.executor.test_executor_transfer_http import _runtime
 
-import workgate.executor.transfers.transfer_http as transfer_http
+import workgate_executor.executor.transfers.transfer_http as transfer_http
 
 
 def _source(tmp_path, *, size=8500):
     workspace, config, store, profile, payloads, gateway, app = _runtime(
         tmp_path
     )
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     session_id = str(new_session_id())
     store.create_session(session_id=session_id, workdir=workspace)

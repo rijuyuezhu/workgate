@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-import workgate.audit.payloads as payloads
-from workgate.audit.payloads import AUDIT_PAYLOAD_KEY
-from workgate.config.role_config import (
+import workgate_core.audit.payloads as payloads
+from workgate_core.audit.payloads import AUDIT_PAYLOAD_KEY
+from workgate_core.config.role_config import (
     SharedRoleConfig,
     resolve_shared_role_config,
 )
-from workgate.config.settings import Settings
-from workgate.persistence import StateLayout
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import StateLayout
 
 
 def _settings(tmp_path: Path, **overrides: Any) -> SharedRoleConfig:

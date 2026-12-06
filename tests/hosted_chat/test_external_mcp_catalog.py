@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat.control_host.external_mcp import (
+from workgate_chat.hosted_chat.control_host.external_mcp import (
     EXTERNAL_MCP_CALL_TOOL,
     EXTERNAL_MCP_READ_TOOLS,
     eligible_control_servers,
@@ -15,10 +15,14 @@ from workgate.hosted_chat.control_host.external_mcp import (
     external_mcp_definitions,
     validate_external_mcp_call,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.providers.provider_common import ModelToolCall
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.providers.provider_common import ModelToolCall
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
 
 
 def _setup(tmp_path):

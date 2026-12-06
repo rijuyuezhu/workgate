@@ -12,8 +12,8 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.platform.posix import terminal as posix_terminal
-from workgate.protocol.terminal import TerminalBridgeNotFoundError
+from workgate_core.platform.posix import terminal as posix_terminal
+from workgate_protocol.protocol.terminal import TerminalBridgeNotFoundError
 
 
 def _attach(*, alive=True, closed=False):

@@ -9,16 +9,19 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from workgate.config.control import ControlConfig
-from workgate.config.settings import Settings
-from workgate.control import plugins as control_plugins
-from workgate.control.http.shared_routes import control_http_routes
-from workgate.control.plugins import (
+from workgate_control.control import plugins as control_plugins
+from workgate_control.control.http.shared_routes import control_http_routes
+from workgate_control.control.plugins import (
     PLUGIN_ENTRY_POINT_GROUP,
     PluginRoutes,
     discover_control_plugins,
 )
-from workgate.control.runtime import ControlRuntime, build_control_runtime
+from workgate_control.control.runtime import (
+    ControlRuntime,
+    build_control_runtime,
+)
+from workgate_core.config.control import ControlConfig
+from workgate_core.config.settings import Settings
 
 
 async def _ok(_request: Request) -> PlainTextResponse:

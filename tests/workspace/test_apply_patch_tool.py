@@ -3,17 +3,20 @@ from pathlib import Path
 
 import pytest
 
-import workgate.executor.patch.envelope as patch_ops
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.patch import (
+import workgate_executor.executor.patch.envelope as patch_ops
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.patch import (
     APPLY_PATCH_PHASE_TIMEOUT_S,
     _git_apply_args,
     _run_git_apply,
     apply_patch_execute,
 )
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.tool_session.store import ToolSessionStore
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.tool_session.store import ToolSessionStore
 
 
 def test_patch_git_subprocesses_detach_stdio(
@@ -29,7 +32,9 @@ def test_patch_git_subprocesses_detach_stdio(
         return subprocess.CompletedProcess(args, 0, stdout, stderr)
 
     monkeypatch.setattr(patch_ops.subprocess, "run", fake_run)
-    monkeypatch.setattr("workgate.executor.patch.subprocess.run", fake_run)
+    monkeypatch.setattr(
+        "workgate_executor.executor.patch.subprocess.run", fake_run
+    )
 
     assert patch_ops.git_apply_prefix("git", str(tmp_path)) == "nested"
     result = _run_git_apply(["git", "apply", "patch.diff"], tmp_path)

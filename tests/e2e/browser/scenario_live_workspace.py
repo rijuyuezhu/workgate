@@ -11,7 +11,7 @@ _LIVE_WORKSPACE_HTML = (
     / "packages"
     / "workgate-control"
     / "src"
-    / "workgate"
+    / "workgate_control"
     / "control"
     / "mcp"
     / "live_workspace.html"

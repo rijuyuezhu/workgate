@@ -6,11 +6,13 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.executor.fs.files import files_config_from_executor_config
-from workgate.executor.fs.files_service import FilesService
-from workgate.executor.search.composition import build_search_service
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.fs.files import (
+    files_config_from_executor_config,
+)
+from workgate_executor.executor.fs.files_service import FilesService
+from workgate_executor.executor.search.composition import build_search_service
 
 _SESSION_COUNTER = 0
 
@@ -733,7 +735,7 @@ async def test_mcp_search_facade_returns_grounded_results(
     from tests.support.paired import build_paired_control_harness
     from tests.support.responses import mcp_structured
 
-    from workgate.control.mcp.app import build_mcp
+    from workgate_control.control.mcp.app import build_mcp
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AGENT_BRIDGE_ENABLED", "false")

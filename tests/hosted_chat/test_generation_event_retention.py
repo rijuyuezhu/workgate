@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.generations.generation_event_retention import (
+from workgate_chat.hosted_chat.generations.generation_event_retention import (
     RETENTION_SECONDS,
     compact_generation_events,
     serve_generation_event_retention,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.storage.database import DB_NAME, SQLiteDatabase
-from workgate.hosted_chat.storage.storage import _json, _now
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.storage.database import DB_NAME, SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import _json, _now
 
 
 def _seed_terminal_run(
@@ -311,7 +311,7 @@ def test_pending_delivery_keeps_tool_evidence_until_settled(
 async def test_retention_service_recovers_from_transient_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.hosted_chat.generations import (
+    from workgate_chat.hosted_chat.generations import (
         generation_event_retention as ret_mod,
     )
 

@@ -1,13 +1,13 @@
 """Tests for chat-owned logical goal continuation and stall detection (#468)."""
 
-from workgate.hosted_chat.chat_goal import (
+from workgate_chat.hosted_chat.chat_goal import (
     bind,
     bound_task,
     continuation,
     unbind,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 OWNER = "alice"
 

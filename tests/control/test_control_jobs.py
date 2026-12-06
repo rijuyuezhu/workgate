@@ -4,10 +4,10 @@ from typing import Any
 
 import pytest
 
-import workgate.control.jobs as control_jobs
-from workgate.control.jobs import ControlJobService
-from workgate.jobs.managed import ManagedJobsRuntime
-from workgate.schemas.result_models.jobs import (
+import workgate_control.control.jobs as control_jobs
+from workgate_control.control.jobs import ControlJobService
+from workgate_core.jobs.managed import ManagedJobsRuntime
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobOutput,

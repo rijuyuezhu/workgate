@@ -5,17 +5,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.providers.provider_profiles import (
+from workgate_chat.hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
     validate_connection,
 )
-from workgate.hosted_chat.storage.credential_cipher import (
+from workgate_chat.hosted_chat.storage.credential_cipher import (
     CredentialCipher,
     CredentialUnavailable,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

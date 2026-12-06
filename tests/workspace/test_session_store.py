@@ -2,15 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.tool_session.snapshots import SnapshotRepository
-from workgate.executor.tool_session.store import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.tool_session.snapshots import SnapshotRepository
+from workgate_executor.executor.tool_session.store import (
     SessionTerminationRequestedError,
     ToolSessionStore,
     UnknownAgentSessionError,
 )
-from workgate.persistence import FileStateStore
 
 
 def _session_id(index: int) -> str:
@@ -262,7 +262,8 @@ def test_multi_session_admission_validates_all_before_refreshing_any(
     second = _create(store, tmp_path, index=2)
     clock = [100.0]
     monkeypatch.setattr(
-        "workgate.executor.tool_session.store.time.time", lambda: clock[0]
+        "workgate_executor.executor.tool_session.store.time.time",
+        lambda: clock[0],
     )
     first = store.touch_session(first.session_id)
     second = store.touch_session(second.session_id)
@@ -295,7 +296,8 @@ def test_list_sessions_orders_by_latest_activity(
     store, _settings = _store(tmp_path)
     clock = [100.0]
     monkeypatch.setattr(
-        "workgate.executor.tool_session.store.time.time", lambda: clock[0]
+        "workgate_executor.executor.tool_session.store.time.time",
+        lambda: clock[0],
     )
     first = _create(store, tmp_path, index=1)
     clock[0] = 101.0
@@ -316,7 +318,8 @@ def test_snapshot_count_retention_keeps_newest_records(
     session = _create(store, tmp_path, index=1)
     clock = [100.0]
     monkeypatch.setattr(
-        "workgate.executor.tool_session.store.time.time", lambda: clock[0]
+        "workgate_executor.executor.tool_session.store.time.time",
+        lambda: clock[0],
     )
 
     first = _snapshot(store, session.session_id, "one")

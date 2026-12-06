@@ -6,18 +6,18 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_validation import (
+from workgate_chat.hosted_chat.agents.agent_validation import (
     clean_agent_config,
     sanitize_model_parameters,
 )
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.providers.provider_profiles import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.providers.provider_profiles import (
     ChannelConflict,
     ProviderRepository,
 )
-from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 def test_agent_create_update_revision_and_restore(tmp_path):
@@ -276,7 +276,7 @@ def test_pinned_authoring_oracle(fixture):
 
 
 def test_saved_graph_authoring_rebinds_self_and_preserves_revisions(tmp_path):
-    from workgate.hosted_chat.graph.graph_topology import admit_agent_graph
+    from workgate_chat.hosted_chat.graph.graph_topology import admit_agent_graph
 
     repo = AgentRepository(SQLiteDatabase(tmp_path))
     child = repo.create("alice", {"provider": "openai", "model": "child"})

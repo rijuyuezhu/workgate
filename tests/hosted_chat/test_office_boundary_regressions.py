@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
-from workgate.hosted_chat.attachments import office_preview as office
+from workgate_chat.hosted_chat.attachments import office_preview as office
 
 
 def _archive(files: dict[str, bytes]) -> bytes:

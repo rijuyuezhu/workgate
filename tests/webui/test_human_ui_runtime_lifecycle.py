@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from workgate.ui.http.live_state import build_human_ui_runtime
+from workgate_control.ui.http.live_state import build_human_ui_runtime
 
 
 @pytest.mark.asyncio

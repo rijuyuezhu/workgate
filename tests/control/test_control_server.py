@@ -3,10 +3,10 @@ import re
 import subprocess
 import sys
 
-import workgate.control.server as control_server
-import workgate.utils.runtime_logging as runtime_logging
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import Settings
+import workgate_control.control.server as control_server
+import workgate_core.utils.runtime_logging as runtime_logging
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import Settings
 
 
 def test_run_uvicorn_uses_explicit_shared_server_contract(monkeypatch):
@@ -96,16 +96,16 @@ def test_runtime_logging_reuses_existing_root_handlers(caplog):
         assert root.level == logging.WARNING
         assert workgate.level == logging.WARNING
         assert (
-            logging.getLogger("workgate.executor.connection").isEnabledFor(
-                logging.INFO
-            )
+            logging.getLogger(
+                "workgate_executor.executor.connection"
+            ).isEnabledFor(logging.INFO)
             is False
         )
         runtime_logging.configure_runtime_logging("info")
         assert workgate.level == logging.INFO
-        assert logging.getLogger("workgate.executor.connection").isEnabledFor(
-            logging.INFO
-        )
+        assert logging.getLogger(
+            "workgate_executor.executor.connection"
+        ).isEnabledFor(logging.INFO)
         runtime_logging.configure_runtime_logging("debug")
         assert workgate.level == logging.DEBUG
         assert root.level == logging.WARNING
@@ -113,7 +113,9 @@ def test_runtime_logging_reuses_existing_root_handlers(caplog):
             handler.filters.count(runtime_logging._INFO_FILTER) == 1
             for handler in existing
         )
-        logging.getLogger("workgate.executor.runtime").info("startup probe")
+        logging.getLogger("workgate_executor.executor.runtime").info(
+            "startup probe"
+        )
         assert "startup probe" in caplog.text
     finally:
         root.setLevel(previous_level)
@@ -129,9 +131,9 @@ def test_runtime_logging_emits_timestamp_level_and_module_from_fresh_process():
             sys.executable,
             "-c",
             "import logging; "
-            "from workgate.utils.runtime_logging import configure_runtime_logging; "
+            "from workgate_core.utils.runtime_logging import configure_runtime_logging; "
             "configure_runtime_logging('info'); "
-            "logging.getLogger('workgate.executor.connection').info('connected')",
+            "logging.getLogger('workgate_executor.executor.connection').info('connected')",
         ],
         check=True,
         capture_output=True,
@@ -140,7 +142,7 @@ def test_runtime_logging_emits_timestamp_level_and_module_from_fresh_process():
     assert not result.stdout
     assert re.fullmatch(
         r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{4} "
-        r"INFO workgate\.executor\.connection: connected\n",
+        r"INFO workgate_executor\.executor\.connection: connected\n",
         result.stderr,
     )
 
@@ -151,10 +153,10 @@ def test_default_info_reports_workgate_events_but_not_third_party_requests():
             sys.executable,
             "-c",
             "import logging; "
-            "from workgate.config.settings import Settings; "
-            "from workgate.utils.runtime_logging import configure_runtime_logging; "
+            "from workgate_core.config.settings import Settings; "
+            "from workgate_core.utils.runtime_logging import configure_runtime_logging; "
             "configure_runtime_logging(Settings().log_level); "
-            "logging.getLogger('workgate.executor.connection').info('connected'); "
+            "logging.getLogger('workgate_executor.executor.connection').info('connected'); "
             "logging.getLogger('httpx').setLevel(logging.INFO); "
             "logging.getLogger('httpx').info('HTTP Request: https://example.test/?token=raw-secret'); "
             "logging.getLogger('httpx').warning('retryable problem')",
@@ -163,7 +165,9 @@ def test_default_info_reports_workgate_events_but_not_third_party_requests():
         capture_output=True,
         text=True,
     )
-    assert "INFO workgate.executor.connection: connected" in result.stderr
+    assert (
+        "INFO workgate_executor.executor.connection: connected" in result.stderr
+    )
     assert "raw-secret" not in result.stderr
     assert "INFO httpx" not in result.stderr
     assert "WARNING httpx: retryable problem" in result.stderr

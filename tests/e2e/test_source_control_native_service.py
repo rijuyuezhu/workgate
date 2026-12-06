@@ -18,7 +18,7 @@ from tests.e2e.helpers import (
     provision_executor_pair,
 )
 
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "linux", reason="Linux systemd user units only"

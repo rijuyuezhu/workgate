@@ -10,22 +10,22 @@ from mcp.shared.auth import OAuthToken
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured, mcp_text
 
-from workgate.agent_bridge.auth import literal_config_mapping, oauth_status
-from workgate.agent_bridge.auth_store import AgentAuthStore
-from workgate.agent_bridge.mcp import AgentMcpClientManager, AgentMcpTool
-from workgate.agent_bridge.registry import build_agent_registry
-from workgate.agent_bridge.service import (
+from workgate_control.control import agent_bridge as control_agent_bridge_module
+from workgate_control.control.agent_bridge import ControlAgentBridgeService
+from workgate_control.control.mcp.app import build_mcp
+from workgate_core.agent_bridge.auth import literal_config_mapping, oauth_status
+from workgate_core.agent_bridge.auth_store import AgentAuthStore
+from workgate_core.agent_bridge.mcp import AgentMcpClientManager, AgentMcpTool
+from workgate_core.agent_bridge.registry import build_agent_registry
+from workgate_core.agent_bridge.service import (
     call_agent_mcp_tool_payload,
     list_agent_mcp_tools_payload,
 )
-from workgate.agent_bridge.status import registry_config_status
-from workgate.app_paths import app_paths
-from workgate.audit import get_audit_entry, query_audit
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control import agent_bridge as control_agent_bridge_module
-from workgate.control.agent_bridge import ControlAgentBridgeService
-from workgate.control.mcp.app import build_mcp
-from workgate.tools.registry import agent as tools_module
+from workgate_core.agent_bridge.status import registry_config_status
+from workgate_core.app_paths import app_paths
+from workgate_core.audit import get_audit_entry, query_audit
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.tools.registry import agent as tools_module
 
 
 class _FakeRedactionContext:
@@ -1302,7 +1302,7 @@ async def test_discovered_agent_tool_cannot_run_or_publish_when_redaction_fails(
     )
     manager.redaction_available = False
 
-    from workgate.errors import RedactedAgentMcpError
+    from workgate_protocol.errors import RedactedAgentMcpError
 
     with pytest.raises(
         RedactedAgentMcpError, match="credential redaction context unavailable"

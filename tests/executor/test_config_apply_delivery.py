@@ -5,15 +5,15 @@ from typing import Any, cast
 import pytest
 from pydantic import JsonValue
 
-from workgate import supervisor
-from workgate.config import editing, inspection
-from workgate.config.editing import ConfigEditError
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.executor import ExecutorCommand
-from workgate.protocol.ids import new_command_id
+from workgate_core import supervisor
+from workgate_core.config import editing, inspection
+from workgate_core.config.editing import ConfigEditError
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_protocol.protocol.executor import ExecutorCommand
+from workgate_protocol.protocol.ids import new_command_id
 
 
 @pytest.mark.asyncio

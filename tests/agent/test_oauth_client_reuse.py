@@ -7,16 +7,16 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
 
-from workgate.config.settings import clear_settings_cache
-from workgate.control.mcp.app import _add_public_routes_to_mcp_http_app
-from workgate.oauth.core import service as oauth_service
-from workgate.oauth.core.models import OAuthClient
-from workgate.oauth.core.requests import RegistrationRequest
-from workgate.oauth.core.state import (
+from workgate_control.control.mcp.app import _add_public_routes_to_mcp_http_app
+from workgate_control.oauth.core import service as oauth_service
+from workgate_control.oauth.core.models import OAuthClient
+from workgate_control.oauth.core.requests import RegistrationRequest
+from workgate_control.oauth.core.state import (
     build_oauth_state,
     oauth_state,
     use_oauth_state,
 )
+from workgate_core.config.settings import clear_settings_cache
 
 BASE_URL = "https://workgate.example.com"
 REDIRECT_A = "https://client.example/callback-a"

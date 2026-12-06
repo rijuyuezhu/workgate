@@ -7,23 +7,27 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.http.app import build_http_app
-from workgate.hosted_chat import http as hosted_chat
-from workgate.hosted_chat.context.compaction_store import (
+from workgate_chat.hosted_chat import http as hosted_chat
+from workgate_chat.hosted_chat.context.compaction_store import (
     commit_compaction,
     plan_compaction,
     project_compaction,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import (
     GenerationStore,
     generation_model_history,
 )
-from workgate.hosted_chat.providers.provider_common import ModelFinish
-from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
-from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.providers.provider_common import ModelFinish
+from workgate_chat.hosted_chat.providers.provider_profiles import (
+    ProviderRepository,
+)
+from workgate_chat.hosted_chat.storage.credential_cipher import CredentialCipher
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_control.control.http.app import build_http_app
 
 
 @pytest.fixture

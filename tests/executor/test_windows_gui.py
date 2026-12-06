@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-import workgate.executor.gui as gui
-from workgate.errors import GuiUnavailableError
-from workgate.executor.gui import windows
-from workgate.executor.gui.windows import WindowsGuiBackend
+import workgate_executor.executor.gui as gui
+from workgate_executor.executor.gui import windows
+from workgate_executor.executor.gui.windows import WindowsGuiBackend
+from workgate_protocol.errors import GuiUnavailableError
 
 
 class Control:

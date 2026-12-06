@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from workgate.agent_bridge.models import SkillRecord, SkillScanResult
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor import diagnostics
+from workgate_core.agent_bridge.models import SkillRecord, SkillScanResult
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor import diagnostics
 
 
 def executor_config(tmp_path):

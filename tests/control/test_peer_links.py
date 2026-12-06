@@ -12,23 +12,23 @@ from fastapi.testclient import TestClient
 from pydantic import JsonValue, TypeAdapter
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.control.state import ExecutorTrustRecord
-from workgate.executor.connection import operation_error_from_exception
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.transfers import peer_probe
-from workgate.protocol.credentials import (
+from workgate_control.control.state import ExecutorTrustRecord
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.utils.serialization import to_jsonable
+from workgate_executor.executor.connection import operation_error_from_exception
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.transfers import peer_probe
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorResult,
     TrustedOverlay,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.utils.serialization import to_jsonable
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 BASE = "https://workgate.example"
 
@@ -349,7 +349,7 @@ def test_rpc_timeout_is_explicit_and_never_success(two_executors, monkeypatch):
 def test_cached_result_becomes_stale_without_network_retest(
     two_executors, monkeypatch
 ):
-    from workgate.control.transfers import peer_links
+    from workgate_control.control.transfers import peer_links
 
     pair = two_executors
     endpoint = "/api/ui/executors/peer-link"
@@ -371,9 +371,9 @@ def test_cached_result_becomes_stale_without_network_retest(
 
 
 def test_probe_denied_without_write_scope(two_executors, monkeypatch):
-    from workgate.control.http import executor_admin
-    from workgate.oauth.core.context import MissingOAuthScopeError
-    from workgate.oauth.core.scopes import SCOPE_SHELL_WRITE
+    from workgate_control.control.http import executor_admin
+    from workgate_control.oauth.core.context import MissingOAuthScopeError
+    from workgate_control.oauth.core.scopes import SCOPE_SHELL_WRITE
 
     pair = two_executors
 
@@ -417,7 +417,7 @@ def test_last_success_becomes_stale_when_executor_offline(two_executors):
 
 
 def test_probe_timeout_clears_active_state(two_executors, monkeypatch):
-    from workgate.control.transfers import peer_links
+    from workgate_control.control.transfers import peer_links
 
     pair = two_executors
 

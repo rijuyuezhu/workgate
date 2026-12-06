@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
-from workgate.executor.gui import linux
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.gui import linux
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 WINDOW = {
     "id": "atspi:47:fingerprint",

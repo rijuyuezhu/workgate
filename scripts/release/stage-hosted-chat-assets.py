@@ -11,7 +11,7 @@ def main() -> int:
     source = workspace / "client/dist"
     target = (
         root
-        / "packages/workgate-hosted-chat/src/workgate/hosted_chat/workspace_assets"
+        / "packages/workgate-hosted-chat/src/workgate_chat/hosted_chat/workspace_assets"
     )
     required = (
         "index.html",

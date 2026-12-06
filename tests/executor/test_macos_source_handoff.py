@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.service import ExecutorServiceManager
-from workgate.executor.source import source_handoff
-from workgate.platform.host import HostOS
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.platform.host import HostOS
+from workgate_executor.executor.service import ExecutorServiceManager
+from workgate_executor.executor.source import source_handoff
 
 VERSION = "5.0.0a77"
 

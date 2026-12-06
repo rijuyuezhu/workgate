@@ -5,8 +5,8 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.platform import process as platform_process
-from workgate.platform.posix import process as posix_process
+from workgate_core.platform import process as platform_process
+from workgate_core.platform.posix import process as posix_process
 
 
 class FakeProcess:

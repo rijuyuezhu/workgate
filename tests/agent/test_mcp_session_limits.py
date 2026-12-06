@@ -4,8 +4,8 @@ import time
 
 from fastapi.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
-from workgate.control.mcp.app import build_mcp, build_mcp_http_app
+from workgate_control.control.mcp.app import build_mcp, build_mcp_http_app
+from workgate_core.config.settings import clear_settings_cache
 
 
 def _initialize_payload() -> dict[str, object]:

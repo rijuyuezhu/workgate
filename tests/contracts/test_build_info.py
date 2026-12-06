@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate import build_info
+from workgate_core import build_info
 
 
 def test_build_info_with_source_checkout(tmp_path, monkeypatch):
@@ -143,7 +143,7 @@ def test_deployment_commit_does_not_inherit_unrelated_branch(monkeypatch):
 
 
 def test_public_version_contract_does_not_include_provenance(monkeypatch):
-    from workgate.version import diagnostic_version_info, version_info
+    from workgate_core.version import diagnostic_version_info, version_info
 
     monkeypatch.setattr(build_info, "build_info", lambda: {"commit": "a" * 40})
     assert "commit" not in version_info()

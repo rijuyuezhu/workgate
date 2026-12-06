@@ -6,14 +6,17 @@ from typing import Literal
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.agent_bridge.diagnostics import manifest_diagnostics
-from workgate.config.role_config import use_role_config
-from workgate.config.settings import Settings
-from workgate.oauth.core.scopes import SCOPE_EXECUTOR_USE, SCOPE_SHELL_READ
-from workgate.oauth.core.state import OAuthState, use_oauth_state
-from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.protocol.executor import ExecutorResult
-from workgate.protocol.ids import new_command_id
+from workgate_control.oauth.core.scopes import (
+    SCOPE_EXECUTOR_USE,
+    SCOPE_SHELL_READ,
+)
+from workgate_control.oauth.core.state import OAuthState, use_oauth_state
+from workgate_control.oauth.protocol.token_codec import issue_access_token
+from workgate_core.agent_bridge.diagnostics import manifest_diagnostics
+from workgate_core.config.role_config import use_role_config
+from workgate_core.config.settings import Settings
+from workgate_protocol.protocol.executor import ExecutorResult
+from workgate_protocol.protocol.ids import new_command_id
 
 BASE = "https://workgate.example"
 

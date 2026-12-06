@@ -1,7 +1,7 @@
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import (
     Settings,
     initialize_runtime_directories,
     load_settings,
@@ -431,7 +431,7 @@ def test_subprocess_env_filters_normalize_edge_cases():
 def test_control_execution_session_limit_is_nullable_and_unlimited_by_default(
     tmp_path,
 ):
-    from workgate.config.control import resolve_control_config
+    from workgate_core.config.control import resolve_control_config
 
     assert Settings().max_agent_sessions is None
     assert Settings(max_agent_sessions=None).max_agent_sessions is None

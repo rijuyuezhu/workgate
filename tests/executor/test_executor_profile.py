@@ -3,15 +3,15 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from workgate.executor.profile import (
+from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.profile import (
     ExecutorAlreadyRunningError,
     ExecutorProfile,
     ExecutorProfileStore,
     executor_run_lock,
 )
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 def _store(tmp_path: Path) -> FileStateStore:

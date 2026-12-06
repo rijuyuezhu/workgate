@@ -3,19 +3,19 @@ import shutil
 import pytest
 from tests.support.sessions import build_tool_session_store
 
-from workgate import persistence
-from workgate.config import settings as settings_module
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.executor.search import service as search_service_module
-from workgate.executor.search.composition import (
+from workgate_core import persistence
+from workgate_core.config import settings as settings_module
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.search import service as search_service_module
+from workgate_executor.executor.search.composition import (
     build_local_search_runner,
     build_search_service,
 )
-from workgate.executor.search.service import SearchRequest
-from workgate.executor.tool_session import store as store_module
-from workgate.executor.tool_session.bindings import SessionBinding
-from workgate.schemas.result_models.search import (
+from workgate_executor.executor.search.service import SearchRequest
+from workgate_executor.executor.tool_session import store as store_module
+from workgate_executor.executor.tool_session.bindings import SessionBinding
+from workgate_protocol.schemas.result_models.search import (
     GrepMatch,
 )
 

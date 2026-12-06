@@ -2,12 +2,12 @@ import importlib
 
 import pytest
 
-from workgate.control.transfers.object_store_transfer import (
+from workgate_control.control.transfers.object_store_transfer import (
     ObjectStoreDependencyError,
     ObjectStoreRouteUnavailable,
     S3ObjectTransferService,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 
 
 class _FakeS3:

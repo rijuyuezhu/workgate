@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from workgate.hosted_chat.web import web_render as render
-from workgate.hosted_chat.web.web_research import WebResearchError
+from workgate_chat.hosted_chat.web import web_render as render
+from workgate_chat.hosted_chat.web.web_research import WebResearchError
 
 if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
     _BROWSER_CACHE = os.environ["PLAYWRIGHT_BROWSERS_PATH"]

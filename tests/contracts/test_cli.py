@@ -5,29 +5,33 @@ import textwrap
 import pytest
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
-import workgate.agent_bridge.cli as agent_cli
 import workgate.colocate.cli as colocate_cli
-import workgate.config.settings as settings_module
-import workgate.control.cli as server_cli
-import workgate.executor.cli as executor_cli
-import workgate.executor.jobs.cli as jobs_cli
 import workgate.main as cli
-from workgate.agent_bridge.auth_store import AgentAuthStore
-from workgate.app_paths import AppPaths, app_paths
-from workgate.config.executor import ExecutorConfig
-from workgate.config.roles import (
+import workgate_control.control.cli as server_cli
+import workgate_core.agent_bridge.cli as agent_cli
+import workgate_core.config.settings as settings_module
+import workgate_executor.executor.cli as executor_cli
+import workgate_executor.executor.jobs.cli as jobs_cli
+from workgate_core.agent_bridge.auth_store import AgentAuthStore
+from workgate_core.app_paths import AppPaths, app_paths
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.config.roles import (
     CONTROL_SETTING_NAMES,
     EXECUTOR_ONLY_SETTING_NAMES,
     EXECUTOR_SETTING_NAMES,
     SHARED_SETTING_NAMES,
 )
-from workgate.config.settings import LoadedConfigFile, Settings, load_settings
-from workgate.config.surface import (
+from workgate_core.config.settings import (
+    LoadedConfigFile,
+    Settings,
+    load_settings,
+)
+from workgate_core.config.surface import (
     SETTING_SPECS,
     cli_overrides_from_args,
     register_setting_cli_args,
 )
-from workgate.version import __version__
+from workgate_core.version import __version__
 
 
 def _command_parser(name: str) -> argparse.ArgumentParser:
@@ -230,7 +234,7 @@ def test_agent_bridge_cli_exposes_only_credential_settings():
 
 
 def test_resolved_control_config_matches_explicit_role_surface():
-    from workgate.config.control import ControlConfig
+    from workgate_core.config.control import ControlConfig
 
     derived_control_fields = {
         "resolved_base_url",
@@ -296,7 +300,7 @@ def test_executor_cli_exposes_action_owned_settings():
 def test_narrow_cli_rejects_unowned_flags_but_keeps_service_settings(
     tmp_path, monkeypatch
 ):
-    from workgate.config.cli import settings_from_args
+    from workgate_core.config.cli import settings_from_args
 
     parser = cli._build_parser()
     for args in (
@@ -334,7 +338,7 @@ def test_narrow_cli_rejects_unowned_flags_but_keeps_service_settings(
 def test_role_cli_loading_does_not_import_foreign_config_values(
     tmp_path, monkeypatch
 ):
-    from workgate.config.cli import settings_from_args
+    from workgate_core.config.cli import settings_from_args
 
     config = tmp_path / "config.yaml"
     workspace = tmp_path / "executor-workspace"
@@ -375,7 +379,7 @@ def test_role_cli_loading_does_not_import_foreign_config_values(
 
 
 def test_executor_cli_parses_subprocess_env_filters():
-    from workgate.config.cli import settings_from_args
+    from workgate_core.config.cli import settings_from_args
 
     args = cli._build_parser().parse_args(
         [
@@ -394,7 +398,7 @@ def test_executor_cli_parses_subprocess_env_filters():
 
 
 def test_cli_numeric_overrides_use_settings_validation():
-    from workgate.config.cli import settings_from_args
+    from workgate_core.config.cli import settings_from_args
 
     args = cli._build_parser().parse_args(
         ["control", "--mcp-max-sessions", "0"]
@@ -407,7 +411,7 @@ def test_cli_numeric_overrides_use_settings_validation():
 def test_control_and_executor_discover_distinct_default_yaml_files(
     tmp_path, monkeypatch
 ):
-    from workgate.config.cli import settings_from_args
+    from workgate_core.config.cli import settings_from_args
 
     workgate_config = tmp_path / "config"
     paths = AppPaths(
@@ -453,7 +457,7 @@ def test_control_and_executor_discover_distinct_default_yaml_files(
 
 
 def test_workgate_config_overrides_executor_default_yaml(tmp_path, monkeypatch):
-    from workgate.config.cli import settings_from_args
+    from workgate_core.config.cli import settings_from_args
 
     config_home = tmp_path / "config-home"
     workgate_config = config_home / "workgate"
@@ -497,7 +501,7 @@ def test_version_subcommand_prints_package_version(capsys):
 def test_package_version_falls_back_to_workgate_core_and_source(monkeypatch):
     import importlib.metadata as importlib_metadata
 
-    from workgate import version as version_module
+    from workgate_core import version as version_module
 
     def only_core(name: str) -> str:
         if name == "workgate-core":

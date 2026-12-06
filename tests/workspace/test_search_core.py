@@ -1,7 +1,7 @@
 from dataclasses import fields
 from pathlib import Path
 
-from workgate.executor.search.core import (
+from workgate_executor.executor.search.core import (
     ParsedSearchMatch,
     SearchConfig,
     SearchDisplayWindow,

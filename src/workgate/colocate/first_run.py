@@ -9,10 +9,10 @@ import time
 from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
 
-from workgate.app_paths import app_paths
-from workgate.config.control import CONTROL_SETTING_NAMES
-from workgate.config.settings import load_settings
-from workgate.platform.process import noninteractive_creationflags
+from workgate_core.app_paths import app_paths
+from workgate_core.config.control import CONTROL_SETTING_NAMES
+from workgate_core.config.settings import load_settings
+from workgate_core.platform.process import noninteractive_creationflags
 
 _READY_TIMEOUT_S = 45
 
@@ -124,11 +124,11 @@ def _connect(args: argparse.Namespace, url: str) -> None:
 
 def _reject_existing_services(args: argparse.Namespace) -> None:
     """Do not install another role alongside existing native services."""
-    from workgate.config.executor import (
+    from workgate_core.config.executor import (
         EXECUTOR_SETTING_NAMES,
         resolve_executor_config,
     )
-    from workgate.executor.service import ExecutorServiceManager
+    from workgate_executor.executor.service import ExecutorServiceManager
 
     from . import service as colocate_service
 

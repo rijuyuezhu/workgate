@@ -1,6 +1,6 @@
 import pytest
 
-from workgate.tools.mcp_text import render_tool_text
+from workgate_core.tools.mcp_text import render_tool_text
 
 
 @pytest.mark.parametrize(

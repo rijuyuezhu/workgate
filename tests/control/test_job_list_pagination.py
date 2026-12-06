@@ -6,8 +6,8 @@ from typing import Any
 import pytest
 from tests.control.test_control_jobs import FakeSessions, _job, _service
 
-import workgate.control.jobs as control_jobs
-from workgate.schemas.result_models.jobs import (
+import workgate_control.control.jobs as control_jobs
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobOutput,
@@ -262,7 +262,7 @@ async def test_paired_mcp_job_list_page_and_poll_full_details(
     from tests.support.paired import build_paired_mcp
     from tests.support.responses import mcp_structured, python_shell_command
 
-    from workgate.config.settings import clear_settings_cache, get_settings
+    from workgate_core.config.settings import clear_settings_cache, get_settings
 
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))

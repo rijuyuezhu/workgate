@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.events import event_source_keys as keys
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.events import event_source_keys as keys
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def test_source_key_lifecycle_and_pending_revocation(tmp_path):

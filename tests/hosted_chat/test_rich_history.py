@@ -4,18 +4,20 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.context.compaction_store import (
+from workgate_chat.hosted_chat.context.compaction_store import (
     commit_compaction,
     plan_compaction,
     project_compaction,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import (
     GenerationStore,
     generation_model_history,
     generation_text_history,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.fixture

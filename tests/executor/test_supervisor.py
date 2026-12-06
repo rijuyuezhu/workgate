@@ -14,15 +14,15 @@ from pathlib import Path
 import pytest
 
 import workgate.main as main
-import workgate.supervisor as supervisor
+import workgate_core.supervisor as supervisor
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Unix FD IPC")
 
 ROOT = Path(__file__).resolve().parents[2]
 PARENT_CODE = """\
 import json,sys
-from workgate.supervisor import ChildCommand,supervise
-import os, workgate.supervisor as supervisor
+from workgate_core.supervisor import ChildCommand,supervise
+import os, workgate_core.supervisor as supervisor
 if os.environ.get('SUPERVISOR_SHORT_APPLY'): supervisor._APPLY_TIMEOUT_SECONDS = 1
 if os.environ.get('SUPERVISOR_HOLD_CHILD_SPAWN'):
     import subprocess,time
@@ -40,7 +40,7 @@ raise SystemExit(supervise([ChildCommand(role,tuple(argv)) for role,argv in role
 CHILD_CODE = """\
 import os,sys,time,signal,hashlib
 from pathlib import Path
-from workgate.supervisor import is_child,request_restart,notify_config_selected,notify_ready,restart_status
+from workgate_core.supervisor import is_child,request_restart,notify_config_selected,notify_ready,restart_status
 record,config,role,behavior=map(str,sys.argv[1:5])
 if not is_child(): raise SystemExit(26)
 if behavior == 'ignore-term': signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -220,7 +220,7 @@ def test_one_parent_restarts_only_child_with_original_env_and_new_file(
         assert rows[1][3:] == ["parent-startup", "second"]
     finally:
         stderr = _shutdown(process)
-    assert "WARNING workgate.supervisor" not in stderr
+    assert "WARNING workgate_core.supervisor" not in stderr
     for row in rows:
         _pid_gone(int(row[1]))
 
@@ -252,7 +252,7 @@ def test_unexpected_child_exit_stops_sibling_without_restart_loop(tmp_path):
     stdout, stderr = process.communicate(timeout=12)
     assert process.returncode == 7, (stdout, stderr)
     assert (
-        "WARNING workgate.supervisor: supervisor child control exited unexpectedly (code=7)"
+        "WARNING workgate_core.supervisor: supervisor child control exited unexpectedly (code=7)"
         in stderr
     )
     rows = _lines(record, 1)
@@ -448,7 +448,7 @@ def test_apply_failure_restores_healthy_child_config_not_last_backup(tmp_path):
 
 
 def test_rollback_refuses_to_overwrite_newer_concurrent_file(tmp_path):
-    from workgate.supervisor import _GoodFile, _restore_good
+    from workgate_core.supervisor import _GoodFile, _restore_good
 
     config = tmp_path / "config.yaml"
     config.write_text("changed again")

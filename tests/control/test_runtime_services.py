@@ -1,22 +1,28 @@
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.control.runtime import build_control_runtime
-from workgate.control.transfers.session_copy import SESSION_COPY_MANAGED_KIND
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.services import build_runtime_services
-from workgate.jobs.managed import (
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.transfers.session_copy import (
+    SESSION_COPY_MANAGED_KIND,
+)
+from workgate_control.oauth.core.state import (
+    OAuthState,
+    oauth_state,
+    use_oauth_state,
+)
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_runtime,
     use_managed_jobs_runtime,
 )
-from workgate.oauth.core.state import OAuthState, oauth_state, use_oauth_state
-from workgate.persistence import (
+from workgate_core.persistence import (
     FileStateStore,
     get_state_store,
     use_state_store,
 )
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.services import build_runtime_services
 
 
 def _outer_services(tmp_path):
@@ -425,8 +431,8 @@ async def test_control_shutdown_drains_generation_drivers_before_native_services
 ):
     import asyncio
 
-    from workgate.hosted_chat.control_plugin import HostedChatControlPlugin
-    from workgate.hosted_chat.plugin_state import generation_supervisor
+    from workgate_chat.hosted_chat.control_plugin import HostedChatControlPlugin
+    from workgate_chat.hosted_chat.plugin_state import generation_supervisor
 
     runtime = build_control_runtime(
         Settings(

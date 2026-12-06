@@ -4,12 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.config import inspection
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.executor import ExecutorCommand
-from workgate.protocol.ids import new_command_id, new_session_id
+from workgate_core.config import inspection
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_protocol.protocol.executor import ExecutorCommand
+from workgate_protocol.protocol.ids import new_command_id, new_session_id
 
 
 @pytest.mark.asyncio
@@ -64,8 +64,8 @@ async def test_config_inspect_protocol_has_no_session_or_arguments(
 async def test_config_save_rpc_rejects_wrong_args_and_returns_safe_conflict(
     tmp_path, monkeypatch
 ):
-    from workgate.config import editing
-    from workgate.config.editing import ConfigEditError
+    from workgate_core.config import editing
+    from workgate_core.config.editing import ConfigEditError
 
     runtime = build_executor_runtime(
         resolve_executor_config(

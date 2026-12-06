@@ -12,12 +12,12 @@ from mcp.shared.auth import (
     OAuthToken,
 )
 
-import workgate.agent_bridge.cli as agent_cli
-from workgate.agent_bridge.auth import build_stored_oauth_provider
-from workgate.agent_bridge.auth_store import AgentAuthStore
-from workgate.agent_bridge.cli import revoke_stored_oauth
-from workgate.agent_bridge.models import AgentMcpServerConfig
-from workgate.utils.private_files import atomic_write_private_text
+import workgate_core.agent_bridge.cli as agent_cli
+from workgate_core.agent_bridge.auth import build_stored_oauth_provider
+from workgate_core.agent_bridge.auth_store import AgentAuthStore
+from workgate_core.agent_bridge.cli import revoke_stored_oauth
+from workgate_core.agent_bridge.models import AgentMcpServerConfig
+from workgate_core.utils.private_files import atomic_write_private_text
 
 _SERVER_URL = "https://mcp.test/mcp"
 _AUTH_URL = "https://auth.test"

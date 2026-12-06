@@ -2,15 +2,15 @@ import json
 
 import pytest
 
-from workgate.agent_bridge.models import (
+from workgate_core.agent_bridge.models import (
     AgentBridgeManifest,
     AgentMcpServerConfig,
     AgentSecretReference,
 )
-from workgate.agent_bridge.redaction import _redact_text, redact_mapping
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.app_paths import app_paths
-from workgate.config.settings import (
+from workgate_core.agent_bridge.redaction import _redact_text, redact_mapping
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.app_paths import app_paths
+from workgate_core.config.settings import (
     AGENT_AUTH_STATE_DIR_NAME,
     AUDIT_LOG_STATE_DIR_NAME,
     clear_settings_cache,

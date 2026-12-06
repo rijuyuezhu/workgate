@@ -2,8 +2,8 @@
 
 import pytest
 
-import workgate.utils.processes as processes
-from workgate.platform.host import HostOS
+import workgate_core.utils.processes as processes
+from workgate_core.platform.host import HostOS
 
 
 @pytest.mark.parametrize(

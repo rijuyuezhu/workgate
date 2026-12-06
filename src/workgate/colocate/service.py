@@ -7,16 +7,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-from workgate.app_paths import app_paths, ensure_private_directory
-from workgate.config.control import CONTROL_SETTING_NAMES
-from workgate.config.executor import EXECUTOR_SETTING_NAMES
-from workgate.config.settings import load_settings
-from workgate.executor.profile import ExecutorProfileStore
-from workgate.persistence import FileStateStore
-from workgate.platform.process import noninteractive_creationflags
-from workgate.platform.windows_task import WindowsUserTask
-from workgate.utils.private_files import atomic_write_private_text
-from workgate.utils.systemd import systemd_quote, systemd_user_unit_path
+from workgate_core.app_paths import app_paths, ensure_private_directory
+from workgate_core.config.control import CONTROL_SETTING_NAMES
+from workgate_core.config.executor import EXECUTOR_SETTING_NAMES
+from workgate_core.config.settings import load_settings
+from workgate_core.persistence import FileStateStore
+from workgate_core.platform.process import noninteractive_creationflags
+from workgate_core.platform.windows_task import WindowsUserTask
+from workgate_core.utils.private_files import atomic_write_private_text
+from workgate_core.utils.systemd import systemd_quote, systemd_user_unit_path
+from workgate_executor.executor.profile import ExecutorProfileStore
 
 _SERVICE_NAME = "workgate-colocate.service"
 _MANAGED_HEADER = "# Managed by workgate colocate install-service"
@@ -179,7 +179,7 @@ def install_colocate_service(args: argparse.Namespace) -> None:
             f"with open({str(log_path)!r}, 'a+', encoding='utf-8', buffering=1) as log:\n"
             "    with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):\n"
             "        try:\n"
-            "            from workgate.utils.service_logging import compact_service_log\n"
+            "            from workgate_core.utils.service_logging import compact_service_log\n"
             "            compact_service_log(log)\n"
             "            from workgate.main import main\n"
             f"            main({colocate_args!r})\n"

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.hosted_chat.graph.graph_topology import (
+from workgate_chat.hosted_chat.graph.graph_topology import (
     GraphTopology,
     admit_agent_graph,
 )
@@ -141,8 +141,8 @@ def test_owned_admission_rejects_malformed_graph_before_repository_lookup(
 
 
 def test_owned_admission_uses_actual_agent_repository(tmp_path):
-    from workgate.hosted_chat.agents.agents import AgentRepository
-    from workgate.hosted_chat.storage.database import SQLiteDatabase
+    from workgate_chat.hosted_chat.agents.agents import AgentRepository
+    from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
     repository = AgentRepository(SQLiteDatabase(tmp_path))
     parent, child = [

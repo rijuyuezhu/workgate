@@ -9,12 +9,12 @@ from tests.workspace.test_session_copy import (
     _ObjectStoreStub,
 )
 
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorResult,
     OperationError,
     TrustedOverlay,
 )
-from workgate.protocol.ids import new_command_id
+from workgate_protocol.protocol.ids import new_command_id
 
 
 def _setup_peer(
@@ -375,7 +375,7 @@ async def test_peer_verification_failure_reconciles_before_fallback(tmp_path):
 
 @pytest.mark.asyncio
 async def test_unavailable_peer_then_object_store_then_control(tmp_path):
-    from workgate.control.transfers.object_store_transfer import (
+    from workgate_control.control.transfers.object_store_transfer import (
         ObjectStoreRouteUnavailable,
     )
 

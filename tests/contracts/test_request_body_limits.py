@@ -9,17 +9,17 @@ from starlette.routing import Route
 from starlette.testclient import TestClient
 from starlette.types import ASGIApp, Message, Scope
 
-import workgate.control.http.request_limits as request_limit_module
-from workgate.config.settings import (
+import workgate_control.control.http.request_limits as request_limit_module
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.http.request_limits import (
+    RequestBodyLimitMiddleware,
+)
+from workgate_control.control.mcp.app import build_mcp_http_app
+from workgate_core.config.settings import (
     Settings,
     clear_settings_cache,
     configure_settings,
 )
-from workgate.control.http.app import build_http_app
-from workgate.control.http.request_limits import (
-    RequestBodyLimitMiddleware,
-)
-from workgate.control.mcp.app import build_mcp_http_app
 
 
 @pytest.fixture(autouse=True)

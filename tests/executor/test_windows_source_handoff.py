@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.service import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.platform.host import HostOS
+from workgate_core.platform.windows_task import _literal
+from workgate_core.supervisor import PARENT_FD_ENV
+from workgate_executor.executor.service import (
     ExecutorServiceManager,
     UnsupportedExecutorServiceError,
 )
-from workgate.executor.source import source_handoff
-from workgate.platform.host import HostOS
-from workgate.platform.windows_task import _literal
-from workgate.supervisor import PARENT_FD_ENV
+from workgate_executor.executor.source import source_handoff
 
 VERSION = "5.0.0a77"
 
@@ -24,7 +24,7 @@ VERSION = "5.0.0a77"
 def windows_host(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(source_handoff, "host_os", lambda: HostOS.WINDOWS)
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda name: "powershell.exe",
     )
     for key in tuple(os.environ):

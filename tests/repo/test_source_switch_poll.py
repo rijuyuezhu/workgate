@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor import connection_status
-from workgate.executor.connection_status import ExecutorConnectionStatusStore
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
+from workgate_executor.executor import connection_status
+from workgate_executor.executor.connection_status import (
+    ExecutorConnectionStatusStore,
+)
 
 
 @pytest.fixture

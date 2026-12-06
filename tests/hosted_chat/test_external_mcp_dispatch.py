@@ -7,32 +7,38 @@ from types import SimpleNamespace
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.agent_bridge.service import RedactedAgentMcpError
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     AgentSuspended,
 )
-from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
-from workgate.hosted_chat.control_host.external_mcp import (
+from workgate_chat.hosted_chat.approvals.approval_claims import (
+    ApprovalClaimStore,
+)
+from workgate_chat.hosted_chat.control_host.external_mcp import (
     EXTERNAL_MCP_CALL_TOOL,
     EXTERNAL_MCP_READ_TOOLS,
     authorize_external_mcp_receipt,
     execute_external_mcp_call,
 )
-from workgate.hosted_chat.control_host.native_tool_node import (
+from workgate_chat.hosted_chat.control_host.native_tool_node import (
     NativeLoopToolNode,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelToolCall,
     ProviderConfig,
 )
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.schemas.result_models.agent import CallAgentMcpToolOutput
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
+from workgate_core.agent_bridge.service import RedactedAgentMcpError
+from workgate_protocol.schemas.result_models.agent import CallAgentMcpToolOutput
 
 OWNER = "local-user"
 EXEC_SCOPES = {"shell:read", "shell:write", "shell:execute"}

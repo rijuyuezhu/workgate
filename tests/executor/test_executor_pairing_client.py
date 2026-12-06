@@ -4,27 +4,30 @@ from pathlib import Path
 import httpx
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.control_client import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.control_client import (
     ExecutorControlClient,
     ExecutorControlError,
 )
-from workgate.executor.pairing import (
+from workgate_executor.executor.pairing import (
     ExecutorPairingClient,
     persist_profile_and_validate,
     wait_for_pairing,
 )
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.errors import ProtocolError, ProtocolErrorCode
-from workgate.protocol.ids import (
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
+from workgate_protocol.protocol.ids import (
     new_device_code,
     new_executor_id,
     new_user_code,
 )
-from workgate.protocol.pairing import (
+from workgate_protocol.protocol.pairing import (
     PairPollSuccess,
     PairStartRequest,
     PairStartResponse,

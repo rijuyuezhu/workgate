@@ -8,8 +8,8 @@ def _reset_managed_deferred_sequence(job_recovery) -> None:
 
 @pytest.fixture
 async def managed_jobs_runtime_owner():
-    from workgate.jobs import recovery as job_recovery
-    from workgate.jobs.managed import (
+    from workgate_core.jobs import recovery as job_recovery
+    from workgate_core.jobs.managed import (
         ManagedJobsRuntime,
         use_managed_jobs_runtime,
     )

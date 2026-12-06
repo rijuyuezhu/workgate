@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.attachments.attachment_uploads import (
+from workgate_chat.hosted_chat.attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     publish_attachment,
     recover_attachment_uploads,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 async def chunks(*values):

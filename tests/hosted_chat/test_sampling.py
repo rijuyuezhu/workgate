@@ -2,7 +2,7 @@
 
 import pytest
 
-from workgate.hosted_chat.providers.sampling import (
+from workgate_chat.hosted_chat.providers.sampling import (
     merge_sampling,
     validate_channel_sampling,
     validate_sampling,

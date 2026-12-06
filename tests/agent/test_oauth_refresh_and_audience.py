@@ -9,15 +9,18 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
-from workgate.oauth.core import refresh_store
-from workgate.oauth.core.state import build_oauth_state, use_oauth_state
-from workgate.oauth.core.urls import canonical_resource, resource_aliases
-from workgate.oauth.http.routes import oauth_public_routes
-from workgate.oauth.protocol.token_codec import (
+from workgate_control.oauth.core import refresh_store
+from workgate_control.oauth.core.state import build_oauth_state, use_oauth_state
+from workgate_control.oauth.core.urls import (
+    canonical_resource,
+    resource_aliases,
+)
+from workgate_control.oauth.http.routes import oauth_public_routes
+from workgate_control.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
+from workgate_core.config.settings import clear_settings_cache
 
 
 def _s256_challenge(verifier: str) -> str:
@@ -398,8 +401,8 @@ def test_oauth_revoke_endpoint_and_capacity_limit(
 def test_token_endpoint_omits_optional_fields_when_none(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.oauth.core.service import TokenResponse
-    from workgate.oauth.http import tokens as tokens_http
+    from workgate_control.oauth.core.service import TokenResponse
+    from workgate_control.oauth.http import tokens as tokens_http
 
     _configure_env(monkeypatch, tmp_path)
     monkeypatch.setattr(

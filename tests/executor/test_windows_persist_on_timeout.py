@@ -6,11 +6,14 @@ import pytest
 from tests.support.responses import python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import get_settings
-from workgate.executor.shell_service import ShellService
-from workgate.platform.windows_conpty import ConPtyRegistry, use_conpty_registry
-from workgate.protocol.ids import new_session_id
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import get_settings
+from workgate_core.platform.windows_conpty import (
+    ConPtyRegistry,
+    use_conpty_registry,
+)
+from workgate_executor.executor.shell_service import ShellService
+from workgate_protocol.protocol.ids import new_session_id
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="native Windows ConPTY job backend only"

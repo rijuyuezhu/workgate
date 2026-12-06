@@ -59,7 +59,7 @@ def test_first_party_browser_session_renews_on_activity(
 ) -> None:
     import time
 
-    from workgate.ui.session import ui_session_cookie_name
+    from workgate_control.ui.session import ui_session_cookie_name
 
     browser_harness.login()
     page = browser_harness.page
@@ -95,8 +95,8 @@ def test_first_party_browser_session_renews_on_activity(
 def test_oauth_approval_layout(
     browser_harness: BrowserHarness, scheme: Literal["light", "dark"]
 ) -> None:
-    from workgate.oauth.core.service import AuthorizationFormContext
-    from workgate.oauth.http.authorization import _authorize_form
+    from workgate_control.oauth.core.service import AuthorizationFormContext
+    from workgate_control.oauth.http.authorization import _authorize_form
 
     response = _authorize_form(
         AuthorizationFormContext(

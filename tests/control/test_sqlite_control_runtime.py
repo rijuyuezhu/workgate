@@ -5,19 +5,19 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.config.settings import Settings
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import (
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import (
     FileStateStore,
     SqliteStateStore,
     build_state_store,
 )
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 def test_build_state_store_dispatch(tmp_path: Path) -> None:

@@ -6,8 +6,8 @@ from typing import Any, cast
 import pytest
 from mcp.types import ListToolsResult, Tool
 
-from workgate.agent_bridge.discovery import McpDiscovery
-from workgate.agent_bridge.mcp import (
+from workgate_core.agent_bridge.discovery import McpDiscovery
+from workgate_core.agent_bridge.mcp import (
     MAX_SERVER_DESCRIPTOR_BYTES,
     MAX_TOOL_DESCRIPTOR_BYTES,
     MAX_TOOLS_PER_SERVER,

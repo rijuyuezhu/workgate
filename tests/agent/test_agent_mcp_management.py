@@ -10,13 +10,13 @@ from pydantic import ValidationError
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
 
-from workgate.agent_bridge.management import (
+from workgate_core.agent_bridge.management import (
     ManagedMcpConfig,
     manage_mcp_manifest,
 )
-from workgate.agent_bridge.models import AgentSecretReference
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.config.settings import Settings
+from workgate_core.agent_bridge.models import AgentSecretReference
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.config.settings import Settings
 
 
 def _http_config(*, enabled: bool = True) -> ManagedMcpConfig:
@@ -331,9 +331,9 @@ async def test_refresh_reprobes_executor_and_updates_discovery_cache(
 ) -> None:
     from tests.support.paired import build_paired_control_harness
 
-    from workgate.agent_bridge.management import ManagedMcpConfig
-    from workgate.config.control import resolve_control_config
-    from workgate.control.agent_bridge import ControlAgentBridgeService
+    from workgate_control.control.agent_bridge import ControlAgentBridgeService
+    from workgate_core.agent_bridge.management import ManagedMcpConfig
+    from workgate_core.config.control import resolve_control_config
 
     workspace = tmp_path / "work"
     workspace.mkdir()
@@ -418,7 +418,7 @@ def test_cross_thread_registration_preserves_every_entry(
 def test_runtime_management_cannot_retarget_or_reuse_private_credentials(
     tmp_path: Path,
 ) -> None:
-    from workgate.agent_bridge.auth_store import AgentAuthStore
+    from workgate_core.agent_bridge.auth_store import AgentAuthStore
 
     root, auth_dir = tmp_path / "agent", tmp_path / "auth"
     store = AgentAuthStore(auth_dir)

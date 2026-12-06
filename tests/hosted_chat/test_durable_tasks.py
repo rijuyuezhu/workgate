@@ -5,16 +5,18 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.generations.generation_actor_lease import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
     ActorLease,
     ActorLeaseLost,
 )
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.providers.provider_common import ModelToolCall
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.protocol.ids import new_executor_id, new_task_id
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.providers.provider_common import ModelToolCall
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.durable_tasks import (
+    DurableTaskRepository,
+)
+from workgate_protocol.protocol.ids import new_executor_id, new_task_id
 
 SCOPES = {"shell:read", "shell:write", "shell:execute"}
 MACHINE = new_executor_id()
@@ -434,7 +436,10 @@ def test_copy_intent_authorizes_both_executors_and_revokes_on_destination_loss(
 
 
 def test_retry_batch_shape_is_validated_before_reservation(bound):
-    from workgate.protocol.ids import new_reserved_job_id, new_session_id
+    from workgate_protocol.protocol.ids import (
+        new_reserved_job_id,
+        new_session_id,
+    )
 
     database, _, lease = bound
     repo = DurableTaskRepository(database)

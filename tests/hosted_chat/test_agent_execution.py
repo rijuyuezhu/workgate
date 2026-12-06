@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_execution import (
+from workgate_chat.hosted_chat.agents.agent_execution import (
     _same_args,
     execute_tool_batch,
     replay_key,
 )
-from workgate.hosted_chat.providers.provider_common import ModelToolCall
+from workgate_chat.hosted_chat.providers.provider_common import ModelToolCall
 
 
 def call(identity, name="read", arguments=None):

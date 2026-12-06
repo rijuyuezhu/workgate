@@ -4,18 +4,20 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.memory.memory import (
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.memory.memory import (
     MemoryLimitExceeded,
     MemoryRepository,
     agent_partition,
     memory_config,
     memory_enabled,
 )
-from workgate.hosted_chat.memory.memory_protection import MemoryContentBlocked
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.tokenizer import count_tokens
+from workgate_chat.hosted_chat.memory.memory_protection import (
+    MemoryContentBlocked,
+)
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.tokenizer import count_tokens
 
 
 def test_scoped_memory_revision_and_recovery(tmp_path):
@@ -127,7 +129,7 @@ def test_memory_capabilities_and_quota_diagnostics(tmp_path, monkeypatch):
     import json
     import sqlite3
 
-    from workgate.hosted_chat.memory.memory import (
+    from workgate_chat.hosted_chat.memory.memory import (
         format_memory_context,
         tool_definitions,
     )

@@ -2,11 +2,11 @@ from dataclasses import replace
 
 import pytest
 
-from workgate.executor.tool_session.bindings import (
+from workgate_executor.executor.tool_session.bindings import (
     SessionBinding,
     binding_from_record,
 )
-from workgate.executor.tool_session.records import (
+from workgate_executor.executor.tool_session.records import (
     AgentSession,
     session_to_payload,
 )

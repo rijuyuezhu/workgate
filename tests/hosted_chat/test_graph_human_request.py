@@ -6,10 +6,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from workgate.hosted_chat.graph.graph_human_request import GraphHumanRequest
-from workgate.hosted_chat.graph.graph_member_scope import GraphMemberScope
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.provider_common import ModelToolCall
+from workgate_chat.hosted_chat.graph.graph_human_request import (
+    GraphHumanRequest,
+)
+from workgate_chat.hosted_chat.graph.graph_member_scope import GraphMemberScope
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.provider_common import ModelToolCall
 
 
 @pytest.fixture

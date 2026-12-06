@@ -10,7 +10,7 @@ import httpcore
 import httpx
 import pytest
 
-from workgate.hosted_chat.web import network
+from workgate_chat.hosted_chat.web import network
 
 
 def dns_answers(*ips):

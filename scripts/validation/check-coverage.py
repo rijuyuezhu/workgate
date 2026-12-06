@@ -128,7 +128,7 @@ def _integer(value: object, context: str) -> int:
 
 
 _WORKSPACE_SOURCE_RE = re.compile(
-    r"^packages/workgate-[a-z0-9-]+/src/workgate/"
+    r"^packages/workgate-[a-z0-9-]+/src/workgate(?:_[a-z0-9_]+)?/"
 )
 
 

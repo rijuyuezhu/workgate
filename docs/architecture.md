@@ -75,19 +75,19 @@ The three large L2 runtimes decompose into domain subpackages:
 
 ## Control Plugin SPI & Persistence
 
-- **`ControlPlugin` SPI** (`workgate.control.plugins`): `ControlRuntime` discovers optional plugins via the `workgate.control_plugins` entry-point group. `workgate-hosted-chat` registers `HostedChatControlPlugin` and depends on `workgate-control`; `workgate-control` has zero imports or dependency edges back to `workgate-hosted-chat`.
-- **Unified WAL SQLite Persistence** (`workgate.persistence.sqlite_store`): `SqliteStateStore` implements the `StateStore` protocol in WAL mode (`synchronous=FULL`, `BEGIN IMMEDIATE` + nested `SAVEPOINT` ACID transactions, versioned `schema_migrations`, and idempotent `migrate_from_file_store()` with `.pre-sqlite-backup`). Controlled via `state_backend = "file" | "sqlite"` (`--state-backend` / `WORKGATE_STATE_BACKEND`).
+- **`ControlPlugin` SPI** (`workgate_control.control.plugins`): `ControlRuntime` discovers optional plugins via the `workgate.control_plugins` entry-point group. `workgate-hosted-chat` registers `HostedChatControlPlugin` and depends on `workgate-control`; `workgate-control` has zero imports or dependency edges back to `workgate-hosted-chat`.
+- **Unified WAL SQLite Persistence** (`workgate_core.persistence.sqlite_store`): `SqliteStateStore` implements the `StateStore` protocol in WAL mode (`synchronous=FULL`, `BEGIN IMMEDIATE` + nested `SAVEPOINT` ACID transactions, versioned `schema_migrations`, and idempotent `migrate_from_file_store()` with `.pre-sqlite-backup`). Controlled via `state_backend = "file" | "sqlite"` (`--state-backend` / `WORKGATE_STATE_BACKEND`).
 - **Native Single-Binary Rust Executor** (`crates/workgate-executor/`): Standalone Rust implementation of Executor Protocol v1 (`hello`, `validate`, `heartbeat`, `poll`, `result`, device-code `pair`, sessions, filesystem/search/tree tools, tracked background jobs, and cross-platform `portable-pty` persistent shells), verified against Python Control in `tests/executor/test_rust_executor_interop.py` and `.github/workflows/rust-executor.yml`.
 
 ## Automated Enforcement & Active Debt
 
 `tests/repo/test_architecture.py` enforces:
 
-1. **Complete layer classification**: Every top-level package/module across `src/workgate/` and `packages/workgate-*/src/workgate/` must be assigned to `L0`–`L3`.
+1. **Complete layer classification**: Every top-level package/module across `src/workgate/` and `packages/workgate-*/src/workgate_*/` must be assigned to `L0`–`L3`.
 2. **Downward-only layer flow**: No lower layer may import from a higher layer.
 3. **Zero module cycles & ratcheted package acyclicity**: File-level imports are strictly acyclic; top-level package 2-cycles are ratcheted down toward zero.
 4. **Role & plugin isolation**: `control` and `cli` remain importable without `executor` or native terminal/GUI dependencies, and `workgate-control` has zero dependency on `workgate-hosted-chat`.
-5. **`uv` workspace package boundaries**: Enforces zero cross-package violations across the six physical PEP 420 distribution packages (`workgate-protocol`, `workgate-core`, `workgate-control`, `workgate-executor`, `workgate-hosted-chat`, `workgate`).
+5. **`uv` workspace package boundaries**: Enforces zero cross-package violations across the six explicit regular Python distribution packages (`workgate_protocol`, `workgate_core`, `workgate_control`, `workgate_executor`, `workgate_chat`, and `workgate`, with zero PEP 420 implicit namespaces).
 6. **Subpackage 2-cycle ratchet**: Prevents new mutual cycles between subpackages inside `control`, `executor`, and `hosted_chat`.
 7. **Wire protocol JSON Schema contract**: `scripts/generation/export-protocol-schemas.py` and `tests/contracts/test_protocol_schema_export.py` enforce deterministic JSON Schema export for all 30 Pydantic wire models in `workgate-protocol`.
 
@@ -95,15 +95,15 @@ The three large L2 runtimes decompose into domain subpackages:
 
 Workgate is organized as a six-package Python `uv` workspace plus the native Rust Executor crate:
 
-| Package / Crate | Workspace Path | Included Modules | Internal Dependencies |
-| :--- | :--- | :--- | :--- |
-| `workgate-protocol` | `packages/workgate-protocol` | `protocol`, `schemas`, `errors` (depends only on `pydantic`) | *(none)* |
-| `workgate-core` | `packages/workgate-core` | L0 + L1 shared primitives & services (`persistence`, `config`, `audit`, `jobs`, `tools`, `agent_bridge`, `platform`, `utils`, ...) | `workgate-protocol` |
-| `workgate-control` | `packages/workgate-control` | `control`, `ui`, `oauth` | `workgate-protocol`, `workgate-core` |
-| `workgate-executor` | `packages/workgate-executor` | `executor` (Python runtime) | `workgate-protocol`, `workgate-core` |
-| `workgate-hosted-chat` | `packages/workgate-hosted-chat` | `hosted_chat` (`ControlPlugin` entry point) | `workgate-protocol`, `workgate-core`, `workgate-control` |
-| `workgate` (meta / CLI) | `.` (root) | `main`, `cli`, `colocate` | `workgate-protocol`, `workgate-core`, `workgate-control`, `workgate-executor` |
-| `workgate-executor` (Rust) | `crates/workgate-executor` | Native single-binary Rust Executor (protocol v1) | *(wire protocol only)* |
+| Package / Crate | Workspace Path | Top-Level Import | Included Modules | Internal Dependencies |
+| :--- | :--- | :--- | :--- | :--- |
+| `workgate-protocol` | `packages/workgate-protocol` | `workgate_protocol` | `protocol`, `schemas`, `errors` (depends only on `pydantic`) | *(none)* |
+| `workgate-core` | `packages/workgate-core` | `workgate_core` | L0 + L1 shared primitives & services (`persistence`, `config`, `audit`, `jobs`, `tools`, `agent_bridge`, `platform`, `utils`, ...) | `workgate-protocol` |
+| `workgate-control` | `packages/workgate-control` | `workgate_control` | `control`, `ui`, `oauth` | `workgate-protocol`, `workgate-core` |
+| `workgate-executor` | `packages/workgate-executor` | `workgate_executor` | `executor` (Python runtime) | `workgate-protocol`, `workgate-core` |
+| `workgate-hosted-chat` | `packages/workgate-hosted-chat` | `workgate_chat` | `hosted_chat` (`ControlPlugin` entry point) | `workgate-protocol`, `workgate-core`, `workgate-control` |
+| `workgate` (meta / CLI) | `.` (root) | `workgate` | `main`, `cli`, `colocate` | `workgate-protocol`, `workgate-core`, `workgate-control`, `workgate-executor` |
+| `workgate-executor` (Rust) | `crates/workgate-executor` | *(binary)* | Native single-binary Rust Executor (protocol v1) | *(wire protocol only)* |
 
 ### Current Architecture Status
 

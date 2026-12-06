@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from workgate.tools.result_compaction import compact_native_result
+from workgate_core.tools.result_compaction import compact_native_result
 
 
 def _envelope(**updates):

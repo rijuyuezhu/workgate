@@ -4,19 +4,25 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import Settings
-from workgate.control.executor_transport import ExecutorTransportClosedError
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ControlSessionRecord, ExecutorTrustRecord
-from workgate.oauth.core.client_store import persist_approved_clients
-from workgate.oauth.core.models import AuthCode, OAuthClient
-from workgate.oauth.core.security import oauth_signing_secret
-from workgate.protocol.credentials import (
+from workgate_control.control.executor_transport import (
+    ExecutorTransportClosedError,
+)
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import (
+    ControlSessionRecord,
+    ExecutorTrustRecord,
+)
+from workgate_control.oauth.core.client_store import persist_approved_clients
+from workgate_control.oauth.core.models import AuthCode, OAuthClient
+from workgate_control.oauth.core.security import oauth_signing_secret
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorResult,
     ExecutorRuntimeSummary,
@@ -24,8 +30,7 @@ from workgate.protocol.executor import (
     SessionInventorySummary,
     ShellInventorySummary,
 )
-from workgate.protocol.ids import new_executor_id, new_session_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 @pytest.mark.asyncio

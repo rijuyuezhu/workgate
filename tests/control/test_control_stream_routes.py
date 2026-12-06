@@ -5,10 +5,10 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from workgate.control.http.stream_routes import terminal_stream_routes
-from workgate.control.streams import ControlStreamHub
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.terminal import (
+from workgate_control.control.http.stream_routes import terminal_stream_routes
+from workgate_control.control.streams import ControlStreamHub
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.terminal import (
     TERMINAL_BROWSER_SUBPROTOCOL,
     TERMINAL_BROWSER_TOKEN_PROTOCOL_PREFIX,
 )
@@ -21,7 +21,7 @@ class _Transport:
     def authenticate_live_bearer(self, bearer: str) -> str:
         executor_id = self.credentials.get(bearer)
         if executor_id is None:
-            from workgate.control.executor_transport import (
+            from workgate_control.control.executor_transport import (
                 ExecutorTransportError,
             )
 

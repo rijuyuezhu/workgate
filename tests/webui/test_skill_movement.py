@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.settings import Settings
+from workgate_core.config.settings import Settings
 
 BASE = "https://workgate.example"
 CONTENT = "---\ndescription: test movement\n---\n# Test\n"
@@ -173,7 +173,7 @@ def test_skill_owner_roundtrip_and_safety(tmp_path: Path):
 
 def test_skill_move_race_rollback_is_revision_guarded(tmp_path, monkeypatch):
     """Do not remove the only copy or delete a newer destination edit."""
-    from workgate.agent_bridge.skill_management import manage_skill
+    from workgate_core.agent_bridge.skill_management import manage_skill
 
     project = tmp_path / "project"
     project.mkdir()

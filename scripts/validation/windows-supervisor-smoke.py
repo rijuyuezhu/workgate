@@ -15,7 +15,7 @@ if os.name != "nt":
     raise RuntimeError("Run this smoke with native Windows Python 3.14")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from workgate import supervisor  # noqa: E402
+from workgate_core import supervisor  # noqa: E402
 
 
 def _dead(pid: int) -> bool:
@@ -185,7 +185,7 @@ def run() -> None:
         )
 
     # Fail closed before any role launch when Job containment is unavailable.
-    from workgate.platform import windows_job
+    from workgate_core.platform import windows_job
 
     class RefusedJob:
         closed = False

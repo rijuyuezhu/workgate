@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from workgate.agent_bridge.auth_management import manage_mcp_auth
+from workgate_core.agent_bridge.auth_management import manage_mcp_auth
 
 
 def config(tmp_path, *, mode="none"):

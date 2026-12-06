@@ -2,14 +2,14 @@
 
 import pytest
 
-from workgate.hosted_chat.context.context_budget import (
+from workgate_chat.hosted_chat.context.context_budget import (
     calculate_budget,
     message_token_count,
     should_trigger_summarization,
     split_recent_turns,
     summarize_options,
 )
-from workgate.hosted_chat.tokenizer import count_tokens
+from workgate_chat.hosted_chat.tokenizer import count_tokens
 
 
 def test_tokenizer_matches_exact_encoding_and_splits_js_surrogates():
@@ -119,7 +119,7 @@ def test_summarization_option_resolution():
 
 
 def test_context_usage_breakdown():
-    from workgate.hosted_chat.context.context_budget import (
+    from workgate_chat.hosted_chat.context.context_budget import (
         context_usage_snapshot,
         provider_usage_snapshot,
     )
@@ -165,7 +165,7 @@ def test_context_usage_breakdown():
 
 
 def test_calibration_cumulative_and_invalid_observations():
-    from workgate.hosted_chat.context.context_calibration import (
+    from workgate_chat.hosted_chat.context.context_calibration import (
         MAX_CUMULATIVE_TOKENS,
         TokenCalibration,
         clamp_calibration_ratio,

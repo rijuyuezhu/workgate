@@ -8,13 +8,13 @@ import pytest
 from tests.support.responses import python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import get_settings
-from workgate.executor.path import prune_temp_dir
-from workgate.executor.shell_service import ShellService
-from workgate.jobs.persistence import job_runtime_dir, prune_store
-from workgate.jobs.recovery import store_transaction
-from workgate.protocol.ids import new_session_id
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import get_settings
+from workgate_core.jobs.persistence import job_runtime_dir, prune_store
+from workgate_core.jobs.recovery import store_transaction
+from workgate_executor.executor.path import prune_temp_dir
+from workgate_executor.executor.shell_service import ShellService
+from workgate_protocol.protocol.ids import new_session_id
 
 
 def _setup(tmp_path: Path) -> tuple[ShellService, str]:
@@ -312,7 +312,7 @@ async def test_invalid_persisted_python_timeout_creates_no_script_or_job(
 
 @pytest.mark.asyncio
 async def test_tool_registry_exposes_opt_in_flag_for_both_tools() -> None:
-    from workgate.control.mcp.app import build_mcp
+    from workgate_control.control.mcp.app import build_mcp
 
     tools = {tool.name: tool for tool in await build_mcp().list_tools()}
     for name in ("bash", "run_python_code"):
@@ -323,7 +323,7 @@ async def test_tool_registry_exposes_opt_in_flag_for_both_tools() -> None:
 
 
 def test_durable_script_cleanup_ignores_unowned_metadata(tmp_path: Path):
-    from workgate.jobs.persistence import job_runtime_dir
+    from workgate_core.jobs.persistence import job_runtime_dir
 
     unrelated = tmp_path / "do-not-delete.py"
     unrelated.write_text("private content", encoding="utf-8")
@@ -356,10 +356,10 @@ async def test_real_control_dispatches_persisted_bash_and_python(
         from tests.support.paired import build_paired_control_harness
         from tests.support.responses import mcp_structured
 
-        from workgate.control.mcp.app import build_mcp
+        from workgate_control.control.mcp.app import build_mcp
 
         monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
-        from workgate.config.settings import clear_settings_cache
+        from workgate_core.config.settings import clear_settings_cache
 
         clear_settings_cache()
         harness = build_paired_control_harness(get_settings())
@@ -393,7 +393,7 @@ async def test_real_control_dispatches_persisted_bash_and_python(
 async def test_persist_mode_requires_existing_job_service_and_waiter(
     tmp_path: Path,
 ):
-    from workgate.executor.shell.bash import bash_execute
+    from workgate_executor.executor.shell.bash import bash_execute
 
     service, session_id = _setup(tmp_path)
     with pytest.raises(

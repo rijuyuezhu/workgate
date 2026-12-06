@@ -8,7 +8,7 @@ import httpcore
 import httpx
 import pytest
 
-from workgate.hosted_chat.web import web_research as web
+from workgate_chat.hosted_chat.web import web_research as web
 
 
 @pytest.mark.parametrize(

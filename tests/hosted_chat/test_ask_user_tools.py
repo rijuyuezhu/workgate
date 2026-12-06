@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.tools.ask_user_tools import (
+from workgate_chat.hosted_chat.tools.ask_user_tools import (
     ASK_USER_MANIFEST,
     ASK_USER_QUESTION_DEFINITION,
     ASK_USER_TOOLS,

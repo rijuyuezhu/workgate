@@ -4,13 +4,13 @@ import pytest
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
 
-from workgate.audit import (
+from workgate_core.audit import (
     audit,
     audit_call_context,
     audit_tool_call_end,
     audit_tool_call_start,
 )
-from workgate.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 @pytest.fixture(autouse=True)
@@ -249,8 +249,11 @@ async def test_task_audit_rejects_unattached_session_filter(tmp_path):
 def test_http_audit_tail_enforces_read_and_full_scopes(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
-    from workgate.oauth.core.scopes import SCOPE_AUDIT_FULL, SCOPE_AUDIT_READ
-    from workgate.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.oauth.core.scopes import (
+        SCOPE_AUDIT_FULL,
+        SCOPE_AUDIT_READ,
+    )
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
 
     base_url = "https://audit-tool.example"
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "oauth")

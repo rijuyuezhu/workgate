@@ -6,11 +6,11 @@ import stat
 import pytest
 import yaml
 
-from workgate.control.first_run import (
+from workgate_control.control.first_run import (
     initialize_control_config,
     initialize_control_from_args,
 )
-from workgate.persistence import StateLayout
+from workgate_core.persistence import StateLayout
 
 
 @pytest.fixture(autouse=True)
@@ -252,7 +252,7 @@ def test_first_run_rejects_transient_parent_settings(tmp_path):
 def test_fresh_default_config_home_requires_no_existing_xdg_dir(
     tmp_path, monkeypatch
 ):
-    from workgate.app_paths import app_paths
+    from workgate_core.app_paths import app_paths
 
     if os.name == "nt":
         monkeypatch.setenv("APPDATA", str(tmp_path / "fresh" / "Roaming"))
@@ -262,7 +262,7 @@ def test_fresh_default_config_home_requires_no_existing_xdg_dir(
             "XDG_CONFIG_HOME", str(tmp_path / "fresh" / ".config")
         )
         monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "fresh" / ".state"))
-    from workgate.control.first_run import initialize_control_config
+    from workgate_control.control.first_run import initialize_control_config
 
     path = app_paths().config_file
     assert not path.parent.exists()
@@ -289,7 +289,7 @@ def test_existing_config_in_newly_exposed_custom_parent_is_rejected(tmp_path):
 )
 def test_symlinked_default_config_directory_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    from workgate.app_paths import app_paths
+    from workgate_core.app_paths import app_paths
 
     actual = tmp_path / "actual"
     actual.mkdir(mode=0o700)

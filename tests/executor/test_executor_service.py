@@ -9,21 +9,29 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import Settings, load_settings
-from workgate.executor import service
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.executor.service import (
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import Settings, load_settings
+from workgate_core.utils.systemd import systemd_quote
+from workgate_executor.executor import service
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_executor.executor.service import (
     ExecutorServiceManager,
     ExecutorServiceState,
     ExecutorServiceStatus,
 )
-from workgate.executor.source import runtime_update
-from workgate.executor.source.runtime_update import ExecutorRuntimeStateStore
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.executor import ExecutorRuntimeOwnership
-from workgate.protocol.ids import new_executor_id
-from workgate.utils.systemd import systemd_quote
+from workgate_executor.executor.source import runtime_update
+from workgate_executor.executor.source.runtime_update import (
+    ExecutorRuntimeStateStore,
+)
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 @pytest.fixture(autouse=True)

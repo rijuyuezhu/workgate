@@ -345,7 +345,7 @@ def _chat_assets_dir(checkout: Path) -> Path:
         return checkout / "src/workgate/hosted_chat/workspace_assets"
     return (
         checkout
-        / "packages/workgate-hosted-chat/src/workgate/hosted_chat/workspace_assets"
+        / "packages/workgate-hosted-chat/src/workgate_chat/hosted_chat/workspace_assets"
     )
 
 

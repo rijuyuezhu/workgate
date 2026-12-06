@@ -9,12 +9,15 @@ from pathlib import Path
 import pytest
 
 from workgate.colocate import service
-from workgate.config.control import CONTROL_SETTING_NAMES
-from workgate.config.executor import EXECUTOR_SETTING_NAMES
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.ids import new_executor_id
+from workgate_core.config.control import CONTROL_SETTING_NAMES
+from workgate_core.config.executor import EXECUTOR_SETTING_NAMES
+from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 @pytest.fixture

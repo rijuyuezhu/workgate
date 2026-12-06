@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.artifacts import (
+from workgate_chat.hosted_chat.artifacts import (
     edit_artifact,
     find_all_artifacts,
     replace_artifact_content,

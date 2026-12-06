@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.settings import Settings
+from workgate_core.config.settings import Settings
 
 BASE = "https://workgate.example"
 
@@ -209,18 +209,23 @@ def test_move_between_two_executor_hosts(tmp_path):
 
     from pydantic import JsonValue, TypeAdapter
 
-    from workgate.config.executor import resolve_executor_config
-    from workgate.control.state import ExecutorTrustRecord
-    from workgate.executor.connection import operation_error_from_exception
-    from workgate.executor.runtime import build_executor_runtime
-    from workgate.persistence import use_state_store
-    from workgate.protocol.credentials import (
+    from workgate_control.control.state import ExecutorTrustRecord
+    from workgate_core.config.executor import resolve_executor_config
+    from workgate_core.persistence import use_state_store
+    from workgate_core.utils.serialization import to_jsonable
+    from workgate_executor.executor.connection import (
+        operation_error_from_exception,
+    )
+    from workgate_executor.executor.runtime import build_executor_runtime
+    from workgate_protocol.protocol.credentials import (
         executor_credential_verifier,
         new_executor_credential,
     )
-    from workgate.protocol.executor import ExecutorCommand, ExecutorResult
-    from workgate.protocol.ids import new_command_id, new_executor_id
-    from workgate.utils.serialization import to_jsonable
+    from workgate_protocol.protocol.executor import (
+        ExecutorCommand,
+        ExecutorResult,
+    )
+    from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
     project = tmp_path / "project"
     project.mkdir()
@@ -363,7 +368,7 @@ def test_source_remove_conflict_rolls_back_target(
     tmp_path, monkeypatch, destination_edited
 ):
     """Rollback deletes only the original staged revision, not later edits."""
-    from workgate.control.http import executor_admin
+    from workgate_control.control.http import executor_admin
 
     project = tmp_path / "project"
     project.mkdir()
@@ -401,7 +406,7 @@ def test_source_remove_conflict_rolls_back_target(
         def race(config_dir, action, *, name=None, **kwargs):
             if action == "remove" and name == "cas-failure":
                 if destination_edited:
-                    from workgate.agent_bridge.management import (
+                    from workgate_core.agent_bridge.management import (
                         ManagedMcpConfig,
                     )
 

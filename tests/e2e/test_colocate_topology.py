@@ -99,7 +99,7 @@ async def test_colocate_reuses_normal_role_state_and_authenticated_executor(
         with pytest.raises(httpx.ConnectError):
             await client.get(f"{control_url}/healthz")
 
-    from workgate.persistence import FileStateStore
+    from workgate_core.persistence import FileStateStore
 
     assert FileStateStore(
         lambda: executor_state

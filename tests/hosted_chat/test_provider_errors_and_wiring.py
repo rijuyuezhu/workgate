@@ -4,20 +4,20 @@ import json
 
 import httpx
 
-from workgate.hosted_chat.control_host.foreground_loop import (
+from workgate_chat.hosted_chat.control_host.foreground_loop import (
     safe_generation_error,
 )
-from workgate.hosted_chat.error_diagnostics import generation_failure
-from workgate.hosted_chat.memory.memory import MemoryRepository
-from workgate.hosted_chat.providers.provider_errors import (
+from workgate_chat.hosted_chat.error_diagnostics import generation_failure
+from workgate_chat.hosted_chat.memory.memory import MemoryRepository
+from workgate_chat.hosted_chat.providers.provider_errors import (
     ProviderStreamError,
     ResponsesStreamError,
     redact_provider_value,
     request_credentials,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.subagents.virtual_channels import cooldown_for
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.subagents.virtual_channels import cooldown_for
 
 
 def test_provider_stream_error_classification_and_redaction() -> None:

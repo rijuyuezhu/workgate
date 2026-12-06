@@ -2,10 +2,10 @@ import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
-from workgate.control.http.app import build_http_app
-from workgate.oauth.http.auth import is_direct_localhost_request
-from workgate.tools.catalog import build_tool_catalog
+from workgate_control.control.http.app import build_http_app
+from workgate_control.oauth.http.auth import is_direct_localhost_request
+from workgate_core.config.settings import clear_settings_cache
+from workgate_core.tools.catalog import build_tool_catalog
 
 
 def _auth_request(
@@ -249,7 +249,7 @@ def test_non_tool_http_routes_keep_error_handlers() -> None:
     """MCP errors stay in the tool result, but unrelated HTTP routes keep HTTP errors."""
     from fastapi import FastAPI
 
-    from workgate.control.http.errors import install_error_handlers
+    from workgate_control.control.http.errors import install_error_handlers
 
     app = FastAPI()
     install_error_handlers(app)

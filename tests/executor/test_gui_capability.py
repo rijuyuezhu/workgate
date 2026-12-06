@@ -1,7 +1,7 @@
 import asyncio
 from types import SimpleNamespace
 
-import workgate.executor.gui as gui
+import workgate_executor.executor.gui as gui
 
 
 def test_gui_capability_is_absent_on_headless_linux(monkeypatch) -> None:

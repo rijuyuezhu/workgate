@@ -10,10 +10,13 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from starlette.applications import Starlette
 from starlette.requests import Request
 
-import workgate.control.http.integration_oauth as ui
-from workgate.agent_bridge.auth_store import AgentAuthStore
-from workgate.agent_bridge.models import AgentMcpServerConfig
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+import workgate_control.control.http.integration_oauth as ui
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
+from workgate_core.agent_bridge.auth_store import AgentAuthStore
+from workgate_core.agent_bridge.models import AgentMcpServerConfig
 
 
 def _request(app, query=""):
@@ -376,7 +379,7 @@ async def test_actual_mcp_sdk_pkce_exchange_uses_public_callback(
         _protected_resource,
     )
 
-    from workgate.agent_bridge.auth import build_stored_oauth_provider
+    from workgate_core.agent_bridge.auth import build_stored_oauth_provider
 
     broker, app, config = relay
     monkeypatch.setattr(
@@ -484,10 +487,10 @@ def test_browser_oauth_callback_is_a_routed_public_endpoint(tmp_path):
     """The callback must be registered as a real route AND OAuth-exempt."""
     from fastapi.testclient import TestClient
 
-    from workgate.config.settings import Settings
-    from workgate.control.http.app import build_http_app
-    from workgate.control.http.shared_routes import control_http_routes
-    from workgate.control.runtime import build_control_runtime
+    from workgate_control.control.http.app import build_http_app
+    from workgate_control.control.http.shared_routes import control_http_routes
+    from workgate_control.control.runtime import build_control_runtime
+    from workgate_core.config.settings import Settings
 
     runtime = build_control_runtime(
         Settings(

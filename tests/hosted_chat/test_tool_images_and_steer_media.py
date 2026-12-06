@@ -6,21 +6,21 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.graph.steer_media import (
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.graph.steer_media import (
     attachment_reference,
     encode_steer_media,
     stamp_model_messages,
     without_attachment_images,
 )
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.providers.provider_common import (
     UnsupportedImageInput,
     check_image_response,
     image_input_rejected,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.tools.mcp_projection import (
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.tools.mcp_projection import (
     mcp_tool_history_message,
     project_artifact_messages,
 )

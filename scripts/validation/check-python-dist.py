@@ -32,7 +32,7 @@ def main() -> int:
     ]
     require_chat = "--require-hosted-chat-assets" in sys.argv[1:]
     dist = Path(arguments[0]) if arguments else Path("dist")
-    chat_prefix = "workgate/hosted_chat/workspace_assets/"
+    chat_prefix = "workgate_chat/hosted_chat/workspace_assets/"
     chat_files: dict[str, bytes] = {}
     wheels = sorted(dist.glob("*.whl"))
     sdists = sorted(dist.glob("*.tar.gz"))
@@ -68,7 +68,7 @@ def main() -> int:
                 )
             if (
                 name == "workgate_control"
-                and "workgate/ui/static/xterm_bundle.js" not in names
+                and "workgate_control/ui/static/xterm_bundle.js" not in names
             ):
                 raise SystemExit(
                     "workgate-control wheel must include browser terminal assets"

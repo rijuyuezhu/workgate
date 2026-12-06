@@ -9,18 +9,18 @@ from tests.executor.test_executor_transport import (
     _running_transport,
 )
 
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
 )
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_core.persistence import FileStateStore
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 @pytest.mark.asyncio

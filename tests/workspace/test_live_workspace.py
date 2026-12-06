@@ -5,10 +5,10 @@ import pytest
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from tests.support.paired import build_paired_control_harness
 
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.mcp import live_workspace as live
-from workgate.control.mcp.app import build_mcp
-from workgate.schemas.result_models.task import TaskDocument
+from workgate_control.control.mcp import live_workspace as live
+from workgate_control.control.mcp.app import build_mcp
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_protocol.schemas.result_models.task import TaskDocument
 
 
 def _started_session_id(value: Any) -> str:
@@ -447,7 +447,7 @@ async def test_live_workspace_continuation_is_task_only_and_bounded(
     )
     clock = [planned.updated_at + 901]
     monkeypatch.setattr(
-        "workgate.control.task_state.time.time", lambda: clock[0]
+        "workgate_control.control.task_state.time.time", lambda: clock[0]
     )
 
     claimed = await live.live_workspace_continuation(
@@ -506,7 +506,7 @@ async def test_mcp_task_activity_invalidates_pending_continuation(
     )
     clock = [planned.updated_at + 901]
     monkeypatch.setattr(
-        "workgate.control.task_state.time.time", lambda: clock[0]
+        "workgate_control.control.task_state.time.time", lambda: clock[0]
     )
     claimed = await service.claim_continuation(task.task_id)
     assert claimed["claimed"] is True
@@ -527,8 +527,8 @@ async def test_mcp_task_activity_invalidates_pending_continuation(
 async def test_live_workspace_missing_scope_is_model_visible():
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.control.mcp.live_workspace import _require_mcp_scopes
-    from workgate.oauth.core.context import (
+    from workgate_control.control.mcp.live_workspace import _require_mcp_scopes
+    from workgate_control.oauth.core.context import (
         bind_oauth_claims,
         reset_oauth_claims,
     )

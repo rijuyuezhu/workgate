@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 def test_agent_normalizes_legacy_model_parameters_and_web_search(

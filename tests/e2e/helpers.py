@@ -19,15 +19,18 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
 
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_core.persistence import FileStateStore
+from workgate_core.tools.mcp_text import has_explicit_tool_text
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id
-from workgate.tools.mcp_text import has_explicit_tool_text
+from workgate_protocol.protocol.ids import new_executor_id
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = PROJECT_ROOT / "src"

@@ -1,10 +1,10 @@
 from pathlib import Path
 
-import workgate.executor.hello as hello_ops
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.hello import build_executor_hello
-from workgate.protocol.executor import (
+import workgate_executor.executor.hello as hello_ops
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.hello import build_executor_hello
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_GUI,
     EXECUTOR_CAPABILITY_SESSIONS,
@@ -100,7 +100,7 @@ def test_executor_hello_advertises_gui_only_when_usable(
 
 def test_executor_hello_builder_does_not_import_resource_authorities() -> None:
     source = Path(
-        "packages/workgate-executor/src/workgate/executor/hello.py"
+        "packages/workgate-executor/src/workgate_executor/executor/hello.py"
     ).read_text(encoding="utf-8")
 
     assert "tool_session" not in source

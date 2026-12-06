@@ -4,15 +4,17 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.execution_context import control_execution_context
-from workgate.control.http.app import build_http_app
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.control_host import event_host as host
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.http import events as routes
-from workgate.oauth.core.urls import resource_url
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.control_host import event_host as host
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.http import events as routes
+from workgate_control.control.execution_context import control_execution_context
+from workgate_control.control.http.app import build_http_app
+from workgate_control.oauth.core.urls import resource_url
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 
 ADMIN = "/api/ui/chat/event-source-keys"
 INGRESS = "/api/agents/v1/events"

@@ -9,35 +9,39 @@ import pytest
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 
-from workgate.config.settings import Settings
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
 )
-from workgate.control.http.executor_routes import executor_routes
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.executor.connection import (
+from workgate_control.control.http.executor_routes import executor_routes
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
+from workgate_executor.executor.connection import (
     ExecutorConnection,
     ExecutorOwnerActionRequired,
 )
-from workgate.executor.control_client import (
+from workgate_executor.executor.control_client import (
     ExecutorControlClient,
     ExecutorControlError,
 )
-from workgate.executor.hello import build_executor_hello
-from workgate.executor.pairing import persist_profile_and_validate
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.executor.source.endpoint_migration import (
+from workgate_executor.executor.hello import build_executor_hello
+from workgate_executor.executor.pairing import persist_profile_and_validate
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_executor.executor.source.endpoint_migration import (
     ExecutorEndpointMigrationRecord,
     ExecutorEndpointMigrationStore,
     InvalidEndpointMigrationError,
 )
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.endpoint_migration import (
+from workgate_protocol.protocol.endpoint_migration import (
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
     EXECUTOR_ENDPOINT_PROOF_PATH,
     ExecutorEndpointMigrationOffer,
@@ -47,17 +51,16 @@ from workgate.protocol.endpoint_migration import (
     https_origin,
     valid_proof_field,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_HELLO_PATH,
     ExecutorHelloRequest,
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_executor_id
-from workgate.protocol.pairing import PairPollSuccess
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_executor_id
+from workgate_protocol.protocol.pairing import PairPollSuccess
 
 
 def _make_profile(
@@ -706,7 +709,7 @@ async def test_connection_escalates_owner_action_when_failover_cannot_recover() 
 def test_build_executor_hello_sets_endpoint_migration_capability(
     tmp_path: Path,
 ) -> None:
-    from workgate.config.executor import resolve_executor_config
+    from workgate_core.config.executor import resolve_executor_config
 
     config = resolve_executor_config(
         Settings(state_dir=tmp_path, data_dir=tmp_path)
@@ -799,7 +802,7 @@ async def test_client_probe_error_paths_and_switch_profile() -> None:
 
 @pytest.mark.asyncio
 async def test_endpoint_migration_controller_lifecycle(tmp_path: Path) -> None:
-    from workgate.executor.source.endpoint_migration import (
+    from workgate_executor.executor.source.endpoint_migration import (
         EndpointMigrationController,
     )
 

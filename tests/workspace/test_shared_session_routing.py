@@ -7,21 +7,21 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from tests.support.responses import mcp_structured
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings, clear_settings_cache
-from workgate.control.http.app import build_http_app
-from workgate.control.mcp.app import build_mcp
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ExecutorTrustRecord
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.control_client import ExecutorControlClient
-from workgate.executor.profile import ExecutorProfile
-from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.credentials import (
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import ExecutorTrustRecord
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings, clear_settings_cache
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.control_client import ExecutorControlClient
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 def _mcp_data(response: Any) -> dict[str, Any]:

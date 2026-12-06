@@ -3,7 +3,9 @@
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.control.executor_bootstrap import executor_bootstrap_routes
+from workgate_control.control.executor_bootstrap import (
+    executor_bootstrap_routes,
+)
 
 
 def test_retired_control_binary_bootstrap_routes_are_bounded_and_not_scripts():

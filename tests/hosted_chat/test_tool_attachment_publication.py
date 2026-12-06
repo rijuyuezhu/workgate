@@ -4,29 +4,31 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
 )
-from workgate.hosted_chat.attachments.attachment_deletion import (
+from workgate_chat.hosted_chat.attachments.attachment_deletion import (
     AttachmentDeletionStore,
 )
-from workgate.hosted_chat.attachments.attachment_history import (
+from workgate_chat.hosted_chat.attachments.attachment_history import (
     replay_tool_attachment,
 )
-from workgate.hosted_chat.attachments.attachment_uploads import (
+from workgate_chat.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
-from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
-from workgate.hosted_chat.generations.generations import GenerationStore
-from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
-from workgate.hosted_chat.providers.provider_common import (
+from workgate_chat.hosted_chat.generations.generation_actor_lease import (
+    ActorLease,
+)
+from workgate_chat.hosted_chat.generations.generations import GenerationStore
+from workgate_chat.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
+from workgate_chat.hosted_chat.providers.provider_common import (
     ModelToolCall,
     ProviderConfig,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.tools.tool_attachment_publication import (
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )
@@ -332,7 +334,7 @@ async def test_sse_replay_uses_live_attachment_not_historical_snapshot(
     import httpx
     from tests.support.hosted_chat_http import runtime_for
 
-    from workgate.control.http.app import build_http_app
+    from workgate_control.control.http.app import build_http_app
 
     runtime = runtime_for(tmp_path)
     db = SQLiteDatabase(runtime.config.state_dir)
@@ -409,8 +411,10 @@ async def test_private_office_preview_is_bound_and_preserves_download(
     import hashlib
     from pathlib import Path
 
-    from workgate.hosted_chat.attachments.attachment_history import file_record
-    from workgate.hosted_chat.http.attachments import _office_preview
+    from workgate_chat.hosted_chat.attachments.attachment_history import (
+        file_record,
+    )
+    from workgate_chat.hosted_chat.http.attachments import _office_preview
 
     db, store, job, checkpoint, call, _ = publication
     data = b"Name,Value\n<script>alert(1)</script>,42\n"
@@ -466,7 +470,7 @@ async def test_private_office_preview_is_bound_and_preserves_download(
             await _office_preview(db, "alice", ident, lambda: None)
         return
     if mode in {"delete_during", "revoke_during"}:
-        from workgate.hosted_chat.http import attachments as routes
+        from workgate_chat.hosted_chat.http import attachments as routes
 
         revoked = False
         render = routes.buffer_to_office_html
@@ -515,10 +519,12 @@ async def test_office_preview_http_uses_owner_read_scope_and_original_download(
     import httpx
     from tests.support.hosted_chat_http import runtime_for
 
-    from workgate.control.execution_context import control_execution_context
-    from workgate.control.http.app import build_http_app
-    from workgate.oauth.core.urls import resource_url
-    from workgate.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.control.execution_context import (
+        control_execution_context,
+    )
+    from workgate_control.control.http.app import build_http_app
+    from workgate_control.oauth.core.urls import resource_url
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
 
     runtime = runtime_for(tmp_path, auth_mode="oauth")
     db = SQLiteDatabase(runtime.config.state_dir)

@@ -5,13 +5,15 @@ from email.utils import format_datetime
 
 import httpx
 
-from workgate.hosted_chat.agents.agent_runtime import (
+from workgate_chat.hosted_chat.agents.agent_runtime import (
     _model_retry_delay,
     _retryable_model_error,
 )
-from workgate.hosted_chat.providers.provider_common import ProviderConfig
-from workgate.hosted_chat.providers.provider_errors import ProviderStreamError
-from workgate.hosted_chat.providers.providers import (
+from workgate_chat.hosted_chat.providers.provider_common import ProviderConfig
+from workgate_chat.hosted_chat.providers.provider_errors import (
+    ProviderStreamError,
+)
+from workgate_chat.hosted_chat.providers.providers import (
     MODEL_USER_AGENT,
     apply_model_cache_options,
     bind_model_session,

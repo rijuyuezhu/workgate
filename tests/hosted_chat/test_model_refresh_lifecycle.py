@@ -5,8 +5,8 @@ import asyncio
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.hosted_chat import control_plugin as hosted_chat_plugin
-from workgate.hosted_chat.plugin_state import hosted_chat_state
+from workgate_chat.hosted_chat import control_plugin as hosted_chat_plugin
+from workgate_chat.hosted_chat.plugin_state import hosted_chat_state
 
 
 @pytest.mark.asyncio

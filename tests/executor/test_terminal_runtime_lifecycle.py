@@ -2,8 +2,8 @@
 
 import pytest
 
-import workgate.executor.terminal.bridge as bridge_module
-from workgate.executor.terminal.runtime import (
+import workgate_executor.executor.terminal.bridge as bridge_module
+from workgate_executor.executor.terminal.runtime import (
     build_terminal_runtime,
     use_terminal_runtime,
 )

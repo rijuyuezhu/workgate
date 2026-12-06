@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate import supervisor
+from workgate_core import supervisor
 
 
 def test_borrowed_child_socket_preserves_original(monkeypatch):
@@ -33,7 +33,7 @@ def test_borrowed_child_socket_preserves_original(monkeypatch):
 
 
 def test_windows_supervisor_refuses_job_failure_before_launch(monkeypatch):
-    from workgate.platform import windows_job
+    from workgate_core.platform import windows_job
 
     class RefusedJob:
         closed = False
@@ -60,7 +60,7 @@ def test_windows_supervisor_refuses_job_failure_before_launch(monkeypatch):
 
 
 def test_windows_supervised_child_owns_descendant_job_once(monkeypatch):
-    from workgate.platform import windows_job
+    from workgate_core.platform import windows_job
 
     class OwnedJob:
         attachments = 0
@@ -81,7 +81,7 @@ def test_windows_supervised_child_owns_descendant_job_once(monkeypatch):
 
 
 def test_windows_supervised_child_refuses_missing_containment(monkeypatch):
-    from workgate.platform import windows_job
+    from workgate_core.platform import windows_job
 
     class RefusedJob:
         closed = False

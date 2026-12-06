@@ -6,14 +6,19 @@ from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured, python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 
-import workgate.executor.shell.bash as shell_ops
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.mcp.app import build_mcp
-from workgate.executor.tool_session.lifecycle import session_lifecycle_lock
-from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.schemas.result_models.jobs import JobStartOutput
-from workgate.schemas.result_models.shell import (
+import workgate_executor.executor.shell.bash as shell_ops
+from workgate_control.control.mcp.app import build_mcp
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.tool_session.lifecycle import (
+    session_lifecycle_lock,
+)
+from workgate_executor.executor.tool_session.store import ToolSessionStore
+from workgate_protocol.schemas.result_models.jobs import JobStartOutput
+from workgate_protocol.schemas.result_models.shell import (
     RunShellCommandOutput,
     StartPersistentShellOutput,
 )

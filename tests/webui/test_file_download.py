@@ -5,14 +5,17 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
-from workgate.control.http.app import build_http_app
-from workgate.executor.fs.files import FilesConfig
-from workgate.executor.fs.ui_files import UiFilesService
-from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.persistence import FileStateStore
-from workgate.tools.catalog import ToolCatalog
-from workgate.ui.http.file_download import BrowserDownloadTickets, _range_bounds
+from workgate_control.control.http.app import build_http_app
+from workgate_control.ui.http.file_download import (
+    BrowserDownloadTickets,
+    _range_bounds,
+)
+from workgate_core.config.settings import clear_settings_cache
+from workgate_core.persistence import FileStateStore
+from workgate_core.tools.catalog import ToolCatalog
+from workgate_executor.executor.fs.files import FilesConfig
+from workgate_executor.executor.fs.ui_files import UiFilesService
+from workgate_executor.executor.tool_session.store import ToolSessionStore
 
 
 @pytest.fixture
@@ -39,7 +42,7 @@ def download_setup(monkeypatch, tmp_path):
     )
     app = build_http_app(tool_catalog=ToolCatalog(()))
     app.state.control_runtime = object()
-    from workgate.ui.http import file_download
+    from workgate_control.ui.http import file_download
 
     async def executor_call(runtime, executor_id, op, args):
         assert runtime is app.state.control_runtime
@@ -204,9 +207,9 @@ def test_single_range_bounds(header, size):
 
 
 def test_download_ticket_requires_oauth_and_read_scope(monkeypatch, tmp_path):
-    from workgate.oauth.core.state import OAuthState, use_oauth_state
-    from workgate.oauth.protocol.token_codec import issue_access_token
-    from workgate.ui.http import file_download
+    from workgate_control.oauth.core.state import OAuthState, use_oauth_state
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.ui.http import file_download
 
     base_url = "https://control.example.test"
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "oauth")

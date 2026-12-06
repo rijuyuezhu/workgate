@@ -3,17 +3,17 @@ from pathlib import Path
 import httpx
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.connection import RuntimePolicyAction
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.source import runtime_update
-from workgate.executor.source.runtime_update import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.connection import RuntimePolicyAction
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.source import runtime_update
+from workgate_executor.executor.source.runtime_update import (
     ExecutorRuntimeStateStore,
     ExecutorRuntimeUpdateStatus,
 )
-from workgate.persistence import FileStateStore
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,
 )
@@ -214,7 +214,7 @@ async def test_managed_source_policy_stages_and_requests_handoff(
     monkeypatch: pytest.MonkeyPatch,
     stage_fails: bool,
 ) -> None:
-    from workgate.executor.service import ExecutorServiceManager
+    from workgate_executor.executor.service import ExecutorServiceManager
 
     runtime = build_executor_runtime(
         resolve_executor_config(
@@ -285,7 +285,7 @@ async def test_managed_source_policy_stages_and_requests_handoff(
 async def test_unverifiable_source_stays_owner_managed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.executor.service import ExecutorServiceManager
+    from workgate_executor.executor.service import ExecutorServiceManager
 
     runtime = build_executor_runtime(
         resolve_executor_config(
@@ -374,7 +374,7 @@ async def test_source_staging_retries_only_transient_failures(
     failure: Exception,
     retry: bool,
 ) -> None:
-    from workgate.executor.service import ExecutorServiceManager
+    from workgate_executor.executor.service import ExecutorServiceManager
 
     runtime = build_executor_runtime(
         resolve_executor_config(

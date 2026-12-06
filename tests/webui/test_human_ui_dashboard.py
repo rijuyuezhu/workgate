@@ -9,12 +9,12 @@ from tests.support.paired import (
     build_paired_http_app,
 )
 
-import workgate.executor.tool_composition as executor_composition
-import workgate.ui.dashboard as dashboard_module
-import workgate.ui.http.dashboard as ui_dashboard_module
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.oauth.core.scopes import SCOPE_SHELL_READ
-from workgate.oauth.protocol.token_codec import issue_access_token
+import workgate_control.ui.dashboard as dashboard_module
+import workgate_control.ui.http.dashboard as ui_dashboard_module
+import workgate_executor.executor.tool_composition as executor_composition
+from workgate_control.oauth.core.scopes import SCOPE_SHELL_READ
+from workgate_control.oauth.protocol.token_codec import issue_access_token
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 BASE_URL = "https://workgate.example"
 
@@ -326,7 +326,7 @@ def test_fleet_resources_isolate_failures_and_ignore_irrelevant_invalid_metrics(
 ):
     from types import SimpleNamespace
 
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     client, harness = _client(monkeypatch, tmp_path)
     second, offline, revoked = (str(new_executor_id()) for _ in range(3))

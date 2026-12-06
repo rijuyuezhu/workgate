@@ -5,14 +5,14 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from tests.hosted_chat.test_content_filters import _policy
 
-from workgate.hosted_chat.content_filters import ContentFilterBlocked
-from workgate.hosted_chat.skills import managed_skill_files as files
-from workgate.hosted_chat.skills.managed_skills import (
+from workgate_chat.hosted_chat.content_filters import ContentFilterBlocked
+from workgate_chat.hosted_chat.skills import managed_skill_files as files
+from workgate_chat.hosted_chat.skills.managed_skills import (
     ManagedSkills,
     SkillConflict,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
 
 
 @pytest.fixture

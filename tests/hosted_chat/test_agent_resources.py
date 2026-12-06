@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.agents.agent_validation import clean_agent_config
-from workgate.hosted_chat.agents.agents import AgentRepository
-from workgate.hosted_chat.attachments.attachment_deletion import (
+from workgate_chat.hosted_chat.agents.agent_validation import clean_agent_config
+from workgate_chat.hosted_chat.agents.agents import AgentRepository
+from workgate_chat.hosted_chat.attachments.attachment_deletion import (
     AttachmentDeletionStore,
 )
-from workgate.hosted_chat.attachments.attachment_uploads import (
+from workgate_chat.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
-from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
 
 
 @pytest.fixture

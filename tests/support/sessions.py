@@ -1,9 +1,9 @@
 """Test-owned tool session stores."""
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.persistence import FileStateStore, StateStore
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore, StateStore
+from workgate_executor.executor.tool_session.store import ToolSessionStore
 
 _TEST_TOOL_SESSION_STORE: ToolSessionStore | None = None
 

@@ -2,16 +2,16 @@ from typing import Any
 
 import pytest
 
-from workgate.executor.dispatch import (
+from workgate_core.tools.machine import (
+    EXECUTOR_AGENT_MCP_OPERATION_NAMES,
+    MACHINE_TOOL_NAMES,
+)
+from workgate_executor.executor.dispatch import (
     EXECUTOR_INTERNAL_OPERATION_NAMES,
     EXECUTOR_OPERATION_NAMES,
     ExecutorDispatcher,
     build_executor_dispatcher,
     execute_executor_tool,
-)
-from workgate.tools.machine import (
-    EXECUTOR_AGENT_MCP_OPERATION_NAMES,
-    MACHINE_TOOL_NAMES,
 )
 
 
@@ -107,7 +107,7 @@ async def test_default_dashboard_handler_requires_composed_executor_config() -> 
 async def test_default_terminal_bridge_handler_applies_protocol_defaults(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import workgate.executor.terminal.bridge as bridge
+    import workgate_executor.executor.terminal.bridge as bridge
 
     observed: list[tuple[str, int, int]] = []
 
@@ -130,7 +130,7 @@ async def test_default_terminal_bridge_handler_applies_protocol_defaults(
 async def test_terminal_bridge_handlers_adapt_protocol_arguments(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import workgate.executor.terminal.bridge as bridge
+    import workgate_executor.executor.terminal.bridge as bridge
 
     observed: list[tuple[Any, ...]] = []
 

@@ -6,12 +6,15 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent
 
-from workgate.oauth.core.context import (
+from workgate_control.oauth.core.context import (
     bind_oauth_claims,
     require_oauth_scopes,
     reset_oauth_claims,
 )
-from workgate.tools.declarative import DeclarativeToolRegistry, ToolDefinition
+from workgate_core.tools.declarative import (
+    DeclarativeToolRegistry,
+    ToolDefinition,
+)
 
 
 def test_registry_rejects_duplicate_tool_names():
@@ -30,9 +33,9 @@ def test_registry_rejects_duplicate_tool_names():
 
 
 def _sample_context():
-    from workgate.config.control import resolve_control_config
-    from workgate.config.settings import Settings
-    from workgate.tools.contracts import McpToolContext
+    from workgate_core.config.control import resolve_control_config
+    from workgate_core.config.settings import Settings
+    from workgate_core.tools.contracts import McpToolContext
 
     return McpToolContext(
         settings=resolve_control_config(Settings()),
@@ -152,7 +155,7 @@ def test_tool_definition_rejects_unknown_annotations():
 
 @pytest.mark.asyncio
 async def test_session_termination_remains_model_visible_on_mcp_v2():
-    from workgate.errors import SessionTerminationRequestedError
+    from workgate_protocol.errors import SessionTerminationRequestedError
 
     async def stopped(session_id: str) -> str:
         raise SessionTerminationRequestedError(session_id)

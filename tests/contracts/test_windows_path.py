@@ -7,9 +7,9 @@ from pathlib import Path, PureWindowsPath
 
 import pytest
 
-from workgate import supervisor
-from workgate.app_paths import _windows_absolute_base, _windows_roots
-from workgate.platform.path import remote_path_name
+from workgate_core import supervisor
+from workgate_core.app_paths import _windows_absolute_base, _windows_roots
+from workgate_core.platform.path import remote_path_name
 
 
 @pytest.mark.parametrize(
@@ -67,7 +67,7 @@ def test_remote_path_basename_is_platform_independent(path, name):
 
 
 def test_windows_app_paths_use_windows_environment_roots():
-    from workgate.app_paths import resolve_app_paths
+    from workgate_core.app_paths import resolve_app_paths
 
     paths = resolve_app_paths(
         env={
@@ -84,7 +84,7 @@ def test_windows_app_paths_use_windows_environment_roots():
 def test_windows_lock_keys_fold_case_separators_and_dot_components():
     from pathlib import Path
 
-    from workgate.platform.path import path_lock_key
+    from workgate_core.platform.path import path_lock_key
 
     first = Path(r"C:\Foo\Work\file.txt")
     second = Path(r"c:/foo/work/..\WORK\FILE.TXT")
@@ -97,7 +97,9 @@ def test_windows_lock_keys_fold_case_separators_and_dot_components():
 
 
 def test_control_download_filename_uses_executor_windows_basename():
-    from workgate.control.transfers.downloads import _safe_download_filename
+    from workgate_control.control.transfers.downloads import (
+        _safe_download_filename,
+    )
 
     assert (
         _safe_download_filename(None, r"C:\Users\alice\Documents\graph.png")
@@ -132,14 +134,14 @@ def test_posix_filename_can_contain_literal_backslashes():
     ],
 )
 def test_windows_archive_members_reject_native_path_escape_and_devices(name):
-    from workgate.platform.path import archive_member_key
+    from workgate_core.platform.path import archive_member_key
 
     with pytest.raises(ValueError, match="unsafe Windows archive member"):
         archive_member_key(name, system="Windows")
 
 
 def test_windows_archive_member_keys_fold_case_and_separators():
-    from workgate.platform.path import archive_member_key
+    from workgate_core.platform.path import archive_member_key
 
     assert archive_member_key(
         "D/Note.TXT", system="Windows"
@@ -150,7 +152,7 @@ def test_windows_archive_member_keys_fold_case_and_separators():
 
 
 def test_posix_archive_names_keep_original_pathlib_normalization():
-    from workgate.platform.path import archive_member_key
+    from workgate_core.platform.path import archive_member_key
 
     assert archive_member_key("dir/./note.txt", system="Linux") == (
         archive_member_key("dir/note.txt", system="Linux")
@@ -158,7 +160,10 @@ def test_posix_archive_names_keep_original_pathlib_normalization():
 
 
 def test_cross_platform_directory_listing_is_ordinary_pathlib(tmp_path):
-    from workgate.executor.fs.files import FilesConfig, _list_files_local
+    from workgate_executor.executor.fs.files import (
+        FilesConfig,
+        _list_files_local,
+    )
 
     folder = tmp_path / "directory"
     folder.mkdir()

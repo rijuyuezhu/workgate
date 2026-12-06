@@ -5,24 +5,28 @@ from typing import Any
 
 import pytest
 
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
 )
-from workgate.control.sessions import ControlSessionCoordinator
-from workgate.control.state import (
+from workgate_control.control.sessions import ControlSessionCoordinator
+from workgate_control.control.state import (
     ControlSessionRecord,
     ControlState,
     ExecutorTrustRecord,
 )
-from workgate.errors import BrowserUnavailableError, GuiUnavailableError
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
+from workgate_protocol.errors import (
+    BrowserUnavailableError,
+    GuiUnavailableError,
+)
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_GUI,
     EXECUTOR_CAPABILITY_SESSIONS,
@@ -31,13 +35,12 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
     SessionInventorySummary,
 )
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.ids import (
     new_command_id,
     new_executor_id,
     new_session_id,
     new_task_id,
 )
-from workgate.version import __version__
 
 
 def _state(tmp_path: Path) -> ControlState:
@@ -764,7 +767,7 @@ async def test_hello_reports_orphan_and_cross_executor_session_diagnostics(
     )
     coordinator = _coordinator(state, transport)  # type: ignore[arg-type]
 
-    with caplog.at_level("WARNING", logger="workgate.control.sessions"):
+    with caplog.at_level("WARNING", logger="workgate_control.control.sessions"):
         await coordinator.reconcile_hello(executor_id)
 
     assert f"reported orphan session {orphan} unknown to control" in caplog.text

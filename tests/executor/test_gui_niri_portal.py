@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
-from workgate.executor.gui import linux, linux_portal
+from workgate_executor.executor.gui import linux, linux_portal
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 WINDOW = {
     "id": "atspi:47:fingerprint",
@@ -403,7 +403,9 @@ def test_niri_capture_crops_alpha_shadow_before_coordinate_normalization(
 ):
     from PIL import Image
 
-    from workgate.executor.gui.base import _normalize_screenshot_coordinates
+    from workgate_executor.executor.gui.base import (
+        _normalize_screenshot_coordinates,
+    )
 
     # Surface has no fixed border size: tests 1x and 2x rendering.
     padding = 13 * scale

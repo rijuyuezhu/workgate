@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.context import compaction as cp
+from workgate_chat.hosted_chat.context import compaction as cp
 
 FIX = Path(__file__).parent / "fixtures"
 

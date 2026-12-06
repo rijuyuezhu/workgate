@@ -3,17 +3,20 @@
 import argparse
 import json
 
-from workgate.config.inspection import (
-    capture_startup_config,
-    current_startup_config,
-)
-from workgate.config.roles import CONTROL_SETTING_NAMES, EXECUTOR_SETTING_NAMES
-from workgate.config.settings import load_settings
-from workgate.oauth.core.scopes import (
+from workgate_control.oauth.core.scopes import (
     default_scope,
     normalize_requested_scope,
     supported_scopes,
 )
+from workgate_core.config.inspection import (
+    capture_startup_config,
+    current_startup_config,
+)
+from workgate_core.config.roles import (
+    CONTROL_SETTING_NAMES,
+    EXECUTOR_SETTING_NAMES,
+)
+from workgate_core.config.settings import load_settings
 
 
 def _capture(role, path, *, cli=None, default=None):
@@ -178,11 +181,11 @@ def test_environment_selected_config_and_setting_schema_parity(
 
 
 def test_full_role_schema_defaults_and_missing_file_values(tmp_path):
-    from workgate.config.roles import (
+    from workgate_core.config.roles import (
         CONTROL_SETTING_NAMES,
         EXECUTOR_SETTING_NAMES,
     )
-    from workgate.config.surface import SETTING_SPECS
+    from workgate_core.config.surface import SETTING_SPECS
 
     for role, names in (
         ("control", CONTROL_SETTING_NAMES),
@@ -206,8 +209,8 @@ def test_startup_file_digest_comes_from_same_read_as_settings(tmp_path):
     import argparse
     import hashlib
 
-    from workgate.config.cli import settings_and_source_from_args
-    from workgate.config.roles import CONTROL_SETTING_NAMES
+    from workgate_core.config.cli import settings_and_source_from_args
+    from workgate_core.config.roles import CONTROL_SETTING_NAMES
 
     path = tmp_path / "control.yaml"
     initial = b"port: 8911\n"

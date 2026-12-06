@@ -3,9 +3,9 @@ from pathlib import Path
 
 from tests.support.sessions import build_tool_session_store
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.session_orientation import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.session_orientation import (
     _git_info,
     _git_output,
     _instruction_files,

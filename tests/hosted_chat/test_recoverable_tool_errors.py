@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from workgate.hosted_chat.error_diagnostics import generation_failure
-from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.hosted_chat.tools.machine_permissions import (
+from workgate_chat.hosted_chat.error_diagnostics import generation_failure
+from workgate_chat.hosted_chat.storage.database import SQLiteDatabase
+from workgate_chat.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_chat.hosted_chat.tools.machine_permissions import (
     MachineTargetUnavailable,
     authorize_machine_action,
 )

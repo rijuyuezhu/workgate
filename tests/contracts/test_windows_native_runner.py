@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from workgate.platform.shell import shell_join_argv
-from workgate.platform.windows_conpty import is_available, spawn_conpty
-from workgate.platform.windows_job import (
+from workgate_core.platform.shell import shell_join_argv
+from workgate_core.platform.windows_conpty import is_available, spawn_conpty
+from workgate_core.platform.windows_job import (
     close_process_job,
     spawn_bounded_runner,
 )
@@ -189,7 +189,7 @@ async def test_real_windows_job_cancellation_reaps_process(
     tmp_path: Path,
 ) -> None:
     """Job Object cancellation must kill the native child, not leave it alive."""
-    from workgate.platform.windows_job import terminate_process_job
+    from workgate_core.platform.windows_job import terminate_process_job
 
     process = await spawn_bounded_runner(
         [
@@ -216,7 +216,7 @@ def test_real_windows_file_lock_contended_across_processes(
     tmp_path: Path,
 ) -> None:
     """Use real msvcrt handles, not a patched Windows API."""
-    from workgate.utils.private_files import _try_lock_handle
+    from workgate_core.utils.private_files import _try_lock_handle
 
     locked = tmp_path / "resource.lock"
     locked.write_bytes(b"\0")

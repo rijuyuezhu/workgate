@@ -5,10 +5,10 @@ import sys
 
 import pytest
 
-from workgate import supervisor
 from workgate.colocate import cli as colocate
 from workgate.colocate import service as colocate_service
 from workgate.main import _build_parser
+from workgate_core import supervisor
 
 
 def test_colocate_uses_one_parent_with_two_normal_role_children(monkeypatch):

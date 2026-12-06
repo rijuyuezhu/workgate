@@ -2,10 +2,10 @@
 
 import json
 
-from workgate.hosted_chat.tools.mcp_projection import (
+from workgate_chat.hosted_chat.tools.mcp_projection import (
     native_tool_history_message,
 )
-from workgate.hosted_chat.tools.result_projection import (
+from workgate_chat.hosted_chat.tools.result_projection import (
     compact_native_structured_result,
 )
 

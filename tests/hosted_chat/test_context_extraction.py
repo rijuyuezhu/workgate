@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.hosted_chat.context.context_extraction import (
+from workgate_chat.hosted_chat.context.context_extraction import (
     ContextExtractionError,
     extract_context_text,
 )

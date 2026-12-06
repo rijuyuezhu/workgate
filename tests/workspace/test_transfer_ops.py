@@ -12,12 +12,12 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-import workgate.executor.transfers.transfer as transfer_ops
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.mcp.app import build_mcp
-from workgate.executor.path import temp_dir as _executor_temp_dir
-from workgate.executor.transfers.transfer import TransferContext
+import workgate_executor.executor.transfers.transfer as transfer_ops
+from workgate_control.control.mcp.app import build_mcp
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.path import temp_dir as _executor_temp_dir
+from workgate_executor.executor.transfers.transfer import TransferContext
 
 _TRANSFER_CONTEXT: TransferContext | None = None
 
@@ -2855,8 +2855,8 @@ def test_windows_archive_unpack_rejects_reserved_members(
 ):
     from io import BytesIO
 
-    import workgate.platform.path as platform_path
-    from workgate.platform.host import HostOS
+    import workgate_core.platform.path as platform_path
+    from workgate_core.platform.host import HostOS
 
     _workspace(tmp_path, monkeypatch)
     monkeypatch.setattr(
@@ -2880,8 +2880,8 @@ def test_windows_archive_unpack_rejects_case_insensitive_collisions(
 ):
     from io import BytesIO
 
-    import workgate.platform.path as platform_path
-    from workgate.platform.host import HostOS
+    import workgate_core.platform.path as platform_path
+    from workgate_core.platform.host import HostOS
 
     _workspace(tmp_path, monkeypatch)
     monkeypatch.setattr(

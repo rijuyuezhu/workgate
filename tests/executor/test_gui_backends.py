@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.errors import GuiUnavailableError
-from workgate.executor.gui import linux, linux_atspi_helper, macos
-from workgate.executor.gui.macos import MacOSGuiBackend
+from workgate_executor.executor.gui import linux, linux_atspi_helper, macos
+from workgate_executor.executor.gui.macos import MacOSGuiBackend
+from workgate_protocol.errors import GuiUnavailableError
 
 
 def test_linux_atspi_helper_supports_distro_python_310_grammar() -> None:

@@ -4,8 +4,10 @@ from copy import deepcopy
 
 import pytest
 
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
-from workgate.executor.gui.linux_niri_pointer import niri_pointer_target
+from workgate_executor.executor.gui.linux_niri_pointer import (
+    niri_pointer_target,
+)
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 WINDOW = {
     "id": "atspi:47:stable",

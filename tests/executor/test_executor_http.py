@@ -5,26 +5,26 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.config.settings import Settings
-from workgate.control.executor_transport import ExecutorTransport
-from workgate.control.http.app import build_http_app
-from workgate.control.http.executor_routes import executor_routes
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_control.control.executor_transport import ExecutorTransport
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.http.executor_routes import executor_routes
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.protocol.pairing import PairApprovalRequest, PairDecision
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
+from workgate_protocol.protocol.pairing import PairApprovalRequest, PairDecision
 
 
 def _transport(tmp_path: Path) -> tuple[ExecutorTransport, str, str]:
@@ -142,7 +142,8 @@ def test_heartbeat_rechecks_version_after_control_upgrade(
     )
 
     monkeypatch.setattr(
-        "workgate.control.executor_transport.__version__", "next-release"
+        "workgate_control.control.executor_transport.__version__",
+        "next-release",
     )
     hint = client.post("/executor/v1/heartbeat", headers=headers)
     assert hint.status_code == 200

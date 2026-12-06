@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.platform.process import noninteractive_creationflags
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.platform.process import noninteractive_creationflags
 
 
 def test_noninteractive_flag_is_windows_only():
@@ -19,8 +19,8 @@ def test_noninteractive_flag_is_windows_only():
 
 
 def test_git_orientation_passes_windows_no_console_flag(monkeypatch, tmp_path):
-    import workgate.executor.session_orientation as orientation
-    import workgate.platform.process as process
+    import workgate_core.platform.process as process
+    import workgate_executor.executor.session_orientation as orientation
 
     calls = []
 
@@ -45,8 +45,8 @@ def test_git_orientation_passes_windows_no_console_flag(monkeypatch, tmp_path):
 
 
 def test_environment_probe_passes_no_console_flag(monkeypatch):
-    import workgate.executor.shell.environment as environment
-    import workgate.platform.process as process
+    import workgate_core.platform.process as process
+    import workgate_executor.executor.shell.environment as environment
 
     calls = []
 
@@ -68,7 +68,7 @@ def test_environment_probe_passes_no_console_flag(monkeypatch):
 
 
 def test_apply_patch_uses_no_console_flag(monkeypatch, tmp_path):
-    import workgate.executor.patch as patch
+    import workgate_executor.executor.patch as patch
 
     calls = []
 
@@ -91,7 +91,7 @@ def test_bounded_capture_does_not_wait_for_inherited_pipe_on_timeout():
     """A grandchild holding stdout open must not hang the timed-out helper."""
     import time
 
-    from workgate.platform.process import run_bounded_capture
+    from workgate_core.platform.process import run_bounded_capture
 
     script = (
         "import subprocess,sys,time;"

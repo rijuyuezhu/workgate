@@ -4,16 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.service import ExecutorServiceManager
-from workgate.executor.source.runtime_update import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.platform import host as host_module
+from workgate_core.platform.host import HostOS
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.service import ExecutorServiceManager
+from workgate_executor.executor.source.runtime_update import (
     ExecutorRuntimeUpdateStatus,
 )
-from workgate.platform import host as host_module
-from workgate.platform.host import HostOS
-from workgate.protocol.executor import ExecutorRuntimeOwnership
+from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 TARGET = "5.0.0a99"
 
@@ -180,8 +180,8 @@ async def test_in_flight_protocol_command_defers_handoff(
 ) -> None:
     import asyncio
 
-    from workgate.protocol.executor import ExecutorCommand
-    from workgate.protocol.ids import new_command_id
+    from workgate_protocol.protocol.executor import ExecutorCommand
+    from workgate_protocol.protocol.ids import new_command_id
 
     runtime, events = managed
     started = asyncio.Event()
@@ -219,8 +219,8 @@ async def test_protocol_admission_closed_during_snapshot_and_after_handoff(
 ) -> None:
     import asyncio
 
-    from workgate.protocol.executor import ExecutorCommand
-    from workgate.protocol.ids import new_command_id
+    from workgate_protocol.protocol.executor import ExecutorCommand
+    from workgate_protocol.protocol.ids import new_command_id
 
     runtime, events = managed
     entered = asyncio.Event()
@@ -265,8 +265,8 @@ async def test_protocol_admission_closed_during_snapshot_and_after_handoff(
 async def test_failed_dispatch_reopens_protocol_admission(
     managed, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.protocol.executor import ExecutorCommand
-    from workgate.protocol.ids import new_command_id
+    from workgate_protocol.protocol.executor import ExecutorCommand
+    from workgate_protocol.protocol.ids import new_command_id
 
     runtime, events = managed
     monkeypatch.setattr(host_module, "host_os", lambda: HostOS.LINUX)

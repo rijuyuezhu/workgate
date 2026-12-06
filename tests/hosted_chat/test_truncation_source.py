@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.hosted_chat.truncation_source import (
+from workgate_chat.hosted_chat.truncation_source import (
     truncate_tool_input,
     truncate_tool_result_content,
 )

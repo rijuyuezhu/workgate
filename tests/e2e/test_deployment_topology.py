@@ -16,7 +16,7 @@ from tests.e2e.helpers import (
     write_yaml_config,
 )
 
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 
 pytestmark = [
     pytest.mark.integration,

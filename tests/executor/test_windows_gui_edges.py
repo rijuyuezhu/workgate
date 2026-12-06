@@ -9,9 +9,9 @@ import pytest
 from tests.executor.test_windows_gui import Control
 from tests.executor.test_windows_gui import provider as fake_provider
 
-from workgate.errors import GuiUnavailableError
-from workgate.executor.gui import windows
-from workgate.executor.gui.windows import WindowsGuiBackend
+from workgate_executor.executor.gui import windows
+from workgate_executor.executor.gui.windows import WindowsGuiBackend
+from workgate_protocol.errors import GuiUnavailableError
 
 
 @pytest.fixture
@@ -299,7 +299,7 @@ def test_windows_gui_capture_child_process_success_failure_timeout(
     assert called[-1][0] == [
         windows.sys.executable,
         "-m",
-        "workgate.executor.gui.windows_capture",
+        "workgate_executor.executor.gui.windows_capture",
         "77",
         str(destination),
     ]

@@ -4,8 +4,8 @@ import errno
 import sys
 from types import SimpleNamespace
 
-from workgate.platform.host import HostOS
-from workgate.utils import private_files
+from workgate_core.platform.host import HostOS
+from workgate_core.utils import private_files
 
 
 def test_msvcrt_one_byte_lock_and_unlock(monkeypatch, tmp_path):
