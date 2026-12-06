@@ -6,6 +6,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+pub const EXECUTOR_PAIR_START_PATH: &str = "/executor/v1/pair/start";
+pub const EXECUTOR_PAIR_POLL_PATH: &str = "/executor/v1/pair/poll";
 pub const EXECUTOR_HELLO_PATH: &str = "/executor/v1/hello";
 pub const EXECUTOR_VALIDATE_PATH: &str = "/executor/v1/validate";
 pub const EXECUTOR_HEARTBEAT_PATH: &str = "/executor/v1/heartbeat";
@@ -154,6 +156,45 @@ impl ExecutorResult {
             }),
         }
     }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairingExecutorMetadata {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hostname: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairStartRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requested_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub existing_executor_id: Option<String>,
+    pub metadata: PairingExecutorMetadata,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairStartResponse {
+    pub device_code: String,
+    pub user_code: String,
+    pub verification_uri: String,
+    pub expires_in: u64,
+    pub poll_interval: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairPollRequest {
+    pub device_code: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairPollSuccess {
+    pub executor_id: String,
+    pub credential: String,
 }
 
 #[cfg(test)]

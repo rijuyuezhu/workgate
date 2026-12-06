@@ -196,6 +196,65 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert bash_res.result["exit_code"] == 0
         assert bash_res.result["stdout"] == "hello-rust-sqlite"
 
+        edit_res = await transport.call(
+            executor_id,
+            op="edit_lines",
+            session_id=session_id,
+            args={
+                "path": "greeting.txt",
+                "start_line": 1,
+                "end_line": 1,
+                "replacement": "line-1\nrust-needle-line",
+            },
+            timeout_s=10.0,
+        )
+        assert edit_res.ok, edit_res
+
+        glob_res = await transport.call(
+            executor_id,
+            op="glob_search",
+            session_id=session_id,
+            args={"pattern": "*.txt"},
+            timeout_s=10.0,
+        )
+        assert glob_res.ok, glob_res
+        assert isinstance(glob_res.result, dict)
+        assert glob_res.result["paths"] == ["greeting.txt"]
+
+        search_res = await transport.call(
+            executor_id,
+            op="search",
+            session_id=session_id,
+            args={"pattern": "rust-needle"},
+            timeout_s=10.0,
+        )
+        assert search_res.ok, search_res
+        assert isinstance(search_res.result, dict)
+        matches = search_res.result["matches"]
+        assert isinstance(matches, list) and len(matches) == 1
+        assert matches[0]["line"] == 2
+
+        tree_res = await transport.call(
+            executor_id,
+            op="tree_view",
+            session_id=session_id,
+            args={"depth": 2},
+            timeout_s=10.0,
+        )
+        assert tree_res.ok, tree_res
+        assert isinstance(tree_res.result, dict)
+        assert tree_res.result["entries"][0]["path"] == "greeting.txt"
+
+        del_res = await transport.call(
+            executor_id,
+            op="delete_file_or_dir",
+            session_id=session_id,
+            args={"path": "greeting.txt"},
+            timeout_s=10.0,
+        )
+        assert del_res.ok, del_res
+        assert not (workdir / "greeting.txt").exists()
+
         term_res = await transport.call(
             executor_id,
             op="session.terminate",

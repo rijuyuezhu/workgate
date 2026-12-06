@@ -55,6 +55,34 @@ impl ExecutorProfile {
         Ok(profile)
     }
 
+    pub fn save_to_file(&self, path: &Path) -> Result<(), ProfileError> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(
+                    parent,
+                    fs::Permissions::from_mode(0o700),
+                );
+            }
+        }
+        let mut payload = serde_json::to_string_pretty(self)?;
+        payload.push('\n');
+        let tmp_path = path.with_extension("json.tmp");
+        fs::write(&tmp_path, payload.as_bytes())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(
+                &tmp_path,
+                fs::Permissions::from_mode(0o600),
+            );
+        }
+        fs::rename(&tmp_path, path)?;
+        Ok(())
+    }
+
     fn normalize_and_validate(&mut self) -> Result<(), ProfileError> {
         if self.version != 1 {
             return Err(ProfileError::Invalid(format!(

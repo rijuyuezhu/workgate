@@ -11,9 +11,10 @@ use thiserror::Error;
 use crate::profile::ExecutorProfile;
 use crate::protocol::{
     ExecutorCommand, ExecutorHeartbeatResponse, ExecutorHelloRequest,
-    ExecutorHelloResponse, ExecutorResult, EXECUTOR_HEARTBEAT_PATH,
-    EXECUTOR_HELLO_PATH, EXECUTOR_POLL_PATH, EXECUTOR_RESULT_PATH,
-    EXECUTOR_VALIDATE_PATH,
+    ExecutorHelloResponse, ExecutorResult, PairPollRequest, PairPollSuccess,
+    PairStartRequest, PairStartResponse, EXECUTOR_HEARTBEAT_PATH,
+    EXECUTOR_HELLO_PATH, EXECUTOR_PAIR_POLL_PATH, EXECUTOR_PAIR_START_PATH,
+    EXECUTOR_POLL_PATH, EXECUTOR_RESULT_PATH, EXECUTOR_VALIDATE_PATH,
 };
 
 #[derive(Debug, Error)]
@@ -246,5 +247,107 @@ impl ControlClient {
             });
         }
         Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PairPollOutcome {
+    Pending,
+    Approved(PairPollSuccess),
+    Denied,
+    Expired,
+}
+
+/// Unauthenticated HTTP client for the device-style executor pairing flow.
+pub struct PairingClient {
+    base_url: String,
+    client: Client,
+}
+
+impl PairingClient {
+    pub fn new(control_url: &str) -> Result<Self, ControlError> {
+        let base_url = control_url.trim_end_matches('/').to_string();
+        let mut builder = Client::builder().redirect(Policy::none());
+        if !base_url.to_ascii_lowercase().starts_with("https://") {
+            builder = builder.no_proxy();
+        }
+        let client = builder.build().map_err(ControlError::ClientBuild)?;
+        Ok(Self { base_url, client })
+    }
+
+    pub async fn start(
+        &self,
+        request: &PairStartRequest,
+    ) -> Result<PairStartResponse, ControlError> {
+        let resp = self
+            .client
+            .post(format!("{}{}", self.base_url, EXECUTOR_PAIR_START_PATH))
+            .timeout(Duration::from_secs(30))
+            .json(request)
+            .send()
+            .await
+            .map_err(|source| ControlError::Transport {
+                kind: "pair-start",
+                source,
+            })?;
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let body = resp.text().await.unwrap_or_default();
+            return Err(ControlError::HttpStatus {
+                kind: "pair-start",
+                status,
+                body,
+            });
+        }
+        resp.json::<PairStartResponse>()
+            .await
+            .map_err(|source| ControlError::InvalidJson {
+                kind: "pair-start",
+                source,
+            })
+    }
+
+    pub async fn poll(
+        &self,
+        device_code: &str,
+    ) -> Result<PairPollOutcome, ControlError> {
+        let resp = self
+            .client
+            .post(format!("{}{}", self.base_url, EXECUTOR_PAIR_POLL_PATH))
+            .timeout(Duration::from_secs(30))
+            .json(&PairPollRequest {
+                device_code: device_code.to_string(),
+            })
+            .send()
+            .await
+            .map_err(|source| ControlError::Transport {
+                kind: "pair-poll",
+                source,
+            })?;
+        if resp.status().is_success() {
+            let success = resp
+                .json::<PairPollSuccess>()
+                .await
+                .map_err(|source| ControlError::InvalidJson {
+                    kind: "pair-poll",
+                    source,
+                })?;
+            return Ok(PairPollOutcome::Approved(success));
+        }
+        let status = resp.status().as_u16();
+        let body = resp.text().await.unwrap_or_default();
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+            match val["error"]["code"].as_str() {
+                Some("pairing_pending") => return Ok(PairPollOutcome::Pending),
+                Some("pairing_denied") => return Ok(PairPollOutcome::Denied),
+                Some("pairing_expired") => return Ok(PairPollOutcome::Expired),
+                _ => {}
+            }
+        }
+        Err(ControlError::HttpStatus {
+            kind: "pair-poll",
+            status,
+            body,
+        })
     }
 }

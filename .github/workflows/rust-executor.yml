@@ -1,0 +1,49 @@
+name: Rust Executor
+
+on:
+  pull_request:
+    paths:
+      - "crates/workgate-executor/**"
+      - "packages/workgate-protocol/**"
+      - "tests/executor/test_rust_executor_interop.py"
+      - ".github/workflows/rust-executor.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "crates/workgate-executor/**"
+      - "packages/workgate-protocol/**"
+      - "tests/executor/test_rust_executor_interop.py"
+      - ".github/workflows/rust-executor.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-executor:
+    name: Rust Executor (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/workgate-executor
+      - name: Cargo clippy
+        run: cargo clippy --manifest-path crates/workgate-executor/Cargo.toml --all-targets -- -D warnings
+      - name: Cargo test
+        run: cargo test --manifest-path crates/workgate-executor/Cargo.toml
+      - name: Cargo build
+        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
+      - uses: astral-sh/setup-uv@v5
+      - name: Sync Python test environment
+        run: uv sync --locked --group dev
+      - name: Python Control <-> Rust Executor interop test
+        run: uv run pytest -v tests/executor/test_rust_executor_interop.py

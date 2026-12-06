@@ -5,7 +5,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use globset::Glob;
+use regex::RegexBuilder;
 use serde_json::{json, Value};
+use walkdir::WalkDir;
 use tokio::fs;
 use tokio::process::Command;
 use tokio::sync::RwLock;
@@ -109,11 +112,16 @@ impl Dispatcher {
             "read" => self.handle_read(cmd).await,
             "write_file" => self.handle_write_file(cmd).await,
             "list_files" => self.handle_list_files(cmd).await,
+            "delete_file_or_dir" => self.handle_delete_file_or_dir(cmd).await,
+            "edit_lines" => self.handle_edit_lines(cmd).await,
+            "glob_search" => self.handle_glob_search(cmd).await,
+            "search" => self.handle_search(cmd).await,
+            "tree_view" => self.handle_tree_view(cmd).await,
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",
                 format!(
-                    "operation '{other}' is not implemented in rust-native executor Phase 9A"
+                    "operation '{other}' is not implemented in rust-native executor"
                 ),
             ),
         }
@@ -491,6 +499,362 @@ impl Dispatcher {
             json!({
                 "path": path.to_string_lossy(),
                 "entries": entries,
+            }),
+        )
+    }
+
+    async fn handle_delete_file_or_dir(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "delete_file_or_dir requires string 'path'",
+            );
+        };
+        let recursive = cmd
+            .args
+            .get("recursive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let path = resolve_path(&base, raw_path);
+        let meta = match fs::symlink_metadata(&path).await {
+            Ok(m) => m,
+            Err(err) => {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "io_error",
+                    format!("failed to stat {}: {err}", path.display()),
+                );
+            }
+        };
+        let res = if meta.is_dir() && !meta.file_type().is_symlink() {
+            if recursive {
+                fs::remove_dir_all(&path).await
+            } else {
+                fs::remove_dir(&path).await
+            }
+        } else {
+            fs::remove_file(&path).await
+        };
+        match res {
+            Ok(()) => ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "path": path.to_string_lossy(),
+                    "deleted": true,
+                }),
+            ),
+            Err(err) => ExecutorResult::err(
+                &cmd.id,
+                "io_error",
+                format!("failed to delete {}: {err}", path.display()),
+            ),
+        }
+    }
+
+    async fn handle_edit_lines(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "edit_lines requires string 'path'",
+            );
+        };
+        let Some(start_line) =
+            cmd.args.get("start_line").and_then(Value::as_u64)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "edit_lines requires positive integer 'start_line'",
+            );
+        };
+        let Some(end_line) = cmd.args.get("end_line").and_then(Value::as_u64)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "edit_lines requires positive integer 'end_line'",
+            );
+        };
+        let Some(replacement) =
+            cmd.args.get("replacement").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "edit_lines requires string 'replacement'",
+            );
+        };
+        if start_line == 0 || end_line < start_line {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "edit_lines requires 1 <= start_line <= end_line",
+            );
+        }
+
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let path = resolve_path(&base, raw_path);
+        let content = match fs::read_to_string(&path).await {
+            Ok(c) => c,
+            Err(err) => {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "io_error",
+                    format!("failed to read {}: {err}", path.display()),
+                );
+            }
+        };
+        let had_trailing_nl = content.ends_with('\n');
+        let mut lines: Vec<&str> = content.lines().collect();
+        let start_idx = (start_line - 1) as usize;
+        let end_idx = end_line as usize;
+        if end_idx > lines.len() {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_range",
+                format!(
+                    "end_line {end_line} exceeds file line count {}",
+                    lines.len()
+                ),
+            );
+        }
+        let rep_lines: Vec<&str> = if replacement.is_empty() {
+            Vec::new()
+        } else {
+            replacement.lines().collect()
+        };
+        lines.splice(start_idx..end_idx, rep_lines);
+        let mut updated = lines.join("\n");
+        if had_trailing_nl && !updated.is_empty() {
+            updated.push('\n');
+        }
+        match fs::write(&path, updated.as_bytes()).await {
+            Ok(()) => ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "path": path.to_string_lossy(),
+                    "lines": lines.len(),
+                }),
+            ),
+            Err(err) => ExecutorResult::err(
+                &cmd.id,
+                "io_error",
+                format!("failed to write {}: {err}", path.display()),
+            ),
+        }
+    }
+
+    async fn handle_glob_search(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(pattern) = cmd.args.get("pattern").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "glob_search requires string 'pattern'",
+            );
+        };
+        let matcher = match Glob::new(pattern) {
+            Ok(g) => g.compile_matcher(),
+            Err(err) => {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "invalid_pattern",
+                    format!("invalid glob pattern: {err}"),
+                );
+            }
+        };
+        let max_results = cmd
+            .args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .unwrap_or(500) as usize;
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let root = match cmd.args.get("cwd").and_then(Value::as_str) {
+            Some(c) if !c.is_empty() && c != "." => resolve_path(&base, c),
+            _ => base,
+        };
+
+        let mut matches = Vec::new();
+        let mut truncated = false;
+        for entry in WalkDir::new(&root).into_iter().filter_map(Result::ok) {
+            if entry.depth() == 0 {
+                continue;
+            }
+            let Ok(rel) = entry.path().strip_prefix(&root) else {
+                continue;
+            };
+            let rel_str = rel.to_string_lossy();
+            let file_name = entry.file_name().to_string_lossy();
+            if matcher.is_match(rel_str.as_ref())
+                || matcher.is_match(file_name.as_ref())
+            {
+                if matches.len() >= max_results {
+                    truncated = true;
+                    break;
+                }
+                matches.push(rel_str.into_owned());
+            }
+        }
+        matches.sort();
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "paths": matches,
+                "truncated": truncated,
+            }),
+        )
+    }
+
+    async fn handle_search(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(pattern) = cmd.args.get("pattern").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "search requires string 'pattern'",
+            );
+        };
+        let use_regex = cmd
+            .args
+            .get("regex")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let case_sensitive = cmd
+            .args
+            .get("case_sensitive")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let max_results = cmd
+            .args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .unwrap_or(200) as usize;
+        let compiled_pattern = if use_regex {
+            pattern.to_string()
+        } else {
+            regex::escape(pattern)
+        };
+        let re = match RegexBuilder::new(&compiled_pattern)
+            .case_insensitive(!case_sensitive)
+            .build()
+        {
+            Ok(r) => r,
+            Err(err) => {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "invalid_pattern",
+                    format!("invalid search pattern: {err}"),
+                );
+            }
+        };
+
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let mut matches = Vec::new();
+        let mut truncated = false;
+        for entry in WalkDir::new(&base).into_iter().filter_map(Result::ok) {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+                continue;
+            };
+            let rel = entry
+                .path()
+                .strip_prefix(&base)
+                .unwrap_or(entry.path())
+                .to_string_lossy()
+                .into_owned();
+            for (idx, line) in text.lines().enumerate() {
+                if re.is_match(line) {
+                    if matches.len() >= max_results {
+                        truncated = true;
+                        break;
+                    }
+                    matches.push(json!({
+                        "path": rel,
+                        "line": idx + 1,
+                        "text": line,
+                    }));
+                }
+            }
+            if truncated {
+                break;
+            }
+        }
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "matches": matches,
+                "truncated": truncated,
+            }),
+        )
+    }
+
+    async fn handle_tree_view(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let depth = cmd
+            .args
+            .get("depth")
+            .and_then(Value::as_u64)
+            .unwrap_or(3) as usize;
+        let max_entries = cmd
+            .args
+            .get("max_entries")
+            .and_then(Value::as_u64)
+            .unwrap_or(500) as usize;
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let root = match cmd.args.get("cwd").and_then(Value::as_str) {
+            Some(c) if !c.is_empty() && c != "." => resolve_path(&base, c),
+            _ => base,
+        };
+
+        let mut entries = Vec::new();
+        let mut truncated = false;
+        for entry in WalkDir::new(&root)
+            .max_depth(depth)
+            .sort_by_file_name()
+            .into_iter()
+            .filter_map(Result::ok)
+        {
+            if entry.depth() == 0 {
+                continue;
+            }
+            if entries.len() >= max_entries {
+                truncated = true;
+                break;
+            }
+            let rel = entry
+                .path()
+                .strip_prefix(&root)
+                .unwrap_or(entry.path())
+                .to_string_lossy()
+                .into_owned();
+            let kind = if entry.file_type().is_dir() {
+                "dir"
+            } else if entry.file_type().is_symlink() {
+                "symlink"
+            } else {
+                "file"
+            };
+            entries.push(json!({
+                "path": rel,
+                "kind": kind,
+                "depth": entry.depth(),
+            }));
+        }
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "root": root.to_string_lossy(),
+                "entries": entries,
+                "truncated": truncated,
             }),
         )
     }

@@ -2,14 +2,18 @@
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
 use clap::{Args, Parser, Subcommand};
 use tokio::sync::watch;
 use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
-use workgate_executor::client::ControlClient;
+use workgate_executor::client::{
+    ControlClient, PairPollOutcome, PairingClient,
+};
 use workgate_executor::profile::ExecutorProfile;
+use workgate_executor::protocol::{PairStartRequest, PairingExecutorMetadata};
 use workgate_executor::{
     run_executor, runtime_platform, DEFAULT_WORKGATE_VERSION,
 };
@@ -29,10 +33,27 @@ struct Cli {
 enum Commands {
     /// Connect to Workgate Control and execute dispatched commands.
     Run(RunArgs),
+    /// Pair this machine with Workgate Control via device code and save profile.json.
+    Pair(PairArgs),
     /// Validate an executor profile or bearer credential against Control.
     Validate(AuthArgs),
     /// Print native executor version and platform metadata.
     Version,
+}
+
+#[derive(Debug, Args)]
+struct PairArgs {
+    /// Control plane origin URL (e.g. https://control.example.com).
+    #[arg(long, env = "WORKGATE_CONTROL_URL")]
+    control_url: String,
+
+    /// Destination path to save the enrolled executor profile JSON.
+    #[arg(long, env = "WORKGATE_EXECUTOR_PROFILE")]
+    profile: PathBuf,
+
+    /// Optional human-readable executor display name.
+    #[arg(long)]
+    name: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -109,6 +130,90 @@ async fn main() -> ExitCode {
                 runtime_platform()
             );
             ExitCode::SUCCESS
+        }
+        Commands::Pair(args) => {
+            let client = match PairingClient::new(&args.control_url) {
+                Ok(c) => c,
+                Err(err) => {
+                    error!("pairing client error: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let req = PairStartRequest {
+                requested_name: args.name,
+                existing_executor_id: None,
+                metadata: PairingExecutorMetadata {
+                    hostname: std::env::var("HOSTNAME").ok(),
+                    platform: Some(runtime_platform()),
+                    build: Some(format!(
+                        "rust-native-{}",
+                        env!("CARGO_PKG_VERSION")
+                    )),
+                },
+            };
+            let started = match client.start(&req).await {
+                Ok(s) => s,
+                Err(err) => {
+                    error!("pair start failed: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            println!(
+                "Approve this executor at {} using code: {}",
+                started.verification_uri, started.user_code
+            );
+            let deadline =
+                Instant::now() + Duration::from_secs(started.expires_in);
+            let poll_wait = Duration::from_secs(started.poll_interval.max(1));
+            loop {
+                if Instant::now() >= deadline {
+                    error!("pairing timed out before owner approval");
+                    return ExitCode::FAILURE;
+                }
+                tokio::time::sleep(poll_wait).await;
+                match client.poll(&started.device_code).await {
+                    Ok(PairPollOutcome::Pending) => continue,
+                    Ok(PairPollOutcome::Approved(success)) => {
+                        let profile = match ExecutorProfile::from_parts(
+                            args.control_url.clone(),
+                            success.executor_id.clone(),
+                            success.credential,
+                        ) {
+                            Ok(p) => p,
+                            Err(err) => {
+                                error!("invalid paired profile: {err}");
+                                return ExitCode::FAILURE;
+                            }
+                        };
+                        if let Err(err) = profile.save_to_file(&args.profile) {
+                            error!(
+                                "failed to save profile {}: {err}",
+                                args.profile.display()
+                            );
+                            return ExitCode::FAILURE;
+                        }
+                        info!(
+                            executor_id = %profile.executor_id,
+                            path = %args.profile.display(),
+                            "pairing approved and profile saved"
+                        );
+                        return ExitCode::SUCCESS;
+                    }
+                    Ok(PairPollOutcome::Denied) => {
+                        error!("pairing was denied by owner");
+                        return ExitCode::FAILURE;
+                    }
+                    Ok(PairPollOutcome::Expired) => {
+                        error!("pairing code expired");
+                        return ExitCode::FAILURE;
+                    }
+                    Err(err) if err.is_retryable() => continue,
+                    Err(err) => {
+                        error!("pair poll failed: {err}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
         }
         Commands::Validate(auth) => {
             let profile = match load_profile(&auth) {
