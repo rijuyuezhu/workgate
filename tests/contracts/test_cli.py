@@ -494,6 +494,28 @@ def test_version_subcommand_prints_package_version(capsys):
     assert capsys.readouterr().out.startswith(f"workgate {__version__}")
 
 
+def test_package_version_falls_back_to_workgate_core_and_source(monkeypatch):
+    import importlib.metadata as importlib_metadata
+
+    from workgate import version as version_module
+
+    def only_core(name: str) -> str:
+        if name == "workgate-core":
+            return "9.8.7"
+        raise importlib_metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(version_module.importlib_metadata, "version", only_core)
+    assert version_module.package_version() == "9.8.7"
+
+    def missing_all(name: str) -> str:
+        raise importlib_metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(
+        version_module.importlib_metadata, "version", missing_all
+    )
+    assert version_module.package_version() == __version__
+
+
 def test_every_setting_has_generic_cli_option():
     parser = argparse.ArgumentParser(formatter_class=NoBreakHelpFormatter)
     register_setting_cli_args(parser)
