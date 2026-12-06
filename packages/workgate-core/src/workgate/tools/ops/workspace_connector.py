@@ -2,8 +2,8 @@
 
 from typing import Any
 
-from ...errors import public_error_type
-from ..schemas.result_models.workspace_connector import (
+from workgate.errors import public_error_type
+from workgate.tools.schemas.result_models.workspace_connector import (
     FetchOutput,
     SearchOutput,
 )

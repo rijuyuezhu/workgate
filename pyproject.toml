@@ -62,6 +62,7 @@ members = ["packages/*"]
 # The upstream PyPI Windows ARM64 wheel dynamically imports OpenSSL DLLs.
 # Use WorkGate's release-verified, statically linked ARM64 artifact instead.
 [tool.uv.sources]
+workgate-protocol = { workspace = true }
 workgate-core = { workspace = true }
 workgate-control = { workspace = true }
 workgate-executor = { workspace = true }
@@ -119,6 +120,7 @@ line-length = 80
 target-version = "py314"
 src = [
     "src",
+    "packages/workgate-protocol/src",
     "packages/workgate-core/src",
     "packages/workgate-control/src",
     "packages/workgate-executor/src",
@@ -140,6 +142,7 @@ known-first-party = ["workgate"]
 testpaths = ["tests"]
 pythonpath = [
     "src",
+    "packages/workgate-protocol/src",
     "packages/workgate-core/src",
     "packages/workgate-control/src",
     "packages/workgate-executor/src",
@@ -165,6 +168,7 @@ source = ["workgate"]
 [tool.coverage.paths]
 source = [
     "src/workgate",
+    "packages/workgate-protocol/src/workgate",
     "packages/workgate-core/src/workgate",
     "packages/workgate-control/src/workgate",
     "packages/workgate-executor/src/workgate",
@@ -205,6 +209,7 @@ typeCheckingMode = "standard"
 reportDeprecated = "error"
 extraPaths = [
     "src",
+    "packages/workgate-protocol/src",
     "packages/workgate-core/src",
     "packages/workgate-control/src",
     "packages/workgate-executor/src",

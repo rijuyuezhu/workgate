@@ -740,10 +740,11 @@ def test_top_level_packages_have_no_untracked_mutual_cycles() -> None:
 
 
 _FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
+    # workgate-protocol (pure Pydantic wire schemas & error contracts)
+    "protocol": "workgate-protocol",
+    "schemas": "workgate-protocol",
+    "errors": "workgate-protocol",
     # workgate-core (L0 + shared L1)
-    "protocol": "workgate-core",
-    "schemas": "workgate-core",
-    "errors": "workgate-core",
     "platform": "workgate-core",
     "persistence": "workgate-core",
     "app_paths": "workgate-core",
@@ -774,10 +775,15 @@ _ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
         ("workgate-cli", "workgate-executor"),
         ("workgate-cli", "workgate-hosted-chat"),
         ("workgate-cli", "workgate-core"),
+        ("workgate-cli", "workgate-protocol"),
         ("workgate-control", "workgate-core"),
+        ("workgate-control", "workgate-protocol"),
         ("workgate-executor", "workgate-core"),
+        ("workgate-executor", "workgate-protocol"),
         ("workgate-hosted-chat", "workgate-control"),
         ("workgate-hosted-chat", "workgate-core"),
+        ("workgate-hosted-chat", "workgate-protocol"),
+        ("workgate-core", "workgate-protocol"),
     }
 )
 

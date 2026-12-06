@@ -8,10 +8,11 @@ import signal
 import subprocess
 import threading
 
-from ...protocol.terminal import (
+from workgate.protocol.terminal import (
     TERMINAL_BRIDGE_BACKEND,
     TerminalBridgeNotFoundError,
 )
+
 from .tmux import detached_tmux_env, require_tmux
 
 

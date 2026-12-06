@@ -13,6 +13,7 @@ members = [
     "workgate-core",
     "workgate-executor",
     "workgate-hosted-chat",
+    "workgate-protocol",
 ]
 
 [[package]]
@@ -2716,6 +2717,7 @@ dependencies = [
     { name = "pywinpty", marker = "sys_platform == 'win32'" },
     { name = "pyyaml" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
+    { name = "workgate-protocol" },
 ]
 
 [package.metadata]
@@ -2732,6 +2734,7 @@ requires-dist = [
     { name = "pywinpty", marker = "sys_platform == 'win32'", specifier = ">=2.0.13" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2025.2" },
+    { name = "workgate-protocol", editable = "packages/workgate-protocol" },
 ]
 
 [[package]]
@@ -2804,6 +2807,17 @@ requires-dist = [
     { name = "xlrd", specifier = ">=2.0.2,<3" },
     { name = "zstandard", specifier = ">=0.23.0,<1" },
 ]
+
+[[package]]
+name = "workgate-protocol"
+version = "6.0.0a1"
+source = { editable = "packages/workgate-protocol" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.13.4" }]
 
 [[package]]
 name = "xlrd"

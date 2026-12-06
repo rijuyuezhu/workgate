@@ -480,7 +480,7 @@ def test_protocol_package_has_no_runtime_or_persistence_imports() -> None:
     protocol_dir = (
         Path(__file__).parents[2]
         / "packages"
-        / "workgate-core"
+        / "workgate-protocol"
         / "src"
         / "workgate"
         / "protocol"

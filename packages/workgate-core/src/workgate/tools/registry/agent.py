@@ -2,18 +2,7 @@
 
 from typing import Any, Literal
 
-from ...agent_bridge.discovery import McpDiscovery
-from ...agent_bridge.mcp import AgentMcpClientManager
-from ...agent_bridge.models import AgentCapabilityRegistry
-from ...agent_bridge.service import (
-    agent_config_status_payload,
-    build_network_agent_registry_from_settings,
-    call_agent_mcp_tool_payload,
-    list_agent_mcp_servers_payload,
-    list_agent_mcp_tools_payload,
-)
-from ...config.control import ControlConfig
-from ...schemas.input_models.agent import (
+from workgate.schemas.input_models.agent import (
     AgentMcpManageConfigArg,
     AgentMcpSearchLimitArg,
     AgentMcpSearchQueryArg,
@@ -27,7 +16,7 @@ from ...schemas.input_models.agent import (
     AgentToolArg,
     AgentToolArgsArg,
 )
-from ...schemas.result_models.agent import (
+from workgate.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     AgentConfigStatusOutput,
     CallAgentMcpToolOutput,
@@ -37,6 +26,18 @@ from ...schemas.result_models.agent import (
     ReadAgentSkillFileOutput,
     SearchAgentMcpToolsOutput,
 )
+
+from ...agent_bridge.discovery import McpDiscovery
+from ...agent_bridge.mcp import AgentMcpClientManager
+from ...agent_bridge.models import AgentCapabilityRegistry
+from ...agent_bridge.service import (
+    agent_config_status_payload,
+    build_network_agent_registry_from_settings,
+    call_agent_mcp_tool_payload,
+    list_agent_mcp_servers_payload,
+    list_agent_mcp_tools_payload,
+)
+from ...config.control import ControlConfig
 from ..declarative import DeclarativeToolRegistry
 
 

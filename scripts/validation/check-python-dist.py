@@ -12,6 +12,7 @@ EXPECTED_DISTRIBUTIONS = (
     "workgate_core",
     "workgate_executor",
     "workgate_hosted_chat",
+    "workgate_protocol",
 )
 
 

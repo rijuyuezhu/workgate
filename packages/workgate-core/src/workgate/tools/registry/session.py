@@ -1,6 +1,6 @@
 """Execution session tool registry."""
 
-from ...schemas.input_models.session import (
+from workgate.schemas.input_models.session import (
     SessionCopyBackgroundArg,
     SessionCopyChunkSizeArg,
     SessionCopyKindArg,
@@ -17,14 +17,15 @@ from ...schemas.input_models.session import (
     SessionTaskIdArg,
     SessionWorkdirArg,
 )
-from ...schemas.result_models.jobs import JobStartOutput
-from ...schemas.result_models.session import (
+from workgate.schemas.result_models.jobs import JobStartOutput
+from workgate.schemas.result_models.session import (
     SessionCopyOutput,
     SessionEndOutput,
     SessionRetentionCleanupOutput,
     SessionRetentionPreviewOutput,
     SessionStartOutput,
 )
+
 from ..contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry
 

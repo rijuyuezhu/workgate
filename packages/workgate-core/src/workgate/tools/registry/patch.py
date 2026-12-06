@@ -1,8 +1,9 @@
 """Patch application tool registry."""
 
-from ...schemas.input_models.patch import PatchCwdArg, PatchTextArg
-from ...schemas.input_models.session import SessionIdArg
-from ...schemas.result_models.patch import ApplyPatchOutput
+from workgate.schemas.input_models.patch import PatchCwdArg, PatchTextArg
+from workgate.schemas.input_models.session import SessionIdArg
+from workgate.schemas.result_models.patch import ApplyPatchOutput
+
 from ..contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry
 

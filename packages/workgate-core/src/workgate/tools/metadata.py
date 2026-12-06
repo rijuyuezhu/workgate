@@ -4,8 +4,9 @@ from typing import Any
 
 from mcp.types import ToolAnnotations
 
+from workgate.protocol.scopes import dedupe_scopes
+
 from ..config.control import ControlConfig
-from ..protocol.scopes import dedupe_scopes
 
 
 def oauth_security_scheme(

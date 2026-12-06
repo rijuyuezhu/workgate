@@ -1,7 +1,7 @@
 """Shell MCP tool registry."""
 
-from ...schemas.input_models.session import SessionIdArg
-from ...schemas.input_models.shell import (
+from workgate.schemas.input_models.session import SessionIdArg
+from workgate.schemas.input_models.shell import (
     EnterArg,
     InputTextArg,
     LinesArg,
@@ -20,7 +20,7 @@ from ...schemas.input_models.shell import (
     ShellTimeoutArg,
     ToolPurposeArg,
 )
-from ...schemas.result_models.shell import (
+from workgate.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
     ReadPersistentShellOutput,
@@ -29,6 +29,7 @@ from ...schemas.result_models.shell import (
     SendPersistentShellInputOutput,
     ShellExecutionOutput,
 )
+
 from ..contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry
 

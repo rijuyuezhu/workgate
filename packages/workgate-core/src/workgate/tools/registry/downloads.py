@@ -1,7 +1,6 @@
 """Tokenized public file download link tool registry."""
 
-from ...config.control import ControlConfig
-from ...schemas.input_models.downloads import (
+from workgate.schemas.input_models.downloads import (
     DownloadFilenameArg,
     DownloadLinkIdArg,
     DownloadPathArg,
@@ -10,12 +9,14 @@ from ...schemas.input_models.downloads import (
     InlineDownloadArg,
     MaxDownloadsArg,
 )
-from ...schemas.input_models.session import SessionIdArg
-from ...schemas.result_models.downloads import (
+from workgate.schemas.input_models.session import SessionIdArg
+from workgate.schemas.result_models.downloads import (
     CreateFileLinkOutput,
     ListFileLinksOutput,
     RevokeFileLinkOutput,
 )
+
+from ...config.control import ControlConfig
 from ..contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry
 

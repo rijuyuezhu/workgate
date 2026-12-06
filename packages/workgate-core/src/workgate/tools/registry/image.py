@@ -1,8 +1,9 @@
 """Native MCP image-viewing tool registry."""
 
-from ...schemas.input_models.image import ImagePathArg
-from ...schemas.input_models.session import SessionIdArg
-from ...schemas.result_models.image import ViewImageOutput
+from workgate.schemas.input_models.image import ImagePathArg
+from workgate.schemas.input_models.session import SessionIdArg
+from workgate.schemas.result_models.image import ViewImageOutput
+
 from ..declarative import DeclarativeToolRegistry
 
 
