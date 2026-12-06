@@ -20,6 +20,11 @@ pub const SESSION_CREATE_OP: &str = "session.create";
 pub const SESSION_LOOKUP_OP: &str = "session.lookup";
 pub const SESSION_TERMINATE_OP: &str = "session.terminate";
 pub const SESSION_CHANGE_WORKDIR_OP: &str = "session.change_workdir";
+pub const JOB_START_RESERVED_OP: &str = "job.start_reserved";
+pub const JOB_RETRY_RESERVED_OP: &str = "job.retry_reserved";
+pub const JOB_LOOKUP_ATTEMPT_OP: &str = "job.lookup_attempt";
+pub const JOB_LIST_ATTEMPTS_OP: &str = "job.list_attempts";
+pub const JOB_CANCEL_ATTEMPT_OP: &str = "job.cancel_attempt";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExecutorRuntimeOwnership {

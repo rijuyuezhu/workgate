@@ -261,6 +261,57 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert del_res.ok, del_res
         assert not (workdir / "greeting.txt").exists()
 
+        job_start = await transport.call(
+            executor_id,
+            op="job.start_reserved",
+            session_id=session_id,
+            args={
+                "job_id": "job_rust_interop",
+                "command": "echo async-job-ok",
+                "name": "interop-job",
+            },
+            timeout_s=10.0,
+        )
+        assert job_start.ok, job_start
+        assert isinstance(job_start.result, dict)
+        assert job_start.result["attempt"] == 1
+
+        job_output = ""
+        job_status = "running"
+        for _ in range(40):
+            lookup = await transport.call(
+                executor_id,
+                op="job.lookup_attempt",
+                session_id=session_id,
+                args={"job_id": "job_rust_interop", "attempt": 1, "lines": 50},
+                timeout_s=10.0,
+            )
+            assert lookup.ok, lookup
+            assert isinstance(lookup.result, dict)
+            job_status = str(lookup.result["status"])
+            job_output = str(lookup.result["output"])
+            if job_status != "running":
+                break
+            await asyncio.sleep(0.05)
+        assert job_status == "succeeded"
+        assert "async-job-ok" in job_output
+
+        batch = await transport.call(
+            executor_id,
+            op="job.list_attempts",
+            session_id=session_id,
+            args={"attempts": [{"job_id": "job_rust_interop", "attempt": 1}]},
+            timeout_s=10.0,
+        )
+        assert batch.ok, batch
+        assert isinstance(batch.result, dict)
+        attempts_list = batch.result["attempts"]
+        assert isinstance(attempts_list, list) and len(attempts_list) == 1
+        first_attempt = attempts_list[0]
+        assert isinstance(first_attempt, dict)
+        assert first_attempt["present"] is True
+        assert first_attempt["status"] == "succeeded"
+
         term_res = await transport.call(
             executor_id,
             op="session.terminate",

@@ -2,6 +2,7 @@
 
 pub mod client;
 pub mod dispatch;
+pub mod jobs;
 pub mod profile;
 pub mod protocol;
 
@@ -46,7 +47,7 @@ pub async fn build_hello_request(
             .into_owned(),
         sessions: dispatcher.session_inventory().await,
         shells: Vec::new(),
-        jobs: Vec::new(),
+        jobs: dispatcher.job_inventory().await,
         connected_control_url: Some(profile.control_url.clone()),
         endpoint_migration_ready: false,
     }

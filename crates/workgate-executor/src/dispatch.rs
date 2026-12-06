@@ -14,8 +14,11 @@ use tokio::process::Command;
 use tokio::sync::RwLock;
 use tokio::time::timeout;
 
+use crate::jobs::{JobManager, StartAttemptSpec};
 use crate::protocol::{
-    ExecutorCommand, ExecutorResult, SessionInventorySummary,
+    ExecutorCommand, ExecutorResult, JobInventorySummary,
+    SessionInventorySummary, JOB_CANCEL_ATTEMPT_OP, JOB_LIST_ATTEMPTS_OP,
+    JOB_LOOKUP_ATTEMPT_OP, JOB_RETRY_RESERVED_OP, JOB_START_RESERVED_OP,
     SESSION_CHANGE_WORKDIR_OP, SESSION_CREATE_OP, SESSION_LOOKUP_OP,
     SESSION_TERMINATE_OP,
 };
@@ -35,6 +38,7 @@ struct SessionEntry {
 pub struct Dispatcher {
     default_workdir: PathBuf,
     sessions: Arc<RwLock<HashMap<String, SessionEntry>>>,
+    jobs: JobManager,
 }
 
 fn now_unix_s() -> f64 {
@@ -66,6 +70,7 @@ impl Dispatcher {
         Self {
             default_workdir,
             sessions: Arc::new(RwLock::new(HashMap::new())),
+            jobs: JobManager::new(),
         }
     }
 
@@ -74,19 +79,28 @@ impl Dispatcher {
     }
 
     pub async fn session_inventory(&self) -> Vec<SessionInventorySummary> {
-        let guard = self.sessions.read().await;
-        let mut items: Vec<SessionInventorySummary> = guard
-            .values()
-            .map(|entry| SessionInventorySummary {
-                session_id: entry.session_id.clone(),
+        let entries: Vec<SessionEntry> =
+            self.sessions.read().await.values().cloned().collect();
+        let mut items = Vec::with_capacity(entries.len());
+        for entry in entries {
+            let has_active_jobs = self
+                .jobs
+                .has_active_jobs_for_session(&entry.session_id)
+                .await;
+            items.push(SessionInventorySummary {
+                session_id: entry.session_id,
                 workdir: entry.workdir.to_string_lossy().into_owned(),
                 last_active_at: Some(entry.last_active_at),
                 has_persistent_shells: false,
-                has_active_jobs: false,
-            })
-            .collect();
+                has_active_jobs,
+            });
+        }
         items.sort_by(|a, b| a.session_id.cmp(&b.session_id));
         items
+    }
+
+    pub async fn job_inventory(&self) -> Vec<JobInventorySummary> {
+        self.jobs.inventory().await
     }
 
     async fn session_workdir(&self, session_id: Option<&str>) -> PathBuf {
@@ -108,6 +122,11 @@ impl Dispatcher {
                 self.handle_session_change_workdir(cmd).await
             }
             SESSION_TERMINATE_OP => self.handle_session_terminate(cmd).await,
+            JOB_START_RESERVED_OP => self.handle_job_start(cmd).await,
+            JOB_RETRY_RESERVED_OP => self.handle_job_retry(cmd).await,
+            JOB_LOOKUP_ATTEMPT_OP => self.handle_job_lookup(cmd).await,
+            JOB_LIST_ATTEMPTS_OP => self.handle_job_list_attempts(cmd).await,
+            JOB_CANCEL_ATTEMPT_OP => self.handle_job_cancel(cmd).await,
             "bash" => self.handle_bash(cmd).await,
             "read" => self.handle_read(cmd).await,
             "write_file" => self.handle_write_file(cmd).await,
@@ -857,6 +876,192 @@ impl Dispatcher {
                 "truncated": truncated,
             }),
         )
+    }
+
+    async fn handle_job_start(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.start_reserved requires session_id",
+            );
+        };
+        let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.start_reserved requires string 'job_id'",
+            );
+        };
+        let Some(command_str) = cmd.args.get("command").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.start_reserved requires string 'command'",
+            );
+        };
+        let base = self.session_workdir(Some(session_id)).await;
+        let cwd = match cmd.args.get("cwd").and_then(Value::as_str) {
+            Some(c) if !c.is_empty() && c != "." => resolve_path(&base, c),
+            _ => base,
+        };
+        let name = cmd
+            .args
+            .get("name")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let mut env = HashMap::new();
+        if let Some(env_obj) = cmd.args.get("env").and_then(Value::as_object) {
+            for (k, v) in env_obj {
+                if let Some(vs) = v.as_str() {
+                    env.insert(k.clone(), vs.to_string());
+                }
+            }
+        }
+        match self
+            .jobs
+            .start_attempt(StartAttemptSpec {
+                job_id: job_id.to_string(),
+                session_id: session_id.to_string(),
+                attempt: 1,
+                command: command_str.to_string(),
+                cwd,
+                name,
+                env,
+            })
+            .await
+        {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "job_error", msg),
+        }
+    }
+
+    async fn handle_job_lookup(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.lookup_attempt requires session_id",
+            );
+        };
+        let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.lookup_attempt requires string 'job_id'",
+            );
+        };
+        let attempt = cmd
+            .args
+            .get("attempt")
+            .and_then(Value::as_u64)
+            .unwrap_or(1);
+        let lines = cmd
+            .args
+            .get("lines")
+            .and_then(Value::as_u64)
+            .unwrap_or(200) as usize;
+        match self
+            .jobs
+            .lookup_attempt(session_id, job_id, attempt, lines)
+            .await
+        {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "job_not_found", msg),
+        }
+    }
+
+    async fn handle_job_list_attempts(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.list_attempts requires session_id",
+            );
+        };
+        let Some(raw_attempts) =
+            cmd.args.get("attempts").and_then(Value::as_array)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.list_attempts requires array 'attempts'",
+            );
+        };
+        let mut targets = Vec::with_capacity(raw_attempts.len());
+        for item in raw_attempts {
+            if let (Some(jid), Some(att)) = (
+                item.get("job_id").and_then(Value::as_str),
+                item.get("attempt").and_then(Value::as_u64),
+            ) {
+                targets.push((jid.to_string(), att));
+            }
+        }
+        let payload = self.jobs.list_attempts(session_id, &targets).await;
+        ExecutorResult::ok(&cmd.id, payload)
+    }
+
+    async fn handle_job_cancel(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.cancel_attempt requires session_id",
+            );
+        };
+        let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.cancel_attempt requires string 'job_id'",
+            );
+        };
+        let attempt = cmd
+            .args
+            .get("attempt")
+            .and_then(Value::as_u64)
+            .unwrap_or(1);
+        match self.jobs.cancel_attempt(session_id, job_id, attempt).await {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "job_not_found", msg),
+        }
+    }
+
+    async fn handle_job_retry(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.retry_reserved requires session_id",
+            );
+        };
+        let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.retry_reserved requires string 'job_id'",
+            );
+        };
+        let Some(attempt) = cmd.args.get("attempt").and_then(Value::as_u64)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "job.retry_reserved requires integer 'attempt'",
+            );
+        };
+        match self.jobs.retry_attempt(session_id, job_id, attempt).await {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "job_error", msg),
+        }
     }
 }
 
