@@ -1,6 +1,6 @@
 """Task/session audit MCP tool registry."""
 
-from ...oauth.core.scopes import SCOPE_AUDIT_READ
+from ...protocol.scopes import SCOPE_AUDIT_READ
 from ...schemas.input_models.session import OptionalSessionIdArg
 from ...schemas.input_models.task import OptionalTaskIdArg
 from ..declarative import DeclarativeToolRegistry

@@ -6,7 +6,8 @@ from contextvars import ContextVar
 from pathlib import Path
 from threading import RLock
 
-from ...persistence import FileStateStore, StateStore
+from workgate.persistence import FileStateStore, StateStore
+
 from .client_store import load_persisted_clients
 from .models import AuthCode, OAuthClient
 

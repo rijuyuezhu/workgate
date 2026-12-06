@@ -6,8 +6,9 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from ...config.control import get_control_config
-from ...persistence import FileStateStore, StateLayout, StateStore
+from workgate.config.control import get_control_config
+from workgate.persistence import FileStateStore, StateLayout, StateStore
+
 from .models import OAuthClient
 
 CLIENT_STORE_FILENAME = "oauth-clients.json"

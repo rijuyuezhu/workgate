@@ -6,8 +6,9 @@ from typing import Any
 from authlib.oauth2.rfc6749.errors import MissingAuthorizationError, OAuth2Error
 from fastapi import HTTPException, Request
 
-from ...audit import audit
-from ...config.control import ControlConfig, get_control_config
+from workgate.audit import audit
+from workgate.config.control import ControlConfig, get_control_config
+
 from ..core.urls import protected_resource_metadata_url
 from ..protocol.bearer import bearer_resource_protector
 

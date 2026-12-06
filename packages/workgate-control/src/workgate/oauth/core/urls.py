@@ -2,7 +2,7 @@
 
 from urllib.parse import urlparse, urlunparse
 
-from ...config.control import get_control_config
+from workgate.config.control import get_control_config
 
 
 def base_url() -> str:

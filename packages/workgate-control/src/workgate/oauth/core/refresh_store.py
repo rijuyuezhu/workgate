@@ -14,7 +14,8 @@ from authlib.oauth2.rfc6749.errors import (
     OAuth2Error,
 )
 
-from ...persistence import StateStore
+from workgate.persistence import StateStore
+
 from .security import oauth_signing_secret
 from .urls import canonical_resource, issuer_url
 

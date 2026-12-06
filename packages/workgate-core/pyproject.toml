@@ -6,7 +6,6 @@ requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
     "aiofiles>=25.1.0",
-    "authlib>=1.7.2",
     "cryptography==50.0.2; sys_platform == 'win32' and platform_machine == 'ARM64'",
     "cryptography>=50.0.2; sys_platform != 'win32' or platform_machine != 'ARM64'",
     "httpx>=0.28.1",
@@ -15,7 +14,6 @@ dependencies = [
     "mcp>=2.3.0,<3",
     "pydantic>=2.13.4",
     "pydantic-settings>=2.14.2",
-    "pyjwt>=2.14.0",
     "pywinpty>=2.0.13; platform_system == 'Windows'",
     "pyyaml>=6.0.3",
     "tzdata>=2025.2; platform_system == 'Windows'",

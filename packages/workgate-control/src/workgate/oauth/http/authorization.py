@@ -10,8 +10,9 @@ from authlib.oauth2.rfc6749.errors import OAuth2Error
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 
-from ...audit import audit
-from ...config.control import get_control_config
+from workgate.audit import audit
+from workgate.config.control import get_control_config
+
 from ..core.requests import AuthorizationRequestInput
 from ..core.service import (
     AuthorizationFormContext,

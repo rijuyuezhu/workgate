@@ -669,10 +669,10 @@ _MALH_LAYERS: dict[str, int] = {
     "supervisor": 1,
     "audit": 1,
     "jobs": 1,
-    "oauth": 1,
     "agent_bridge": 1,
     "tools": 1,
     # L2: Role runtimes & transport/UI adapters
+    "oauth": 2,
     "control": 2,
     "ui": 2,
     "executor": 2,
@@ -754,12 +754,12 @@ _FUTURE_WORKSPACE_PACKAGE_MAP: dict[str, str] = {
     "supervisor": "workgate-core",
     "audit": "workgate-core",
     "jobs": "workgate-core",
-    "oauth": "workgate-core",
     "agent_bridge": "workgate-core",
     "tools": "workgate-core",
     # L2 distribution packages
     "executor": "workgate-executor",
     "hosted_chat": "workgate-hosted-chat",
+    "oauth": "workgate-control",
     "control": "workgate-control",
     "ui": "workgate-control",
     # L3 meta/CLI entrypoint package

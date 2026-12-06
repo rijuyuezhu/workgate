@@ -3,9 +3,12 @@
 import contextlib
 import secrets
 
-from ...config.control import ControlConfig, get_control_config
-from ...persistence import StateLayout
-from ...utils.private_files import atomic_write_private_text, private_file_lock
+from workgate.config.control import ControlConfig, get_control_config
+from workgate.persistence import StateLayout
+from workgate.utils.private_files import (
+    atomic_write_private_text,
+    private_file_lock,
+)
 
 MIN_OAUTH_ADMIN_PIN_CHARS = 8
 MIN_OAUTH_SIGNING_SECRET_BYTES = 32

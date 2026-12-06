@@ -5,7 +5,7 @@ from typing import Any
 from mcp.types import ToolAnnotations
 
 from ..config.control import ControlConfig
-from ..oauth.core.scopes import dedupe_scopes
+from ..protocol.scopes import dedupe_scopes
 
 
 def oauth_security_scheme(

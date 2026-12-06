@@ -17,11 +17,11 @@ from ..errors import (
     SessionTerminationRequestedError,
     ShellExecutableNotFoundError,
 )
-from ..oauth.core.context import (
+from ..protocol.auth_context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
 )
-from ..oauth.core.scopes import SUPPORTED_OAUTH_SCOPES
+from ..protocol.scopes import SUPPORTED_OAUTH_SCOPES
 from ..utils.serialization import to_jsonable
 from .contracts import (
     McpToolContext,
