@@ -11,7 +11,7 @@ from authlib.oauth2.rfc6749.errors import InvalidRequestError
 from starlette.datastructures import FormData, QueryParams
 from starlette.requests import Request
 
-from workgate.config.control import get_control_config
+from workgate_core.config.control import get_control_config
 
 from ..core.requests import (
     AuthorizationRequestInput,

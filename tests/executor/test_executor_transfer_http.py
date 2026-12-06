@@ -6,8 +6,6 @@ from starlette.applications import Starlette
 from tests.support.sessions import build_tool_session_store
 
 import workgate.executor.transfers.transfer_http as transfer_http
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.control.executor_transport import ExecutorTransportError
 from workgate.control.transfers.payload_store import PayloadStore
 from workgate.control.transfers.transfer_gateway import ControlTransferGateway
@@ -18,6 +16,8 @@ from workgate.executor.transfers.transfer import (
     transfer_finish_write,
     transfer_write_bytes,
 )
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.ids import new_executor_id, new_session_id

@@ -2,12 +2,12 @@ from pathlib import Path
 
 from starlette.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.runtime import build_control_runtime
 from workgate.oauth.core.scopes import default_scope
 from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.version import __version__
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.version import __version__
 from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorRuntimeSummary,

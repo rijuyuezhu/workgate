@@ -24,10 +24,10 @@ from pydantic import (
     model_validator,
 )
 
-from workgate.config.executor import ExecutorConfig
-from workgate.persistence.path_locks import path_lock, path_locks
-from workgate.platform.path import archive_member_key
-from workgate.utils.private_files import atomic_write_private_text
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.persistence.path_locks import path_lock, path_locks
+from workgate_core.platform.path import archive_member_key
+from workgate_core.utils.private_files import atomic_write_private_text
 from workgate_protocol.protocol.transfer import (
     DEFAULT_TRANSFER_CHUNK_BYTES,
     normalize_chunk_size,

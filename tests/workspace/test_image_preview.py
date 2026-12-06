@@ -6,8 +6,6 @@ import pytest
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import CallToolResult
 
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import build_mcp
 from workgate.control.transfers import downloads
 from workgate.control.transfers.download_snapshot import (
@@ -24,7 +22,9 @@ from workgate.control.transfers.downloads import (
     _revoke_file_link_owned,
     claim_download,
 )
-from workgate.persistence import FileStateStore, use_state_store
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.persistence import FileStateStore, use_state_store
 
 
 @pytest.fixture

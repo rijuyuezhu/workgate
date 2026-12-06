@@ -10,10 +10,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from workgate.jobs.logs import compact_log
-from workgate.platform.shell import shell_argv
-from workgate.utils.private_files import atomic_write_private_text
-from workgate.utils.processes import user_subprocess_env
+from workgate_core.jobs.logs import compact_log
+from workgate_core.platform.shell import shell_argv
+from workgate_core.utils.private_files import atomic_write_private_text
+from workgate_core.utils.processes import user_subprocess_env
 from workgate_protocol.errors import public_error_type
 
 from ..shell.bounded_runner import bounded_runner_argv
@@ -79,7 +79,7 @@ def run_job_runner_from_args(args: Any) -> None:
                 log_path.chmod(0o600)
             native_windows = os.name == "nt"
             if native_windows:
-                from workgate.platform.windows_job import WindowsJob
+                from workgate_core.platform.windows_job import WindowsJob
 
                 job = WindowsJob()
             process = subprocess.Popen(

@@ -2,10 +2,10 @@ import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
 from workgate.control.http.app import build_http_app
 from workgate.oauth.http.auth import is_direct_localhost_request
-from workgate.tools.catalog import build_tool_catalog
+from workgate_core.config.settings import clear_settings_cache
+from workgate_core.tools.catalog import build_tool_catalog
 
 
 def _auth_request(

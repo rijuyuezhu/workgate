@@ -11,16 +11,16 @@ from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
 
 import workgate.executor.gui.base as gui_base
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import (
-    Settings,
-    clear_settings_cache,
-    get_settings,
-)
 from workgate.control.mcp.app import build_mcp
 from workgate.executor.gui.base import GuiService, GuiSnapshot
 from workgate.executor.sessions import ExecutorSessionService
 from workgate.executor.shell_service import ShellService
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import (
+    Settings,
+    clear_settings_cache,
+    get_settings,
+)
 from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 from workgate_protocol.schemas.input_models.gui import GuiActionsArg
 

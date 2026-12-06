@@ -9,13 +9,6 @@ from fastapi import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
 
-from workgate.audit import (
-    audit_query_snapshot,
-    get_audit_entry,
-    query_audit,
-    summarize_audit_entry,
-)
-from workgate.config.control import get_control_config
 from workgate.oauth.core.scopes import (
     SCOPE_AUDIT_FULL,
     SCOPE_AUDIT_READ,
@@ -25,7 +18,14 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_WRITE,
     SUPPORTED_OAUTH_SCOPES,
 )
-from workgate.utils.image_types import detect_image_type
+from workgate_core.audit import (
+    audit_query_snapshot,
+    get_audit_entry,
+    query_audit,
+    summarize_audit_entry,
+)
+from workgate_core.config.control import get_control_config
+from workgate_core.utils.image_types import detect_image_type
 
 from .common import (
     bounded_int as _bounded_int,

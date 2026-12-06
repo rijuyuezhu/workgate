@@ -4,7 +4,7 @@ import asyncio
 import sys
 from typing import Any, cast
 
-from workgate.config.executor import ExecutorConfig
+from workgate_core.config.executor import ExecutorConfig
 from workgate_protocol.errors import BrowserUnavailableError
 
 from .agent import ExecutorAgentBridgeService

@@ -6,14 +6,14 @@ import pytest
 
 import workgate.executor.transfers.peer_receiver as receiver_module
 import workgate.executor.transfers.peer_sender as sender_module
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.transfers.peer_sender import _validate_endpoint
 from workgate.executor.transfers.transfer import (
     TransferContext,
     transfer_finish_write,
 )
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.executor import ExecutorCommand, TrustedOverlay
 from workgate_protocol.protocol.ids import new_command_id, new_session_id
 

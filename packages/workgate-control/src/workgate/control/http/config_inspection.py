@@ -9,8 +9,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from workgate.config.editing import ConfigEditError, save_config, validate_apply
-from workgate.config.inspection import current_startup_config
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
@@ -20,7 +18,13 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
-from workgate.supervisor import (
+from workgate_core.config.editing import (
+    ConfigEditError,
+    save_config,
+    validate_apply,
+)
+from workgate_core.config.inspection import current_startup_config
+from workgate_core.supervisor import (
     request_restart,
     restart_affects_executor,
     restart_status,

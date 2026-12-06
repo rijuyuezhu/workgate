@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import workgate.executor.hello as hello_ops
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.hello import build_executor_hello
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_GUI,

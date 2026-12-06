@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 from workgate_protocol.protocol.credentials import executor_credential_verifier
 from workgate_protocol.protocol.endpoint_migration import https_origin
 

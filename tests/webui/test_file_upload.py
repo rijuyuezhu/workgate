@@ -7,12 +7,12 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
 from workgate.control.http.app import build_http_app
 from workgate.oauth.core.state import OAuthState, use_oauth_state
 from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.tools.catalog import ToolCatalog
 from workgate.ui.http import file_upload
+from workgate_core.config.settings import clear_settings_cache
+from workgate_core.tools.catalog import ToolCatalog
 
 
 @pytest.fixture

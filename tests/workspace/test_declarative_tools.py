@@ -11,7 +11,10 @@ from workgate.oauth.core.context import (
     require_oauth_scopes,
     reset_oauth_claims,
 )
-from workgate.tools.declarative import DeclarativeToolRegistry, ToolDefinition
+from workgate_core.tools.declarative import (
+    DeclarativeToolRegistry,
+    ToolDefinition,
+)
 
 
 def test_registry_rejects_duplicate_tool_names():
@@ -30,9 +33,9 @@ def test_registry_rejects_duplicate_tool_names():
 
 
 def _sample_context():
-    from workgate.config.control import resolve_control_config
-    from workgate.config.settings import Settings
-    from workgate.tools.contracts import McpToolContext
+    from workgate_core.config.control import resolve_control_config
+    from workgate_core.config.settings import Settings
+    from workgate_core.tools.contracts import McpToolContext
 
     return McpToolContext(
         settings=resolve_control_config(Settings()),

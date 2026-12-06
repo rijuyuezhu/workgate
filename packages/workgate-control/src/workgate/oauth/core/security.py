@@ -3,9 +3,9 @@
 import contextlib
 import secrets
 
-from workgate.config.control import ControlConfig, get_control_config
-from workgate.persistence import StateLayout
-from workgate.utils.private_files import (
+from workgate_core.config.control import ControlConfig, get_control_config
+from workgate_core.persistence import StateLayout
+from workgate_core.utils.private_files import (
     atomic_write_private_text,
     private_file_lock,
 )

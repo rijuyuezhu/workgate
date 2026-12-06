@@ -14,11 +14,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
-from workgate.config.executor import ExecutorConfig
-from workgate.platform.posix.tmux import resolve_tmux
-from workgate.platform.process import run_bounded_capture
-from workgate.platform.terminal import supports_raw_terminal_host
-from workgate.version import __version__, package_version
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.platform.posix.tmux import resolve_tmux
+from workgate_core.platform.process import run_bounded_capture
+from workgate_core.platform.terminal import supports_raw_terminal_host
+from workgate_core.version import __version__, package_version
 from workgate_protocol.schemas.result_models.session import (
     SessionCapabilitiesEnvironment,
     SessionEnvironment,

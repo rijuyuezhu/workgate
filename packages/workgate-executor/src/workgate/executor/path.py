@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-from workgate.app_paths import ensure_private_directory
+from workgate_core.app_paths import ensure_private_directory
 from workgate_protocol.errors import PathNotFoundError
 
 

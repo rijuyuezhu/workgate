@@ -9,8 +9,8 @@ from urllib.request import getproxies
 
 import httpx
 
-from workgate.platform.process import run_bounded_capture
-from workgate.version import __version__
+from workgate_core.platform.process import run_bounded_capture
+from workgate_core.version import __version__
 
 from .source_provenance import verified_source_checkout
 

@@ -7,10 +7,13 @@ from typing import Any
 from mcp.types import CallToolResult
 from pydantic import ValidationError
 
-from workgate.agent_bridge.management import ManagedMcpConfig
-from workgate.tools.contracts import McpToolContext, ToolRegistry
-from workgate.tools.declarative import DeclarativeToolRegistry, ToolDefinition
-from workgate.tools.machine import MACHINE_TOOL_NAMES
+from workgate_core.agent_bridge.management import ManagedMcpConfig
+from workgate_core.tools.contracts import McpToolContext, ToolRegistry
+from workgate_core.tools.declarative import (
+    DeclarativeToolRegistry,
+    ToolDefinition,
+)
+from workgate_core.tools.machine import MACHINE_TOOL_NAMES
 from workgate_protocol.errors import PublicToolValueError
 
 from .agent_bridge import ControlAgentBridgeService

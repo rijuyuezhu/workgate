@@ -4,7 +4,7 @@ import asyncio
 import ipaddress
 import re
 
-from workgate.config.executor import ExecutorConfig
+from workgate_core.config.executor import ExecutorConfig
 from workgate_protocol.protocol.transfer import normalize_chunk_size
 
 from ..overlay import detect_tailscale_overlay

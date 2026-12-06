@@ -5,10 +5,10 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
-from workgate.jobs.persistence import TERMINAL_STATUSES
-from workgate.jobs.state import JobIdentityInUseError
-from workgate.utils.serialization import to_jsonable
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.jobs.persistence import TERMINAL_STATUSES
+from workgate_core.jobs.state import JobIdentityInUseError
+from workgate_core.utils.serialization import to_jsonable
 from workgate_protocol.schemas.result_models.jobs import (
     JobStartOutput,
     JobTailOutput,

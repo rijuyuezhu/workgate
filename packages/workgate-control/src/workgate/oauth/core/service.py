@@ -19,8 +19,8 @@ from authlib.oauth2.rfc7636.challenge import (
     compare_s256_code_challenge,
 )
 
-from workgate.audit import audit
-from workgate.config.control import get_control_config
+from workgate_core.audit import audit
+from workgate_core.config.control import get_control_config
 
 from ..protocol.adapters import LocalOAuthClient
 from ..protocol.token_codec import issue_access_token

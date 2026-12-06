@@ -12,24 +12,24 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from workgate.audit import audit
-from workgate.config.executor import ExecutorConfig
-from workgate.platform.host import HostOS, host_os
-from workgate.platform.posix.tmux import (
+from workgate_core.audit import audit
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.platform.host import HostOS, host_os
+from workgate_core.platform.posix.tmux import (
     require_tmux,
     resolve_tmux,
     tmux_env_overrides,
 )
-from workgate.platform.process import (
+from workgate_core.platform.process import (
     new_process_group_kwargs,
     terminate_process_tree,
 )
-from workgate.platform.shell import (
+from workgate_core.platform.shell import (
     default_shell,
     shell_env_prefix,
     shell_join_argv,
 )
-from workgate.utils.processes import (
+from workgate_core.utils.processes import (
     user_subprocess_env,
     user_subprocess_env_name_blocked,
 )
@@ -327,7 +327,7 @@ async def _spawn_process(
     try:
         argv = _bounded_runner_argv(resolved_shell, command)
         if host_os() is HostOS.WINDOWS:
-            from workgate.platform.windows_job import spawn_bounded_runner
+            from workgate_core.platform.windows_job import spawn_bounded_runner
 
             return await spawn_bounded_runner(argv, cwd=cwd, env=child_env)
         return await asyncio.create_subprocess_exec(
@@ -448,7 +448,7 @@ async def run_shell(
             await proc.wait()
         finally:
             if host_os() is HostOS.WINDOWS:
-                from workgate.platform.windows_job import close_process_job
+                from workgate_core.platform.windows_job import close_process_job
 
                 close_process_job(proc)
 

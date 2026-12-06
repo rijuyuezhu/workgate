@@ -12,7 +12,7 @@ from typing import Any, Protocol
 
 from pydantic import JsonValue, TypeAdapter
 
-from workgate.utils.serialization import to_jsonable
+from workgate_core.utils.serialization import to_jsonable
 from workgate_protocol.errors import tool_error_payload
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import (
@@ -658,7 +658,7 @@ class ExecutorConnection:
             and result.result == {"status": "queued"}
             and isinstance(revision, str)
         ):
-            from workgate.supervisor import request_restart
+            from workgate_core.supervisor import request_restart
 
             await asyncio.to_thread(request_restart, revision)
 

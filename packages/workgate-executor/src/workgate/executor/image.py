@@ -7,8 +7,8 @@ from pathlib import Path
 
 from mcp.types import CallToolResult, ImageContent, TextContent
 
-from workgate.config.executor import ExecutorConfig
-from workgate.utils.image_types import detect_image_type
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.utils.image_types import detect_image_type
 from workgate_protocol.schemas.result_models.image import ViewImageOutput
 
 from .path import display_path

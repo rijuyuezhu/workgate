@@ -2,8 +2,8 @@
 
 from starlette.routing import BaseRoute
 
-from workgate.config.control import ControlConfig
 from workgate.oauth.http.routes import oauth_public_routes
+from workgate_core.config.control import ControlConfig
 
 from ...ui.http.routes import UI_API_PREFIX, human_ui_routes
 from ..executor_bootstrap import executor_bootstrap_routes

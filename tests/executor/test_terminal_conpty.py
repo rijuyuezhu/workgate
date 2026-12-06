@@ -7,15 +7,15 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import get_settings
 from workgate.executor.terminal import conpty as shell_conpty
 from workgate.executor.terminal.runtime import (
     build_terminal_runtime,
     use_terminal_runtime,
 )
-from workgate.platform import windows_conpty
-from workgate.platform.windows_conpty import ConPtyRegistry, ConPtySession
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import get_settings
+from workgate_core.platform import windows_conpty
+from workgate_core.platform.windows_conpty import ConPtyRegistry, ConPtySession
 
 
 class FakePty:
@@ -139,7 +139,7 @@ async def test_windows_persistent_shell_operations_reuse_executor_registry(
     from types import SimpleNamespace
 
     import workgate.executor.shell.shell as shell_ops
-    from workgate.platform.host import HostOS
+    from workgate_core.platform.host import HostOS
 
     class InteractivePty(FakePty):
         def __init__(self):

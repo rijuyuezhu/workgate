@@ -7,11 +7,11 @@ from typing import Any
 import pytest
 from tests.executor.test_gui_service import FakeGuiBackend
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.gui import stream as stream_module
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.runtime import build_executor_runtime
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.executor import ExecutorCommand
 from workgate_protocol.protocol.ids import new_command_id, new_executor_id

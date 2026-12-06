@@ -7,16 +7,16 @@ still refuses session-bound commands and validates every untrusted argument.
 import asyncio
 from typing import Any
 
-from workgate.agent_bridge.auth_management import manage_mcp_auth
-from workgate.agent_bridge.management import (
+from workgate_core.agent_bridge.auth_management import manage_mcp_auth
+from workgate_core.agent_bridge.management import (
     ManagedMcpConfig,
     manage_mcp_manifest,
     test_mcp_connection,
 )
-from workgate.agent_bridge.skill_files import manage_skill_file
-from workgate.agent_bridge.skill_management import manage_skill
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.config.executor import ExecutorConfig
+from workgate_core.agent_bridge.skill_files import manage_skill_file
+from workgate_core.agent_bridge.skill_management import manage_skill
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.config.executor import ExecutorConfig
 
 
 def _optional_string(args: dict[str, Any], key: str) -> str | None:

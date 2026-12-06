@@ -5,14 +5,12 @@ import time
 import jwt
 import pytest
 
-from workgate.config.settings import clear_settings_cache
 from workgate.oauth.core.models import OAuthClient
 from workgate.oauth.core.state import OAuthState, use_oauth_state
 from workgate.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.persistence import FileStateStore
 from workgate.ui import session_registry
 from workgate.ui.session import (
     issue_ui_session,
@@ -20,6 +18,8 @@ from workgate.ui.session import (
     revoke_ui_session,
     validate_ui_session,
 )
+from workgate_core.config.settings import clear_settings_cache
+from workgate_core.persistence import FileStateStore
 
 ORIGIN = "https://workgate.example"
 CALLBACK = ORIGIN + "/ui/callback"

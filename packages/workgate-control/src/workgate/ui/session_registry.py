@@ -7,7 +7,7 @@ webui/auth.py (6c45a247603a559aac56bf877ccf600138efe812).
 import hashlib
 import time
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 
 SESSION_TTL = 30 * 24 * 60 * 60
 _MAX_SESSIONS = 4096

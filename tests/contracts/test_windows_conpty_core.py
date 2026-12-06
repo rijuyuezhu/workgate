@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from workgate.platform.windows_conpty import ConPtySession, _Subscriber
+from workgate_core.platform.windows_conpty import ConPtySession, _Subscriber
 
 
 def test_subscriber_preserves_partial_reads_and_eof():
@@ -86,7 +86,7 @@ def test_natural_conpty_exit_still_closes_native_resources():
 
 
 def test_registry_prunes_naturally_finished_shells(monkeypatch):
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     registry = conpty.ConPtyRegistry()
     processes = []
@@ -114,7 +114,7 @@ def test_registry_prunes_naturally_finished_shells(monkeypatch):
 
 
 def test_registry_owner_and_independent_shells(monkeypatch):
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     registry = conpty.ConPtyRegistry()
     monkeypatch.setattr(
@@ -134,7 +134,7 @@ def test_registry_owner_and_independent_shells(monkeypatch):
 
 
 def test_conpty_kill_retains_reference_if_native_close_fails(monkeypatch):
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     registry = conpty.ConPtyRegistry()
     monkeypatch.setattr(
@@ -158,7 +158,7 @@ def test_conpty_kill_retains_reference_if_native_close_fails(monkeypatch):
 
 
 def test_conpty_registry_closes_remaining_shells_on_one_failure(monkeypatch):
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     registry = conpty.ConPtyRegistry()
     monkeypatch.setattr(
@@ -184,7 +184,7 @@ def test_conpty_registry_closes_remaining_shells_on_one_failure(monkeypatch):
 
 
 def test_attachment_decodes_utf8_split_across_wire_frames(monkeypatch):
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     registry = conpty.ConPtyRegistry()
     process = FakePty()
@@ -207,7 +207,7 @@ def test_attachment_decodes_utf8_split_across_wire_frames(monkeypatch):
 
 
 def test_conpty_attachment_resize_read_and_closed_errors(monkeypatch):
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     registry = conpty.ConPtyRegistry()
     proc = FakePty()
@@ -252,7 +252,7 @@ def test_late_conpty_attach_replays_bounded_tail(monkeypatch):
 def test_concurrent_native_close_failure_cannot_drop_live_session(monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
 
-    from workgate.platform import windows_conpty as conpty
+    from workgate_core.platform import windows_conpty as conpty
 
     class FailOncePty(FakePty):
         def __init__(self):

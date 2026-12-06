@@ -1,7 +1,5 @@
 """Chat projection of native Control Skills without a second installed catalog."""
 
-from workgate.agent_bridge.models import SkillRecord, validate_skill_name
-from workgate.agent_bridge.skills import activate_skill, read_agent_skill_file
 from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.skills.managed_skill_files import skill_path
@@ -10,6 +8,11 @@ from workgate.hosted_chat.skills.managed_skills import (
     skill_states,
 )
 from workgate.hosted_chat.skills.skill_selection import skill_selected
+from workgate_core.agent_bridge.models import SkillRecord, validate_skill_name
+from workgate_core.agent_bridge.skills import (
+    activate_skill,
+    read_agent_skill_file,
+)
 
 
 def _selected(

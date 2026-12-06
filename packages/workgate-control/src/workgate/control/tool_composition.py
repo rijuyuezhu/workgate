@@ -1,7 +1,7 @@
 """Control-side tool catalog composition without machine implementation imports."""
 
-from workgate.config.control import ControlConfig
-from workgate.tools.catalog import ToolCatalog, build_tool_catalog
+from workgate_core.config.control import ControlConfig
+from workgate_core.tools.catalog import ToolCatalog, build_tool_catalog
 
 from .agent_bridge import ControlAgentBridgeService
 from .audit import ControlAuditService

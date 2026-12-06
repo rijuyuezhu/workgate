@@ -8,8 +8,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from workgate.app_paths import ensure_private_directory
-from workgate.utils.private_files import (
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.utils.private_files import (
     atomic_write_private_bytes,
     private_file_lock,
 )

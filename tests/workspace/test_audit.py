@@ -12,8 +12,8 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-import workgate.audit.payloads as audit_payload_module
-from workgate.audit import (
+import workgate_core.audit.payloads as audit_payload_module
+from workgate_core.audit import (
     audit,
     audit_call_context,
     audit_query_snapshot,
@@ -25,14 +25,14 @@ from workgate.audit import (
     query_session_audit,
     summarize_audit_entry,
 )
-from workgate.audit import core as audit_core
-from workgate.audit.core import (
+from workgate_core.audit import core as audit_core
+from workgate_core.audit.core import (
     _AUDIT_BINARY_KEY,
     _AUDIT_CYCLE_KEY,
     _coalesce_audit_records,
 )
-from workgate.audit.payloads import AUDIT_PAYLOAD_KEY
-from workgate.config.settings import clear_settings_cache, get_settings
+from workgate_core.audit.payloads import AUDIT_PAYLOAD_KEY
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.ids import new_session_id
 
 
@@ -1107,7 +1107,7 @@ def test_audit_payload_orphan_gc_and_symlink_replacement(tmp_path, monkeypatch):
     assert not orphan.exists()
 
     value = {"body": "safe-" * 2_000}
-    from workgate.audit.payloads import canonical_json_bytes
+    from workgate_core.audit.payloads import canonical_json_bytes
 
     digest = (
         __import__("hashlib").sha256(canonical_json_bytes(value)).hexdigest()

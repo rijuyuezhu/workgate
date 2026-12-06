@@ -5,11 +5,14 @@ from contextlib import ExitStack, contextmanager
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from workgate.config.control import ControlConfig
-from workgate.config.role_config import use_role_config
-from workgate.jobs.managed import ManagedJobsRuntime, use_managed_jobs_runtime
 from workgate.oauth.core.state import OAuthState, use_oauth_state
-from workgate.persistence import StateStore, use_state_store
+from workgate_core.config.control import ControlConfig
+from workgate_core.config.role_config import use_role_config
+from workgate_core.jobs.managed import (
+    ManagedJobsRuntime,
+    use_managed_jobs_runtime,
+)
+from workgate_core.persistence import StateStore, use_state_store
 
 
 @contextmanager

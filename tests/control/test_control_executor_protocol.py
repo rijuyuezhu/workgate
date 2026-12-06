@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from workgate.version import __version__
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_is_trusted,
     executor_credential_verifier,

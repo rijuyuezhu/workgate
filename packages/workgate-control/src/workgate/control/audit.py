@@ -3,10 +3,14 @@
 import asyncio
 from typing import Any
 
-from workgate.audit import current_audit_call_id, get_audit_entry, query_audit
 from workgate.oauth.core.context import require_oauth_scopes
 from workgate.oauth.core.scopes import SCOPE_AUDIT_FULL
-from workgate.tools.schemas.result_models.audit import AuditTailOutput
+from workgate_core.audit import (
+    current_audit_call_id,
+    get_audit_entry,
+    query_audit,
+)
+from workgate_core.tools.schemas.result_models.audit import AuditTailOutput
 
 from .state import ControlState
 from .task_state import ControlTaskService

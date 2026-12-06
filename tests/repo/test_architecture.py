@@ -5,7 +5,7 @@ import textwrap
 from collections import defaultdict
 from pathlib import Path
 
-from workgate.config.roles import EXECUTOR_ONLY_SETTING_NAMES
+from workgate_core.config.roles import EXECUTOR_ONLY_SETTING_NAMES
 
 _PROJECT_ROOT = Path(__file__).parents[2]
 _PACKAGE_ROOTS: tuple[Path, ...] = tuple(
@@ -482,7 +482,7 @@ def test_control_builds_without_executor_or_native_terminal_dependencies(
         import sys
         sys.meta_path.insert(0, BlockExecutorImports())
 
-        from workgate.config.settings import Settings
+        from workgate_core.config.settings import Settings
         from workgate.control.runtime import build_control_runtime
 
         root = Path({str(tmp_path)!r})

@@ -12,8 +12,8 @@ from workgate.control.executor_transport import (
 )
 from workgate.control.state import ControlState, ExecutorTrustRecord
 from workgate.control.streams import ControlStreamHub
-from workgate.persistence import FileStateStore
-from workgate.version import __version__
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

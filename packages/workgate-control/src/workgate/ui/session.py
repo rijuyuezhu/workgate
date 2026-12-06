@@ -11,10 +11,10 @@ from urllib.parse import urlparse
 import idna
 import jwt
 
-from workgate.config.control import get_control_config
 from workgate.oauth.core.security import oauth_signing_secret
 from workgate.oauth.core.state import oauth_state
 from workgate.oauth.core.urls import base_url, issuer_url
+from workgate_core.config.control import get_control_config
 
 from .session_registry import SESSION_TTL, WebAuthStore
 

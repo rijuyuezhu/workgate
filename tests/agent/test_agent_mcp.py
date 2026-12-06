@@ -13,19 +13,19 @@ from typing import Any
 import pytest
 from mcp.types import ListToolsResult, Tool, ToolListChangedNotification
 
-import workgate.agent_bridge.mcp as agent_mcp_module
-import workgate.agent_bridge.service as agent_service
-from workgate.agent_bridge.mcp import (
+import workgate_core.agent_bridge.mcp as agent_mcp_module
+import workgate_core.agent_bridge.service as agent_service
+from workgate_core.agent_bridge.mcp import (
     AgentMcpClientManager,
     AgentMcpTool,
     normalize_mcp_tool,
     normalize_tool_result,
 )
-from workgate.agent_bridge.models import AgentMcpServerConfig
-from workgate.agent_bridge.registry import build_agent_registry
-from workgate.agent_bridge.status import registry_config_status
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import Settings
+from workgate_core.agent_bridge.models import AgentMcpServerConfig
+from workgate_core.agent_bridge.registry import build_agent_registry
+from workgate_core.agent_bridge.status import registry_config_status
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import Settings
 
 
 def test_normalize_mcp_tool_preserves_schema():

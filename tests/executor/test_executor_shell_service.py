@@ -5,11 +5,11 @@ from typing import Any, cast
 import pytest
 
 import workgate.executor.shell_service as shell_service_module
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.errors import ExecutorResourceInventoryUnavailable
 from workgate.executor.shell_service import ShellService
 from workgate.executor.tool_session.store import ToolSessionStore
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
@@ -598,8 +598,8 @@ async def test_reconnect_handles_lost_jobs_with_durable_absence_proof(
     reconcile_expected: bool,
 ) -> None:
     from workgate.executor import jobs as job_service_module
-    from workgate.platform import windows_conpty
-    from workgate.platform.host import HostOS
+    from workgate_core.platform import windows_conpty
+    from workgate_core.platform.host import HostOS
 
     service, _store = _service(tmp_path)
     monkeypatch.setattr(
@@ -696,7 +696,7 @@ async def test_lost_job_cutover_evidence_requires_durable_confirmed_absence(
     assert jobs[0]._shell_absence_confirmed is expected
 
     from workgate.executor import jobs as job_service_module
-    from workgate.platform.host import HostOS
+    from workgate_core.platform.host import HostOS
 
     service, _store = _service(tmp_path)
     reconcile_calls = []

@@ -9,7 +9,6 @@ import pytest
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 
-from workgate.config.settings import Settings
 from workgate.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
@@ -32,8 +31,9 @@ from workgate.executor.source.endpoint_migration import (
     ExecutorEndpointMigrationStore,
     InvalidEndpointMigrationError,
 )
-from workgate.persistence import FileStateStore
-from workgate.version import __version__
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
@@ -706,7 +706,7 @@ async def test_connection_escalates_owner_action_when_failover_cannot_recover() 
 def test_build_executor_hello_sets_endpoint_migration_capability(
     tmp_path: Path,
 ) -> None:
-    from workgate.config.executor import resolve_executor_config
+    from workgate_core.config.executor import resolve_executor_config
 
     config = resolve_executor_config(
         Settings(state_dir=tmp_path, data_dir=tmp_path)

@@ -22,8 +22,6 @@ from tests.support.sessions import (
 
 import workgate.control.mcp.watchdogs as mcp_watchdogs
 import workgate.executor.shell.shell as shell_ops
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.tool_timeouts import tool_timeout_s
 from workgate.executor.shell.shell import (
@@ -37,6 +35,8 @@ from workgate.executor.shell.shell import (
     run_shell_command_timeout,
     send_persistent_shell_input_execute,
 )
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.schemas.result_models.shell import CommandResult
 
 # Test-only providers preserve legacy regression injection points while the
@@ -71,7 +71,7 @@ def test_bounded_runner_uses_trusted_absolute_script():
 
 
 def test_windows_bounded_runner_uses_startup_gate(monkeypatch):
-    from workgate.platform.host import HostOS
+    from workgate_core.platform.host import HostOS
 
     monkeypatch.setattr(shell_ops, "host_os", lambda: HostOS.WINDOWS)
     argv = shell_ops._bounded_runner_argv("powershell.exe", "Write-Output 42")
@@ -514,10 +514,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import workgate.executor.shell.shell as shell_ops
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.executor import resolve_executor_config
 from workgate.executor.services import build_runtime_services
-from workgate.persistence import use_state_store
+from workgate_core.persistence import use_state_store
 
 workspace = Path(__import__("sys").argv[1])
 active_path = Path(__import__("sys").argv[2])
@@ -999,7 +999,7 @@ def test_control_tool_watchdog_ignores_executor_shell_policy(
 async def test_mcp_bounded_python_watchdog_honors_requested_timeout(
     tmp_path, monkeypatch
 ):
-    from workgate.config.control import resolve_control_config
+    from workgate_core.config.control import resolve_control_config
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     clear_settings_cache()

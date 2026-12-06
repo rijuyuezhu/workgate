@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from workgate.config.executor import ExecutorConfig
-from workgate.persistence import FileStateStore
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.persistence import FileStateStore
 
 from .tool_session.store import SessionPathResolver, ToolSessionStore
 

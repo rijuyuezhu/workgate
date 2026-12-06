@@ -13,7 +13,7 @@ from pathlib import Path
 if os.name != "nt":
     raise RuntimeError("Run with Windows Python")
 
-from workgate.platform.windows_task import WindowsUserTask
+from workgate_core.platform.windows_task import WindowsUserTask
 
 
 def _run(argv):

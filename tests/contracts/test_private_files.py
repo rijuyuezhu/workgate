@@ -1,6 +1,6 @@
 import pytest
 
-import workgate.utils.private_files as private_files
+import workgate_core.utils.private_files as private_files
 
 
 def test_private_file_lock_initializes_and_repairs_empty_file(tmp_path):

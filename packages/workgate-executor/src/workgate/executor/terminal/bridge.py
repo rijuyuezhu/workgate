@@ -16,8 +16,8 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
-from workgate.platform.contracts import TerminalAttachment
-from workgate.platform.terminal import terminal_attachment_factory
+from workgate_core.platform.contracts import TerminalAttachment
+from workgate_core.platform.terminal import terminal_attachment_factory
 from workgate_protocol.protocol.terminal import (
     PERSISTENT_SHELL_MAX_COLUMNS,
     PERSISTENT_SHELL_MAX_ROWS,

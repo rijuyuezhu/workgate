@@ -6,8 +6,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from workgate.config.control import get_control_config
-from workgate.persistence import FileStateStore, StateLayout, StateStore
+from workgate_core.config.control import get_control_config
+from workgate_core.persistence import FileStateStore, StateLayout, StateStore
 
 from .models import OAuthClient
 

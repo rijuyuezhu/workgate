@@ -2,7 +2,7 @@
 
 from dataclasses import asdict
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 
 from .records import (
     SnapshotRecord,

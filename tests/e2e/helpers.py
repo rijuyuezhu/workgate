@@ -21,8 +21,8 @@ from mcp.client.streamable_http import streamable_http_client
 
 from workgate.control.state import ControlState, ExecutorTrustRecord
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.persistence import FileStateStore
-from workgate.tools.mcp_text import has_explicit_tool_text
+from workgate_core.persistence import FileStateStore
+from workgate_core.tools.mcp_text import has_explicit_tool_text
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

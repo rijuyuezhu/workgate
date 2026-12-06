@@ -1,6 +1,6 @@
 """Task/session audit MCP tool registry."""
 
-from workgate.tools.schemas.input_models.audit import (
+from workgate_core.tools.schemas.input_models.audit import (
     AuditEntryIdArg,
     AuditEventArg,
     AuditIncludeFullPayloadsArg,
@@ -10,7 +10,7 @@ from workgate.tools.schemas.input_models.audit import (
     AuditSortArg,
     AuditTimestampArg,
 )
-from workgate.tools.schemas.result_models.audit import AuditTailOutput
+from workgate_core.tools.schemas.result_models.audit import AuditTailOutput
 from workgate_protocol.protocol.scopes import SCOPE_AUDIT_READ
 from workgate_protocol.schemas.input_models.session import OptionalSessionIdArg
 from workgate_protocol.schemas.input_models.task import OptionalTaskIdArg

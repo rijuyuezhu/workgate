@@ -2,9 +2,9 @@
 
 import time
 
-from workgate.audit import audit
-from workgate.config.control import ControlConfig
-from workgate.version import __version__
+from workgate_core.audit import audit
+from workgate_core.config.control import ControlConfig
+from workgate_core.version import __version__
 from workgate_protocol.schemas.result_models.executor import (
     ExecutorFleetEntry,
     ExecutorFleetOutput,

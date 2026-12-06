@@ -15,7 +15,7 @@ from workgate.oauth.core.context import (
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_FILE_SHARE, SCOPE_SHELL_READ
-from workgate.tools.metadata import mcp_security_meta
+from workgate_core.tools.metadata import mcp_security_meta
 
 from ..runtime import ControlRuntime
 from ..transfers.download_store import ClaimedDownload, release_claim

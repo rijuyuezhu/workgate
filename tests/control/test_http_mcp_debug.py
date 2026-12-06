@@ -7,9 +7,9 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.mcp.app import build_mcp
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 @pytest.fixture
@@ -113,8 +113,8 @@ def test_late_mcp_tool_automatically_appears_in_debug_http(
     tmp_path, monkeypatch
 ):
     """No second route or handler registration is needed for a new MCP tool."""
-    from workgate.tools.catalog import ToolCatalog
-    from workgate.tools.contracts import ToolRegistry
+    from workgate_core.tools.catalog import ToolCatalog
+    from workgate_core.tools.contracts import ToolRegistry
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")
@@ -148,8 +148,8 @@ def test_debug_errors_distinguish_tool_failures_from_protocol_errors(
     tmp_path, monkeypatch
 ):
     """Use SDK error results for tools and SDK ErrorData for protocol errors."""
-    from workgate.tools.catalog import ToolCatalog
-    from workgate.tools.contracts import ToolRegistry
+    from workgate_core.tools.catalog import ToolCatalog
+    from workgate_core.tools.contracts import ToolRegistry
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")
@@ -202,8 +202,8 @@ def test_debug_errors_distinguish_tool_failures_from_protocol_errors(
 
 def test_duplicate_mcp_tool_registration_fails_closed(tmp_path, monkeypatch):
     """MCP and debug HTTP never silently choose one of two tool definitions."""
-    from workgate.tools.catalog import ToolCatalog
-    from workgate.tools.contracts import ToolRegistry
+    from workgate_core.tools.catalog import ToolCatalog
+    from workgate_core.tools.contracts import ToolRegistry
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")

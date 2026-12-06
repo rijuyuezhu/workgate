@@ -4,13 +4,13 @@ import asyncio
 import re
 import shutil
 
-from workgate.audit import audit
-from workgate.config.executor import ExecutorConfig
-from workgate.platform.shell import (
+from workgate_core.audit import audit
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.platform.shell import (
     interactive_shell_argv,
     windows_shell_command,
 )
-from workgate.platform.windows_conpty import conpty_registry
+from workgate_core.platform.windows_conpty import conpty_registry
 from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,

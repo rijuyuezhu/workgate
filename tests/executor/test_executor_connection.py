@@ -6,8 +6,6 @@ from typing import cast
 import httpx
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor import control_client as control_client_module
 from workgate.executor.connection import (
     ExecutorConnection,
@@ -21,7 +19,9 @@ from workgate.executor.control_client import (
 from workgate.executor.errors import ExecutorResourceInventoryUnavailable
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.runtime import build_executor_runtime
-from workgate.version import __version__
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
 from workgate_protocol.protocol.executor import (

@@ -8,7 +8,6 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat import http as hosted_chat
@@ -17,6 +16,7 @@ from workgate.hosted_chat.plugin_state import generation_supervisor
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_core.config.settings import Settings
 
 PREFIX = "/api/ui/chat/generations"
 

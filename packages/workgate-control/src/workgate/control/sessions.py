@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import JsonValue, TypeAdapter
 
-from workgate.version import __version__
+from workgate_core.version import __version__
 from workgate_protocol.errors import (
     BrowserUnavailableError,
     GuiUnavailableError,

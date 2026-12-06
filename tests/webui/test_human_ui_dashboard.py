@@ -12,9 +12,9 @@ from tests.support.paired import (
 import workgate.executor.tool_composition as executor_composition
 import workgate.ui.dashboard as dashboard_module
 import workgate.ui.http.dashboard as ui_dashboard_module
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ
 from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 BASE_URL = "https://workgate.example"
 

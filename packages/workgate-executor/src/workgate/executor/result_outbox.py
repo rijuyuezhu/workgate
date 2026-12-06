@@ -6,8 +6,8 @@ import threading
 import time
 from pathlib import Path
 
-from workgate.app_paths import ensure_private_directory
-from workgate.utils.private_files import atomic_write_private_bytes
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.utils.private_files import atomic_write_private_bytes
 from workgate_protocol.protocol.executor import ExecutorResult
 
 from .profile import ExecutorProfile

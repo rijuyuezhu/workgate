@@ -14,7 +14,7 @@ from workgate.control.executor_transport import (
     ExecutorTransportError,
 )
 from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

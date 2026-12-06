@@ -9,7 +9,7 @@ from workgate.executor.profile import (
     ExecutorProfileStore,
     executor_run_lock,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.ids import new_executor_id
 

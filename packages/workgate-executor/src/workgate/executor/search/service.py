@@ -6,7 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from workgate.platform.process import noninteractive_creationflags
+from workgate_core.platform.process import noninteractive_creationflags
 from workgate_protocol.schemas.result_models.search import (
     GlobSearchOutput,
     GrepDisplayLine,

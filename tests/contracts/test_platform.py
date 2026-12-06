@@ -4,17 +4,17 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.platform.host import HostOS, host_os
-from workgate.platform.posix.terminal import UnixTmuxAttach
-from workgate.platform.process import (
+from workgate_core.platform.host import HostOS, host_os
+from workgate_core.platform.posix.terminal import UnixTmuxAttach
+from workgate_core.platform.process import (
     new_process_group_kwargs,
     terminate_process_tree,
 )
-from workgate.platform.terminal import (
+from workgate_core.platform.terminal import (
     supports_raw_terminal_host,
     terminal_attachment_factory,
 )
-from workgate.platform.windows_conpty import WindowsConPtyAttach
+from workgate_core.platform.windows_conpty import WindowsConPtyAttach
 from workgate_protocol.protocol.terminal import TerminalBridgeUnsupportedError
 
 
@@ -42,7 +42,7 @@ def test_posix_capability_contracts(system):
 
 
 def test_windows_terminal_factory_reuses_native_attachment(monkeypatch):
-    from workgate.platform import windows_conpty
+    from workgate_core.platform import windows_conpty
 
     monkeypatch.setattr(windows_conpty, "is_available", lambda: True)
     assert supports_raw_terminal_host(system="Windows")
@@ -52,7 +52,7 @@ def test_windows_terminal_factory_reuses_native_attachment(monkeypatch):
 def test_windows_terminal_capability_missing_dependency_fails_closed(
     monkeypatch,
 ):
-    from workgate.platform import windows_conpty
+    from workgate_core.platform import windows_conpty
 
     monkeypatch.setattr(windows_conpty, "is_available", lambda: False)
     assert not supports_raw_terminal_host(system="Windows")

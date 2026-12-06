@@ -12,7 +12,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from workgate.persistence.path_locks import path_locks
+from workgate_core.persistence.path_locks import path_locks
 
 from ..tool_session.store import ToolSessionStore, file_sha256
 from .files import (

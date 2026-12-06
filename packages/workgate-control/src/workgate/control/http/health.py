@@ -4,7 +4,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.version import version_info
+from workgate_core.version import version_info
 
 
 def health_response(request: Request) -> JSONResponse:

@@ -8,12 +8,6 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from workgate.audit import (
-    audit_call_context,
-    audit_tool_call_end,
-    audit_tool_call_start,
-    new_audit_call_id,
-)
 from workgate.control.execution_context import control_execution_context
 from workgate.control.jobs import _list_page
 from workgate.control.runtime import ControlRuntime
@@ -30,11 +24,17 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from workgate.jobs.managed import (
+from workgate_core.audit import (
+    audit_call_context,
+    audit_tool_call_end,
+    audit_tool_call_start,
+    new_audit_call_id,
+)
+from workgate_core.jobs.managed import (
     lookup_managed_job_attempt,
     managed_job_tail_execute,
 )
-from workgate.jobs.persistence import TERMINAL_STATUSES
+from workgate_core.jobs.persistence import TERMINAL_STATUSES
 from workgate_protocol.protocol.executor import (
     JOB_LIST_ATTEMPTS_OP,
     ReservedJobAttemptRequest,

@@ -1,6 +1,6 @@
 """Tracked shell and managed job companion tool registry."""
 
-from workgate.tools.schemas.input_models.jobs import (
+from workgate_core.tools.schemas.input_models.jobs import (
     IncludeFinishedArg,
     JobCancelIdsArg,
     JobListLimitArg,

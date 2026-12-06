@@ -6,12 +6,12 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.config.control import resolve_control_config
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.control.agent_bridge import ControlAgentBridgeService
 from workgate.control.sessions import ControlSessionCoordinator
 from workgate.executor.runtime import build_executor_runtime
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 
 SESSION = "sess_0000000000000000000001"
 

@@ -6,11 +6,11 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.agent_bridge.registry import (
+from workgate_core.agent_bridge.registry import (
     _run_async_blocking,
     build_agent_registry,
 )
-from workgate.tools.registry import agent as public_agent
+from workgate_core.tools.registry import agent as public_agent
 
 
 @pytest.mark.asyncio

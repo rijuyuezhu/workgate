@@ -14,15 +14,15 @@ from tests.executor.test_executor_service import _paired_manager
 from workgate.colocate import service as colocate_service
 from workgate.executor import service as executor_service
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.persistence import FileStateStore
-from workgate.platform.windows_task import WindowsUserTask, _literal
+from workgate_core.persistence import FileStateStore
+from workgate_core.platform.windows_task import WindowsUserTask, _literal
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.ids import new_executor_id
 
 
 def test_windows_task_quotes_arguments_and_limits_identity(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     calls: list[list[str]] = []
@@ -306,7 +306,7 @@ def test_windows_colocate_requires_pythonw_before_writing_files(
 
 def test_windows_task_refuses_to_replace_unowned_task(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     calls = []
@@ -348,7 +348,7 @@ def test_windows_colocate_frozen_requires_windowless_build(
 
 def test_windows_task_install_grants_owner_task_write_access(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     scripts = []
@@ -379,7 +379,7 @@ def test_windows_task_install_grants_owner_task_write_access(monkeypatch):
 
 def test_windows_task_grants_only_owner_access_to_private_state(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     scripts = []
@@ -416,7 +416,7 @@ def test_windows_task_grants_only_owner_access_to_private_state(monkeypatch):
 
 def test_windows_task_denies_install_when_owner_acl_cannot_be_set(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     scripts = []
@@ -444,7 +444,7 @@ def test_windows_task_denies_install_when_owner_acl_cannot_be_set(monkeypatch):
 
 def test_windows_task_lifecycle_and_idempotent_uninstall(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     state = {"installed": False, "running": False}
@@ -500,7 +500,7 @@ def test_windows_task_stop_targets_only_owned_frozen_executor_image(
     monkeypatch,
 ):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     scripts = []
@@ -533,7 +533,7 @@ def test_windows_task_stop_targets_only_owned_frozen_executor_image(
 @pytest.mark.parametrize("payload", ["broken-json", "[]", '{"state": 2}'])
 def test_windows_task_rejects_invalid_scheduler_status(monkeypatch, payload):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     task = WindowsUserTask(
@@ -547,7 +547,7 @@ def test_windows_task_rejects_invalid_scheduler_status(monkeypatch, payload):
 
 def test_windows_task_errors_when_scheduler_is_unavailable(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which", lambda _: None
+        "workgate_core.platform.windows_task.shutil.which", lambda _: None
     )
     task = WindowsUserTask(
         "Workgate Test",
@@ -563,7 +563,7 @@ def test_windows_task_errors_when_scheduler_is_unavailable(monkeypatch):
 
 def test_windows_task_cancels_only_its_upgrade_timer(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     scripts = []
@@ -592,7 +592,7 @@ def test_windows_task_cancels_only_its_upgrade_timer(monkeypatch):
 
 def test_windows_task_status_exposes_owned_native_action(monkeypatch):
     monkeypatch.setattr(
-        "workgate.platform.windows_task.shutil.which",
+        "workgate_core.platform.windows_task.shutil.which",
         lambda _: "powershell.exe",
     )
     scripts = []

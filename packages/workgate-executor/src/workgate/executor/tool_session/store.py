@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Protocol
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 from workgate_protocol.errors import (
     SessionTerminationRequestedError,
 )

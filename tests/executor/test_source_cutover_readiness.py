@@ -6,13 +6,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.errors import ExecutorResourceInventoryUnavailable
 from workgate.executor.runtime import (
     SourceCutoverDeferred,
     build_executor_runtime,
 )
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     SessionInventorySummary,

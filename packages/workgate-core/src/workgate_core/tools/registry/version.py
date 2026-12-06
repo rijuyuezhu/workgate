@@ -1,6 +1,6 @@
 """Version information MCP tool registry."""
 
-from workgate.tools.schemas.result_models.version import VersionInfoOutput
+from workgate_core.tools.schemas.result_models.version import VersionInfoOutput
 
 from ..declarative import DeclarativeToolRegistry
 from ..ops.version import version_info_execute

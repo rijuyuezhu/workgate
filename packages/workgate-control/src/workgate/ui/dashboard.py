@@ -4,7 +4,7 @@ import math
 import time
 from typing import Any
 
-from workgate.audit import query_audit
+from workgate_core.audit import query_audit
 
 _DASHBOARD_AUDIT_LIMIT = 160
 _DASHBOARD_WINDOW_S = 86_400

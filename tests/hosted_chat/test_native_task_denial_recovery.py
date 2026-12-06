@@ -5,7 +5,6 @@ import json
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -32,6 +31,7 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.ids import (
     new_reserved_job_id,
     new_reserved_shell_id,

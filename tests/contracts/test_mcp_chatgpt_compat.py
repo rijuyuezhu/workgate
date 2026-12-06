@@ -12,9 +12,6 @@ from starlette.applications import Starlette
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
 
-from workgate.agent_bridge.mcp import AgentMcpTool
-from workgate.app_paths import app_paths
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import (
     _add_public_routes_to_mcp_http_app,
     build_mcp,
@@ -39,7 +36,10 @@ from workgate.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.tools.registry import agent as tools_module
+from workgate_core.agent_bridge.mcp import AgentMcpTool
+from workgate_core.app_paths import app_paths
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.tools.registry import agent as tools_module
 
 
 def _output_schema(tool: Any) -> dict[str, Any]:
@@ -1506,13 +1506,13 @@ async def test_browser_script_rejects_missing_browser_or_shell_scope() -> None:
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError
 
-    from workgate.config.control import resolve_control_config
     from workgate.oauth.core.context import (
         bind_oauth_claims,
         reset_oauth_claims,
     )
-    from workgate.tools.contracts import McpToolContext
-    from workgate.tools.registry.browser import BrowserToolRegistry
+    from workgate_core.config.control import resolve_control_config
+    from workgate_core.tools.contracts import McpToolContext
+    from workgate_core.tools.registry.browser import BrowserToolRegistry
 
     tool = next(
         tool

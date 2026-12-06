@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 
 from .records import AgentSession, session_from_payload, session_to_payload
 

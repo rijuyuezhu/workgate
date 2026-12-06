@@ -8,11 +8,11 @@ from mcp.types import CallToolResult, TextContent
 from tests.support.paired import build_paired_http_app
 from tests.support.responses import mcp_text
 
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.http.app import build_http_app
 from workgate.control.mcp.app import build_mcp
-from workgate.tools.declarative import _normalize_description
-from workgate.version import __version__
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.tools.declarative import _normalize_description
+from workgate_core.version import __version__
 
 LOCAL_MCP_TOOL_NAMES = {
     "audit_tail",
@@ -152,7 +152,7 @@ async def test_session_retention_preview_is_read_only_and_routed(
 async def test_retention_preview_registry_stub_requires_control_router() -> (
     None
 ):
-    from workgate.tools.registry.session import session_retention_preview
+    from workgate_core.tools.registry.session import session_retention_preview
 
     with pytest.raises(RuntimeError, match="control-plane session router"):
         await session_retention_preview.func()
@@ -162,7 +162,7 @@ async def test_retention_preview_registry_stub_requires_control_router() -> (
 async def test_session_retention_cleanup_requires_explicit_activity_and_is_guarded(
     tmp_path, monkeypatch
 ) -> None:
-    from workgate.tools.registry.session import session_retention_cleanup
+    from workgate_core.tools.registry.session import session_retention_cleanup
 
     with pytest.raises(RuntimeError, match="control-plane session router"):
         await session_retention_cleanup.func("sess_AAAAAAAAAAAAAAAAAAAAAA", 1.0)
@@ -732,7 +732,7 @@ async def test_http_task_matches_mcp_and_progress_mutates_it(
 
 @pytest.mark.asyncio
 async def test_unrouted_todo_registry_stubs_fail_closed():
-    from workgate.tools.registry.todo import read_todos, write_todos
+    from workgate_core.tools.registry.todo import read_todos, write_todos
 
     with pytest.raises(RuntimeError, match="requires control routing"):
         await read_todos.func("task_AAAAAAAAAAAAAAAAAAAAAA")

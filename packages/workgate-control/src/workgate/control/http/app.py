@@ -10,13 +10,13 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 from starlette.routing import BaseRoute
 
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import get_settings
 from workgate.oauth.core.security import validate_public_oauth_configuration
 from workgate.oauth.http.middleware import AuthMiddleware
-from workgate.persistence import build_state_store
-from workgate.tools.catalog import ToolCatalog
-from workgate.version import __version__
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import get_settings
+from workgate_core.persistence import build_state_store
+from workgate_core.tools.catalog import ToolCatalog
+from workgate_core.version import __version__
 from workgate_protocol.protocol.executor import EXECUTOR_TRANSFER_PREFIX
 
 from ...ui.http.routes import (

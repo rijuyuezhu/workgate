@@ -6,12 +6,12 @@ from fastapi import HTTPException
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import JSONResponse, Response
 
-from workgate.audit import audit
 from workgate.oauth.core.service import exchange_authorization_code
 from workgate.oauth.http.auth import verify_oauth
 from workgate.oauth.http.requests import parse_token_request
 from workgate.oauth.http.responses import oauth_error
 from workgate.oauth.protocol.token_codec import validate_bearer_token
+from workgate_core.audit import audit
 
 from ..session import (
     UI_CSRF_HEADER,

@@ -3,7 +3,7 @@
 import asyncio
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
+from workgate_core.config.executor import ExecutorConfig
 
 from ..dispatch import ExecutorHandler
 from ..tool_session.store import ToolSessionStore

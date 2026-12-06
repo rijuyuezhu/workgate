@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.shell import environment
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 
 
 def test_version_command_is_shell_aware() -> None:

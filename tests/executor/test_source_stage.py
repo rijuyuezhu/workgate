@@ -9,7 +9,7 @@ import pytest
 
 from workgate.executor.service import ExecutorServiceManager
 from workgate.executor.source import source_stage
-from workgate.version import __version__
+from workgate_core.version import __version__
 
 SHA = "a" * 40
 ANNOTATED = "b" * 40
@@ -174,7 +174,7 @@ def test_bounded_capture_preserves_noninteractive_git_environment() -> None:
     import os
     import sys
 
-    from workgate.platform.process import run_bounded_capture
+    from workgate_core.platform.process import run_bounded_capture
 
     environment = {**os.environ, "WG_STAGE_PROBE": "noninteractive"}
     code, output = run_bounded_capture(

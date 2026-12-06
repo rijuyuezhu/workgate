@@ -6,10 +6,10 @@ from typing import Annotated, Any, Literal
 import pytest
 import yaml
 
-import workgate.config.settings as settings_module
-import workgate.config.surface as surface
-from workgate.config.settings import Settings, load_settings
-from workgate.config.surface import (
+import workgate_core.config.settings as settings_module
+import workgate_core.config.surface as surface
+from workgate_core.config.settings import Settings, load_settings
+from workgate_core.config.surface import (
     SETTING_SPECS,
     SPECS_BY_NAME,
     SettingSpec,
@@ -158,7 +158,7 @@ def test_role_scoped_config_rejects_unknown_keys_before_filtering(
         encoding="utf-8",
     )
 
-    from workgate.config.roles import EXECUTOR_SETTING_NAMES
+    from workgate_core.config.roles import EXECUTOR_SETTING_NAMES
 
     with pytest.raises(ValueError, match="workspace_rooot"):
         load_settings(config, setting_names=EXECUTOR_SETTING_NAMES)
@@ -172,7 +172,7 @@ def test_role_scoped_config_ignores_known_foreign_role_keys(
         "oauth_admin_pin: control-only-secret\n", encoding="utf-8"
     )
 
-    from workgate.config.roles import EXECUTOR_SETTING_NAMES
+    from workgate_core.config.roles import EXECUTOR_SETTING_NAMES
 
     loaded = load_settings(config, setting_names=EXECUTOR_SETTING_NAMES)
     assert loaded.oauth_admin_pin is None
@@ -268,7 +268,7 @@ def test_relative_env_and_cli_paths_remain_invocation_relative(
 def test_role_scoped_load_ignores_foreign_yaml_and_environment(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from workgate.config.roles import (
+    from workgate_core.config.roles import (
         CONTROL_SETTING_NAMES,
         EXECUTOR_SETTING_NAMES,
     )
@@ -310,7 +310,7 @@ def test_role_scoped_load_ignores_foreign_yaml_and_environment(
 def test_role_scoped_load_ignores_foreign_invalid_yaml_path(
     tmp_path: Path,
 ) -> None:
-    from workgate.config.roles import CONTROL_SETTING_NAMES
+    from workgate_core.config.roles import CONTROL_SETTING_NAMES
 
     config = tmp_path / "config.yaml"
     config.write_text(
@@ -325,7 +325,7 @@ def test_role_scoped_load_ignores_foreign_invalid_yaml_path(
 def test_role_scoped_load_rejects_foreign_explicit_override(
     tmp_path: Path,
 ) -> None:
-    from workgate.config.roles import CONTROL_SETTING_NAMES
+    from workgate_core.config.roles import CONTROL_SETTING_NAMES
 
     with pytest.raises(ValueError, match="not owned by this role"):
         load_settings(
@@ -337,8 +337,8 @@ def test_role_scoped_load_rejects_foreign_explicit_override(
 def test_executor_role_defaults_are_private_and_explicit_values_win(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from workgate.app_paths import app_paths
-    from workgate.config.roles import EXECUTOR_SETTING_NAMES
+    from workgate_core.app_paths import app_paths
+    from workgate_core.config.roles import EXECUTOR_SETTING_NAMES
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))

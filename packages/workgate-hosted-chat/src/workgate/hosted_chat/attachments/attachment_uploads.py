@@ -13,9 +13,9 @@ from collections.abc import AsyncIterable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from workgate.app_paths import ensure_private_directory
 from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.utils.private_files import private_file_lock
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.utils.private_files import private_file_lock
 
 MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024
 log = logging.getLogger(__name__)

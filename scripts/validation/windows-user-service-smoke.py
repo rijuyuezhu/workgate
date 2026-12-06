@@ -15,7 +15,7 @@ if os.name != "nt":
     raise RuntimeError("Native Windows Python required")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from workgate.platform.windows_task import WindowsUserTask  # noqa: E402
+from workgate_core.platform.windows_task import WindowsUserTask  # noqa: E402
 
 
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:
@@ -132,7 +132,7 @@ def main() -> None:
             "import os, subprocess, sys, time\n"
             "from pathlib import Path\n"
             f"sys.path.insert(0, {str(source_dir)!r})\n"
-            "from workgate.platform.windows_job import WindowsJob\n"
+            "from workgate_core.platform.windows_job import WindowsJob\n"
             "job = WindowsJob()\n"
             "job.attach_current_process()\n"
             "child = subprocess.Popen([sys.executable, '-c', "

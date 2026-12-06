@@ -5,14 +5,18 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.audit import audit, audit_tool_call_end, audit_tool_call_start
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.oauth.core.scopes import (
     SCOPE_AUDIT_FULL,
     SCOPE_AUDIT_READ,
     SCOPE_SHELL_WRITE,
 )
 from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_core.audit import (
+    audit,
+    audit_tool_call_end,
+    audit_tool_call_start,
+)
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 BASE_URL = "https://workgate.example"
 

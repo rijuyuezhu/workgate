@@ -14,7 +14,7 @@ from tests.e2e.helpers import (
 )
 
 from workgate.executor.profile import ExecutorProfileStore
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 
 
 def run_executor_admin(harness: BrowserHarness) -> None:

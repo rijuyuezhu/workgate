@@ -4,8 +4,8 @@ import asyncio
 import uuid
 from pathlib import Path
 
-from workgate.jobs.persistence import job_runtime_dir
-from workgate.utils.private_files import atomic_write_private_text
+from workgate_core.jobs.persistence import job_runtime_dir
+from workgate_core.utils.private_files import atomic_write_private_text
 
 from ..path import assert_text_input_size, prune_temp_dir, temp_dir
 

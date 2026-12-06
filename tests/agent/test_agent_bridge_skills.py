@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-import workgate.agent_bridge.skills as skills
-from workgate.agent_bridge.models import SkillRecord
+import workgate_core.agent_bridge.skills as skills
+from workgate_core.agent_bridge.models import SkillRecord
 
 
 def _install_skill(

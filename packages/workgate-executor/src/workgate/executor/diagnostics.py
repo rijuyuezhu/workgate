@@ -2,10 +2,10 @@
 
 from typing import Any
 
-from workgate.agent_bridge.diagnostics import manifest_diagnostics
-from workgate.agent_bridge.sources import scan_skill_sources, skill_sources
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.config.executor import ExecutorConfig
+from workgate_core.agent_bridge.diagnostics import manifest_diagnostics
+from workgate_core.agent_bridge.sources import scan_skill_sources, skill_sources
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.config.executor import ExecutorConfig
 
 
 def executor_diagnostics(config: ExecutorConfig) -> dict[str, Any]:

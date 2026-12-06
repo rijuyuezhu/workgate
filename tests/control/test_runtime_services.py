@@ -1,18 +1,18 @@
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.control.runtime import build_control_runtime
 from workgate.control.transfers.session_copy import SESSION_COPY_MANAGED_KIND
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.services import build_runtime_services
-from workgate.jobs.managed import (
+from workgate.oauth.core.state import OAuthState, oauth_state, use_oauth_state
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_runtime,
     use_managed_jobs_runtime,
 )
-from workgate.oauth.core.state import OAuthState, oauth_state, use_oauth_state
-from workgate.persistence import (
+from workgate_core.persistence import (
     FileStateStore,
     get_state_store,
     use_state_store,

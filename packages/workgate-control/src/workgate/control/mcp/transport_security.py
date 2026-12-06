@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from mcp.server.transport_security import TransportSecuritySettings
 
-from workgate.config.control import ControlConfig, get_control_config
+from workgate_core.config.control import ControlConfig, get_control_config
 
 
 def _host_header_name(hostname: str) -> str:

@@ -12,13 +12,13 @@ from fastapi.testclient import TestClient
 from pydantic import JsonValue, TypeAdapter
 from tests.support.paired import build_paired_http_app
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.control.state import ExecutorTrustRecord
 from workgate.executor.connection import operation_error_from_exception
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.transfers import peer_probe
-from workgate.utils.serialization import to_jsonable
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.utils.serialization import to_jsonable
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

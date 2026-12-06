@@ -7,8 +7,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
-from workgate.platform.process import noninteractive_creationflags
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.platform.process import noninteractive_creationflags
 from workgate_protocol.schemas.result_models.patch import ApplyPatchOutput
 
 from ..fs.temp_file import write_temp_text_file

@@ -7,8 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.control import ControlConfig, resolve_control_config
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.transfers import download_store
 from workgate.control.transfers import downloads as downloads_module
 from workgate.control.transfers.download_snapshot import (
@@ -23,6 +21,8 @@ from workgate.control.transfers.downloads import (
     _register_snapshot,
 )
 from workgate.control.transfers.payload_store import PayloadStore
+from workgate_core.config.control import ControlConfig, resolve_control_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 def _configure(tmp_path: Path, monkeypatch) -> None:
@@ -81,11 +81,11 @@ def test_concurrent_processes_do_not_lose_links(tmp_path, monkeypatch):
 import hashlib
 import sys
 from pathlib import Path
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate.control.transfers.download_snapshot import DownloadSnapshot, new_staging_path, open_private_staging
 from workgate.control.transfers.downloads import _register_snapshot
-from workgate.persistence import FileStateStore, use_state_store
+from workgate_core.persistence import FileStateStore, use_state_store
 clear_settings_cache()
 settings = get_settings()
 control = resolve_control_config(settings)

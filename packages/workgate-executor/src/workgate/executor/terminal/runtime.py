@@ -5,7 +5,10 @@ from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 
-from workgate.platform.windows_conpty import ConPtyRegistry, use_conpty_registry
+from workgate_core.platform.windows_conpty import (
+    ConPtyRegistry,
+    use_conpty_registry,
+)
 
 from .bridge import TerminalBridgeRegistry, use_terminal_bridge_registry
 

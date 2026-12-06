@@ -3,8 +3,8 @@
 from pathlib import Path
 from typing import Any
 
-from workgate.persistence import StateStore
-from workgate.persistence.runtime_identity import managed_job_lease_state
+from workgate_core.persistence import StateStore
+from workgate_core.persistence.runtime_identity import managed_job_lease_state
 
 from .records import valid_session_id
 

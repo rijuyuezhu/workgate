@@ -5,10 +5,10 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.config.settings import Settings
 from workgate.control.runtime import build_control_runtime
 from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import (
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import (
     FileStateStore,
     SqliteStateStore,
     build_state_store,

@@ -2,9 +2,9 @@
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.integration_admin import manage_executor_integration
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 
 
 @pytest.mark.asyncio

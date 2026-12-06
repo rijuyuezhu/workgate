@@ -5,7 +5,7 @@ import re
 import sqlite3
 import uuid
 
-from workgate.agent_bridge.models import validate_skill_name
+from workgate_core.agent_bridge.models import validate_skill_name
 
 from ..content_filters import (
     ContentFragment,

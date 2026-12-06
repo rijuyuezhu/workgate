@@ -9,8 +9,8 @@ import subprocess
 import sys
 from functools import lru_cache
 
-from workgate.config.executor import ExecutorConfig
-from workgate.platform.host import HostOS, host_os
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.platform.host import HostOS, host_os
 
 from ..tool_session.store import ToolSessionStore
 from .base import GuiBackend, GuiService

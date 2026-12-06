@@ -8,8 +8,6 @@ import time
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.audit import query_audit
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.executor_transport import ExecutorTransportError
 from workgate.executor import shell_service
@@ -31,6 +29,8 @@ from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_core.audit import query_audit
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import (
     JOB_LOOKUP_ATTEMPT_OP,

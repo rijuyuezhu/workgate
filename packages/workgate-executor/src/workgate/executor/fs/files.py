@@ -11,8 +11,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from workgate.config.executor import ExecutorConfig
-from workgate.persistence.path_locks import path_lock, path_locks
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.persistence.path_locks import path_lock, path_locks
 from workgate_protocol.schemas.result_models.files import (
     DeleteFileOrDirOutput,
     EditContextOutput,

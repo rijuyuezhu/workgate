@@ -2,8 +2,8 @@
 
 import platform
 
-from workgate.config.executor import ExecutorConfig
-from workgate.version import __version__
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.version import __version__
 from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,

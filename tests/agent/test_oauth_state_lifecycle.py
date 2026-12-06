@@ -17,7 +17,7 @@ from workgate.oauth.core.state import (
     oauth_state,
     use_oauth_state,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 
 
 @pytest.mark.asyncio

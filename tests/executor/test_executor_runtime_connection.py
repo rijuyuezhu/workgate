@@ -8,15 +8,15 @@ from pydantic import JsonValue
 from websockets.exceptions import ConnectionClosedOK
 from websockets.frames import Close
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.profile import (
     ExecutorAlreadyRunningError,
     ExecutorProfile,
     executor_run_lock,
 )
 from workgate.executor.runtime import build_executor_runtime
-from workgate.version import __version__
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.executor import (
     SESSION_CHANGE_WORKDIR_OP,

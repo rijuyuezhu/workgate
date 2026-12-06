@@ -4,8 +4,6 @@ from pathlib import Path
 import pytest
 
 import workgate.executor.patch.envelope as patch_ops
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.patch import (
     APPLY_PATCH_PHASE_TIMEOUT_S,
     _git_apply_args,
@@ -14,6 +12,11 @@ from workgate.executor.patch import (
 )
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.tool_session.store import ToolSessionStore
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import Settings
 
 
 def test_patch_git_subprocesses_detach_stdio(

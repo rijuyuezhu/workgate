@@ -2,7 +2,7 @@
 
 import pytest
 
-from workgate.platform.shell import windows_shell_command
+from workgate_core.platform.shell import windows_shell_command
 
 
 def test_windows_cmd_preserves_embedded_quotes_without_backslash_escaping():

@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-from workgate.jobs.managed import (
+from workgate_core.jobs.managed import (
     ManagedJobsRuntime,
     job_stop_managed_references_execute,
     managed_job_has_active_reference,
@@ -16,7 +16,7 @@ from workgate.jobs.managed import (
     stop_managed_job_without_session_admission,
     use_managed_jobs_runtime,
 )
-from workgate.jobs.projection import _preview, compact_job
+from workgate_core.jobs.projection import _preview, compact_job
 from workgate_protocol.schemas.result_models.jobs import JobInfo, JobOutput
 
 from .sessions import ControlSessionCoordinator

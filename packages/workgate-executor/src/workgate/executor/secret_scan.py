@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pathspec import PathSpec
 
-from workgate.platform.process import noninteractive_creationflags
+from workgate_core.platform.process import noninteractive_creationflags
 from workgate_protocol.schemas.result_models.secret_scan import (
     SecretFinding,
     SecretScanOutput,

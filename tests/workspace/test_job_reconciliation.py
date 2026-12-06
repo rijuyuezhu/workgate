@@ -3,12 +3,12 @@ from typing import Any, cast
 import pytest
 
 from workgate.executor.jobs import lifecycle as job_lifecycle
-from workgate.jobs.reconciliation import (
+from workgate_core.jobs.reconciliation import (
     JobObservation,
     JobTransition,
     reconcile_job,
 )
-from workgate.jobs.state import JobStatusPayload, job_attempt_state
+from workgate_core.jobs.state import JobStatusPayload, job_attempt_state
 
 
 def _status_payload(

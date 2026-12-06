@@ -8,8 +8,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from workgate.persistence import StateStore
-from workgate.utils.private_files import private_file_lock
+from workgate_core.persistence import StateStore
+from workgate_core.utils.private_files import private_file_lock
 from workgate_protocol.protocol.credentials import ExecutorCredential
 from workgate_protocol.protocol.ids import ExecutorId
 

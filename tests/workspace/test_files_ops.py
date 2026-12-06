@@ -12,8 +12,6 @@ from tests.support.sessions import (
 )
 
 import workgate.executor.fs.files as files_ops
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.executor.fs.files import (
     _delete_file_or_dir_local,
     _list_files_local,
@@ -26,7 +24,9 @@ from workgate.executor.fs.files_service import FilesService
 from workgate.executor.path import resolve_path
 from workgate.executor.tool_session.bindings import SessionBinding
 from workgate.executor.tool_session.resolver import SessionResolver
-from workgate.persistence import get_state_store, use_state_store
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.persistence import get_state_store, use_state_store
 
 _SESSION_COUNTER = 0
 

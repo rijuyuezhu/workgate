@@ -13,11 +13,11 @@ from pydantic import (
     model_validator,
 )
 
-from workgate.jobs.persistence import (
+from workgate_core.jobs.persistence import (
     JOB_STORE_LEGACY_VERSIONS,
     JOB_STORE_VERSION,
 )
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 from workgate_protocol.protocol.ids import ExecutorId, PayloadId, SessionId
 
 from .payload_store import PayloadStore

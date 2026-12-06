@@ -4,8 +4,8 @@ import sys
 
 import pytest
 
-import workgate.platform.shell as dialect
-from workgate.platform.host import HostOS
+import workgate_core.platform.shell as dialect
+from workgate_core.platform.host import HostOS
 
 
 def test_shell_argv_preserves_posix_login_and_exec() -> None:

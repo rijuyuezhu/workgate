@@ -1,6 +1,6 @@
 """Agent session and grounding state helpers."""
 
-from workgate.tools.session_args import tool_input_session_ids
+from workgate_core.tools.session_args import tool_input_session_ids
 from workgate_protocol.errors import (
     SESSION_TERMINATION_PROMPT,
     SessionTerminationRequestedError,

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from workgate.app_paths import ensure_private_directory
+from workgate_core.app_paths import ensure_private_directory
 from workgate_protocol.protocol.ids import new_payload_id
 
 PAYLOAD_SUFFIX = ".bin"

@@ -10,14 +10,14 @@ import pytest
 from tests.support.sessions import build_tool_session_store
 
 import workgate.executor.transfers.peer_receiver as peer_module
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.transfers.peer_receiver import PeerReceiverManager
 from workgate.executor.transfers.transfer import (
     TransferContext,
     transfer_begin_write,
     transfer_finish_write,
 )
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.executor import TrustedOverlay
 from workgate_protocol.protocol.ids import new_session_id
 
@@ -966,7 +966,7 @@ async def test_gc_cannot_abort_peer_after_concurrent_control_claim(
         _write_receipt_path,
         transfer_alloc_temp_path,
     )
-    from workgate.persistence import use_state_store
+    from workgate_core.persistence import use_state_store
 
     manager, context, sid, workspace = _receiver(tmp_path, monkeypatch)
     tid = "copy_" + "k" * 22

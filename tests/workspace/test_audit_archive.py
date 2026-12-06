@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.audit import (
+from workgate_core.audit import (
     audit,
     audit_tool_call_end,
     audit_tool_call_start,
@@ -19,13 +19,13 @@ from workgate.audit import (
     query_audit,
     query_session_audit,
 )
-from workgate.audit.archive import (
+from workgate_core.audit.archive import (
     archive_evicted,
     archive_paths,
     prune_archives,
 )
-from workgate.config.role_config import get_role_config
-from workgate.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.role_config import get_role_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 def _configure(
@@ -189,7 +189,7 @@ def test_cold_archive_prunes_oldest_when_compressed_budget_exhausted(
 def test_failed_hot_replace_leaves_log_and_reconciles_duplicate_archive(
     tmp_path, monkeypatch
 ):
-    from workgate.audit import core as audit_core
+    from workgate_core.audit import core as audit_core
 
     path = _configure(tmp_path, monkeypatch)
     for index in range(12):
@@ -384,7 +384,7 @@ def test_incremental_index_updates_without_reparsing_history(
 ):
     """Repeated queries must reuse cold history and pair appended hot events."""
     path = _configure(tmp_path, monkeypatch)
-    import workgate.audit.core as core
+    import workgate_core.audit.core as core
 
     for index in range(40):
         audit("index_filler", index=index, payload="x" * 400)
@@ -509,7 +509,7 @@ def test_incremental_index_matches_full_scan_through_rollovers(
 ):
     """The full canonical scan is the oracle for incremental queries."""
     _configure(tmp_path, monkeypatch, archive_bytes=300_000)
-    import workgate.audit.core as core
+    import workgate_core.audit.core as core
 
     def compare() -> None:
         full = core._coalesce_audit_records(core._read_audit_records())
@@ -564,7 +564,7 @@ def test_full_payload_lookup_does_not_hold_audit_index_lock(
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
 
-    import workgate.audit.core as core
+    import workgate_core.audit.core as core
 
     _configure(tmp_path, monkeypatch)
     audit("unblocked", marker="visible")
@@ -594,7 +594,7 @@ def test_full_payload_lookup_does_not_hold_audit_index_lock(
 
 def test_cache_initialization_survives_concurrent_append(tmp_path, monkeypatch):
     """Writes during pairing must not cause repeated costly initial scans."""
-    import workgate.audit.core as core
+    import workgate_core.audit.core as core
 
     _configure(tmp_path, monkeypatch)
     audit("before-build")

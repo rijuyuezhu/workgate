@@ -3,8 +3,8 @@
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from workgate.config.executor import ExecutorConfig
-from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.jobs.state import CONFIRMED_TERMINAL_STATUSES
 from workgate_protocol.protocol.executor import SessionInventorySummary
 
 from .errors import ExecutorOperationFailure

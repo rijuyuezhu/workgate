@@ -4,9 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.app_paths import app_paths
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import LoadedConfigFile, Settings
 from workgate.executor import cli as executor_cli
 from workgate.executor.control_client import (
     ExecutorControlClient,
@@ -15,7 +12,13 @@ from workgate.executor.control_client import (
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
 from workgate.executor.service import ExecutorServiceState
 from workgate.main import _build_parser
-from workgate.persistence import FileStateStore
+from workgate_core.app_paths import app_paths
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import LoadedConfigFile, Settings
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
 from workgate_protocol.protocol.ids import (
@@ -272,7 +275,7 @@ async def test_run_reports_healthy_only_after_hello_and_handles_owner_action(
         async def lifespan(self):
             yield
 
-    from workgate import supervisor
+    from workgate_core import supervisor
 
     monkeypatch.setattr(
         executor_cli, "settings_from_args", lambda *_a, **_k: settings

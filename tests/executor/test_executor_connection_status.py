@@ -16,8 +16,8 @@ from workgate.executor.service import (
     ExecutorServiceState,
     ExecutorServiceStatus,
 )
-from workgate.persistence import FileStateStore
-from workgate.platform.host import HostOS
+from workgate_core.persistence import FileStateStore
+from workgate_core.platform.host import HostOS
 
 
 def _store(tmp_path: Path) -> ExecutorConnectionStatusStore:

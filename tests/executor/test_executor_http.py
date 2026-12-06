@@ -5,14 +5,14 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.config.settings import Settings
 from workgate.control.executor_transport import ExecutorTransport
 from workgate.control.http.app import build_http_app
 from workgate.control.http.executor_routes import executor_routes
 from workgate.control.runtime import build_control_runtime
 from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import FileStateStore
-from workgate.version import __version__
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

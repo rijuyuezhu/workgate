@@ -12,7 +12,7 @@ from workgate.hosted_chat.storage.credential_cipher import (
     CredentialUnavailable,
 )
 from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.utils.private_files import write_private_bytes
+from workgate_core.utils.private_files import write_private_bytes
 
 
 def test_restart_and_binding(tmp_path):

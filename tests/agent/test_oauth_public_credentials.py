@@ -6,8 +6,6 @@ import pytest
 
 import workgate.control.http.app as http_app
 import workgate.control.mcp.app as mcp_app
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import Settings, configure_settings
 from workgate.control.runtime import build_control_runtime
 from workgate.oauth.core.security import (
     MIN_OAUTH_SIGNING_SECRET_BYTES,
@@ -15,6 +13,8 @@ from workgate.oauth.core.security import (
     oauth_signing_secret,
     validate_public_oauth_configuration,
 )
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import Settings, configure_settings
 
 
 def _settings(

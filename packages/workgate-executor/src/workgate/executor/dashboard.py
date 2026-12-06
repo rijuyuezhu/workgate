@@ -4,8 +4,8 @@ import math
 import time
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
-from workgate.version import diagnostic_version_info
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.version import diagnostic_version_info
 
 from .path import resolve_default_workdir
 from .system_telemetry import local_system_snapshot

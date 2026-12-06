@@ -25,7 +25,7 @@ from workgate.executor.terminal.runtime import (
     build_terminal_runtime,
     use_terminal_runtime,
 )
-from workgate.platform.posix import terminal as posix_terminal
+from workgate_core.platform.posix import terminal as posix_terminal
 from workgate_protocol.protocol.terminal import TERMINAL_BRIDGE_BACKEND
 
 
@@ -98,7 +98,7 @@ def test_terminal_bridge_retries_short_and_blocked_writes(monkeypatch):
 async def test_terminal_bridge_unsupported_host_releases_pending_slot(
     monkeypatch,
 ):
-    from workgate.platform import host
+    from workgate_core.platform import host
     from workgate_protocol.protocol.terminal import (
         TerminalBridgeUnsupportedError,
     )

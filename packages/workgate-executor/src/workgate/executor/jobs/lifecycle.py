@@ -4,12 +4,12 @@ import re
 import sys
 from pathlib import Path
 
-from workgate.config.executor import ExecutorConfig
-from workgate.jobs import status as job_status
-from workgate.jobs.persistence import attempt_paths as _attempt_paths
-from workgate.jobs.state import JobAttemptPaths, MutableJobRow
-from workgate.platform.shell import shell_join_argv
-from workgate.utils.private_files import atomic_write_private_text
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.jobs import status as job_status
+from workgate_core.jobs.persistence import attempt_paths as _attempt_paths
+from workgate_core.jobs.state import JobAttemptPaths, MutableJobRow
+from workgate_core.platform.shell import shell_join_argv
+from workgate_core.utils.private_files import atomic_write_private_text
 
 _adopt_pending_retry = job_status._adopt_pending_retry
 _clear_pending_retry = job_status._clear_pending_retry

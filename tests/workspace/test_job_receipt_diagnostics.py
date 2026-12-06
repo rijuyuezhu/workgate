@@ -8,7 +8,7 @@ import pytest
 
 from workgate.executor.jobs import runner as job_runner
 from workgate.executor.jobs import runner_bootstrap
-from workgate.jobs import persistence, status
+from workgate_core.jobs import persistence, status
 
 
 @pytest.mark.parametrize(

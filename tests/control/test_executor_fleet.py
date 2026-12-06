@@ -5,7 +5,6 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from workgate.config.settings import Settings
 from workgate.control import executors as executor_fleet_module
 from workgate.control.executor_transport import ExecutorTransportError
 from workgate.control.mcp.app import build_mcp
@@ -16,7 +15,8 @@ from workgate.control.state import (
     ExecutorTrustRecord,
 )
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.version import __version__
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

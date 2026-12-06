@@ -14,7 +14,7 @@ from pydantic import (
     ValidationError,
 )
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 
 _OBJECT_STORE_STATE_VERSION = 1
 _MAX_CLEANUP_RECORDS = 128

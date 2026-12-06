@@ -9,7 +9,6 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.config.settings import clear_settings_cache
 from workgate.oauth.core import refresh_store
 from workgate.oauth.core.state import build_oauth_state, use_oauth_state
 from workgate.oauth.core.urls import canonical_resource, resource_aliases
@@ -18,6 +17,7 @@ from workgate.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
+from workgate_core.config.settings import clear_settings_cache
 
 
 def _s256_challenge(verifier: str) -> str:

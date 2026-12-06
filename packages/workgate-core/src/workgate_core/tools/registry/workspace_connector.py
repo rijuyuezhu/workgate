@@ -1,10 +1,10 @@
 """ChatGPT connector-compatible read-only workspace search/fetch tools."""
 
-from workgate.tools.schemas.input_models.workspace_connector import (
+from workgate_core.tools.schemas.input_models.workspace_connector import (
     ConnectorFetchIdArg,
     ConnectorSearchQueryArg,
 )
-from workgate.tools.schemas.result_models.workspace_connector import (
+from workgate_core.tools.schemas.result_models.workspace_connector import (
     FetchOutput,
     SearchOutput,
 )

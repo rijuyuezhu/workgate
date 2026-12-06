@@ -1,6 +1,6 @@
 """Narrow explicit composition helpers for the Search vertical."""
 
-from workgate.config.executor import ExecutorConfig
+from workgate_core.config.executor import ExecutorConfig
 
 from ..fs.fs_runner import BlockingFilesystemRunner
 from ..tool_session.resolver import SessionResolver

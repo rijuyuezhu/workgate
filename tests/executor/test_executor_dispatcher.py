@@ -9,7 +9,7 @@ from workgate.executor.dispatch import (
     build_executor_dispatcher,
     execute_executor_tool,
 )
-from workgate.tools.machine import (
+from workgate_core.tools.machine import (
     EXECUTOR_AGENT_MCP_OPERATION_NAMES,
     MACHINE_TOOL_NAMES,
 )

@@ -4,14 +4,14 @@ from typing import Any
 
 import uvicorn
 
-from workgate.config.control import ControlConfig
+from workgate_core.config.control import ControlConfig
 
 _GRACEFUL_SHUTDOWN_TIMEOUT_S = 10
 
 
 def run_uvicorn(app: Any, *, config: ControlConfig) -> None:
     """Run the ordinary HTTP host; supervised roles report ready after bind."""
-    from workgate.supervisor import is_child, notify_ready
+    from workgate_core.supervisor import is_child, notify_ready
 
     options: dict[str, Any] = dict(
         host=config.host,
@@ -29,7 +29,9 @@ def run_uvicorn(app: Any, *, config: ControlConfig) -> None:
         async def startup(self, sockets: list[Any] | None = None) -> None:
             await super().startup(sockets=sockets)
             if self.started:
-                from workgate.config.inspection import current_startup_config
+                from workgate_core.config.inspection import (
+                    current_startup_config,
+                )
 
                 snapshot = current_startup_config("control")
                 notify_ready(

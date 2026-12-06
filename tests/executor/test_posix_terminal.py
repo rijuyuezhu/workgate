@@ -12,7 +12,7 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.platform.posix import terminal as posix_terminal
+from workgate_core.platform.posix import terminal as posix_terminal
 from workgate_protocol.protocol.terminal import TerminalBridgeNotFoundError
 
 

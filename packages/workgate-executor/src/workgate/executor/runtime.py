@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING, Any, cast
 from pydantic import JsonValue
 from websockets.exceptions import ConnectionClosedOK
 
-from workgate.config.executor import ExecutorConfig
-from workgate.config.role_config import use_role_config
-from workgate.persistence import use_state_store
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.config.role_config import use_role_config
+from workgate_core.persistence import use_state_store
 from workgate_protocol.protocol.executor import (
     JOB_CANCEL_ATTEMPT_OP,
     JOB_LIST_ATTEMPTS_OP,
@@ -209,7 +209,7 @@ class ExecutorRuntime:
         The existing reconnect inventory is authoritative for shells and jobs.
         This is a preflight, not permission to restart a native service.
         """
-        from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
+        from workgate_core.jobs.state import CONFIRMED_TERMINAL_STATUSES
 
         connection = self.connection
         if connection is None or not self._started:
@@ -288,7 +288,7 @@ class ExecutorRuntime:
         drained offered commands; admission is fenced across idle verification
         and native handoff.
         """
-        from workgate.platform.host import HostOS, host_os
+        from workgate_core.platform.host import HostOS, host_os
         from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
         from .service import ExecutorServiceManager
@@ -363,7 +363,7 @@ class ExecutorRuntime:
                 and state.update_status
                 is ExecutorRuntimeUpdateStatus.DISPATCHED
             ):
-                from workgate.version import __version__
+                from workgate_core.version import __version__
 
                 if state.update_target_version != __version__:
                     return RuntimePolicyAction.BLOCK
@@ -397,7 +397,7 @@ class ExecutorRuntime:
                     state.update_status
                     is ExecutorRuntimeUpdateStatus.DISPATCHED
                 ):
-                    from workgate.version import __version__
+                    from workgate_core.version import __version__
 
                     # A new runtime that HAS reached the previous target may
                     # legitimately discover an even newer Control version.
@@ -709,8 +709,11 @@ class ExecutorRuntime:
                 "changes",
             }:
                 raise ValueError("Invalid config save request")
-            from workgate.config.editing import ConfigEditError, save_config
-            from workgate.config.inspection import current_startup_config
+            from workgate_core.config.editing import (
+                ConfigEditError,
+                save_config,
+            )
+            from workgate_core.config.inspection import current_startup_config
 
             snapshot = current_startup_config("executor")
             if snapshot is None:
@@ -737,9 +740,12 @@ class ExecutorRuntime:
                 "revision"
             }:
                 raise ValueError("Invalid config apply request")
-            from workgate.config.editing import ConfigEditError, validate_apply
-            from workgate.config.inspection import current_startup_config
-            from workgate.supervisor import restart_status
+            from workgate_core.config.editing import (
+                ConfigEditError,
+                validate_apply,
+            )
+            from workgate_core.config.inspection import current_startup_config
+            from workgate_core.supervisor import restart_status
 
             snapshot = current_startup_config("executor")
             if snapshot is None:
@@ -766,14 +772,14 @@ class ExecutorRuntime:
                 raise ValueError(
                     "config inspection cannot be session-bound or parameterized"
                 )
-            from workgate.config.inspection import current_startup_config
+            from workgate_core.config.inspection import current_startup_config
 
             snapshot = current_startup_config("executor")
             if snapshot is None:
                 raise RuntimeError(
                     "Executor startup configuration is unavailable"
                 )
-            from workgate.supervisor import restart_status
+            from workgate_core.supervisor import restart_status
 
             data = await asyncio.to_thread(snapshot.describe)
             return {**data, "apply_status": restart_status()}

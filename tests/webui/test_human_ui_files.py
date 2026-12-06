@@ -11,12 +11,12 @@ from tests.support.paired import build_paired_http_app
 
 import workgate.executor.fs.ui_files as executor_ui_files_module
 import workgate.ui.http.files as ui_files_module
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
 from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 BASE_URL = "https://workgate.example"
 PNG_1X1 = base64.b64decode(

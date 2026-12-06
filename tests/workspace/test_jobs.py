@@ -13,19 +13,19 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.executor.jobs import ExecutorJobService, runner_bootstrap
 from workgate.executor.jobs import lifecycle as job_lifecycle
 from workgate.executor.jobs import runner as job_runner
 from workgate.executor.jobs import shell as job_shell
-from workgate.jobs import managed as job_managed
-from workgate.jobs import persistence as job_persistence
-from workgate.jobs import recovery as job_recovery
-from workgate.jobs import state as job_state
-from workgate.jobs import status as job_status
-from workgate.persistence import get_state_store, use_state_store
-from workgate.platform.shell import default_shell
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.jobs import managed as job_managed
+from workgate_core.jobs import persistence as job_persistence
+from workgate_core.jobs import recovery as job_recovery
+from workgate_core.jobs import state as job_state
+from workgate_core.jobs import status as job_status
+from workgate_core.persistence import get_state_store, use_state_store
+from workgate_core.platform.shell import default_shell
 from workgate_protocol.protocol.ids import new_session_id
 from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
@@ -237,8 +237,8 @@ def test_conpty_job_runner_uses_console_python(
 def test_windows_job_runner_command_uses_powershell_quoting(
     tmp_path, monkeypatch
 ):
-    from workgate.platform import shell as dialect
-    from workgate.platform.host import HostOS
+    from workgate_core.platform import shell as dialect
+    from workgate_core.platform.host import HostOS
 
     config = resolve_executor_config(
         get_settings().model_copy(update={"shell_executable": "powershell.exe"})
@@ -266,8 +266,8 @@ def test_windows_job_runner_command_uses_powershell_quoting(
 def test_windows_job_runner_rejected_shell_leaves_no_attempt_files(
     tmp_path, monkeypatch
 ):
-    from workgate.platform import shell as dialect
-    from workgate.platform.host import HostOS
+    from workgate_core.platform import shell as dialect
+    from workgate_core.platform.host import HostOS
 
     config = resolve_executor_config(
         get_settings().model_copy(update={"shell_executable": "cmd.exe"})
@@ -3021,7 +3021,7 @@ def test_launch_managed_job_releases_new_lease_when_task_creation_fails(
 async def test_managed_job_failure_result_bounds_and_launch_rollback(
     tmp_path, monkeypatch, caplog: pytest.LogCaptureFixture
 ):
-    caplog.set_level(logging.WARNING, logger="workgate.jobs.managed")
+    caplog.set_level(logging.WARNING, logger="workgate_core.jobs.managed")
     _configure_job_state(tmp_path, monkeypatch)
     session_id = _create_session()
 
@@ -3061,7 +3061,7 @@ async def test_managed_job_failure_result_bounds_and_launch_rollback(
     ) in [
         (record.levelname, record.getMessage())
         for record in caplog.records
-        if record.name == "workgate.jobs.managed"
+        if record.name == "workgate_core.jobs.managed"
     ]
     assert "managed failure" not in caplog.text
     assert (
@@ -3087,7 +3087,7 @@ async def test_managed_job_failure_result_bounds_and_launch_rollback(
     assert oversized_row.status == "failed"
     assert "managed job result exceeds" in str(oversized_row.error)
     assert any(
-        record.name == "workgate.jobs.managed"
+        record.name == "workgate_core.jobs.managed"
         and record.levelname == "ERROR"
         and f"managed job {oversized.job_id} completion failed ("
         in record.getMessage()
@@ -3271,7 +3271,7 @@ def test_windows_durable_runner_requires_job_assignment_before_release(
     import subprocess
     import types
 
-    from workgate.platform import windows_job
+    from workgate_core.platform import windows_job
 
     command = tmp_path / "command.txt"
     command.write_text("Write-Output 'safe'", encoding="utf-8")

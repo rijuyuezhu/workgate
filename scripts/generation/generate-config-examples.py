@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from workgate.config.surface import (
+from workgate_core.config.surface import (
     SECTION_ORDER,
     SETTING_SPECS,
     SettingSpec,

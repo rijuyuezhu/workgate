@@ -7,7 +7,6 @@ from types import SimpleNamespace
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.agent_bridge.service import RedactedAgentMcpError
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -32,6 +31,7 @@ from workgate.hosted_chat.providers.provider_common import (
 )
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate_core.agent_bridge.service import RedactedAgentMcpError
 from workgate_protocol.schemas.result_models.agent import CallAgentMcpToolOutput
 
 OWNER = "local-user"

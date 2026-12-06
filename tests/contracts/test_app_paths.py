@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-import workgate.app_paths as app_paths_module
-from workgate.app_paths import ensure_private_directory, resolve_app_paths
+import workgate_core.app_paths as app_paths_module
+from workgate_core.app_paths import ensure_private_directory, resolve_app_paths
 
 
 def test_linux_paths_follow_absolute_xdg_roots(tmp_path: Path) -> None:

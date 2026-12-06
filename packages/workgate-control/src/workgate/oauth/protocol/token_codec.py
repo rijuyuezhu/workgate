@@ -5,7 +5,7 @@ from typing import Any
 
 import jwt
 
-from workgate.config.control import get_control_config
+from workgate_core.config.control import get_control_config
 
 from ..core.security import oauth_signing_secret
 from ..core.urls import issuer_url, resource_aliases

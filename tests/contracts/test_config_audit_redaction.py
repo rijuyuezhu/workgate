@@ -1,6 +1,6 @@
 """Neither model config tool input nor raw inspection output enters Audit."""
 
-from workgate.audit import core
+from workgate_core.audit import core
 
 
 def test_audit_config_tool_values_are_redacted(monkeypatch):

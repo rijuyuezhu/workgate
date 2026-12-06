@@ -2,7 +2,7 @@
 
 from starlette.routing import Route
 
-from workgate.config.control import ControlConfig
+from workgate_core.config.control import ControlConfig
 
 from .downloads import download_routes
 from .health import health_routes

@@ -7,7 +7,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
 
-from workgate.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 def _audit_records(path):

@@ -12,14 +12,14 @@ from typing import Any, Literal, cast
 
 from pydantic import JsonValue
 
-from workgate.jobs.managed import (
+from workgate_core.jobs.managed import (
     ManagedJobContext,
     ManagedJobHandler,
     retry_managed_job_without_session_admission,
     start_managed_job_without_session_admission,
 )
-from workgate.persistence import StateStore
-from workgate.platform.path import remote_path_name
+from workgate_core.persistence import StateStore
+from workgate_core.platform.path import remote_path_name
 from workgate_protocol.protocol.executor import ReservedJobAttemptRequest
 from workgate_protocol.protocol.transfer import normalize_chunk_size
 from workgate_protocol.schemas.result_models.jobs import (

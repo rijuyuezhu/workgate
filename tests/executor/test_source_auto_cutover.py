@@ -4,8 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.connection import RuntimePolicyAction
 from workgate.executor.runtime import (
     SourceCutoverDeferred,
@@ -13,8 +11,10 @@ from workgate.executor.runtime import (
 )
 from workgate.executor.service import ExecutorServiceManager
 from workgate.executor.source.runtime_update import ExecutorRuntimeUpdateStatus
-from workgate.platform import host as host_module
-from workgate.platform.host import HostOS
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.platform import host as host_module
+from workgate_core.platform.host import HostOS
 from workgate_protocol.protocol.executor import (
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,
@@ -144,7 +144,7 @@ async def test_managed_source_stages_then_dispatches_once_and_new_hello_clears(
     assert pending.update_status is ExecutorRuntimeUpdateStatus.DISPATCHED
 
     # A new interpreter matching the dispatched release may clear the state.
-    import workgate.version as version_module
+    import workgate_core.version as version_module
 
     monkeypatch.setattr(version_module, "__version__", TARGET)
     assert (
@@ -176,7 +176,7 @@ async def test_blocked_source_reconnects_after_control_catches_up_on_restart(
 
     # The native service is restarted after Control has reached the same
     # version. A compatible Hello clears the former owner-action state.
-    from workgate.version import __version__
+    from workgate_core.version import __version__
 
     restarted = build_executor_runtime(
         config,
@@ -339,7 +339,7 @@ async def test_newly_switched_runtime_catches_a_later_control_version(
 
     # The newly installed interpreter has reached the earlier dispatched
     # target, while Control has advanced again before its first Hello.
-    import workgate.version as version_module
+    import workgate_core.version as version_module
 
     monkeypatch.setattr(version_module, "__version__", TARGET)
     restarted = build_executor_runtime(

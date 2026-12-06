@@ -6,20 +6,20 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 
-from workgate.config.control import ControlConfig, resolve_control_config
-from workgate.config.settings import Settings
-from workgate.jobs.managed import (
+from workgate.oauth.core.state import OAuthState, build_oauth_state
+from workgate_core.config.control import ControlConfig, resolve_control_config
+from workgate_core.config.settings import Settings
+from workgate_core.jobs.managed import (
     ManagedJobsRuntime,
     managed_jobs_last_activity_for_sessions,
     use_managed_jobs_runtime,
 )
-from workgate.oauth.core.state import OAuthState, build_oauth_state
-from workgate.persistence import (
+from workgate_core.persistence import (
     SqliteStateStore,
     StateStore,
     build_state_store,
 )
-from workgate.tools.catalog import ToolCatalog
+from workgate_core.tools.catalog import ToolCatalog
 from workgate_protocol.protocol.desktop import (
     DESKTOP_MAX_FRAME_BYTES,
     DESKTOP_MAX_STREAMS,

@@ -4,8 +4,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.control_client import (
     ExecutorControlClient,
     ExecutorControlError,
@@ -16,7 +14,9 @@ from workgate.executor.pairing import (
     wait_for_pairing,
 )
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.persistence import FileStateStore
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
 from workgate_protocol.protocol.ids import (

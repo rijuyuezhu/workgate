@@ -10,11 +10,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-from workgate.audit import audit
-from workgate.config.control import ControlConfig
-from workgate.config.role_config import use_role_config
 from workgate.oauth.core.context import current_oauth_claims
-from workgate.persistence import StateStore, use_state_store
+from workgate_core.audit import audit
+from workgate_core.config.control import ControlConfig
+from workgate_core.config.role_config import use_role_config
+from workgate_core.persistence import StateStore, use_state_store
 from workgate_protocol.errors import PublicToolValueError
 from workgate_protocol.protocol.ids import TaskId, new_task_id
 from workgate_protocol.schemas.result_models.task import (

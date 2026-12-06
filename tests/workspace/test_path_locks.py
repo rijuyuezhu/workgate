@@ -1,8 +1,8 @@
 from pathlib import Path
 
-import workgate.persistence.path_locks as path_lock_module
-from workgate.config.settings import clear_settings_cache
-from workgate.persistence.path_locks import path_lock, path_locks
+import workgate_core.persistence.path_locks as path_lock_module
+from workgate_core.config.settings import clear_settings_cache
+from workgate_core.persistence.path_locks import path_lock, path_locks
 
 
 def _configure(tmp_path: Path, monkeypatch) -> None:

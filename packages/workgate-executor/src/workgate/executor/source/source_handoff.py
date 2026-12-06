@@ -5,12 +5,12 @@ import plistlib
 import sys
 from pathlib import Path
 
-from workgate.app_paths import ensure_private_directory
-from workgate.platform.host import HostOS, host_os
-from workgate.platform.process import run_bounded_capture
-from workgate.platform.windows_task import RunCommand, WindowsUserTask
-from workgate.supervisor import PARENT_FD_ENV
-from workgate.utils.private_files import write_private_bytes
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.platform.host import HostOS, host_os
+from workgate_core.platform.process import run_bounded_capture
+from workgate_core.platform.windows_task import RunCommand, WindowsUserTask
+from workgate_core.supervisor import PARENT_FD_ENV
+from workgate_core.utils.private_files import write_private_bytes
 
 from .source_stage import _TAG
 

@@ -6,13 +6,6 @@ import logging
 import time
 from typing import Any, Literal
 
-from workgate.audit import (
-    audit,
-    audit_call_context,
-    audit_tool_call_end,
-    audit_tool_call_start,
-    new_audit_call_id,
-)
 from workgate.control.execution_context import control_execution_context
 from workgate.control.runtime import ControlRuntime
 from workgate.control.tool_timeouts import tool_timeout_s
@@ -24,12 +17,19 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from workgate.jobs.managed import (
+from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_core.audit import (
+    audit,
+    audit_call_context,
+    audit_tool_call_end,
+    audit_tool_call_start,
+    new_audit_call_id,
+)
+from workgate_core.jobs.managed import (
     lookup_managed_job_attempt,
     stop_managed_job_without_session_admission,
 )
-from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_core.jobs.state import CONFIRMED_TERMINAL_STATUSES
 from workgate_protocol.errors import PublicToolValueError
 from workgate_protocol.protocol.executor import (
     JOB_CANCEL_ATTEMPT_OP,

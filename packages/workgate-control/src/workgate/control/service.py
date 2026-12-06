@@ -7,14 +7,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from workgate.app_paths import app_paths, ensure_private_directory
-from workgate.config.control import CONTROL_SETTING_NAMES
-from workgate.config.settings import load_settings
-from workgate.config.surface import CLI_UNSET
-from workgate.platform.process import noninteractive_creationflags
-from workgate.platform.windows_task import WindowsUserTask
-from workgate.utils.private_files import atomic_write_private_text
-from workgate.utils.systemd import systemd_quote, systemd_user_unit_path
+from workgate_core.app_paths import app_paths, ensure_private_directory
+from workgate_core.config.control import CONTROL_SETTING_NAMES
+from workgate_core.config.settings import load_settings
+from workgate_core.config.surface import CLI_UNSET
+from workgate_core.platform.process import noninteractive_creationflags
+from workgate_core.platform.windows_task import WindowsUserTask
+from workgate_core.utils.private_files import atomic_write_private_text
+from workgate_core.utils.systemd import systemd_quote, systemd_user_unit_path
 
 _SERVICE = "workgate-control.service"
 _HEADER = "# Managed by workgate control install-service"
@@ -148,7 +148,7 @@ def install_control_service(args: argparse.Namespace) -> None:
             f"with open({str(log)!r}, 'a+', encoding='utf-8', buffering=1) as stream:\n"
             "    with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):\n"
             "        try:\n"
-            "            from workgate.utils.service_logging import compact_service_log\n"
+            "            from workgate_core.utils.service_logging import compact_service_log\n"
             "            compact_service_log(stream)\n"
             "            from workgate.main import main\n"
             f"            main(['control', '--config', {str(config)!r}])\n"

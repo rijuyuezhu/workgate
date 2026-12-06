@@ -6,17 +6,17 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
-from workgate.app_paths import ensure_private_directory
-from workgate.config.cli import (
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.config.cli import (
     register_config_and_setting_args,
     settings_and_source_from_args,
 )
-from workgate.config.control import CONTROL_SETTING_NAMES
-from workgate.config.inspection import capture_startup_config
-from workgate.config.settings import configure_settings
-from workgate.supervisor import supervise_cli_role
-from workgate.utils.private_files import private_file_lock
-from workgate.utils.runtime_logging import configure_runtime_logging
+from workgate_core.config.control import CONTROL_SETTING_NAMES
+from workgate_core.config.inspection import capture_startup_config
+from workgate_core.config.settings import configure_settings
+from workgate_core.supervisor import supervise_cli_role
+from workgate_core.utils.private_files import private_file_lock
+from workgate_core.utils.runtime_logging import configure_runtime_logging
 
 from .http.app import run_http
 from .mcp.app import run_mcp

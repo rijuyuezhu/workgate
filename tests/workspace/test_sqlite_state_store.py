@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import (
+from workgate_core.persistence import (
     FileStateStore,
     SqliteStateStore,
     StateStore,
@@ -221,7 +221,7 @@ def test_sqlite_cross_process_transaction_serialization(tmp_path: Path) -> None:
     worker_code = (
         "import sys\n"
         "from pathlib import Path\n"
-        "from workgate.persistence import SqliteStateStore\n"
+        "from workgate_core.persistence import SqliteStateStore\n"
         "root = Path(sys.argv[1])\n"
         "doc = root / 'counter.json'\n"
         "with SqliteStateStore(lambda: root) as store:\n"

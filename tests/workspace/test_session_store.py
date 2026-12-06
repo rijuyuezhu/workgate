@@ -2,15 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.tool_session.snapshots import SnapshotRepository
 from workgate.executor.tool_session.store import (
     SessionTerminationRequestedError,
     ToolSessionStore,
     UnknownAgentSessionError,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
 
 
 def _session_id(index: int) -> str:

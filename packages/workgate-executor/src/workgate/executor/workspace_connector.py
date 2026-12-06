@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from workgate.tools.schemas.result_models.workspace_connector import (
+from workgate_core.tools.schemas.result_models.workspace_connector import (
     FetchOutput,
     SearchOutput,
     SearchResult,

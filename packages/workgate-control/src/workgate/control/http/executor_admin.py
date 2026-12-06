@@ -10,24 +10,24 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from workgate.agent_bridge.auth import credential_store_key, oauth_status
-from workgate.agent_bridge.auth_management import manage_mcp_auth
-from workgate.agent_bridge.auth_store import AgentAuthStore
-from workgate.agent_bridge.cli import revoke_stored_oauth
-from workgate.agent_bridge.diagnostics import manifest_diagnostics
-from workgate.agent_bridge.management import (
-    ManagedMcpConfig,
-    manage_mcp_manifest,
-    test_mcp_connection,
-)
-from workgate.agent_bridge.skill_management import manage_skill
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.audit import audit
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_EXECUTOR_USE, SCOPE_SHELL_WRITE
+from workgate_core.agent_bridge.auth import credential_store_key, oauth_status
+from workgate_core.agent_bridge.auth_management import manage_mcp_auth
+from workgate_core.agent_bridge.auth_store import AgentAuthStore
+from workgate_core.agent_bridge.cli import revoke_stored_oauth
+from workgate_core.agent_bridge.diagnostics import manifest_diagnostics
+from workgate_core.agent_bridge.management import (
+    ManagedMcpConfig,
+    manage_mcp_manifest,
+    test_mcp_connection,
+)
+from workgate_core.agent_bridge.skill_management import manage_skill
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.audit import audit
 from workgate_protocol.protocol.pairing import PairApprovalRequest
 
 from ..executor_transport import (

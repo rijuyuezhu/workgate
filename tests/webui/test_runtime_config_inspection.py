@@ -9,9 +9,6 @@ import pytest
 from starlette.requests import Request
 from starlette.routing import Route
 
-from workgate.config.inspection import capture_startup_config
-from workgate.config.roles import CONTROL_SETTING_NAMES, EXECUTOR_SETTING_NAMES
-from workgate.config.settings import load_settings
 from workgate.control.http.config_inspection import config_inspection_routes
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
 from workgate.oauth.core.scopes import (
@@ -19,6 +16,12 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     default_scope,
 )
+from workgate_core.config.inspection import capture_startup_config
+from workgate_core.config.roles import (
+    CONTROL_SETTING_NAMES,
+    EXECUTOR_SETTING_NAMES,
+)
+from workgate_core.config.settings import load_settings
 
 
 def _capture(role, config_file):

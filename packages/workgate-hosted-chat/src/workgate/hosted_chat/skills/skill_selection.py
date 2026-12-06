@@ -4,7 +4,7 @@ Installed Control Skills remain in Agent Bridge; this module does not grant
 machine access or copy the installed catalog into SQLite.
 """
 
-from workgate.agent_bridge.models import validate_skill_name
+from workgate_core.agent_bridge.models import validate_skill_name
 
 from ..content_filters import ContentFilterBlocked
 from .managed_skills import enforce_policy, present_skill, skill_states

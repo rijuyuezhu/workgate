@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from workgate.config.control import ControlConfig, get_control_config
+from workgate_core.config.control import ControlConfig, get_control_config
 
 # apply_patch keeps a control-owned minimum budget for its multi-phase RPC.
 APPLY_PATCH_WATCHDOG_TIMEOUT_S = 45

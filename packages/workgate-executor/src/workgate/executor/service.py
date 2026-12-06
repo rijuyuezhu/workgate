@@ -21,18 +21,18 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from workgate.app_paths import ensure_private_directory
-from workgate.config.executor import EXECUTOR_SETTING_NAMES, ExecutorConfig
-from workgate.persistence import FileStateStore
-from workgate.platform.host import HostOS, host_os
-from workgate.platform.process import noninteractive_creationflags
-from workgate.platform.windows_task import WindowsUserTask
-from workgate.utils.private_files import (
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.config.executor import EXECUTOR_SETTING_NAMES, ExecutorConfig
+from workgate_core.persistence import FileStateStore
+from workgate_core.platform.host import HostOS, host_os
+from workgate_core.platform.process import noninteractive_creationflags
+from workgate_core.platform.windows_task import WindowsUserTask
+from workgate_core.utils.private_files import (
     atomic_write_private_bytes,
     atomic_write_private_text,
 )
-from workgate.utils.systemd import systemd_quote, systemd_user_unit_path
-from workgate.version import __version__
+from workgate_core.utils.systemd import systemd_quote, systemd_user_unit_path
+from workgate_core.version import __version__
 from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 from .profile import ExecutorProfileStore
@@ -306,7 +306,7 @@ class ExecutorServiceManager:
             f"    with open({log_path!r}, 'a+', encoding='utf-8', buffering=1) as _log:\n"
             "        with contextlib.redirect_stdout(_log), contextlib.redirect_stderr(_log):\n"
             "            try:\n"
-            "                from workgate.utils.service_logging import compact_service_log\n"
+            "                from workgate_core.utils.service_logging import compact_service_log\n"
             "                compact_service_log(_log)\n"
             "                _run()\n"
             "            except BaseException:\n"

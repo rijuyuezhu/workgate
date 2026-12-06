@@ -9,20 +9,20 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from workgate.app_paths import app_paths, ensure_private_directory
-from workgate.config.control import (
-    CONTROL_SETTING_NAMES,
-    resolve_control_config,
-)
-from workgate.config.settings import load_settings
-from workgate.config.surface import CLI_UNSET
 from workgate.oauth.core.security import (
     oauth_signing_secret,
     validate_oauth_admin_pin,
     validate_public_oauth_configuration,
 )
-from workgate.persistence import StateLayout
-from workgate.utils.private_files import write_private_bytes
+from workgate_core.app_paths import app_paths, ensure_private_directory
+from workgate_core.config.control import (
+    CONTROL_SETTING_NAMES,
+    resolve_control_config,
+)
+from workgate_core.config.settings import load_settings
+from workgate_core.config.surface import CLI_UNSET
+from workgate_core.persistence import StateLayout
+from workgate_core.utils.private_files import write_private_bytes
 
 
 def _check_base_url(value: str | None) -> None:
@@ -92,7 +92,7 @@ def initialize_control_config(
         if host not in {"127.0.0.1", "::1", "localhost"} and not base_url:
             raise ValueError("non-loopback Control requires --base-url")
         _check_base_url(base_url)
-        from workgate.config.settings import Settings
+        from workgate_core.config.settings import Settings
 
         values = {
             "mode": "http",

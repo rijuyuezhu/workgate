@@ -3,8 +3,8 @@
 import subprocess
 from pathlib import Path
 
-from workgate.config.executor import ExecutorConfig
-from workgate.platform.process import run_bounded_capture
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.platform.process import run_bounded_capture
 from workgate_protocol.schemas.result_models.session import (
     GitSessionInfo,
     SessionStartOutput,

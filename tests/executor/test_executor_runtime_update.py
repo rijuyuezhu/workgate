@@ -3,8 +3,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.connection import RuntimePolicyAction
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.source import runtime_update
@@ -12,7 +10,9 @@ from workgate.executor.source.runtime_update import (
     ExecutorRuntimeStateStore,
     ExecutorRuntimeUpdateStatus,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.executor import (
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,

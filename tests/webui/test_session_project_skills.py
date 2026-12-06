@@ -5,8 +5,8 @@ from dataclasses import replace
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.app_paths import app_paths
-from workgate.config.settings import Settings
+from workgate_core.app_paths import app_paths
+from workgate_core.config.settings import Settings
 
 BASE = "https://workgate.example"
 

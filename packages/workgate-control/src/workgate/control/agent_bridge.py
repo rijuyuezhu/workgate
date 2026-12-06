@@ -4,32 +4,32 @@ import asyncio
 from dataclasses import asdict
 from typing import Any
 
-from workgate.agent_bridge.discovery import McpDiscovery
-from workgate.agent_bridge.management import (
+from workgate_core.agent_bridge.discovery import McpDiscovery
+from workgate_core.agent_bridge.management import (
     ManagedMcpConfig,
     manage_mcp_manifest,
 )
-from workgate.agent_bridge.mcp import AgentMcpClientManager
-from workgate.agent_bridge.models import (
+from workgate_core.agent_bridge.mcp import AgentMcpClientManager
+from workgate_core.agent_bridge.models import (
     AgentCapabilityRegistry,
     SkillScanResult,
     SkillSource,
 )
-from workgate.agent_bridge.service import (
+from workgate_core.agent_bridge.service import (
     agent_config_status_payload,
     build_network_agent_registry_from_settings,
     call_agent_mcp_tool_payload,
     list_agent_mcp_servers_payload,
     list_agent_mcp_tools_payload,
 )
-from workgate.agent_bridge.skills import (
+from workgate_core.agent_bridge.skills import (
     DEFAULT_MAX_SKILLS,
     activate_skill,
     read_agent_skill_file,
     scan_agent_skills,
 )
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.config.control import ControlConfig
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.config.control import ControlConfig
 from workgate_protocol.errors import PublicToolValueError
 from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,

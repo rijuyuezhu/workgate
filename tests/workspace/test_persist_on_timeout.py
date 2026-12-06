@@ -8,12 +8,12 @@ import pytest
 from tests.support.responses import python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import get_settings
 from workgate.executor.path import prune_temp_dir
 from workgate.executor.shell_service import ShellService
-from workgate.jobs.persistence import job_runtime_dir, prune_store
-from workgate.jobs.recovery import store_transaction
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import get_settings
+from workgate_core.jobs.persistence import job_runtime_dir, prune_store
+from workgate_core.jobs.recovery import store_transaction
 from workgate_protocol.protocol.ids import new_session_id
 
 
@@ -323,7 +323,7 @@ async def test_tool_registry_exposes_opt_in_flag_for_both_tools() -> None:
 
 
 def test_durable_script_cleanup_ignores_unowned_metadata(tmp_path: Path):
-    from workgate.jobs.persistence import job_runtime_dir
+    from workgate_core.jobs.persistence import job_runtime_dir
 
     unrelated = tmp_path / "do-not-delete.py"
     unrelated.write_text("private content", encoding="utf-8")
@@ -359,7 +359,7 @@ async def test_real_control_dispatches_persisted_bash_and_python(
         from workgate.control.mcp.app import build_mcp
 
         monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
-        from workgate.config.settings import clear_settings_cache
+        from workgate_core.config.settings import clear_settings_cache
 
         clear_settings_cache()
         harness = build_paired_control_harness(get_settings())

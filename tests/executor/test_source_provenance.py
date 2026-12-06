@@ -9,11 +9,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.service import ExecutorServiceManager
 from workgate.executor.source.source_provenance import verified_source_checkout
-from workgate.version import __version__
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
 from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 

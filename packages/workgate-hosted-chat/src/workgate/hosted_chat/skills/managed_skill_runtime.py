@@ -6,7 +6,7 @@ snapshot; no filesystem extraction, native grant, or installed catalog copy.
 
 import json
 
-from workgate.agent_bridge.models import validate_skill_name
+from workgate_core.agent_bridge.models import validate_skill_name
 
 from ..content_filters import ContentFragment
 from ..providers.provider_common import ModelToolCall

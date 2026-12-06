@@ -6,24 +6,24 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from workgate.audit import audit
-from workgate.config.executor import ExecutorConfig
-from workgate.jobs import status as job_status
-from workgate.jobs.persistence import (
+from workgate_core.audit import audit
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.jobs import status as job_status
+from workgate_core.jobs.persistence import (
     TERMINAL_STATUSES,
 )
-from workgate.jobs.persistence import (
+from workgate_core.jobs.persistence import (
     prune_store as _prune_store,
 )
-from workgate.jobs.persistence import (
+from workgate_core.jobs.persistence import (
     remove_attempt_files as _remove_attempt_files,
 )
-from workgate.jobs.persistence import (
+from workgate_core.jobs.persistence import (
     remove_attempt_paths as _remove_attempt_paths,
 )
-from workgate.jobs.projection import compact_job
-from workgate.jobs.recovery import store_transaction as _store_transaction
-from workgate.jobs.state import (
+from workgate_core.jobs.projection import compact_job
+from workgate_core.jobs.recovery import store_transaction as _store_transaction
+from workgate_core.jobs.state import (
     ACTIVE_STATUSES,
     JobAttemptPaths,
     JobIdentityInUseError,
@@ -32,31 +32,31 @@ from workgate.jobs.state import (
     MutableJobRow,
     job_attempt_state,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     begin_job_operation as _begin_job_operation,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     clear_job_operation as _clear_job_operation,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     discard_job_operation as _discard_job_operation,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     find_session_job as _find_session_job,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     job_operation_matches as _job_operation_matches,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     job_shell_id as _job_shell_id,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     new_job_id as _new_job_id,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     public_job as _public_job,
 )
-from workgate.jobs.state import (
+from workgate_core.jobs.state import (
     utc as _utc,
 )
 from workgate_protocol.errors import public_error_type

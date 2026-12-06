@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.agent_bridge.mcp import normalize_tool_result
 from workgate.hosted_chat.providers.provider_multimodal import (
     inline_media,
     native_content_parts,
@@ -29,6 +28,7 @@ from workgate.hosted_chat.tools.mcp_projection import (
 from workgate.hosted_chat.tools.result_projection import (
     truncate_approval_result,
 )
+from workgate_core.agent_bridge.mcp import normalize_tool_result
 
 _REF = Path(__file__).parents[1] / "fixtures" / "hosted_chat"
 _VECTORS = json.loads(

@@ -15,8 +15,8 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
-from workgate.persistence import use_state_store
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.persistence import use_state_store
 
 from ..overlay import detect_tailscale_overlay
 from ..tool_session.store import ToolSessionStore

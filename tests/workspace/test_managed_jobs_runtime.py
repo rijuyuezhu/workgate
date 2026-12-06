@@ -5,13 +5,16 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.config.role_config import (
+from workgate_core.config.role_config import (
     get_role_config,
     resolve_shared_role_config,
 )
-from workgate.config.settings import Settings, get_settings
-from workgate.jobs import managed as jobs_managed
-from workgate.jobs.managed import ManagedJobsRuntime, use_managed_jobs_runtime
+from workgate_core.config.settings import Settings, get_settings
+from workgate_core.jobs import managed as jobs_managed
+from workgate_core.jobs.managed import (
+    ManagedJobsRuntime,
+    use_managed_jobs_runtime,
+)
 from workgate_protocol.protocol.ids import new_session_id
 
 

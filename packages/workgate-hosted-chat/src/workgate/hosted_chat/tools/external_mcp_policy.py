@@ -11,7 +11,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any
 
-from workgate.agent_bridge.state import load_agent_manifest
+from workgate_core.agent_bridge.state import load_agent_manifest
 
 _GLOBAL_KEY = "conversation.features.global"
 _CHAT_PREFIX = "conversation.permissions."

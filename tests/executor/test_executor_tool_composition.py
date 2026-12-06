@@ -3,14 +3,14 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings, clear_settings_cache
 from workgate.executor.services import build_runtime_services
 from workgate.executor.tool_composition import (
     build_executor_tool_dispatcher,
 )
-from workgate.tools.registry.search import SearchToolRegistry
-from workgate.tools.registry.workspace_connector import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings, clear_settings_cache
+from workgate_core.tools.registry.search import SearchToolRegistry
+from workgate_core.tools.registry.workspace_connector import (
     WorkspaceConnectorToolRegistry,
 )
 

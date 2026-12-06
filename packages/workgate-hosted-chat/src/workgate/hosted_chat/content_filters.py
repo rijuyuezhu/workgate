@@ -320,7 +320,7 @@ def inspect_content(
     finally:
         if audit_counts:
             if audit_sink is None:
-                from workgate.audit import audit
+                from workgate_core.audit import audit
 
                 def sink(**data):
                     audit("content_filter_audit", **data)

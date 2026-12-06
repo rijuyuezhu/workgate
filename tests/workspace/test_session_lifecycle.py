@@ -10,13 +10,13 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.executor.jobs import ExecutorJobService
 from workgate.executor.tool_session import lifecycle
 from workgate.executor.tool_session.store import UnknownAgentSessionError
-from workgate.jobs import persistence as job_persistence
-from workgate.utils.private_files import private_file_lock
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.jobs import persistence as job_persistence
+from workgate_core.utils.private_files import private_file_lock
 
 
 def _start_cross_process_lifecycle_holder(
@@ -25,9 +25,9 @@ def _start_cross_process_lifecycle_holder(
     script = f"""
 import asyncio
 from pathlib import Path
-from workgate.config.settings import get_settings
+from workgate_core.config.settings import get_settings
 from workgate.executor.tool_session.lifecycle import session_lifecycle_locks
-from workgate.persistence import FileStateStore, use_state_store
+from workgate_core.persistence import FileStateStore, use_state_store
 
 state_store = FileStateStore(lambda: get_settings().state_dir)
 
@@ -139,9 +139,9 @@ async def test_session_lifecycle_lock_serializes_across_processes(tmp_path):
     script = f"""
 import asyncio
 from pathlib import Path
-from workgate.config.settings import get_settings
+from workgate_core.config.settings import get_settings
 from workgate.executor.tool_session.lifecycle import session_lifecycle_lock
-from workgate.persistence import FileStateStore, use_state_store
+from workgate_core.persistence import FileStateStore, use_state_store
 
 state_store = FileStateStore(lambda: get_settings().state_dir)
 
@@ -242,11 +242,11 @@ async def test_job_admission_revalidates_after_cross_process_teardown(
     script = f"""
 import asyncio
 from pathlib import Path
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.executor import resolve_executor_config
 from workgate.executor.services import build_runtime_services
 from workgate.executor.tool_session.lifecycle import session_lifecycle_lock
-from workgate.persistence import use_state_store
+from workgate_core.persistence import use_state_store
 
 clear_settings_cache()
 services = build_runtime_services(resolve_executor_config(get_settings()))

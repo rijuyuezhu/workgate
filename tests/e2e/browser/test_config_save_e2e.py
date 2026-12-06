@@ -8,7 +8,10 @@ import pytest
 from playwright.sync_api import expect, sync_playwright
 from tests.e2e.browser.harness import BrowserHarness
 
-from workgate.config.roles import CONTROL_SETTING_NAMES, EXECUTOR_SETTING_NAMES
+from workgate_core.config.roles import (
+    CONTROL_SETTING_NAMES,
+    EXECUTOR_SETTING_NAMES,
+)
 
 
 def test_config_save_is_file_only_with_role_ownership(tmp_path: Path):

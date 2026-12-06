@@ -3,7 +3,7 @@
 from functools import partial
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
+from workgate_core.config.executor import ExecutorConfig
 from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     ReservedJobStartRequest,

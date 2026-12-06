@@ -12,9 +12,9 @@ from typing import Any
 
 from pydantic import JsonValue
 
-from workgate.audit import audit
-from workgate.config.control import ControlConfig
-from workgate.platform.path import remote_path_name
+from workgate_core.audit import audit
+from workgate_core.config.control import ControlConfig
+from workgate_core.platform.path import remote_path_name
 from workgate_protocol.errors import exception_from_tool_error
 from workgate_protocol.protocol.ids import new_link_id
 from workgate_protocol.protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES

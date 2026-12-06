@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from types import MappingProxyType
 from typing import Any
 
-from workgate.tools.machine import (
+from workgate_core.tools.machine import (
     EXECUTOR_AGENT_MCP_OPERATION_NAMES,
     MACHINE_TOOL_NAMES,
 )

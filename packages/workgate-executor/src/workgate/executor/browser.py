@@ -19,9 +19,9 @@ from urllib.parse import urlsplit
 
 from pydantic import TypeAdapter, ValidationError
 
-from workgate.app_paths import ensure_private_directory
-from workgate.config.executor import ExecutorConfig
-from workgate.utils.private_files import atomic_write_private_bytes
+from workgate_core.app_paths import ensure_private_directory
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.utils.private_files import atomic_write_private_bytes
 from workgate_protocol.errors import BrowserUnavailableError
 from workgate_protocol.schemas.input_models.browser import BrowserActionsArg
 

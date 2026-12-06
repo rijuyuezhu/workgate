@@ -12,11 +12,11 @@ from tests.workspace.test_session_copy import _fresh_cross_executor_service
 
 import workgate.executor.transfers.peer_receiver as receiver_module
 import workgate.executor.transfers.peer_sender as sender_module
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.control.transfers.session_copy import ControlSessionCopyService
 from workgate.executor.runtime import build_executor_runtime
-from workgate.persistence import use_state_store
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.persistence import use_state_store
 from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorResult,

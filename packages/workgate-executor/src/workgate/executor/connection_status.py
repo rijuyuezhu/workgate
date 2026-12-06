@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from workgate.persistence import StateStore
-from workgate.platform.host import HostOS, host_os
+from workgate_core.persistence import StateStore
+from workgate_core.platform.host import HostOS, host_os
 
 type ConnectionPhase = Literal["connected", "reconnecting", "action-required"]
 _STATUS_MAX_BYTES = 1024

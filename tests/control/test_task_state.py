@@ -5,10 +5,10 @@ import os
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.runtime import build_control_runtime
 from workgate.control.state import ControlSessionRecord, ExecutorTrustRecord
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
@@ -1168,8 +1168,8 @@ async def test_idle_policy_respects_explicit_disable(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_idle_policy_uses_real_durable_job_states(tmp_path, monkeypatch):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1272,9 +1272,9 @@ async def test_idle_policy_custom_threshold(tmp_path, monkeypatch):
 async def test_idle_policy_audit_is_bound_to_own_control_store(
     tmp_path, monkeypatch
 ):
-    from workgate.config.role_config import get_role_config
     from workgate.control import task_state
-    from workgate.persistence import (
+    from workgate_core.config.role_config import get_role_config
+    from workgate_core.persistence import (
         FileStateStore,
         get_state_store,
         use_state_store,
@@ -1579,8 +1579,8 @@ async def test_idle_policy_failed_create_after_task_deletion_cleans_session(
 async def test_idle_policy_waits_a_full_interval_after_job_completion(
     tmp_path, monkeypatch
 ):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1617,8 +1617,8 @@ async def test_idle_policy_waits_a_full_interval_after_job_completion(
 async def test_idle_policy_uses_latest_job_activity_across_referenced_sessions(
     tmp_path, monkeypatch
 ):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1660,8 +1660,8 @@ async def test_idle_policy_uses_latest_job_activity_across_referenced_sessions(
 async def test_idle_policy_unknown_job_completion_time_is_not_assumed_idle(
     tmp_path, monkeypatch
 ):
-    from workgate.jobs import managed as managed_jobs
-    from workgate.jobs.managed import use_managed_jobs_runtime
+    from workgate_core.jobs import managed as managed_jobs
+    from workgate_core.jobs.managed import use_managed_jobs_runtime
 
     _settings, harness, task_id, session_id = await _task_with_session(
         monkeypatch, tmp_path
@@ -1785,6 +1785,6 @@ async def test_active_tasks_do_not_consume_terminal_history_budget(
 
 
 def test_idle_task_auto_block_is_opt_in_by_default():
-    from workgate.config.settings import Settings
+    from workgate_core.config.settings import Settings
 
     assert Settings.model_fields["task_idle_block_after_s"].default == 0

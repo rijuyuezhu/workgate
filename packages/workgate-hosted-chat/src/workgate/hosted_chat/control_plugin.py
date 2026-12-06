@@ -6,9 +6,9 @@ from contextlib import suppress
 
 from starlette.routing import BaseRoute
 
-from workgate.config.control import ControlConfig
 from workgate.control.plugins import PluginRoutes
 from workgate.control.runtime import ControlRuntime
+from workgate_core.config.control import ControlConfig
 
 from .generations.generation_event_retention import (
     serve_generation_event_retention,

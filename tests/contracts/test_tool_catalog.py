@@ -1,15 +1,15 @@
 import pytest
 from mcp.types import CallToolResult
 
-from workgate.config.control import ControlConfig, resolve_control_config
-from workgate.config.settings import Settings
 from workgate.control.mcp.app import build_mcp
-from workgate.tools.catalog import (
+from workgate_core.config.control import ControlConfig, resolve_control_config
+from workgate_core.config.settings import Settings
+from workgate_core.tools.catalog import (
     BUILTIN_TOOL_REGISTRY_FACTORIES,
     build_tool_catalog,
 )
-from workgate.tools.contracts import ToolRegistry
-from workgate.tools.declarative import DeclarativeToolRegistry
+from workgate_core.tools.contracts import ToolRegistry
+from workgate_core.tools.declarative import DeclarativeToolRegistry
 
 
 def test_builtin_registry_names_are_unique() -> None:
@@ -98,9 +98,9 @@ async def test_executor_transfer_operations_are_not_public_tools(
     """Internal executor operations stay callable only through its dispatcher."""
     from fastapi.testclient import TestClient
 
-    from workgate.config.settings import clear_settings_cache
     from workgate.control.http.app import build_http_app
     from workgate.executor.dispatch import EXECUTOR_INTERNAL_OPERATION_NAMES
+    from workgate_core.config.settings import clear_settings_cache
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")
@@ -138,7 +138,7 @@ def test_base_tool_registry_registers_nothing() -> None:
 
     empty = ToolRegistry()
     mcp = MCPServer("empty-catalog")
-    from workgate.tools.contracts import McpToolContext
+    from workgate_core.tools.contracts import McpToolContext
 
     empty.register_mcp(
         mcp, McpToolContext(settings=resolve_control_config(Settings()))

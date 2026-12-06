@@ -10,8 +10,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
-from workgate.audit import audit
-from workgate.config.control import ControlConfig
+from workgate_core.audit import audit
+from workgate_core.config.control import ControlConfig
 
 from ..transfers.download_store import ClaimedDownload, release_claim
 from ..transfers.downloads import DOWNLOAD_PREFIX, claim_download

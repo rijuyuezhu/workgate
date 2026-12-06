@@ -5,7 +5,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from workgate.platform.process import noninteractive_creationflags
+from workgate_core.platform.process import noninteractive_creationflags
 
 _BEGIN_PATCH = "*** Begin Patch"
 _END_PATCH = "*** End Patch"

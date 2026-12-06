@@ -17,7 +17,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
-from workgate.utils.processes import user_subprocess_env
+from workgate_core.utils.processes import user_subprocess_env
 
 PR_SET_CHILD_SUBREAPER = 36
 POLL_INTERVAL_S = 0.02
@@ -1339,7 +1339,7 @@ def run_bounded_command(shell: str, command: str) -> int:
 
 def _run_windows_bounded_command(shell: str, command: str) -> int:
     """Wait for parent Job Object assignment before launching any user code."""
-    from workgate.platform.shell import windows_shell_command
+    from workgate_core.platform.shell import windows_shell_command
 
     if sys.stdin.buffer.read(1) != b"\x01":
         print(

@@ -5,9 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.shell import environment as env_ops
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import Settings
 from workgate_protocol.schemas.result_models.session import SessionToolProbe
 
 

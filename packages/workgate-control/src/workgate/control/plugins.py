@@ -7,7 +7,7 @@ from typing import Any, Protocol
 
 from starlette.routing import BaseRoute
 
-from workgate.config.control import ControlConfig
+from workgate_core.config.control import ControlConfig
 
 PLUGIN_ENTRY_POINT_GROUP = "workgate.control_plugins"
 

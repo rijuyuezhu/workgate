@@ -19,20 +19,20 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from workgate.agent_bridge.auth import (
-    build_stored_oauth_provider,
-    credential_store_key,
-    oauth_status,
-)
-from workgate.agent_bridge.auth_store import AgentAuthStore
-from workgate.agent_bridge.mcp import AgentMcpClientManager
-from workgate.agent_bridge.state import load_agent_manifest
-from workgate.audit import audit
 from workgate.oauth.core.context import (
     current_oauth_claims,
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_EXECUTOR_USE, SCOPE_SHELL_WRITE
+from workgate_core.agent_bridge.auth import (
+    build_stored_oauth_provider,
+    credential_store_key,
+    oauth_status,
+)
+from workgate_core.agent_bridge.auth_store import AgentAuthStore
+from workgate_core.agent_bridge.mcp import AgentMcpClientManager
+from workgate_core.agent_bridge.state import load_agent_manifest
+from workgate_core.audit import audit
 
 _TTL = 300
 _MAX_PENDING = 16

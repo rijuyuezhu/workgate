@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from workgate.persistence import StateStore
+from workgate_core.persistence import StateStore
 
 _GENERATION_RE = re.compile(r"[0-9a-f]{32}\Z")
 

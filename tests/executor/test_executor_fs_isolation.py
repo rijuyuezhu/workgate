@@ -9,8 +9,6 @@ from typing import Any
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.errors import ExecutorOperationFailure
 from workgate.executor.fs.files import files_config_from_executor_config
@@ -24,7 +22,9 @@ from workgate.executor.search.composition import build_search_service
 from workgate.executor.services import build_runtime_services
 from workgate.executor.tool_composition import build_executor_tool_dispatcher
 from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.version import __version__
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
 from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorHeartbeatResponse,

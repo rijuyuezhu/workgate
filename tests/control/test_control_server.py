@@ -4,9 +4,9 @@ import subprocess
 import sys
 
 import workgate.control.server as control_server
-import workgate.utils.runtime_logging as runtime_logging
-from workgate.config.control import resolve_control_config
-from workgate.config.settings import Settings
+import workgate_core.utils.runtime_logging as runtime_logging
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.settings import Settings
 
 
 def test_run_uvicorn_uses_explicit_shared_server_contract(monkeypatch):
@@ -129,7 +129,7 @@ def test_runtime_logging_emits_timestamp_level_and_module_from_fresh_process():
             sys.executable,
             "-c",
             "import logging; "
-            "from workgate.utils.runtime_logging import configure_runtime_logging; "
+            "from workgate_core.utils.runtime_logging import configure_runtime_logging; "
             "configure_runtime_logging('info'); "
             "logging.getLogger('workgate.executor.connection').info('connected')",
         ],
@@ -151,8 +151,8 @@ def test_default_info_reports_workgate_events_but_not_third_party_requests():
             sys.executable,
             "-c",
             "import logging; "
-            "from workgate.config.settings import Settings; "
-            "from workgate.utils.runtime_logging import configure_runtime_logging; "
+            "from workgate_core.config.settings import Settings; "
+            "from workgate_core.utils.runtime_logging import configure_runtime_logging; "
             "configure_runtime_logging(Settings().log_level); "
             "logging.getLogger('workgate.executor.connection').info('connected'); "
             "logging.getLogger('httpx').setLevel(logging.INFO); "

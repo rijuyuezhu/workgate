@@ -6,15 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.editing import ConfigEditError, revision_for, save_config
-from workgate.config.inspection import (
+from workgate_core.config.editing import (
+    ConfigEditError,
+    revision_for,
+    save_config,
+)
+from workgate_core.config.inspection import (
     Role,
     StartupConfigInspection,
     capture_startup_config,
     current_startup_config,
 )
-from workgate.config.roles import CONTROL_SETTING_NAMES, EXECUTOR_SETTING_NAMES
-from workgate.config.settings import load_settings
+from workgate_core.config.roles import (
+    CONTROL_SETTING_NAMES,
+    EXECUTOR_SETTING_NAMES,
+)
+from workgate_core.config.settings import load_settings
 
 
 def snapshot(path: Path, role: Role = "control") -> StartupConfigInspection:
@@ -164,7 +171,7 @@ def test_atomic_write_error_does_not_corrupt_file(tmp_path, monkeypatch):
         raise OSError("private contents must never reach API")
 
     monkeypatch.setattr(
-        "workgate.config.editing.atomic_write_private_bytes", broken
+        "workgate_core.config.editing.atomic_write_private_bytes", broken
     )
     with pytest.raises(ConfigEditError, match="ConfigWriteFailed"):
         save_config(

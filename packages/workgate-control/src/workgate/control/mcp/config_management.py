@@ -6,8 +6,6 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from workgate.config.editing import ConfigEditError, save_config
-from workgate.config.inspection import current_startup_config
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
@@ -17,7 +15,12 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
-from workgate.tools.metadata import mcp_security_meta, tool_safety_annotations
+from workgate_core.config.editing import ConfigEditError, save_config
+from workgate_core.config.inspection import current_startup_config
+from workgate_core.tools.metadata import (
+    mcp_security_meta,
+    tool_safety_annotations,
+)
 
 from ..runtime import ControlRuntime
 

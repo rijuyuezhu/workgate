@@ -9,7 +9,6 @@ import pytest
 from tests.support.paired import build_paired_control_harness
 
 import workgate.control.transfers.session_copy as session_copy_module
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.state import ControlSessionRecord
 from workgate.control.tool_routing import ControlToolRouter
 from workgate.control.transfers.object_store_transfer import (
@@ -24,7 +23,8 @@ from workgate.control.transfers.session_copy import (
 from workgate.control.transfers.session_copy_store import (
     TransferPayloadCapacityError,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.executor import ExecutorResult, OperationError
 from workgate_protocol.protocol.ids import (
     new_command_id,

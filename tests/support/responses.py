@@ -6,7 +6,7 @@ from typing import Any, cast
 
 from mcp.types import CallToolResult
 
-from workgate.platform.shell import default_shell, shell_join_argv
+from workgate_core.platform.shell import default_shell, shell_join_argv
 
 
 def _mcp_content(response: Any, index: int = 0) -> Any:

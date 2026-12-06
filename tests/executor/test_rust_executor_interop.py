@@ -15,8 +15,8 @@ from starlette.applications import Starlette
 from workgate.control.executor_transport import ExecutorTransport
 from workgate.control.http.executor_routes import executor_routes
 from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.persistence import SqliteStateStore
-from workgate.version import __version__
+from workgate_core.persistence import SqliteStateStore
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

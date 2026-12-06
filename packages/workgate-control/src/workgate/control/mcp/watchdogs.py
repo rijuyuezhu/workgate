@@ -10,21 +10,21 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, ToolAnnotations
 
-from workgate.audit import (
+from workgate.oauth.core.state import OAuthState
+from workgate_core.audit import (
     audit,
     audit_call_context,
     audit_tool_call_end,
     audit_tool_call_start,
     new_audit_call_id,
 )
-from workgate.config.control import ControlConfig
-from workgate.jobs.managed import ManagedJobsRuntime
-from workgate.oauth.core.state import OAuthState
-from workgate.persistence import StateStore
-from workgate.tools.declarative import mcp_handler_error_handler
-from workgate.tools.mcp_text import has_explicit_tool_text
-from workgate.tools.result_compaction import compact_native_result
-from workgate.utils.serialization import to_jsonable
+from workgate_core.config.control import ControlConfig
+from workgate_core.jobs.managed import ManagedJobsRuntime
+from workgate_core.persistence import StateStore
+from workgate_core.tools.declarative import mcp_handler_error_handler
+from workgate_core.tools.mcp_text import has_explicit_tool_text
+from workgate_core.tools.result_compaction import compact_native_result
+from workgate_core.utils.serialization import to_jsonable
 from workgate_protocol.errors import PublicToolError, public_error_type
 
 from ..execution_context import control_execution_context

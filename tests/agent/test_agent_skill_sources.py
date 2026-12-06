@@ -6,27 +6,27 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-import workgate.agent_bridge.sources as source_module
-from workgate.agent_bridge.models import SkillSource as ModelSkillSource
-from workgate.agent_bridge.registry import build_agent_registry
-from workgate.agent_bridge.service import (
+import workgate_core.agent_bridge.sources as source_module
+from workgate.executor.runtime import build_executor_runtime
+from workgate_core.agent_bridge.models import SkillSource as ModelSkillSource
+from workgate_core.agent_bridge.registry import build_agent_registry
+from workgate_core.agent_bridge.service import (
     activate_agent_skill_payload,
     list_agent_skills_payload,
     read_agent_skill_file_payload,
     tool_value,
 )
-from workgate.agent_bridge.sources import (
+from workgate_core.agent_bridge.sources import (
     SkillSource,
     scan_skill_sources,
     skill_sources,
 )
-from workgate.agent_bridge.state import (
+from workgate_core.agent_bridge.state import (
     agent_config_fingerprint,
     agent_registry_fingerprint,
 )
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.executor.runtime import build_executor_runtime
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 class _NoopClientManager:

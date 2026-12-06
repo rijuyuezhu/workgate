@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from workgate.config.executor import ExecutorConfig
+from workgate_core.config.executor import ExecutorConfig
 from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     CallAgentMcpToolOutput,
@@ -17,8 +17,8 @@ from workgate_protocol.schemas.result_models.agent import (
 from .tool_session.store import ToolSessionStore
 
 if TYPE_CHECKING:
-    from workgate.agent_bridge.models import SkillRecord
-    from workgate.agent_bridge.sources import SkillSource
+    from workgate_core.agent_bridge.models import SkillRecord
+    from workgate_core.agent_bridge.sources import SkillSource
 
 
 def _local_skill_registry(
@@ -27,9 +27,12 @@ def _local_skill_registry(
     session_id: str,
 ) -> tuple[tuple[SkillSource, ...], dict[str, SkillRecord], list[str]]:
     """Scan bounded Skill sources under explicit executor/session authority."""
-    from workgate.agent_bridge.models import SkillScanResult
-    from workgate.agent_bridge.sources import scan_skill_sources, skill_sources
-    from workgate.agent_bridge.state import load_agent_manifest
+    from workgate_core.agent_bridge.models import SkillScanResult
+    from workgate_core.agent_bridge.sources import (
+        scan_skill_sources,
+        skill_sources,
+    )
+    from workgate_core.agent_bridge.state import load_agent_manifest
 
     session = store.touch_session(session_id)
     project_root = Path(session.workdir)
@@ -87,7 +90,7 @@ def activate_agent_skill_execute(
     session_id: str,
 ) -> ActivateAgentSkillOutput:
     """Load one exact Skill from the executor-owned session registry."""
-    from workgate.agent_bridge.skills import activate_skill
+    from workgate_core.agent_bridge.skills import activate_skill
 
     sources, skills, _warnings = _local_skill_registry(
         config, store, session_id
@@ -113,7 +116,7 @@ def read_agent_skill_file_execute(
     session_id: str,
 ) -> ReadAgentSkillFileOutput:
     """Read one bounded related file from the selected executor Skill source."""
-    from workgate.agent_bridge.skills import read_agent_skill_file
+    from workgate_core.agent_bridge.skills import read_agent_skill_file
 
     sources, skills, _warnings = _local_skill_registry(
         config, store, session_id
@@ -139,7 +142,7 @@ class ExecutorAgentBridgeService:
     """Executor-owned, session-scoped stdio MCP and credential boundary."""
 
     def __init__(self, config: ExecutorConfig, store: ToolSessionStore) -> None:
-        from workgate.agent_bridge.auth_store import AgentAuthStore
+        from workgate_core.agent_bridge.auth_store import AgentAuthStore
 
         self._config = config
         self._store = store
@@ -153,8 +156,8 @@ class ExecutorAgentBridgeService:
         mcp_server_name: str | None = None,
     ):
         """Resolve configured stdio MCP for the selected session workdir."""
-        from workgate.agent_bridge.mcp import AgentMcpClientManager
-        from workgate.agent_bridge.registry import build_agent_registry
+        from workgate_core.agent_bridge.mcp import AgentMcpClientManager
+        from workgate_core.agent_bridge.registry import build_agent_registry
 
         session = self._store.touch_session(session_id)
         manager = AgentMcpClientManager(
@@ -183,7 +186,9 @@ class ExecutorAgentBridgeService:
         self, session_id: str, *, probe_mcp_tools: bool = True
     ) -> ListAgentMcpServersOutput:
         """List executor-local servers visible to this active Workgate session."""
-        from workgate.agent_bridge.service import list_agent_mcp_servers_payload
+        from workgate_core.agent_bridge.service import (
+            list_agent_mcp_servers_payload,
+        )
 
         return list_agent_mcp_servers_payload(
             self._registry(session_id, probe_mcp_tools=probe_mcp_tools)
@@ -193,7 +198,9 @@ class ExecutorAgentBridgeService:
         self, session_id: str, server: str | None = None
     ) -> ListAgentMcpToolsOutput:
         """List stdio MCP tools with discovery bound to a Workgate session."""
-        from workgate.agent_bridge.service import list_agent_mcp_tools_payload
+        from workgate_core.agent_bridge.service import (
+            list_agent_mcp_tools_payload,
+        )
 
         return list_agent_mcp_tools_payload(
             self._registry(session_id, mcp_server_name=server), server
@@ -209,7 +216,7 @@ class ExecutorAgentBridgeService:
         """Mutate executor-owned stdio MCP entries in the canonical manifest."""
         from pydantic import ValidationError
 
-        from workgate.agent_bridge.management import (
+        from workgate_core.agent_bridge.management import (
             ManagedMcpConfig,
             manage_mcp_manifest,
         )
@@ -243,7 +250,7 @@ class ExecutorAgentBridgeService:
         expected_revision: str | None = None,
     ) -> dict:
         """Manage the owning Executor's Skill files, never global/project copies."""
-        from workgate.agent_bridge.skill_management import manage_skill
+        from workgate_core.agent_bridge.skill_management import manage_skill
 
         self._store.touch_session(session_id)
         return manage_skill(
@@ -258,7 +265,9 @@ class ExecutorAgentBridgeService:
         self, session_id: str, server: str, tool: str, args: dict | None = None
     ) -> CallAgentMcpToolOutput:
         """Invoke a short-lived stdio MCP connection in the session workdir."""
-        from workgate.agent_bridge.service import call_agent_mcp_tool_payload
+        from workgate_core.agent_bridge.service import (
+            call_agent_mcp_tool_payload,
+        )
 
         return await call_agent_mcp_tool_payload(
             self._registry(session_id, probe_mcp_tools=False),

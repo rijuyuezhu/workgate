@@ -6,11 +6,11 @@ from typing import Any, cast
 
 from mcp.server.mcpserver import MCPServer
 
-from workgate.config.control import ControlConfig
-from workgate.persistence import StateStore, build_state_store
-from workgate.tools.catalog import ToolCatalog
-from workgate.tools.contracts import McpToolContext
-from workgate.version import __version__
+from workgate_core.config.control import ControlConfig
+from workgate_core.persistence import StateStore, build_state_store
+from workgate_core.tools.catalog import ToolCatalog
+from workgate_core.tools.contracts import McpToolContext
+from workgate_core.version import __version__
 
 from ..runtime import ControlRuntime
 from .config_management import register_config_management

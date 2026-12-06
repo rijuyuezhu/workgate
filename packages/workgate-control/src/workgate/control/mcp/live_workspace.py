@@ -11,8 +11,6 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import ToolAnnotations
 
-from workgate.audit import current_audit_call_id, query_audit
-from workgate.config.control import ControlConfig
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
@@ -23,7 +21,9 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
-from workgate.tools.metadata import mcp_security_meta
+from workgate_core.audit import current_audit_call_id, query_audit
+from workgate_core.config.control import ControlConfig
+from workgate_core.tools.metadata import mcp_security_meta
 from workgate_protocol.errors import PublicToolValueError
 from workgate_protocol.schemas.input_models.session import (
     OptionalSessionIdArg,

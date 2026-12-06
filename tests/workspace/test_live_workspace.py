@@ -5,9 +5,9 @@ import pytest
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from tests.support.paired import build_paired_control_harness
 
-from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp import live_workspace as live
 from workgate.control.mcp.app import build_mcp
+from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.schemas.result_models.task import TaskDocument
 
 

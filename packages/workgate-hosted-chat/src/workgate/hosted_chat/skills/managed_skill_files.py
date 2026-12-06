@@ -3,7 +3,7 @@
 import uuid
 from pathlib import PurePosixPath
 
-from workgate.agent_bridge.skills import validate_skill_file_path
+from workgate_core.agent_bridge.skills import validate_skill_file_path
 
 from ..storage.database import SQLiteDatabase
 from ..storage.storage import _now, _stamp

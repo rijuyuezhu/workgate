@@ -4,13 +4,13 @@ import pytest
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
 
-from workgate.audit import (
+from workgate_core.audit import (
     audit,
     audit_call_context,
     audit_tool_call_end,
     audit_tool_call_start,
 )
-from workgate.config.settings import clear_settings_cache, get_settings
+from workgate_core.config.settings import clear_settings_cache, get_settings
 
 
 @pytest.fixture(autouse=True)

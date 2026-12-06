@@ -6,21 +6,21 @@ import os
 import sys
 from typing import Any
 
-from workgate.app_paths import app_paths
-from workgate.config.cli import (
+from workgate_core.app_paths import app_paths
+from workgate_core.config.cli import (
     register_config_and_setting_args,
     settings_and_source_from_args,
     settings_from_args,
 )
-from workgate.config.executor import (
+from workgate_core.config.executor import (
     EXECUTOR_SETTING_NAMES,
     resolve_executor_config,
 )
-from workgate.config.inspection import capture_startup_config
-from workgate.config.settings import initialize_runtime_directories
-from workgate.persistence import FileStateStore
-from workgate.supervisor import supervise_cli_role
-from workgate.utils.runtime_logging import configure_runtime_logging
+from workgate_core.config.inspection import capture_startup_config
+from workgate_core.config.settings import initialize_runtime_directories
+from workgate_core.persistence import FileStateStore
+from workgate_core.supervisor import supervise_cli_role
+from workgate_core.utils.runtime_logging import configure_runtime_logging
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
@@ -117,7 +117,7 @@ async def _connect(args: argparse.Namespace) -> None:
 
 async def _run(args: argparse.Namespace) -> None:
     if bool(getattr(args, "managed_service", False)):
-        from workgate.supervisor import PARENT_FD_ENV
+        from workgate_core.supervisor import PARENT_FD_ENV
 
         for name in tuple(os.environ):
             if name.startswith("WORKGATE_") and name != PARENT_FD_ENV:
@@ -148,8 +148,8 @@ async def _run(args: argparse.Namespace) -> None:
             raise RuntimeError(
                 "executor is not paired; run `workgate executor connect <control-url>` first"
             )
-        from workgate.config.inspection import current_startup_config
-        from workgate.supervisor import notify_ready
+        from workgate_core.config.inspection import current_startup_config
+        from workgate_core.supervisor import notify_ready
 
         if not await connection.wait_first_hello_or_owner_action():
             owner_action = await connection.wait_owner_action()

@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from starlette.requests import Request
 
-from workgate.config.settings import Settings, clear_settings_cache
 from workgate.control.http.app import build_http_app
 from workgate.control.mcp.app import build_mcp, build_mcp_http_app
 from workgate.control.state import ExecutorTrustRecord
@@ -26,7 +25,6 @@ from workgate.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.tools.catalog import ToolCatalog
 from workgate.ui.http.session import (
     has_valid_ui_csrf,
     has_valid_ui_origin,
@@ -47,6 +45,8 @@ from workgate.ui.session import (
     ui_session_cookie_name,
     validate_ui_session,
 )
+from workgate_core.config.settings import Settings, clear_settings_cache
+from workgate_core.tools.catalog import ToolCatalog
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

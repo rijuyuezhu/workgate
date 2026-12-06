@@ -4,11 +4,11 @@ import asyncio
 import time
 from typing import Any
 
-from workgate.config.executor import ExecutorConfig
-from workgate.jobs.persistence import TERMINAL_STATUSES, attempt_paths
-from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
-from workgate.jobs.status import _read_status_path
-from workgate.platform.host import HostOS, host_os
+from workgate_core.config.executor import ExecutorConfig
+from workgate_core.jobs.persistence import TERMINAL_STATUSES, attempt_paths
+from workgate_core.jobs.state import CONFIRMED_TERMINAL_STATUSES
+from workgate_core.jobs.status import _read_status_path
+from workgate_core.platform.host import HostOS, host_os
 from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     ReservedJobAttemptBatchRequest,
@@ -239,7 +239,7 @@ class ExecutorJobService:
         if host_os() is HostOS.WINDOWS and all(
             row.status in TERMINAL_STATUSES for row in jobs
         ):
-            from workgate.platform.windows_conpty import conpty_registry
+            from workgate_core.platform.windows_conpty import conpty_registry
 
             if not conpty_registry().active():
                 return jobs, shell_ids

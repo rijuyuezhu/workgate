@@ -11,13 +11,16 @@ import pytest
 from tests.support.paired import build_paired_control_harness
 from tests.support.sessions import build_tool_session_store
 
-import workgate.agent_bridge.mcp as agent_mcp_module
-from workgate.config.control import resolve_control_config
-from workgate.config.executor import ExecutorConfig, resolve_executor_config
-from workgate.config.settings import Settings
+import workgate_core.agent_bridge.mcp as agent_mcp_module
 from workgate.control.agent_bridge import ControlAgentBridgeService
 from workgate.executor.agent import ExecutorAgentBridgeService
 from workgate.executor.tool_session.store import UnknownAgentSessionError
+from workgate_core.config.control import resolve_control_config
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
+from workgate_core.config.settings import Settings
 
 _SERVER_SOURCE = """import os
 import uuid
@@ -323,8 +326,8 @@ async def test_scoped_discovery_probes_only_selected_stdio_server(
 async def test_real_stdio_list_changed_retries_discovery(
     tmp_path: Path,
 ) -> None:
-    from workgate.agent_bridge.mcp import AgentMcpClientManager
-    from workgate.agent_bridge.models import AgentMcpServerConfig
+    from workgate_core.agent_bridge.mcp import AgentMcpClientManager
+    from workgate_core.agent_bridge.models import AgentMcpServerConfig
 
     script = tmp_path / "changing_catalog.py"
     script.write_text(

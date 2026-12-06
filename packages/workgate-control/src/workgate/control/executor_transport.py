@@ -13,7 +13,7 @@ from typing import Any, Literal, cast
 
 from pydantic import JsonValue
 
-from workgate.version import __version__
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import executor_credential_matches
 from workgate_protocol.protocol.endpoint_migration import (
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,

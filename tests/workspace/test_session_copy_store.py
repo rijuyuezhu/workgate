@@ -10,7 +10,7 @@ from workgate.control.transfers.session_copy_store import (
     SessionCopyCheckpointStore,
     TransferPayloadCapacityError,
 )
-from workgate.persistence import FileStateStore
+from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 

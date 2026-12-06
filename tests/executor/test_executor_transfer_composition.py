@@ -5,10 +5,10 @@ import pytest
 
 import workgate.executor.transfers.transfer as transfer_ops
 import workgate.executor.transfers.transfer_composition as transfer_composition
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.tool_session.store import ToolSessionStore
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
 
 
 @pytest.mark.asyncio

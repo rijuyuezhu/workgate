@@ -8,7 +8,7 @@ from workgate.executor.control_client import (
     ExecutorControlError,
 )
 from workgate.executor.profile import ExecutorProfile
-from workgate.version import __version__
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import (

@@ -5,9 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from workgate.agent_bridge.skill_management import manage_skill
-from workgate.agent_bridge.sources import scan_skill_sources, skill_sources
-from workgate.agent_bridge.state import load_agent_manifest
+from workgate_core.agent_bridge.skill_management import manage_skill
+from workgate_core.agent_bridge.sources import scan_skill_sources, skill_sources
+from workgate_core.agent_bridge.state import load_agent_manifest
 
 ENTRY = "---\ndescription: Secure managed test\n---\n# Test skill\nSome text.\n"
 
@@ -197,7 +197,7 @@ def test_invalid_management_arguments_and_config_path(tmp_path):
 def test_invalid_directory_is_reported_and_limit_enforced(
     tmp_path, monkeypatch
 ):
-    from workgate.agent_bridge import skill_management
+    from workgate_core.agent_bridge import skill_management
 
     base = tmp_path / "agent"
     item = manage_skill(base, "create", name="one", content=ENTRY)["skill"]
@@ -224,7 +224,7 @@ def test_invalid_directory_is_reported_and_limit_enforced(
 def test_delete_disabled_skill_rolls_back_on_manifest_write_error(
     tmp_path, monkeypatch
 ):
-    from workgate.agent_bridge import skill_management
+    from workgate_core.agent_bridge import skill_management
 
     base = tmp_path / "agent"
     created = manage_skill(base, "create", name="notes", content=ENTRY)["skill"]

@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.service import ExecutorServiceManager
 from workgate.executor.source.runtime_update import (
     ExecutorRuntimeUpdateStatus,
 )
-from workgate.platform import host as host_module
-from workgate.platform.host import HostOS
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.platform import host as host_module
+from workgate_core.platform.host import HostOS
 from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 TARGET = "5.0.0a99"

@@ -6,7 +6,6 @@ import httpx
 import pytest
 from tests.hosted_chat.test_action_oauth_flow import BASE, pause, started
 
-from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.control.runtime import build_control_runtime
@@ -14,6 +13,7 @@ from workgate.hosted_chat.actions import action_oauth_flow as oauth
 from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_core.config.settings import Settings
 
 oauth_started = started
 

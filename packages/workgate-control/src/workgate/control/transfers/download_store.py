@@ -18,9 +18,9 @@ from pydantic import (
     model_validator,
 )
 
-from workgate.audit import audit
-from workgate.persistence import get_state_store
-from workgate.utils.private_files import (
+from workgate_core.audit import audit
+from workgate_core.persistence import get_state_store
+from workgate_core.utils.private_files import (
     atomic_write_private_text,
     private_file_lock,
 )

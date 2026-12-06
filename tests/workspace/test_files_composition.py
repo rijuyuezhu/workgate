@@ -1,13 +1,13 @@
 import pytest
 
-from workgate.config.executor import resolve_executor_config
-from workgate.config.settings import Settings, clear_settings_cache
 from workgate.executor.services import build_runtime_services
 from workgate.executor.tool_composition import (
     build_executor_tool_dispatcher,
 )
-from workgate.tools.registry.files import FileToolRegistry
-from workgate.tools.registry.read import ReadToolRegistry
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings, clear_settings_cache
+from workgate_core.tools.registry.files import FileToolRegistry
+from workgate_core.tools.registry.read import ReadToolRegistry
 
 
 def _settings(tmp_path, monkeypatch) -> Settings:
