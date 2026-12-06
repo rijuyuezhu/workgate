@@ -53,6 +53,17 @@ def main() -> int:
     ]
     if versions != [version]:
         raise SystemExit("pyproject version must match workgate.__version__")
+    for member_toml in sorted((ROOT / "packages").glob("*/pyproject.toml")):
+        with member_toml.open("rb") as stream:
+            member_project = tomllib.load(stream)["project"]
+        if member_project.get("version") != version:
+            raise SystemExit(
+                f"{member_toml.relative_to(ROOT)} version must match {version}"
+            )
+        if member_project.get("requires-python") != project["requires-python"]:
+            raise SystemExit(
+                f"{member_toml.relative_to(ROOT)} requires-python must match root"
+            )
     if f'  PYTHON_VERSION: "{project_python}"' not in release:
         raise SystemExit("release Python version must match project minimum")
 
@@ -62,7 +73,7 @@ def main() -> int:
     publish = _section(release, "github-release")
 
     _require(validation, "scripts/validation/check-release-provenance.py")
-    _require(package, "uv build", "check-python-dist.py")
+    _require(package, "uv build --all-packages", "check-python-dist.py")
     _require(arm64, "runs-on: windows-11-arm", "build_arm64_crypto_wheel.ps1")
     _require(
         publish,

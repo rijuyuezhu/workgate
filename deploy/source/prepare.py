@@ -351,8 +351,25 @@ def _chat_assets_dir(checkout: Path) -> Path:
 
 def _prepare_chat_assets(tag: str, checkout: Path) -> None:
     """Stage the exact official release's verified static workspace assets."""
-    name = f"workgate-{tag[1:]}-py3-none-any.whl"
-    source, digest = _release_asset(tag, name)
+    candidates = (
+        (f"workgate-{tag[1:]}-py3-none-any.whl",)
+        if (checkout / "src/workgate/hosted_chat").is_dir()
+        else (
+            f"workgate_hosted_chat-{tag[1:]}-py3-none-any.whl",
+            f"workgate-{tag[1:]}-py3-none-any.whl",
+        )
+    )
+    name = candidates[-1]
+    source = ""
+    digest = ""
+    for candidate in candidates:
+        try:
+            source, digest = _release_asset(tag, candidate)
+            name = candidate
+            break
+        except RuntimeError:
+            if candidate == candidates[-1]:
+                raise
     target = _chat_assets_dir(checkout)
     with tempfile.TemporaryDirectory(
         prefix=".chat-assets-", dir=checkout.parent
