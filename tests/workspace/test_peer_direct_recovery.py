@@ -17,13 +17,13 @@ from workgate.config.settings import Settings
 from workgate.control.transfers.session_copy import ControlSessionCopyService
 from workgate.executor.runtime import build_executor_runtime
 from workgate.persistence import use_state_store
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorResult,
     OperationError,
     TrustedOverlay,
 )
-from workgate.protocol.ids import new_command_id
+from workgate_protocol.protocol.ids import new_command_id
 
 
 @asynccontextmanager

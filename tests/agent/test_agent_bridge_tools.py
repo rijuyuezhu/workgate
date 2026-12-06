@@ -1302,7 +1302,7 @@ async def test_discovered_agent_tool_cannot_run_or_publish_when_redaction_fails(
     )
     manager.redaction_available = False
 
-    from workgate.errors import RedactedAgentMcpError
+    from workgate_protocol.errors import RedactedAgentMcpError
 
     with pytest.raises(
         RedactedAgentMcpError, match="credential redaction context unavailable"

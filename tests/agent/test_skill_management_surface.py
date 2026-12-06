@@ -96,7 +96,7 @@ async def test_executor_management_rpc_does_not_require_an_active_session(
 ):
     from tests.support.paired import build_paired_control_harness
 
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     project = tmp_path / "project"
     project.mkdir()

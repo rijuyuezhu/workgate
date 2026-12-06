@@ -1,7 +1,5 @@
 """Tracked shell and managed job companion tool registry."""
 
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.result_models.jobs import JobOutput
 from workgate.tools.schemas.input_models.jobs import (
     IncludeFinishedArg,
     JobCancelIdsArg,
@@ -12,6 +10,8 @@ from workgate.tools.schemas.input_models.jobs import (
     JobRetryIdsArg,
     JobTailLinesArg,
 )
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.result_models.jobs import JobOutput
 
 from ..declarative import DeclarativeToolRegistry
 

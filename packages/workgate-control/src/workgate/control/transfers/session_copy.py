@@ -20,15 +20,18 @@ from workgate.jobs.managed import (
 )
 from workgate.persistence import StateStore
 from workgate.platform.path import remote_path_name
-from workgate.protocol.executor import ReservedJobAttemptRequest
-from workgate.protocol.transfer import normalize_chunk_size
-from workgate.schemas.result_models.jobs import JobRetryOutput, JobStartOutput
-from workgate.schemas.result_models.session import (
+from workgate_protocol.protocol.executor import ReservedJobAttemptRequest
+from workgate_protocol.protocol.transfer import normalize_chunk_size
+from workgate_protocol.schemas.result_models.jobs import (
+    JobRetryOutput,
+    JobStartOutput,
+)
+from workgate_protocol.schemas.result_models.session import (
     SessionCopyEndpoint,
     SessionCopyOutput,
     SessionCopyRelation,
 )
-from workgate.schemas.result_models.transfer import (
+from workgate_protocol.schemas.result_models.transfer import (
     TransferAllocTempPathOutput,
     TransferBeginWriteOutput,
     TransferCopyFileOutput,

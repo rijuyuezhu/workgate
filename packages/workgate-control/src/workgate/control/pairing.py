@@ -9,17 +9,17 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolError, ProtocolErrorCode
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
+from workgate_protocol.protocol.ids import (
     new_device_code,
     new_executor_id,
     new_user_code,
 )
-from workgate.protocol.pairing import (
+from workgate_protocol.protocol.pairing import (
     PairApprovalRequest,
     PairDecision,
     PairingExecutorMetadata,

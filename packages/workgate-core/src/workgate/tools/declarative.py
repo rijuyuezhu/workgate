@@ -11,16 +11,16 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-from workgate.errors import (
+from workgate_protocol.errors import (
     PublicToolError,
     SessionTerminationRequestedError,
     ShellExecutableNotFoundError,
 )
-from workgate.protocol.auth_context import (
+from workgate_protocol.protocol.auth_context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
 )
-from workgate.protocol.scopes import SUPPORTED_OAUTH_SCOPES
+from workgate_protocol.protocol.scopes import SUPPORTED_OAUTH_SCOPES
 
 from ..config.control import ControlConfig, get_control_config
 from ..utils.serialization import to_jsonable

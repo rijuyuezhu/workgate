@@ -1,6 +1,6 @@
 """Session-scoped structured browser tool registry."""
 
-from workgate.schemas.input_models.browser import (
+from workgate_protocol.schemas.input_models.browser import (
     BrowserActionsArg,
     BrowserFullPageArg,
     BrowserHeadlessArg,
@@ -21,18 +21,18 @@ from workgate.schemas.input_models.browser import (
     BrowserWaitUntilArg,
     RequiredBrowserSessionIdArg,
 )
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.input_models.shell import (
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.input_models.shell import (
     PythonCodeArg,
     ShellMaxOutputBytesArg,
     ShellTimeoutArg,
 )
-from workgate.schemas.result_models.browser import (
+from workgate_protocol.schemas.result_models.browser import (
     BrowserActOutput,
     BrowserSessionOutput,
     BrowserSnapshotOutput,
 )
-from workgate.schemas.result_models.shell import RunPythonCodeOutput
+from workgate_protocol.schemas.result_models.shell import RunPythonCodeOutput
 
 from ..declarative import DeclarativeToolRegistry
 

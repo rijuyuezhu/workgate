@@ -15,14 +15,18 @@ from workgate.control.state import (
     ControlState,
     ExecutorTrustRecord,
 )
-from workgate.errors import BrowserUnavailableError, GuiUnavailableError
 from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate.version import __version__
+from workgate_protocol.errors import (
+    BrowserUnavailableError,
+    GuiUnavailableError,
+)
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_GUI,
     EXECUTOR_CAPABILITY_SESSIONS,
@@ -31,13 +35,12 @@ from workgate.protocol.executor import (
     ExecutorRuntimeSummary,
     SessionInventorySummary,
 )
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.ids import (
     new_command_id,
     new_executor_id,
     new_session_id,
     new_task_id,
 )
-from workgate.version import __version__
 
 
 def _state(tmp_path: Path) -> ControlState:

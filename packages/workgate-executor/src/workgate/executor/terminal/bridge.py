@@ -18,7 +18,7 @@ from typing import Any
 
 from workgate.platform.contracts import TerminalAttachment
 from workgate.platform.terminal import terminal_attachment_factory
-from workgate.protocol.terminal import (
+from workgate_protocol.protocol.terminal import (
     PERSISTENT_SHELL_MAX_COLUMNS,
     PERSISTENT_SHELL_MAX_ROWS,
     PERSISTENT_SHELL_MIN_COLUMNS,

@@ -21,9 +21,10 @@ from workgate.executor.control_client import (
 from workgate.executor.errors import ExecutorResourceInventoryUnavailable
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.errors import ProtocolError, ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_GUI,
     EXECUTOR_RESULT_PATH,
     ExecutorCommand,
@@ -33,8 +34,7 @@ from workgate.protocol.executor import (
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 
 def _hello() -> ExecutorHelloRequest:

@@ -26,10 +26,6 @@ from workgate.control.http.app import build_http_app
 from workgate.control.mcp.app import build_mcp
 from workgate.control.runtime import build_control_runtime
 from workgate.control.state import ExecutorTrustRecord
-from workgate.errors import (
-    BrowserUnavailableError,
-    SessionTerminationRequestedError,
-)
 from workgate.executor.browser import (
     BrowserService,
     browser_capability_available,
@@ -43,13 +39,19 @@ from workgate.executor.sessions import ExecutorSessionService
 from workgate.executor.shell_service import ShellService
 from workgate.executor.tool_composition import build_executor_tool_dispatcher
 from workgate.executor.tool_session.store import UnknownAgentSessionError
-from workgate.protocol.credentials import (
+from workgate_protocol.errors import (
+    BrowserUnavailableError,
+    SessionTerminationRequestedError,
+)
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id
-from workgate.schemas.input_models.browser import BrowserActionsArg
-from workgate.schemas.result_models.browser import BrowserSnapshotOutput
+from workgate_protocol.protocol.ids import new_executor_id
+from workgate_protocol.schemas.input_models.browser import BrowserActionsArg
+from workgate_protocol.schemas.result_models.browser import (
+    BrowserSnapshotOutput,
+)
 
 pytestmark = pytest.mark.browser
 

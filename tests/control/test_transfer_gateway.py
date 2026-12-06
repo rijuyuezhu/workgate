@@ -7,8 +7,8 @@ from workgate.control.executor_transport import ExecutorTransportError
 from workgate.control.http.request_limits import RequestBodyLimitMiddleware
 from workgate.control.transfers.payload_store import PayloadStore
 from workgate.control.transfers.transfer_gateway import ControlTransferGateway
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_TRANSFER_PREFIX,
     EXECUTOR_TRANSFER_TOKEN_HEADER,
 )

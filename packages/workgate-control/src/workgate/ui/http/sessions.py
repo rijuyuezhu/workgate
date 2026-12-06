@@ -13,7 +13,7 @@ from workgate.oauth.core.context import (
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
-from workgate.protocol.ids import TaskId
+from workgate_protocol.protocol.ids import TaskId
 
 from .common import bounded_text, json_error
 from .common import json_ok as _json_ok

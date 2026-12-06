@@ -11,7 +11,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from workgate.persistence import StateStore
-from workgate.protocol.executor import ExecutorRuntimeOwnership
+from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 _RUNTIME_STATE_MAX_BYTES = 16 * 1024
 

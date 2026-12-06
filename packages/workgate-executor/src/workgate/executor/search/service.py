@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from workgate.platform.process import noninteractive_creationflags
-from workgate.schemas.result_models.search import (
+from workgate_protocol.schemas.result_models.search import (
     GlobSearchOutput,
     GrepDisplayLine,
     GrepMatch,

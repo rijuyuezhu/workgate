@@ -9,9 +9,9 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from workgate.persistence import StateStore
-from workgate.protocol.credentials import ExecutorCredential
-from workgate.protocol.ids import ExecutorId
 from workgate.utils.private_files import private_file_lock
+from workgate_protocol.protocol.credentials import ExecutorCredential
+from workgate_protocol.protocol.ids import ExecutorId
 
 _PROFILE_MAX_BYTES = 16 * 1024
 

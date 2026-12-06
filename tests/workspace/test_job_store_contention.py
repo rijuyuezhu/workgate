@@ -15,8 +15,8 @@ from workgate.jobs import persistence as job_persistence
 from workgate.jobs import recovery as jobs_recovery
 from workgate.jobs import state as job_state
 from workgate.persistence import FileStateStore
-from workgate.protocol.ids import new_session_id
 from workgate.utils import private_files
+from workgate_protocol.protocol.ids import new_session_id
 
 pytestmark = pytest.mark.usefixtures("managed_jobs_runtime_owner")
 

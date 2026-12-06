@@ -13,7 +13,7 @@ from workgate.executor.source.runtime_update import (
     ExecutorRuntimeUpdateStatus,
 )
 from workgate.persistence import FileStateStore
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,
 )

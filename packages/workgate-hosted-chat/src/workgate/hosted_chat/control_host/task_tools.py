@@ -20,8 +20,8 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from workgate.protocol.ids import TaskId
-from workgate.schemas.input_models.task import (
+from workgate_protocol.protocol.ids import TaskId
+from workgate_protocol.schemas.input_models.task import (
     PlanStepsArg,
     ProgressBlockersArg,
     ProgressFindingsArg,
@@ -30,9 +30,12 @@ from workgate.schemas.input_models.task import (
     TaskLabelArg,
     TaskObjectiveArg,
 )
-from workgate.schemas.input_models.todo import TodosArg
-from workgate.schemas.result_models.task import TaskDeleteOutput, TaskOutput
-from workgate.schemas.result_models.todo import ReadTodosOutput
+from workgate_protocol.schemas.input_models.todo import TodosArg
+from workgate_protocol.schemas.result_models.task import (
+    TaskDeleteOutput,
+    TaskOutput,
+)
+from workgate_protocol.schemas.result_models.todo import ReadTodosOutput
 
 from .native_creation import NativeCreationUncertain, _grant
 from .session_tools import _await_authorized

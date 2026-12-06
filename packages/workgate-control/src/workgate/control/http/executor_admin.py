@@ -28,7 +28,7 @@ from workgate.oauth.core.context import (
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_EXECUTOR_USE, SCOPE_SHELL_WRITE
-from workgate.protocol.pairing import PairApprovalRequest
+from workgate_protocol.protocol.pairing import PairApprovalRequest
 
 from ..executor_transport import (
     ExecutorTransportError,

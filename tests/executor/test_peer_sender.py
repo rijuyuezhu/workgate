@@ -14,8 +14,8 @@ from workgate.executor.transfers.transfer import (
     TransferContext,
     transfer_finish_write,
 )
-from workgate.protocol.executor import ExecutorCommand, TrustedOverlay
-from workgate.protocol.ids import new_command_id, new_session_id
+from workgate_protocol.protocol.executor import ExecutorCommand, TrustedOverlay
+from workgate_protocol.protocol.ids import new_command_id, new_session_id
 
 
 @pytest.fixture

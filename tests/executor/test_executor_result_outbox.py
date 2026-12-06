@@ -14,10 +14,10 @@ from workgate.executor.result_outbox import (
     ExecutorResultOutbox,
     ResultOutboxFullError,
 )
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.errors import ProtocolError, ProtocolErrorCode
-from workgate.protocol.executor import ExecutorCommand, ExecutorResult
-from workgate.protocol.ids import new_command_id, new_executor_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
+from workgate_protocol.protocol.executor import ExecutorCommand, ExecutorResult
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 
 def _profile() -> ExecutorProfile:

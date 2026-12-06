@@ -5,7 +5,7 @@ import sys
 from typing import Any, cast
 
 from workgate.config.executor import ExecutorConfig
-from workgate.errors import BrowserUnavailableError
+from workgate_protocol.errors import BrowserUnavailableError
 
 from .agent import ExecutorAgentBridgeService
 from .browser import BrowserService, browser_capability_available

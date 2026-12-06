@@ -15,7 +15,6 @@ from workgate.control.execution_context import control_execution_context
 from workgate.control.runtime import ControlRuntime
 from workgate.control.tool_timeouts import tool_timeout_s
 from workgate.control.transfers.session_copy import SESSION_COPY_MANAGED_KIND
-from workgate.errors import PublicToolError, PublicToolValueError
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import (
     ModelToolCall,
@@ -37,7 +36,8 @@ from workgate.jobs.managed import (
 )
 from workgate.oauth.core.context import current_oauth_claims
 from workgate.oauth.core.scopes import scope_set
-from workgate.protocol.executor import (
+from workgate_protocol.errors import PublicToolError, PublicToolValueError
+from workgate_protocol.protocol.executor import (
     JOB_LOOKUP_ATTEMPT_OP,
     JOB_RETRY_RESERVED_OP,
     JOB_START_RESERVED_OP,
@@ -46,14 +46,14 @@ from workgate.protocol.executor import (
     ReservedJobAttemptRequest,
     ReservedShellLookupResult,
 )
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.schemas.result_models.jobs import (
     JobOutput,
     JobRetryOutput,
     JobStartOutput,
     ReservedJobAttemptReceipt,
 )
-from workgate.schemas.result_models.session import SessionStartOutput
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.session import SessionStartOutput
+from workgate_protocol.schemas.result_models.shell import (
     RunPythonCodeOutput,
     ShellExecutionOutput,
 )

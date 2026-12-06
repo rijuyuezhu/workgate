@@ -9,9 +9,11 @@ from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.executor.jobs import shell as job_shell
 from workgate.jobs.persistence import attempt_paths
 from workgate.persistence import use_state_store
-from workgate.protocol.executor import JOB_START_RESERVED_OP
-from workgate.protocol.ids import new_reserved_job_id
-from workgate.schemas.result_models.shell import StartPersistentShellOutput
+from workgate_protocol.protocol.executor import JOB_START_RESERVED_OP
+from workgate_protocol.protocol.ids import new_reserved_job_id
+from workgate_protocol.schemas.result_models.shell import (
+    StartPersistentShellOutput,
+)
 
 
 @pytest.fixture
@@ -155,7 +157,7 @@ async def test_reserved_job_requires_valid_private_tracked_request(bound):
 async def test_reserved_persisted_job_uses_original_id_and_waiter(
     bound, monkeypatch
 ):
-    from workgate.schemas.result_models.jobs import JobTailOutput
+    from workgate_protocol.schemas.result_models.jobs import JobTailOutput
 
     harness, started = bound
     sid = await session(harness)

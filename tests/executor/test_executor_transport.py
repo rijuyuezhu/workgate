@@ -13,18 +13,18 @@ from workgate.control.executor_transport import (
 from workgate.control.state import ControlState, ExecutorTrustRecord
 from workgate.control.streams import ControlStreamHub
 from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_executor_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 @dataclass

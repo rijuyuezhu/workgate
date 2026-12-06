@@ -13,8 +13,9 @@ from typing import Any, Literal, cast
 
 from pydantic import JsonValue
 
-from workgate.protocol.credentials import executor_credential_matches
-from workgate.protocol.endpoint_migration import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import executor_credential_matches
+from workgate_protocol.protocol.endpoint_migration import (
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
     ExecutorEndpointMigrationOffer,
     ExecutorEndpointProofRequest,
@@ -23,16 +24,15 @@ from workgate.protocol.endpoint_migration import (
     https_origin,
     valid_proof_field,
 )
-from workgate.protocol.errors import ProtocolError, ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorHeartbeatResponse,
     ExecutorHelloRequest,
     ExecutorHelloResponse,
     ExecutorResult,
 )
-from workgate.protocol.ids import new_command_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id
 
 from .state import ControlState, ExecutorTrustRecord
 

@@ -13,11 +13,11 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ReservedJobStartRequest,
     ReservedShellStartRequest,
 )
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.ids import (
     ReservedJobId,
     ReservedShellId,
     SessionId,

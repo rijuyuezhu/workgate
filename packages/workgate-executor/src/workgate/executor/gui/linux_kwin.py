@@ -12,7 +12,7 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 from .base import (
     GUI_MAX_CAPTURE_DIMENSION,

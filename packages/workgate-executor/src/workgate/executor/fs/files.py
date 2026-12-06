@@ -13,7 +13,7 @@ from pathlib import Path
 
 from workgate.config.executor import ExecutorConfig
 from workgate.persistence.path_locks import path_lock, path_locks
-from workgate.schemas.result_models.files import (
+from workgate_protocol.schemas.result_models.files import (
     DeleteFileOrDirOutput,
     EditContextOutput,
     EditLinesOutput,

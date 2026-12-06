@@ -7,7 +7,7 @@ import pytest
 from tests.control.test_control_jobs import FakeSessions, _job, _service
 
 import workgate.control.jobs as control_jobs
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobOutput,

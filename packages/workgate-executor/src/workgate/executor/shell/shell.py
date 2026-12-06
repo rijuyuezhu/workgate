@@ -14,11 +14,6 @@ from typing import Any
 
 from workgate.audit import audit
 from workgate.config.executor import ExecutorConfig
-from workgate.errors import (
-    PublicToolValueError,
-    ShellExecutableNotFoundError,
-    process_start_not_found_error,
-)
 from workgate.platform.host import HostOS, host_os
 from workgate.platform.posix.tmux import (
     require_tmux,
@@ -34,14 +29,23 @@ from workgate.platform.shell import (
     shell_env_prefix,
     shell_join_argv,
 )
-from workgate.protocol.ids import is_reserved_shell_id
-from workgate.protocol.terminal import (
+from workgate.utils.processes import (
+    user_subprocess_env,
+    user_subprocess_env_name_blocked,
+)
+from workgate_protocol.errors import (
+    PublicToolValueError,
+    ShellExecutableNotFoundError,
+    process_start_not_found_error,
+)
+from workgate_protocol.protocol.ids import is_reserved_shell_id
+from workgate_protocol.protocol.terminal import (
     PERSISTENT_SHELL_MAX_COLUMNS,
     PERSISTENT_SHELL_MAX_ROWS,
     PERSISTENT_SHELL_MIN_COLUMNS,
     PERSISTENT_SHELL_MIN_ROWS,
 )
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.shell import (
     CommandResult,
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
@@ -50,10 +54,6 @@ from workgate.schemas.result_models.shell import (
     RunShellCommandOutput,
     SendPersistentShellInputOutput,
     StartPersistentShellOutput,
-)
-from workgate.utils.processes import (
-    user_subprocess_env,
-    user_subprocess_env_name_blocked,
 )
 
 from ..path import (

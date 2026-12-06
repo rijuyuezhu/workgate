@@ -152,7 +152,7 @@ def test_tool_definition_rejects_unknown_annotations():
 
 @pytest.mark.asyncio
 async def test_session_termination_remains_model_visible_on_mcp_v2():
-    from workgate.errors import SessionTerminationRequestedError
+    from workgate_protocol.errors import SessionTerminationRequestedError
 
     async def stopped(session_id: str) -> str:
         raise SessionTerminationRequestedError(session_id)

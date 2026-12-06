@@ -1,12 +1,12 @@
 """Secret scanning tool registry."""
 
-from workgate.schemas.input_models.secret_scan import (
+from workgate_protocol.schemas.input_models.secret_scan import (
     SecretScanCwdArg,
     SecretScanGlobArg,
     SecretScanMaxResultsArg,
 )
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.result_models.secret_scan import SecretScanOutput
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.result_models.secret_scan import SecretScanOutput
 
 from ..contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry

@@ -18,17 +18,17 @@ from workgate.control.state import ExecutorTrustRecord
 from workgate.executor.connection import operation_error_from_exception
 from workgate.executor.runtime import build_executor_runtime
 from workgate.executor.transfers import peer_probe
-from workgate.protocol.credentials import (
+from workgate.utils.serialization import to_jsonable
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorResult,
     TrustedOverlay,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.utils.serialization import to_jsonable
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 BASE = "https://workgate.example"
 

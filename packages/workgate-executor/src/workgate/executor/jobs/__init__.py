@@ -9,13 +9,13 @@ from workgate.jobs.persistence import TERMINAL_STATUSES, attempt_paths
 from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
 from workgate.jobs.status import _read_status_path
 from workgate.platform.host import HostOS, host_os
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     ReservedJobAttemptBatchRequest,
     ReservedJobAttemptRequest,
     ReservedJobLookupRequest,
 )
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.schemas.result_models.jobs import (
     JobListOutput,
     JobOutput,
     JobRetryOutput,

@@ -1,6 +1,6 @@
 """File operation tool registry."""
 
-from workgate.schemas.input_models.files import (
+from workgate_protocol.schemas.input_models.files import (
     EditEndLineArg,
     EditStartLineArg,
     FileContentArg,
@@ -13,8 +13,8 @@ from workgate.schemas.input_models.files import (
     RecursiveArg,
     SnapshotIdArg,
 )
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.result_models.files import (
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.result_models.files import (
     DeleteFileOrDirOutput,
     EditLinesOutput,
     HashlineEditOutput,

@@ -17,7 +17,7 @@ from workgate.hosted_chat.tools.machine_permissions import (
     resolve_access,
     validate_access_map,
 )
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.ids import new_executor_id
 
 LOCAL = "exec_" + "a" * 22
 WORKER1 = "exec_" + "b" * 22

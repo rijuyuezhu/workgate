@@ -20,10 +20,10 @@ from workgate.executor.service import (
 )
 from workgate.executor.source import runtime_update
 from workgate.executor.source.runtime_update import ExecutorRuntimeStateStore
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.executor import ExecutorRuntimeOwnership
-from workgate.protocol.ids import new_executor_id
 from workgate.utils.systemd import systemd_quote
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 @pytest.fixture(autouse=True)

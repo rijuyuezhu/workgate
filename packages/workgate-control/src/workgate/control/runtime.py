@@ -19,11 +19,11 @@ from workgate.persistence import (
     StateStore,
     build_state_store,
 )
-from workgate.protocol.desktop import (
+from workgate.tools.catalog import ToolCatalog
+from workgate_protocol.protocol.desktop import (
     DESKTOP_MAX_FRAME_BYTES,
     DESKTOP_MAX_STREAMS,
 )
-from workgate.tools.catalog import ToolCatalog
 
 from ..ui.http.live_state import HumanUiRuntime, build_human_ui_runtime
 from .agent_bridge import ControlAgentBridgeService

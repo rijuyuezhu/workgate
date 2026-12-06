@@ -18,7 +18,8 @@ from workgate.config.executor import ExecutorConfig
 from workgate.platform.posix.tmux import resolve_tmux
 from workgate.platform.process import run_bounded_capture
 from workgate.platform.terminal import supports_raw_terminal_host
-from workgate.schemas.result_models.session import (
+from workgate.version import __version__, package_version
+from workgate_protocol.schemas.result_models.session import (
     SessionCapabilitiesEnvironment,
     SessionEnvironment,
     SessionLimits,
@@ -26,7 +27,6 @@ from workgate.schemas.result_models.session import (
     SessionToolProbe,
     SessionToolsEnvironment,
 )
-from workgate.version import __version__, package_version
 
 from ..browser import browser_capability_available
 from ..gui import gui_capability_available

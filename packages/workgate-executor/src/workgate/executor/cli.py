@@ -19,10 +19,10 @@ from workgate.config.executor import (
 from workgate.config.inspection import capture_startup_config
 from workgate.config.settings import initialize_runtime_directories
 from workgate.persistence import FileStateStore
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import ExecutorRuntimeOwnership
 from workgate.supervisor import supervise_cli_role
 from workgate.utils.runtime_logging import configure_runtime_logging
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 from .control_client import ExecutorControlClient, ExecutorControlError
 from .pairing import (

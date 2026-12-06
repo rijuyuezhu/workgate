@@ -14,7 +14,7 @@ from websockets.exceptions import ConnectionClosedOK
 from workgate.config.executor import ExecutorConfig
 from workgate.config.role_config import use_role_config
 from workgate.persistence import use_state_store
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     JOB_CANCEL_ATTEMPT_OP,
     JOB_LIST_ATTEMPTS_OP,
     JOB_LOOKUP_ATTEMPT_OP,
@@ -59,7 +59,7 @@ class SourceCutoverDeferred(RuntimeError):
 
 
 if TYPE_CHECKING:
-    from workgate.protocol.executor import (
+    from workgate_protocol.protocol.executor import (
         ExecutorCommand,
         ExecutorHelloRequest,
         ExecutorHelloResponse,
@@ -289,7 +289,7 @@ class ExecutorRuntime:
         and native handoff.
         """
         from workgate.platform.host import HostOS, host_os
-        from workgate.protocol.executor import ExecutorRuntimeOwnership
+        from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
         from .service import ExecutorServiceManager
         from .source.runtime_update import ExecutorRuntimeUpdateStatus
@@ -348,7 +348,7 @@ class ExecutorRuntime:
         self, policy: ExecutorHelloResponse
     ) -> RuntimePolicyAction:
         """Apply exact-version policy without mutating externally owned installs."""
-        from workgate.protocol.executor import ExecutorRuntimeOwnership
+        from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
         from .connection import RuntimePolicyAction
         from .source.runtime_update import ExecutorRuntimeUpdateStatus

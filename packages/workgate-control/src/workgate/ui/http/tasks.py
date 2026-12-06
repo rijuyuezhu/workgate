@@ -11,13 +11,13 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.requests import Request
 from starlette.responses import Response
 
-from workgate.errors import PublicToolValueError
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
-from workgate.protocol.ids import TaskId
+from workgate_protocol.errors import PublicToolValueError
+from workgate_protocol.protocol.ids import TaskId
 
 from .common import json_error
 from .common import json_ok as _json_ok

@@ -1,3 +1,3 @@
-"""OAuth scope helpers (re-exported from workgate.protocol.scopes)."""
+"""OAuth scope helpers (re-exported from workgate_protocol.protocol.scopes)."""
 
-from workgate.protocol.scopes import *  # noqa: F403
+from workgate_protocol.protocol.scopes import *  # noqa: F403

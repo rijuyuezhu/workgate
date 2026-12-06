@@ -1,6 +1,6 @@
 """Execution session tool registry."""
 
-from workgate.schemas.input_models.session import (
+from workgate_protocol.schemas.input_models.session import (
     SessionCopyBackgroundArg,
     SessionCopyChunkSizeArg,
     SessionCopyKindArg,
@@ -17,8 +17,8 @@ from workgate.schemas.input_models.session import (
     SessionTaskIdArg,
     SessionWorkdirArg,
 )
-from workgate.schemas.result_models.jobs import JobStartOutput
-from workgate.schemas.result_models.session import (
+from workgate_protocol.schemas.result_models.jobs import JobStartOutput
+from workgate_protocol.schemas.result_models.session import (
     SessionCopyOutput,
     SessionEndOutput,
     SessionRetentionCleanupOutput,

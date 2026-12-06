@@ -4,7 +4,7 @@ from typing import Any, Protocol, cast
 
 from pydantic import JsonValue
 
-from workgate.errors import exception_from_tool_error
+from workgate_protocol.errors import exception_from_tool_error
 
 
 class _SessionCoordinatorLike(Protocol):

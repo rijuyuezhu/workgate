@@ -214,13 +214,16 @@ def test_move_between_two_executor_hosts(tmp_path):
     from workgate.executor.connection import operation_error_from_exception
     from workgate.executor.runtime import build_executor_runtime
     from workgate.persistence import use_state_store
-    from workgate.protocol.credentials import (
+    from workgate.utils.serialization import to_jsonable
+    from workgate_protocol.protocol.credentials import (
         executor_credential_verifier,
         new_executor_credential,
     )
-    from workgate.protocol.executor import ExecutorCommand, ExecutorResult
-    from workgate.protocol.ids import new_command_id, new_executor_id
-    from workgate.utils.serialization import to_jsonable
+    from workgate_protocol.protocol.executor import (
+        ExecutorCommand,
+        ExecutorResult,
+    )
+    from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
     project = tmp_path / "project"
     project.mkdir()

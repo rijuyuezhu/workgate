@@ -12,7 +12,7 @@ from workgate.config.role_config import (
 from workgate.config.settings import Settings, get_settings
 from workgate.jobs import managed as jobs_managed
 from workgate.jobs.managed import ManagedJobsRuntime, use_managed_jobs_runtime
-from workgate.protocol.ids import new_session_id
+from workgate_protocol.protocol.ids import new_session_id
 
 
 def test_managed_jobs_handler_registration_is_owner_scoped() -> None:

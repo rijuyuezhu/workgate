@@ -18,11 +18,11 @@ from workgate.config.settings import (
     get_settings,
 )
 from workgate.control.mcp.app import build_mcp
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
 from workgate.executor.gui.base import GuiService, GuiSnapshot
 from workgate.executor.sessions import ExecutorSessionService
 from workgate.executor.shell_service import ShellService
-from workgate.schemas.input_models.gui import GuiActionsArg
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
+from workgate_protocol.schemas.input_models.gui import GuiActionsArg
 
 
 class FakeGuiBackend:

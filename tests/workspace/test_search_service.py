@@ -15,7 +15,7 @@ from workgate.executor.search.composition import (
 from workgate.executor.search.service import SearchRequest
 from workgate.executor.tool_session import store as store_module
 from workgate.executor.tool_session.bindings import SessionBinding
-from workgate.schemas.result_models.search import (
+from workgate_protocol.schemas.result_models.search import (
     GrepMatch,
 )
 

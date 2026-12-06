@@ -5,13 +5,13 @@ import re
 from starlette.routing import BaseRoute, WebSocketRoute
 from starlette.websockets import WebSocket
 
-from workgate.protocol.desktop import (
+from workgate_protocol.protocol.desktop import (
     BROWSER_DESKTOP_STREAM_ROUTE,
     DESKTOP_BROWSER_SUBPROTOCOL,
     DESKTOP_BROWSER_TOKEN_PREFIX,
     EXECUTOR_DESKTOP_STREAM_ROUTE,
 )
-from workgate.protocol.terminal import (
+from workgate_protocol.protocol.terminal import (
     BROWSER_TERMINAL_STREAM_ROUTE,
     EXECUTOR_TERMINAL_STREAM_ROUTE,
     TERMINAL_BROWSER_SUBPROTOCOL,

@@ -20,11 +20,11 @@ from pydantic import (
 
 from workgate.audit import audit
 from workgate.persistence import get_state_store
-from workgate.protocol.ids import LinkId, PayloadId, SessionId
 from workgate.utils.private_files import (
     atomic_write_private_text,
     private_file_lock,
 )
+from workgate_protocol.protocol.ids import LinkId, PayloadId, SessionId
 
 from .payload_store import PayloadStore
 

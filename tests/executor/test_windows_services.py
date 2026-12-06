@@ -16,8 +16,8 @@ from workgate.executor import service as executor_service
 from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
 from workgate.persistence import FileStateStore
 from workgate.platform.windows_task import WindowsUserTask, _literal
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 def test_windows_task_quotes_arguments_and_limits_identity(monkeypatch):

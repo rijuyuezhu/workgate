@@ -18,7 +18,6 @@ from workgate.audit import (
     new_audit_call_id,
 )
 from workgate.config.control import ControlConfig
-from workgate.errors import PublicToolError, public_error_type
 from workgate.jobs.managed import ManagedJobsRuntime
 from workgate.oauth.core.state import OAuthState
 from workgate.persistence import StateStore
@@ -26,6 +25,7 @@ from workgate.tools.declarative import mcp_handler_error_handler
 from workgate.tools.mcp_text import has_explicit_tool_text
 from workgate.tools.result_compaction import compact_native_result
 from workgate.utils.serialization import to_jsonable
+from workgate_protocol.errors import PublicToolError, public_error_type
 
 from ..execution_context import control_execution_context
 from ..tool_timeouts import SHELL_COMMAND_TOOL_NAMES, tool_timeout_s

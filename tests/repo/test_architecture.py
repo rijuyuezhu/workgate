@@ -12,11 +12,18 @@ _PACKAGE_ROOTS: tuple[Path, ...] = tuple(
     root
     for root in (
         _PROJECT_ROOT / "src" / "workgate",
-        *sorted((_PROJECT_ROOT / "packages").glob("*/src/workgate")),
+        *sorted((_PROJECT_ROOT / "packages").glob("*/src/workgate*")),
     )
     if root.is_dir()
 )
 _PACKAGE_NAME = "workgate"
+_EXPLICIT_TOP_LEVEL_PACKAGES = (
+    "workgate_protocol",
+    "workgate_core",
+    "workgate_control",
+    "workgate_executor",
+    "workgate_chat",
+)
 
 # Keep dependency cycles explicit. The current architecture has none.
 _ALLOWED_DEPENDENCY_CYCLES: frozenset[frozenset[str]] = frozenset()
@@ -87,6 +94,14 @@ def _local_imports() -> set[tuple[str, str]]:
             for target in targets:
                 if target.startswith(f"{_PACKAGE_NAME}."):
                     imports.add((importer, target))
+                else:
+                    for explicit in _EXPLICIT_TOP_LEVEL_PACKAGES:
+                        if target.startswith(f"{explicit}."):
+                            normalized = (
+                                f"{_PACKAGE_NAME}.{target[len(explicit) + 1 :]}"
+                            )
+                            imports.add((importer, normalized))
+                            break
     return imports
 
 

@@ -10,7 +10,7 @@ from workgate.control.execution_context import control_execution_context
 from workgate.control.http.app import build_http_app
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.schemas.result_models.agent import (
+from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     ListAgentSkillsOutput,
     ReadAgentSkillFileOutput,

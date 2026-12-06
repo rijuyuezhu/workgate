@@ -37,7 +37,7 @@ def _backend_for_platform(
             niri_native_keyboard_enabled=niri_native_keyboard_enabled,
             niri_native_pointer_enabled=niri_native_pointer_enabled,
         )
-    from workgate.errors import GuiUnavailableError
+    from workgate_protocol.errors import GuiUnavailableError
 
     raise GuiUnavailableError(
         f"GUI automation is unsupported on {system or platform.platform()}"

@@ -13,7 +13,7 @@ from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.hello import build_executor_hello
 from workgate.executor.overlay import detect_tailscale_overlay
-from workgate.protocol.executor import TrustedOverlay
+from workgate_protocol.protocol.executor import TrustedOverlay
 
 
 def _status(

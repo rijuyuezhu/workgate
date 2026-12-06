@@ -18,9 +18,9 @@ from workgate.executor.transfers.transfer import (
     transfer_finish_write,
     transfer_write_bytes,
 )
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 class _GatewayAuth:

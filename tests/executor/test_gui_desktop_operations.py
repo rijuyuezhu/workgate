@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate.errors import GuiUnavailableError
 from workgate.executor.gui import linux
+from workgate_protocol.errors import GuiUnavailableError
 
 WINDOW = {
     "id": "atspi:42:stable",

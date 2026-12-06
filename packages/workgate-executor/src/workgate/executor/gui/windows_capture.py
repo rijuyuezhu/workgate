@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from workgate.errors import GuiUnavailableError
+from workgate_protocol.errors import GuiUnavailableError
 
 from .base import GUI_MAX_CAPTURE_DIMENSION, GUI_MAX_CAPTURE_PIXELS
 

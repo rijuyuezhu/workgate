@@ -16,12 +16,12 @@ from workgate.control.executor_transport import ExecutorTransport
 from workgate.control.http.executor_routes import executor_routes
 from workgate.control.state import ControlState, ExecutorTrustRecord
 from workgate.persistence import SqliteStateStore
-from workgate.protocol.credentials import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id, new_session_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CRATE_DIR = _REPO_ROOT / "crates" / "workgate-executor"

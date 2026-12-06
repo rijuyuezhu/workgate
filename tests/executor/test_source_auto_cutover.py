@@ -15,7 +15,7 @@ from workgate.executor.service import ExecutorServiceManager
 from workgate.executor.source.runtime_update import ExecutorRuntimeUpdateStatus
 from workgate.platform import host as host_module
 from workgate.platform.host import HostOS
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,
 )

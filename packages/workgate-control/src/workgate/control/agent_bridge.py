@@ -30,8 +30,8 @@ from workgate.agent_bridge.skills import (
 )
 from workgate.agent_bridge.state import load_agent_manifest
 from workgate.config.control import ControlConfig
-from workgate.errors import PublicToolValueError
-from workgate.schemas.result_models.agent import (
+from workgate_protocol.errors import PublicToolValueError
+from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     AgentConfigStatusOutput,
     CallAgentMcpToolOutput,

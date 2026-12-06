@@ -18,7 +18,7 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
-from workgate.protocol.ids import ExecutorId
+from workgate_protocol.protocol.ids import ExecutorId
 
 from ..storage.storage import WorkspaceRepository
 

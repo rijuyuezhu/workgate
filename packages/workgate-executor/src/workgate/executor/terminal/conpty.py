@@ -11,7 +11,7 @@ from workgate.platform.shell import (
     windows_shell_command,
 )
 from workgate.platform.windows_conpty import conpty_registry
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
     PersistentShellInfo,

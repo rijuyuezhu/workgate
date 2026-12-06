@@ -10,8 +10,8 @@ from websockets.http11 import Response
 
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.terminal import stream as stream_module
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 class _FakeWebSocket:

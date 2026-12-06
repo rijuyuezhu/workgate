@@ -13,7 +13,7 @@ from workgate.executor.gui.stream import (
     ExecutorDesktopStream,
     compress_desktop_frame,
 )
-from workgate.protocol.desktop import DESKTOP_MAX_FRAME_BYTES
+from workgate_protocol.protocol.desktop import DESKTOP_MAX_FRAME_BYTES
 
 
 class _LocalWebSocket:
@@ -165,7 +165,7 @@ async def test_desktop_stream_real_loopback_websockets(tmp_path, monkeypatch):
     from workgate.control.http.stream_routes import desktop_stream_routes
     from workgate.control.streams import ControlStreamHub
     from workgate.executor.gui.stream import connect_executor_desktop_stream
-    from workgate.protocol.desktop import (
+    from workgate_protocol.protocol.desktop import (
         DESKTOP_BROWSER_SUBPROTOCOL,
         DESKTOP_BROWSER_TOKEN_PREFIX,
     )

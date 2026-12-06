@@ -26,7 +26,7 @@ from workgate.executor.terminal.runtime import (
     use_terminal_runtime,
 )
 from workgate.platform.posix import terminal as posix_terminal
-from workgate.protocol.terminal import TERMINAL_BRIDGE_BACKEND
+from workgate_protocol.protocol.terminal import TERMINAL_BRIDGE_BACKEND
 
 
 @pytest.fixture(autouse=True)
@@ -99,7 +99,9 @@ async def test_terminal_bridge_unsupported_host_releases_pending_slot(
     monkeypatch,
 ):
     from workgate.platform import host
-    from workgate.protocol.terminal import TerminalBridgeUnsupportedError
+    from workgate_protocol.protocol.terminal import (
+        TerminalBridgeUnsupportedError,
+    )
 
     monkeypatch.setattr(host.platform, "system", lambda: "Haiku")
     registry = bridge_module._bridge_registry()

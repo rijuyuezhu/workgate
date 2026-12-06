@@ -21,9 +21,9 @@ from pydantic import TypeAdapter, ValidationError
 
 from workgate.app_paths import ensure_private_directory
 from workgate.config.executor import ExecutorConfig
-from workgate.errors import BrowserUnavailableError
-from workgate.schemas.input_models.browser import BrowserActionsArg
 from workgate.utils.private_files import atomic_write_private_bytes
+from workgate_protocol.errors import BrowserUnavailableError
+from workgate_protocol.schemas.input_models.browser import BrowserActionsArg
 
 from .errors import ExecutorOperationFailure
 from .path import display_path, prune_temp_dir

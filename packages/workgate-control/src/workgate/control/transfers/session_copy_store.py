@@ -18,7 +18,7 @@ from workgate.jobs.persistence import (
     JOB_STORE_VERSION,
 )
 from workgate.persistence import StateStore
-from workgate.protocol.ids import ExecutorId, PayloadId, SessionId
+from workgate_protocol.protocol.ids import ExecutorId, PayloadId, SessionId
 
 from .payload_store import PayloadStore
 

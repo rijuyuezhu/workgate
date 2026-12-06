@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from workgate.errors import GuiUnavailableError
 from workgate.executor.gui import windows_capture as capture
+from workgate_protocol.errors import GuiUnavailableError
 
 
 class NativeCall:

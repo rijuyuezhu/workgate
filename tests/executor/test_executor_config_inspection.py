@@ -8,8 +8,8 @@ from workgate.config import inspection
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.executor import ExecutorCommand
-from workgate.protocol.ids import new_command_id, new_session_id
+from workgate_protocol.protocol.executor import ExecutorCommand
+from workgate_protocol.protocol.ids import new_command_id, new_session_id
 
 
 @pytest.mark.asyncio

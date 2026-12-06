@@ -12,8 +12,8 @@ from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import build_mcp
 from workgate.executor.tool_session.lifecycle import session_lifecycle_lock
 from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.schemas.result_models.jobs import JobStartOutput
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.jobs import JobStartOutput
+from workgate_protocol.schemas.result_models.shell import (
     RunShellCommandOutput,
     StartPersistentShellOutput,
 )

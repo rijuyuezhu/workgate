@@ -13,7 +13,7 @@ from workgate.executor.runtime import (
     SourceCutoverDeferred,
     build_executor_runtime,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     SessionInventorySummary,
     ShellInventorySummary,

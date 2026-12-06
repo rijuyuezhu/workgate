@@ -26,8 +26,8 @@ from workgate.jobs import state as job_state
 from workgate.jobs import status as job_status
 from workgate.persistence import get_state_store, use_state_store
 from workgate.platform.shell import default_shell
-from workgate.protocol.ids import new_session_id
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.protocol.ids import new_session_id
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobRetryOutput,
@@ -35,7 +35,7 @@ from workgate.schemas.result_models.jobs import (
     JobStopOutput,
     JobTailOutput,
 )
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ReadPersistentShellOutput,
     StartPersistentShellOutput,

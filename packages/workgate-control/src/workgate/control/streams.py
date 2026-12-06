@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from workgate.protocol.terminal import TERMINAL_STREAM_MAX_FRAME_BYTES
+from workgate_protocol.protocol.terminal import TERMINAL_STREAM_MAX_FRAME_BYTES
 
 _STREAM_ID_BYTES = 24
 _BROWSER_TOKEN_BYTES = 32

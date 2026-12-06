@@ -12,10 +12,10 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from workgate.errors import public_error_type
-from workgate.protocol.executor import ReservedJobAttemptRequest
-from workgate.protocol.ids import ReservedJobId
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.errors import public_error_type
+from workgate_protocol.protocol.executor import ReservedJobAttemptRequest
+from workgate_protocol.protocol.ids import ReservedJobId
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobRetryOutput,

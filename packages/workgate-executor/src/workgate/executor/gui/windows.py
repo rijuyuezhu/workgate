@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from workgate.errors import GuiUnavailableError
+from workgate_protocol.errors import GuiUnavailableError
 
 from .base import (
     GUI_MAX_ELEMENT_TEXT_BYTES,

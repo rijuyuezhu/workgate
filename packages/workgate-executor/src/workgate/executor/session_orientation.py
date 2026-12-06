@@ -5,7 +5,7 @@ from pathlib import Path
 
 from workgate.config.executor import ExecutorConfig
 from workgate.platform.process import run_bounded_capture
-from workgate.schemas.result_models.session import (
+from workgate_protocol.schemas.result_models.session import (
     GitSessionInfo,
     SessionStartOutput,
 )

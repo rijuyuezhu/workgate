@@ -15,11 +15,11 @@ from workgate.persistence import (
     SqliteStateStore,
     StateStore,
 )
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 def _make_store(kind: str, root: Path) -> StateStore:

@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 from xml.etree import ElementTree
 
-from workgate.errors import GuiUnavailableError
+from workgate_protocol.errors import GuiUnavailableError
 
 from .limits import key_parts as _key_parts
 

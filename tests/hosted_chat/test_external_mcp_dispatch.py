@@ -32,7 +32,7 @@ from workgate.hosted_chat.providers.provider_common import (
 )
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.schemas.result_models.agent import CallAgentMcpToolOutput
+from workgate_protocol.schemas.result_models.agent import CallAgentMcpToolOutput
 
 OWNER = "local-user"
 EXEC_SCOPES = {"shell:read", "shell:write", "shell:execute"}

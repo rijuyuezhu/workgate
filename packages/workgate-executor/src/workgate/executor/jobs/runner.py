@@ -10,11 +10,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from workgate.errors import public_error_type
 from workgate.jobs.logs import compact_log
 from workgate.platform.shell import shell_argv
 from workgate.utils.private_files import atomic_write_private_text
 from workgate.utils.processes import user_subprocess_env
+from workgate_protocol.errors import public_error_type
 
 from ..shell.bounded_runner import bounded_runner_argv
 

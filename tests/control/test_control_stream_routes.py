@@ -7,8 +7,8 @@ from starlette.websockets import WebSocketDisconnect
 
 from workgate.control.http.stream_routes import terminal_stream_routes
 from workgate.control.streams import ControlStreamHub
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.terminal import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.terminal import (
     TERMINAL_BROWSER_SUBPROTOCOL,
     TERMINAL_BROWSER_TOKEN_PROTOCOL_PREFIX,
 )

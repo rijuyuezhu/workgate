@@ -9,13 +9,16 @@ from pydantic import TypeAdapter, ValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
 )
 from workgate.oauth.core.scopes import SCOPE_GUI_USE
-from workgate.schemas.input_models.gui import GuiActionsArg, GuiStateIdArg
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
+from workgate_protocol.schemas.input_models.gui import (
+    GuiActionsArg,
+    GuiStateIdArg,
+)
 
 from .common import bounded_text, json_error
 

@@ -1,8 +1,8 @@
 """High-level read tool registry."""
 
-from workgate.schemas.input_models.read import ReadPathArg
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.result_models.read import ReadOutput
+from workgate_protocol.schemas.input_models.read import ReadPathArg
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.result_models.read import ReadOutput
 
 from ...tools.contracts import McpToolContext
 from ..declarative import DeclarativeToolRegistry

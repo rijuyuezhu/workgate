@@ -9,9 +9,9 @@ from starlette.responses import Response
 
 from workgate.config.control import get_control_config
 from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
-from workgate.protocol.ids import TaskId
-from workgate.schemas.result_models.task import TaskOutput
-from workgate.schemas.result_models.todo import (
+from workgate_protocol.protocol.ids import TaskId
+from workgate_protocol.schemas.result_models.task import TaskOutput
+from workgate_protocol.schemas.result_models.todo import (
     ReadTodosOutput,
     WriteTodosOutput,
 )

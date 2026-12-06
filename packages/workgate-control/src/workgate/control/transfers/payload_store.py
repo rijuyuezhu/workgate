@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from workgate.app_paths import ensure_private_directory
-from workgate.protocol.ids import new_payload_id
+from workgate_protocol.protocol.ids import new_payload_id
 
 PAYLOAD_SUFFIX = ".bin"
 STAGING_SUFFIX = ".tmp"

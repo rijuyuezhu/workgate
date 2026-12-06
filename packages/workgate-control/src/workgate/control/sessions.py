@@ -9,13 +9,14 @@ from typing import Any, Literal
 
 from pydantic import JsonValue, TypeAdapter
 
-from workgate.errors import (
+from workgate.version import __version__
+from workgate_protocol.errors import (
     BrowserUnavailableError,
     GuiUnavailableError,
     PublicToolRuntimeError,
     exception_from_tool_error,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_GUI,
     EXECUTOR_CAPABILITY_SESSIONS,
@@ -26,8 +27,7 @@ from workgate.protocol.executor import (
     ExecutorResult,
     SessionInventorySummary,
 )
-from workgate.protocol.ids import SessionId, new_session_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import SessionId, new_session_id
 
 from .executor_transport import (
     ExecutorTransport,

@@ -101,7 +101,9 @@ async def test_standalone_fixed_search_inspect_and_call(monkeypatch) -> None:
 
 async def async_return_result(_registry, server, tool, args):
     assert (server, tool, args) == ("docs", "search", {"query": "a"})
-    from workgate.schemas.result_models.agent import CallAgentMcpToolOutput
+    from workgate_protocol.schemas.result_models.agent import (
+        CallAgentMcpToolOutput,
+    )
 
     return CallAgentMcpToolOutput.model_validate(
         {"structured_content": {"ok": True}}

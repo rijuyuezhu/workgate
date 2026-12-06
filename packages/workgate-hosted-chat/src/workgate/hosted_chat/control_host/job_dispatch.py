@@ -13,7 +13,7 @@ from workgate.hosted_chat.providers.provider_common import (
     complete_tool_batch,
 )
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.protocol.ids import ReservedJobId, SessionId
+from workgate_protocol.protocol.ids import ReservedJobId, SessionId
 
 from .cancellation import cancel_native_jobs
 from .job_inspection import inspect_native_jobs

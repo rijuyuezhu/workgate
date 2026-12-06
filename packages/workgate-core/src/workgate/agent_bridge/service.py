@@ -4,8 +4,8 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict
 from typing import Any
 
-from workgate.errors import RedactedAgentMcpError
-from workgate.schemas.result_models.agent import (
+from workgate_protocol.errors import RedactedAgentMcpError
+from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     AgentConfigStatusOutput,
     CallAgentMcpToolOutput,

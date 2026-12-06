@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from workgate.schemas.input_models.agent import (
+from workgate_protocol.schemas.input_models.agent import (
     AgentMcpManageConfigArg,
     AgentMcpSearchLimitArg,
     AgentMcpSearchQueryArg,
@@ -16,7 +16,7 @@ from workgate.schemas.input_models.agent import (
     AgentToolArg,
     AgentToolArgsArg,
 )
-from workgate.schemas.result_models.agent import (
+from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     AgentConfigStatusOutput,
     CallAgentMcpToolOutput,

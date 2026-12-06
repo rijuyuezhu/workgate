@@ -1,8 +1,8 @@
 """Todo compatibility MCP tool registry."""
 
-from workgate.schemas.input_models.task import TaskIdArg
-from workgate.schemas.input_models.todo import TodosArg
-from workgate.schemas.result_models.todo import (
+from workgate_protocol.schemas.input_models.task import TaskIdArg
+from workgate_protocol.schemas.input_models.todo import TodosArg
+from workgate_protocol.schemas.result_models.todo import (
     ReadTodosOutput,
     WriteTodosOutput,
 )

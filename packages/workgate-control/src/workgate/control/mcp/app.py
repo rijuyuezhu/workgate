@@ -13,8 +13,8 @@ from workgate.config.control import ControlConfig, resolve_control_config
 from workgate.config.settings import get_settings
 from workgate.oauth.core.security import validate_public_oauth_configuration
 from workgate.oauth.http.middleware import AuthMiddleware
-from workgate.protocol.executor import EXECUTOR_TRANSFER_PREFIX
 from workgate.tools.catalog import ToolCatalog
+from workgate_protocol.protocol.executor import EXECUTOR_TRANSFER_PREFIX
 
 from ...ui.http.routes import ui_browser_session_authenticator
 from ..execution_context import (

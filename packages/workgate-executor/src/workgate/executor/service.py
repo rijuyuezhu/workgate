@@ -27,13 +27,13 @@ from workgate.persistence import FileStateStore
 from workgate.platform.host import HostOS, host_os
 from workgate.platform.process import noninteractive_creationflags
 from workgate.platform.windows_task import WindowsUserTask
-from workgate.protocol.executor import ExecutorRuntimeOwnership
 from workgate.utils.private_files import (
     atomic_write_private_bytes,
     atomic_write_private_text,
 )
 from workgate.utils.systemd import systemd_quote, systemd_user_unit_path
 from workgate.version import __version__
+from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 
 from .profile import ExecutorProfileStore
 from .source.runtime_update import (

@@ -12,9 +12,10 @@ from typing import Any, Protocol
 
 from pydantic import JsonValue, TypeAdapter
 
-from workgate.errors import tool_error_payload
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate.utils.serialization import to_jsonable
+from workgate_protocol.errors import tool_error_payload
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_GUI,
     JOB_CANCEL_ATTEMPT_OP,
     JOB_RETRY_RESERVED_OP,
@@ -28,7 +29,6 @@ from workgate.protocol.executor import (
     ExecutorResult,
     OperationError,
 )
-from workgate.utils.serialization import to_jsonable
 
 from .connection_status import ConnectionPhase
 from .control_client import ExecutorControlClient, ExecutorControlError

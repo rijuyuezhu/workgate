@@ -37,12 +37,15 @@ from workgate.hosted_chat.tools.native_tool_kinds import (
 from workgate.hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME as ATTACHMENT_TOOL,
 )
-from workgate.protocol.ids import ExecutorId, TaskId
-from workgate.schemas.input_models.session import (
+from workgate_protocol.protocol.ids import ExecutorId, TaskId
+from workgate_protocol.schemas.input_models.session import (
     SessionLabelArg,
     SessionStartWorkdirArg,
 )
-from workgate.schemas.input_models.task import TaskLabelArg, TaskObjectiveArg
+from workgate_protocol.schemas.input_models.task import (
+    TaskLabelArg,
+    TaskObjectiveArg,
+)
 
 from .cancellation import cancel_native_shell, close_native_session
 from .job_dispatch import dispatch_native_job

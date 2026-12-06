@@ -14,7 +14,7 @@ from workgate.executor.path import prune_temp_dir
 from workgate.executor.shell_service import ShellService
 from workgate.jobs.persistence import job_runtime_dir, prune_store
 from workgate.jobs.recovery import store_transaction
-from workgate.protocol.ids import new_session_id
+from workgate_protocol.protocol.ids import new_session_id
 
 
 def _setup(tmp_path: Path) -> tuple[ShellService, str]:

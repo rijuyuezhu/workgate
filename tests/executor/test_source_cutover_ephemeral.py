@@ -9,7 +9,7 @@ import pytest
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.executor import SessionInventorySummary
+from workgate_protocol.protocol.executor import SessionInventorySummary
 
 SESSION_ID = "sess_0000000000000000000001"
 

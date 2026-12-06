@@ -10,11 +10,11 @@ from workgate.control.state import (
     ExecutorTrustRecord,
 )
 from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 def _store(tmp_path: Path) -> FileStateStore:
@@ -442,7 +442,7 @@ def test_control_registry_rejects_missing_primary_with_stale_fence(
 def test_control_session_task_binding_survives_primary_recovery(
     tmp_path: Path,
 ) -> None:
-    from workgate.protocol.ids import new_task_id
+    from workgate_protocol.protocol.ids import new_task_id
 
     store = _store(tmp_path)
     state = ControlState(store)
@@ -463,7 +463,7 @@ def test_control_session_task_binding_survives_primary_recovery(
 def test_control_session_task_binding_cannot_rollback_through_stale_backup(
     tmp_path: Path,
 ) -> None:
-    from workgate.protocol.ids import new_task_id
+    from workgate_protocol.protocol.ids import new_task_id
 
     store = _store(tmp_path)
     state = ControlState(store)

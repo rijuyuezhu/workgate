@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
-from workgate.schemas.result_models.jobs import JobInfo
+from workgate_protocol.schemas.result_models.jobs import JobInfo
 
 from ..utils.serialization import to_jsonable
 

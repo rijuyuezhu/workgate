@@ -31,8 +31,8 @@ from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     JOB_LOOKUP_ATTEMPT_OP,
     JOB_RETRY_RESERVED_OP,
     JOB_START_RESERVED_OP,
@@ -41,7 +41,7 @@ from workgate.protocol.executor import (
     SHELL_LOOKUP_RESERVED_OP,
     SHELL_START_RESERVED_OP,
 )
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ReadPersistentShellOutput,
     StartPersistentShellOutput,
@@ -1043,7 +1043,7 @@ async def test_retry_requires_owned_job_and_live_execute_scope(
                 "batch-retry", "job", {"session_id": sid, "retry": [jid, jid]}
             ),
         )
-    from workgate.protocol.ids import new_reserved_job_id
+    from workgate_protocol.protocol.ids import new_reserved_job_id
 
     with pytest.raises(PermissionError, match="does not belong"):
         await invoke(
@@ -1562,7 +1562,7 @@ def batch_intent_rows(repo, call_id):
 async def test_batch_retry_preflights_all_targets_and_recovers_in_order(
     bound, tracked_shells, monkeypatch
 ):
-    from workgate.protocol.ids import new_reserved_job_id
+    from workgate_protocol.protocol.ids import new_reserved_job_id
 
     harness, repo, lease, generation = bound
     started, killed = tracked_shells
@@ -1804,7 +1804,7 @@ async def poll_native(harness, repo, lease, args, *, scopes=None):
 async def test_poll_only_exact_owned_attempt_with_read_scope(
     bound, tracked_shells, monkeypatch
 ):
-    from workgate.protocol.ids import new_reserved_job_id
+    from workgate_protocol.protocol.ids import new_reserved_job_id
 
     harness, repo, lease, generation = bound
     _, sid = await native_session(harness, repo, lease)
@@ -2047,7 +2047,7 @@ async def test_empty_job_list_requires_owned_session(bound):
     assert result["total"] == 0
     assert result["jobs"] == []
     assert result["counts"] == {}
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     with pytest.raises(PermissionError, match="does not belong"):
         await poll_native(
@@ -2076,7 +2076,7 @@ async def test_explicit_cancel_preflights_and_pins_replayed_attempt(
     bound,
     tracked_shells,
 ):
-    from workgate.protocol.ids import new_reserved_job_id
+    from workgate_protocol.protocol.ids import new_reserved_job_id
 
     harness, repo, lease, generation = bound
     _, sid = await native_session(harness, repo, lease)
@@ -2181,7 +2181,7 @@ async def test_owned_file_reads_use_native_catalog_and_live_acl(
     from workgate.hosted_chat.control_host.session_tools import (
         NativeSessionDispatcher,
     )
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     harness, repo, lease, generation = bound
     runtime = harness.control
@@ -2383,8 +2383,8 @@ async def test_owned_shell_read_and_list_hide_unowned_native_handles(
     from workgate.hosted_chat.control_host.session_tools import (
         NativeSessionDispatcher,
     )
-    from workgate.protocol.ids import new_reserved_shell_id
-    from workgate.schemas.result_models.shell import (
+    from workgate_protocol.protocol.ids import new_reserved_shell_id
+    from workgate_protocol.schemas.result_models.shell import (
         ListPersistentShellsOutput,
         PersistentShellInfo,
     )
@@ -2479,7 +2479,7 @@ async def test_owned_shell_cancel_is_durable_and_replay_does_not_kill_other_shel
     from workgate.hosted_chat.control_host.cancellation import (
         cancel_native_shell,
     )
-    from workgate.protocol.ids import new_reserved_shell_id
+    from workgate_protocol.protocol.ids import new_reserved_shell_id
 
     harness, repo, lease, _ = bound
     started, killed = reserved_shell_backend
@@ -2569,8 +2569,8 @@ async def test_owned_shell_effects_are_claimed_once_and_fenced_on_replay(
     from workgate.hosted_chat.control_host.session_tools import (
         NativeSessionDispatcher,
     )
-    from workgate.protocol.ids import new_reserved_shell_id
-    from workgate.schemas.result_models.shell import (
+    from workgate_protocol.protocol.ids import new_reserved_shell_id
+    from workgate_protocol.schemas.result_models.shell import (
         ResizePersistentShellOutput,
         SendPersistentShellInputOutput,
     )
@@ -2756,7 +2756,7 @@ async def test_owned_file_effects_preserve_native_grounding_and_replay(
     from workgate.hosted_chat.control_host.session_tools import (
         NativeSessionDispatcher,
     )
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     harness, repo, lease, generation = bound
     _, sid = await native_session(harness, repo, lease)
@@ -2943,7 +2943,7 @@ async def test_owned_task_metadata_and_plan(bound):
     from workgate.hosted_chat.control_host.task_tools import (
         NativeTaskDispatcher,
     )
-    from workgate.protocol.ids import new_task_id
+    from workgate_protocol.protocol.ids import new_task_id
 
     harness, repo, lease, _ = bound
     task_id, session_id = await native_session(harness, repo, lease)
@@ -3028,7 +3028,7 @@ async def test_owned_native_session_lifecycle_recovers_close(
     from workgate.hosted_chat.control_host.session_tools import (
         NativeSessionDispatcher,
     )
-    from workgate.protocol.executor import SESSION_TERMINATE_OP
+    from workgate_protocol.protocol.executor import SESSION_TERMINATE_OP
 
     harness, repo, lease, _ = bound
     task_id, sid = await native_session(harness, repo, lease)
@@ -3184,7 +3184,7 @@ async def test_owned_task_terminal_transitions_and_confirmed_deletion(bound):
     from workgate.hosted_chat.control_host.task_tools import (
         NativeTaskDispatcher,
     )
-    from workgate.protocol.ids import new_task_id
+    from workgate_protocol.protocol.ids import new_task_id
 
     harness, repo, lease, _ = bound
     task_id, sid = await native_session(harness, repo, lease)
@@ -8933,7 +8933,7 @@ async def test_native_chat_attachment_requires_write_scope_and_owned_session(
     from workgate.hosted_chat.graph.loop_checkpoint import OwnedLoopCheckpoint
     from workgate.hosted_chat.providers.provider_common import ProviderConfig
     from workgate.hosted_chat.tools.tool_attachment_publication import TOOL_NAME
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     harness, repo, lease, generation = bound
     checkpoint = OwnedLoopCheckpoint(lease)

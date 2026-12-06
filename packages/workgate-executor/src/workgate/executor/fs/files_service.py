@@ -1,6 +1,6 @@
 """Explicit operation-level orchestration for the Files vertical."""
 
-from workgate.schemas.result_models.files import (
+from workgate_protocol.schemas.result_models.files import (
     DeleteFileOrDirOutput,
     EditLinesOutput,
     HashlineEditOutput,
@@ -9,7 +9,7 @@ from workgate.schemas.result_models.files import (
     ReadFileOutput,
     WriteFileOutput,
 )
-from workgate.schemas.result_models.read import ReadOutput
+from workgate_protocol.schemas.result_models.read import ReadOutput
 
 from ..tool_session.bindings import SessionBinding
 from ..tool_session.resolver import SessionResolver

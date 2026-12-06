@@ -14,8 +14,8 @@ from pydantic import (
 )
 
 from workgate.persistence import StateStore
-from workgate.protocol.credentials import ExecutorCredentialVerifier
-from workgate.protocol.ids import ExecutorId, SessionId, TaskId
+from workgate_protocol.protocol.credentials import ExecutorCredentialVerifier
+from workgate_protocol.protocol.ids import ExecutorId, SessionId, TaskId
 
 from .registry_recovery import load_registry, write_registry
 

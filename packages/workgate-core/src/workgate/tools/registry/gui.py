@@ -1,6 +1,6 @@
 """Session-bound native desktop GUI automation tool registry."""
 
-from workgate.schemas.input_models.gui import (
+from workgate_protocol.schemas.input_models.gui import (
     GuiActionsArg,
     GuiIncludeElementsArg,
     GuiMaxDepthArg,
@@ -9,8 +9,8 @@ from workgate.schemas.input_models.gui import (
     GuiStateIdArg,
     GuiWindowIdArg,
 )
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.result_models.gui import (
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.result_models.gui import (
     GuiActionOutput,
     GuiListOutput,
     GuiStateOutput,

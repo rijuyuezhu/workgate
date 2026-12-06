@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from workgate.protocol.terminal import TerminalBridgeUnsupportedError
+from workgate_protocol.protocol.terminal import TerminalBridgeUnsupportedError
 
 from .contracts import TerminalAttachment
 from .host import HostOS, host_os

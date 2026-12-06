@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
 from workgate.executor.gui import linux, linux_kwin
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 KDE = {
     "XDG_SESSION_TYPE": "wayland",

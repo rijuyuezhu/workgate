@@ -17,7 +17,7 @@ from workgate.jobs.managed import (
     use_managed_jobs_runtime,
 )
 from workgate.jobs.projection import _preview, compact_job
-from workgate.schemas.result_models.jobs import JobInfo, JobOutput
+from workgate_protocol.schemas.result_models.jobs import JobInfo, JobOutput
 
 from .sessions import ControlSessionCoordinator
 from .transfers.session_copy import SESSION_COPY_MANAGED_KIND

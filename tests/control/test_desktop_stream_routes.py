@@ -13,7 +13,7 @@ from workgate.control.http.stream_routes import (
     terminal_stream_routes,
 )
 from workgate.control.streams import ControlStreamHub
-from workgate.protocol.desktop import (
+from workgate_protocol.protocol.desktop import (
     DESKTOP_BROWSER_SUBPROTOCOL,
     DESKTOP_BROWSER_TOKEN_PREFIX,
     DESKTOP_MAX_FRAME_BYTES,

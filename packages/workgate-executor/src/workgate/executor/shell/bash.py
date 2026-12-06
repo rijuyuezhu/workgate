@@ -8,12 +8,15 @@ from typing import Any
 from workgate.config.executor import ExecutorConfig
 from workgate.jobs.persistence import TERMINAL_STATUSES
 from workgate.jobs.state import JobIdentityInUseError
-from workgate.schemas.result_models.jobs import JobStartOutput, JobTailOutput
-from workgate.schemas.result_models.shell import (
+from workgate.utils.serialization import to_jsonable
+from workgate_protocol.schemas.result_models.jobs import (
+    JobStartOutput,
+    JobTailOutput,
+)
+from workgate_protocol.schemas.result_models.shell import (
     RunPythonCodeOutput,
     ShellExecutionOutput,
 )
-from workgate.utils.serialization import to_jsonable
 
 from ..fs.temp_file import write_durable_python_script, write_temp_text_file
 from ..tool_session.lifecycle import session_lifecycle_lock

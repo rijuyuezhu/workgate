@@ -35,14 +35,14 @@ from workgate.control.transfers.downloads import (
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.control_client import ExecutorControlClient
 from workgate.executor.profile import ExecutorProfile
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.executor import (
     EXECUTOR_RESULT_PATH,
     ExecutorHelloRequest,
     ExecutorResult,
     OperationError,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 
 def _reset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

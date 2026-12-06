@@ -33,11 +33,12 @@ from workgate.executor.source.endpoint_migration import (
     InvalidEndpointMigrationError,
 )
 from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.endpoint_migration import (
+from workgate_protocol.protocol.endpoint_migration import (
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
     EXECUTOR_ENDPOINT_PROOF_PATH,
     ExecutorEndpointMigrationOffer,
@@ -47,17 +48,16 @@ from workgate.protocol.endpoint_migration import (
     https_origin,
     valid_proof_field,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_HELLO_PATH,
     ExecutorHelloRequest,
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_executor_id
-from workgate.protocol.pairing import PairPollSuccess
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_executor_id
+from workgate_protocol.protocol.pairing import PairPollSuccess
 
 
 def _make_profile(

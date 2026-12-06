@@ -13,17 +13,17 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from workgate.audit import audit
 from workgate.config.control import ControlConfig
 from workgate.config.role_config import use_role_config
-from workgate.errors import PublicToolValueError
 from workgate.oauth.core.context import current_oauth_claims
 from workgate.persistence import StateStore, use_state_store
-from workgate.protocol.ids import TaskId, new_task_id
-from workgate.schemas.result_models.task import (
+from workgate_protocol.errors import PublicToolValueError
+from workgate_protocol.protocol.ids import TaskId, new_task_id
+from workgate_protocol.schemas.result_models.task import (
     TaskDeleteOutput,
     TaskDocument,
     TaskOutput,
     TaskPlanStep,
 )
-from workgate.schemas.result_models.todo import (
+from workgate_protocol.schemas.result_models.todo import (
     ReadTodosOutput,
     TodoItem,
     WriteTodosOutput,

@@ -4,12 +4,12 @@ import time
 
 from workgate.audit import audit
 from workgate.config.control import ControlConfig
-from workgate.schemas.result_models.executor import (
+from workgate.version import __version__
+from workgate_protocol.schemas.result_models.executor import (
     ExecutorFleetEntry,
     ExecutorFleetOutput,
     ExecutorSessionCapacity,
 )
-from workgate.version import __version__
 
 from .executor_transport import ExecutorTransport
 from .pairing import ExecutorPairingService

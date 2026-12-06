@@ -326,7 +326,7 @@ def test_fleet_resources_isolate_failures_and_ignore_irrelevant_invalid_metrics(
 ):
     from types import SimpleNamespace
 
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     client, harness = _client(monkeypatch, tmp_path)
     second, offline, revoked = (str(new_executor_id()) for _ in range(3))

@@ -1,6 +1,6 @@
 import pytest
 
-from workgate.protocol.transfer import (
+from workgate_protocol.protocol.transfer import (
     DEFAULT_TRANSFER_CHUNK_BYTES,
     MAX_TRANSFER_CHUNK_BYTES,
     normalize_chunk_size,

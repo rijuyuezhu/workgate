@@ -10,7 +10,7 @@ from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import get_settings
 from workgate.executor.shell_service import ShellService
 from workgate.platform.windows_conpty import ConPtyRegistry, use_conpty_registry
-from workgate.protocol.ids import new_session_id
+from workgate_protocol.protocol.ids import new_session_id
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="native Windows ConPTY job backend only"

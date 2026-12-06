@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from workgate.protocol import (
+from workgate_protocol.protocol import (
     credentials,
     desktop,
     endpoint_migration,
@@ -30,7 +30,7 @@ PROTOCOL_MODULES = (
 
 
 def collect_protocol_schemas() -> dict[str, object]:
-    """Return sorted JSON Schema definitions for every Pydantic model in workgate.protocol."""
+    """Return sorted JSON Schema definitions for every Pydantic model in workgate_protocol.protocol."""
     models: dict[str, dict[str, object]] = {}
     for module in PROTOCOL_MODULES:
         module_name = module.__name__.rsplit(".", 1)[-1]

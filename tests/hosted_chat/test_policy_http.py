@@ -11,11 +11,11 @@ from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.ids import new_executor_id
 
 PREFIX = "/api/ui/chat"
 

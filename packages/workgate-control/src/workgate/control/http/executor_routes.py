@@ -7,8 +7,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from workgate.protocol.errors import ProtocolErrorCode, ProtocolErrorResponse
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import (
+    ProtocolErrorCode,
+    ProtocolErrorResponse,
+)
+from workgate_protocol.protocol.executor import (
     EXECUTOR_ENDPOINT_PROOF_PATH,
     EXECUTOR_HEARTBEAT_PATH,
     EXECUTOR_HELLO_PATH,
@@ -21,7 +24,7 @@ from workgate.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorResult,
 )
-from workgate.protocol.pairing import PairPollRequest, PairStartRequest
+from workgate_protocol.protocol.pairing import PairPollRequest, PairStartRequest
 
 from ..executor_transport import ExecutorTransport, ExecutorTransportError
 from ..pairing import ExecutorPairingError, ExecutorPairingService

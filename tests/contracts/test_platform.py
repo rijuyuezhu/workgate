@@ -15,7 +15,7 @@ from workgate.platform.terminal import (
     terminal_attachment_factory,
 )
 from workgate.platform.windows_conpty import WindowsConPtyAttach
-from workgate.protocol.terminal import TerminalBridgeUnsupportedError
+from workgate_protocol.protocol.terminal import TerminalBridgeUnsupportedError
 
 
 @pytest.mark.parametrize(

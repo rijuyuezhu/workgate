@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from workgate.app_paths import ensure_private_directory
-from workgate.errors import PathNotFoundError
+from workgate_protocol.errors import PathNotFoundError
 
 
 def resolve_default_workdir(path: Path) -> Path:

@@ -207,12 +207,12 @@ def _desktop_probe(output: Path) -> None:
 
 def _assert_headless() -> None:
     """Native no-desktop contract: GUI is unavailable and never enumerates UIA."""
-    from workgate.errors import GuiUnavailableError
     from workgate.executor.gui import gui_capability_available
     from workgate.executor.gui.windows import (
         WindowsGuiBackend,
         windows_desktop_available,
     )
+    from workgate_protocol.errors import GuiUnavailableError
 
     if windows_desktop_available():
         raise RuntimeError(

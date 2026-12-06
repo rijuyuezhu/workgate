@@ -13,7 +13,6 @@ from mcp.types import ToolAnnotations
 
 from workgate.audit import current_audit_call_id, query_audit
 from workgate.config.control import ControlConfig
-from workgate.errors import PublicToolValueError
 from workgate.oauth.core.context import (
     MissingOAuthScopeError,
     require_oauth_scopes,
@@ -24,12 +23,14 @@ from workgate.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
 )
-from workgate.schemas.input_models.session import (
+from workgate.tools.metadata import mcp_security_meta
+from workgate_protocol.errors import PublicToolValueError
+from workgate_protocol.schemas.input_models.session import (
     OptionalSessionIdArg,
     SessionIdArg,
 )
-from workgate.schemas.input_models.task import TaskIdArg
-from workgate.schemas.result_models.live_workspace import (
+from workgate_protocol.schemas.input_models.task import TaskIdArg
+from workgate_protocol.schemas.result_models.live_workspace import (
     LiveWorkspaceActivity,
     LiveWorkspaceContinuation,
     LiveWorkspaceContinuationResult,
@@ -39,9 +40,8 @@ from workgate.schemas.result_models.live_workspace import (
     LiveWorkspaceShell,
     LiveWorkspaceSnapshot,
 )
-from workgate.schemas.result_models.session import SessionEndOutput
-from workgate.schemas.result_models.task import TaskDocument
-from workgate.tools.metadata import mcp_security_meta
+from workgate_protocol.schemas.result_models.session import SessionEndOutput
+from workgate_protocol.schemas.result_models.task import TaskDocument
 
 from ..runtime import ControlRuntime
 from ..state import ControlSessionRecord

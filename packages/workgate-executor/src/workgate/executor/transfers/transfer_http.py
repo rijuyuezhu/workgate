@@ -11,8 +11,8 @@ import httpx
 from pydantic import JsonValue
 
 from workgate.config.executor import ExecutorConfig
-from workgate.protocol.executor import EXECUTOR_TRANSFER_TOKEN_HEADER
-from workgate.protocol.transfer import (
+from workgate_protocol.protocol.executor import EXECUTOR_TRANSFER_TOKEN_HEADER
+from workgate_protocol.protocol.transfer import (
     DEFAULT_HTTP_TRANSFER_CHUNK_BYTES,
     normalize_chunk_size,
 )

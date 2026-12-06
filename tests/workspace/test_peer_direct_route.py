@@ -9,12 +9,12 @@ from tests.workspace.test_session_copy import (
     _ObjectStoreStub,
 )
 
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     ExecutorResult,
     OperationError,
     TrustedOverlay,
 )
-from workgate.protocol.ids import new_command_id
+from workgate_protocol.protocol.ids import new_command_id
 
 
 def _setup_peer(

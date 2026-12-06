@@ -15,9 +15,9 @@ from workgate.config.settings import (
 )
 from workgate.oauth.core.scopes import SCOPE_SHELL_EXECUTE, SCOPE_SHELL_READ
 from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.protocol.executor import ExecutorResult
-from workgate.protocol.ids import new_command_id
-from workgate.protocol.terminal import (
+from workgate_protocol.protocol.executor import ExecutorResult
+from workgate_protocol.protocol.ids import new_command_id
+from workgate_protocol.protocol.terminal import (
     TERMINAL_BROWSER_SUBPROTOCOL,
     TERMINAL_BROWSER_TOKEN_PROTOCOL_PREFIX,
 )

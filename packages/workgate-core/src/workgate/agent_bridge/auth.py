@@ -9,7 +9,7 @@ from mcp.client.auth import AuthorizationCodeResult
 from mcp.client.auth.oauth2 import OAuthClientProvider
 from mcp.shared.auth import OAuthClientMetadata
 
-from workgate.errors import RedactedAgentMcpError
+from workgate_protocol.errors import RedactedAgentMcpError
 
 from .auth_store import AgentAuthStore, AgentOAuthTokenStorage
 from .models import (

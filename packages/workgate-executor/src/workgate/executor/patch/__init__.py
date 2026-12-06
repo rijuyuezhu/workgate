@@ -9,7 +9,7 @@ from typing import Any
 
 from workgate.config.executor import ExecutorConfig
 from workgate.platform.process import noninteractive_creationflags
-from workgate.schemas.result_models.patch import ApplyPatchOutput
+from workgate_protocol.schemas.result_models.patch import ApplyPatchOutput
 
 from ..fs.temp_file import write_temp_text_file
 from ..path import assert_text_input_size, display_path

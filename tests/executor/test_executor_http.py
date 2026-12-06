@@ -12,19 +12,19 @@ from workgate.control.http.executor_routes import executor_routes
 from workgate.control.runtime import build_control_runtime
 from workgate.control.state import ControlState, ExecutorTrustRecord
 from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.protocol.pairing import PairApprovalRequest, PairDecision
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
+from workgate_protocol.protocol.pairing import PairApprovalRequest, PairDecision
 
 
 def _transport(tmp_path: Path) -> tuple[ExecutorTransport, str, str]:

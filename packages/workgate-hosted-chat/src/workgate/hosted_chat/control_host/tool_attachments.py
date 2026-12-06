@@ -20,8 +20,8 @@ from workgate.hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )
-from workgate.protocol.ids import SessionId
-from workgate.protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES
+from workgate_protocol.protocol.ids import SessionId
+from workgate_protocol.protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES
 
 from .native_dispatch import _envelope
 

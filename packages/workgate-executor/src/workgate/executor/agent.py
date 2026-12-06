@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from workgate.config.executor import ExecutorConfig
-from workgate.schemas.result_models.agent import (
+from workgate_protocol.schemas.result_models.agent import (
     ActivateAgentSkillOutput,
     CallAgentMcpToolOutput,
     ListAgentMcpServersOutput,

@@ -8,7 +8,7 @@ from tests.support.paired import build_paired_control_harness
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp import live_workspace as live
 from workgate.control.mcp.app import build_mcp
-from workgate.schemas.result_models.task import TaskDocument
+from workgate_protocol.schemas.result_models.task import TaskDocument
 
 
 def _started_session_id(value: Any) -> str:

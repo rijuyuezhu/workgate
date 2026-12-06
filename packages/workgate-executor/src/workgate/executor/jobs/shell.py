@@ -8,7 +8,6 @@ from pydantic import TypeAdapter
 
 from workgate.audit import audit
 from workgate.config.executor import ExecutorConfig
-from workgate.errors import public_error_type
 from workgate.jobs import status as job_status
 from workgate.jobs.persistence import (
     TERMINAL_STATUSES,
@@ -60,12 +59,13 @@ from workgate.jobs.state import (
 from workgate.jobs.state import (
     utc as _utc,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.errors import public_error_type
+from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     ReservedJobAttemptRequest,
 )
-from workgate.protocol.ids import ReservedJobId
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.protocol.ids import ReservedJobId
+from workgate_protocol.schemas.result_models.jobs import (
     JobListOutput,
     JobRetryOutput,
     JobStartOutput,

@@ -7,7 +7,7 @@ import pytest
 import workgate.control.jobs as control_jobs
 from workgate.control.jobs import ControlJobService
 from workgate.jobs.managed import ManagedJobsRuntime
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobListOutput,
     JobOutput,

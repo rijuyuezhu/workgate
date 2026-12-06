@@ -1,6 +1,6 @@
 """Search and tree-view tool registry."""
 
-from workgate.schemas.input_models.search import (
+from workgate_protocol.schemas.input_models.search import (
     CaseSensitiveArg,
     GlobMaxResultsArg,
     GlobPatternArg,
@@ -15,8 +15,8 @@ from workgate.schemas.input_models.search import (
     TreeDepthArg,
     TreeMaxEntriesArg,
 )
-from workgate.schemas.input_models.session import SessionIdArg
-from workgate.schemas.result_models.search import (
+from workgate_protocol.schemas.input_models.session import SessionIdArg
+from workgate_protocol.schemas.result_models.search import (
     GlobSearchOutput,
     GrepSearchOutput,
     TreeViewOutput,

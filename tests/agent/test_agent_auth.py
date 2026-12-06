@@ -1214,7 +1214,7 @@ def test_auth_manager_redaction_failure_is_safe_and_auth_status_is_bounded():
         def auth_status(self, _name, _server):
             raise LookupError("private-value")
 
-    from workgate.errors import RedactedAgentMcpError
+    from workgate_protocol.errors import RedactedAgentMcpError
 
     with pytest.raises(
         RedactedAgentMcpError, match="credential redaction context unavailable"

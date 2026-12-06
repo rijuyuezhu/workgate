@@ -7,7 +7,7 @@ in AT-SPI's often-zero screen bounds. This module does not inject input.
 import math
 from typing import Any
 
-from workgate.errors import GuiStaleStateError, GuiUnavailableError
+from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 
 def _pair(value: Any) -> tuple[float, float]:

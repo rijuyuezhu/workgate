@@ -1,6 +1,6 @@
 """Durable semantic task MCP tool registry."""
 
-from workgate.schemas.input_models.task import (
+from workgate_protocol.schemas.input_models.task import (
     OptionalTaskIdArg,
     PlanStepsArg,
     ProgressBlockersArg,
@@ -12,7 +12,10 @@ from workgate.schemas.input_models.task import (
     TaskLabelArg,
     TaskObjectiveArg,
 )
-from workgate.schemas.result_models.task import TaskDeleteOutput, TaskOutput
+from workgate_protocol.schemas.result_models.task import (
+    TaskDeleteOutput,
+    TaskOutput,
+)
 
 from ..declarative import DeclarativeToolRegistry
 

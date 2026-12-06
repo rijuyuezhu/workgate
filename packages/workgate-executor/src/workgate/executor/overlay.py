@@ -5,7 +5,7 @@ import json
 import subprocess
 
 from workgate.platform.process import noninteractive_creationflags
-from workgate.protocol.executor import TrustedOverlay
+from workgate_protocol.protocol.executor import TrustedOverlay
 
 _STATUS_TIMEOUT_S = 2
 

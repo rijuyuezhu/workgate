@@ -3,7 +3,8 @@
 import platform
 
 from workgate.config.executor import ExecutorConfig
-from workgate.protocol.executor import (
+from workgate.version import __version__
+from workgate_protocol.protocol.executor import (
     EXECUTOR_CAPABILITY_BROWSER,
     EXECUTOR_CAPABILITY_ENDPOINT_MIGRATION,
     EXECUTOR_CAPABILITY_GUI,
@@ -16,7 +17,6 @@ from workgate.protocol.executor import (
     ShellInventorySummary,
     TrustedOverlay,
 )
-from workgate.version import __version__
 
 from .browser import browser_capability_available
 from .gui import gui_capability_available

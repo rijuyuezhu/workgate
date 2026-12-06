@@ -10,7 +10,7 @@ from workgate.config.settings import Settings
 from workgate.executor.errors import ExecutorResourceInventoryUnavailable
 from workgate.executor.shell_service import ShellService
 from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
     PersistentShellInfo,

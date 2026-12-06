@@ -24,7 +24,8 @@ from workgate.executor.search.composition import build_search_service
 from workgate.executor.services import build_runtime_services
 from workgate.executor.tool_composition import build_executor_tool_dispatcher
 from workgate.executor.tool_session.store import ToolSessionStore
-from workgate.protocol.executor import (
+from workgate.version import __version__
+from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorHeartbeatResponse,
     ExecutorHelloRequest,
@@ -32,8 +33,7 @@ from workgate.protocol.executor import (
     ExecutorResult,
     ExecutorRuntimeSummary,
 )
-from workgate.protocol.ids import new_command_id, new_session_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id, new_session_id
 
 
 def _make_store(tmp_path: Path) -> tuple[Any, ToolSessionStore, str]:

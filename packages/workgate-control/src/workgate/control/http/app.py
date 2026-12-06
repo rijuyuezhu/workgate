@@ -15,9 +15,9 @@ from workgate.config.settings import get_settings
 from workgate.oauth.core.security import validate_public_oauth_configuration
 from workgate.oauth.http.middleware import AuthMiddleware
 from workgate.persistence import build_state_store
-from workgate.protocol.executor import EXECUTOR_TRANSFER_PREFIX
 from workgate.tools.catalog import ToolCatalog
 from workgate.version import __version__
+from workgate_protocol.protocol.executor import EXECUTOR_TRANSFER_PREFIX
 
 from ...ui.http.routes import (
     initialize_ui_browser_transfer_state,

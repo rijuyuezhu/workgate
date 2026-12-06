@@ -4,7 +4,7 @@ from functools import partial
 from typing import Any
 
 from workgate.config.executor import ExecutorConfig
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     ReservedJobStartRequest,
     ReservedShellLookupRequest,
@@ -12,7 +12,9 @@ from workgate.protocol.executor import (
     ReservedShellStartRequest,
     ShellInventorySummary,
 )
-from workgate.schemas.result_models.shell import ListPersistentShellsOutput
+from workgate_protocol.schemas.result_models.shell import (
+    ListPersistentShellsOutput,
+)
 
 from .errors import ExecutorResourceInventoryUnavailable
 from .jobs import ExecutorJobService

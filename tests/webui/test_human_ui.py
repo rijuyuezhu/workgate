@@ -26,11 +26,6 @@ from workgate.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.protocol.credentials import (
-    executor_credential_verifier,
-    new_executor_credential,
-)
-from workgate.protocol.ids import new_executor_id
 from workgate.tools.catalog import ToolCatalog
 from workgate.ui.http.session import (
     has_valid_ui_csrf,
@@ -52,6 +47,11 @@ from workgate.ui.session import (
     ui_session_cookie_name,
     validate_ui_session,
 )
+from workgate_protocol.protocol.credentials import (
+    executor_credential_verifier,
+    new_executor_credential,
+)
+from workgate_protocol.protocol.ids import new_executor_id
 
 UI_SESSION_BINDING = "b" * 43
 

@@ -8,7 +8,7 @@ import signal
 import subprocess
 import threading
 
-from workgate.protocol.terminal import (
+from workgate_protocol.protocol.terminal import (
     TERMINAL_BRIDGE_BACKEND,
     TerminalBridgeNotFoundError,
 )

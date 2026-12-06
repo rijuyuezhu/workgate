@@ -401,7 +401,7 @@ async def test_native_child_scope_caps_grant_and_fences_historical_cleanup(
     from workgate.hosted_chat.subagents.durable_tasks import (
         DurableTaskRepository,
     )
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     lease, parent, child, _ = setup
     root = OwnedLoopCheckpoint(lease)
@@ -494,7 +494,7 @@ async def test_native_nested_scope_intersects_all_ancestor_acl(setup):
     from workgate.hosted_chat.subagents.durable_tasks import (
         DurableTaskRepository,
     )
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     lease, parent, child, leaf = setup
     repo = AgentRepository(lease.database)
@@ -1223,7 +1223,7 @@ async def test_detached_native_scope_keeps_parent_authority_and_child_resources(
     from workgate.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     parent_lease, parent, child, _ = setup
     root = OwnedLoopCheckpoint(parent_lease)
@@ -2231,7 +2231,7 @@ async def test_detached_team_graph_saver_and_member_activation_are_isolated(
     from workgate.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     pytest.importorskip("langgraph")
     from langchain_core.runnables import RunnableConfig
@@ -2478,7 +2478,7 @@ async def test_nested_foreground_beneath_detached_actor_keeps_authority(setup):
     from workgate.hosted_chat.subagents.detached_task_lease import (
         DetachedTaskLease,
     )
-    from workgate.protocol.ids import new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     lease, parent, child, leaf = setup
     db = lease.database

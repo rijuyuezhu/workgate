@@ -7,19 +7,19 @@ from collections.abc import Awaitable, Callable
 import httpx
 from pydantic import ValidationError
 
-from workgate.protocol.errors import ProtocolErrorCode
-from workgate.protocol.executor import (
+from workgate.version import __version__
+from workgate_protocol.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.executor import (
     EXECUTOR_PAIR_POLL_PATH,
     EXECUTOR_PAIR_START_PATH,
 )
-from workgate.protocol.pairing import (
+from workgate_protocol.protocol.pairing import (
     PairingExecutorMetadata,
     PairPollRequest,
     PairPollSuccess,
     PairStartRequest,
     PairStartResponse,
 )
-from workgate.version import __version__
 
 from .control_client import (
     ExecutorControlClient,

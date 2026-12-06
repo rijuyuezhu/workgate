@@ -4,7 +4,7 @@ from typing import Any
 
 from mcp.types import ToolAnnotations
 
-from workgate.protocol.scopes import dedupe_scopes
+from workgate_protocol.protocol.scopes import dedupe_scopes
 
 from ..config.control import ControlConfig
 

@@ -18,7 +18,7 @@ from pydantic import TypeAdapter
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import SecurityError
 
-from workgate.protocol.desktop import (
+from workgate_protocol.protocol.desktop import (
     DESKTOP_CAPTURE_INTERVAL_S,
     DESKTOP_MAX_CONTROL_BYTES,
     DESKTOP_MAX_FRAME_BYTES,
@@ -26,7 +26,7 @@ from workgate.protocol.desktop import (
     DESKTOP_MAX_WIDTH,
     EXECUTOR_DESKTOP_STREAM_ROUTE,
 )
-from workgate.schemas.input_models.gui import GuiActionsArg
+from workgate_protocol.schemas.input_models.gui import GuiActionsArg
 
 from ..profile import ExecutorProfile
 from ..tool_session.lifecycle import session_lifecycle_lock

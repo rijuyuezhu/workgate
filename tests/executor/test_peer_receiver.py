@@ -18,8 +18,8 @@ from workgate.executor.transfers.transfer import (
     transfer_begin_write,
     transfer_finish_write,
 )
-from workgate.protocol.executor import TrustedOverlay
-from workgate.protocol.ids import new_session_id
+from workgate_protocol.protocol.executor import TrustedOverlay
+from workgate_protocol.protocol.ids import new_session_id
 
 
 class _PeerArgs(TypedDict):

@@ -5,7 +5,7 @@ import ipaddress
 import re
 
 from workgate.config.executor import ExecutorConfig
-from workgate.protocol.transfer import normalize_chunk_size
+from workgate_protocol.protocol.transfer import normalize_chunk_size
 
 from ..overlay import detect_tailscale_overlay
 from ..tool_session.store import ToolSessionStore

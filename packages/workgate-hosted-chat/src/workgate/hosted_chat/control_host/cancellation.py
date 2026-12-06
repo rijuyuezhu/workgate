@@ -17,7 +17,6 @@ from workgate.control.execution_context import control_execution_context
 from workgate.control.runtime import ControlRuntime
 from workgate.control.tool_timeouts import tool_timeout_s
 from workgate.control.transfers.session_copy import SESSION_COPY_MANAGED_KIND
-from workgate.errors import PublicToolValueError
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.subagents.durable_tasks import (
@@ -31,19 +30,22 @@ from workgate.jobs.managed import (
 )
 from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.protocol.executor import (
+from workgate_protocol.errors import PublicToolValueError
+from workgate_protocol.protocol.executor import (
     JOB_CANCEL_ATTEMPT_OP,
     SHELL_LOOKUP_RESERVED_OP,
     ReservedJobAttemptRequest,
     ReservedShellLookupResult,
 )
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.schemas.result_models.jobs import (
     JobOutput,
     JobStopOutput,
     ReservedJobCancelReceipt,
 )
-from workgate.schemas.result_models.session import SessionEndOutput
-from workgate.schemas.result_models.shell import KillPersistentShellOutput
+from workgate_protocol.schemas.result_models.session import SessionEndOutput
+from workgate_protocol.schemas.result_models.shell import (
+    KillPersistentShellOutput,
+)
 
 from .native_creation import (
     NativeCreationUncertain,

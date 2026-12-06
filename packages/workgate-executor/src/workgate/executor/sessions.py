@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from workgate.config.executor import ExecutorConfig
 from workgate.jobs.state import CONFIRMED_TERMINAL_STATUSES
-from workgate.protocol.executor import SessionInventorySummary
+from workgate_protocol.protocol.executor import SessionInventorySummary
 
 from .errors import ExecutorOperationFailure
 from .fs.fs_runner import BlockingFilesystemRunner

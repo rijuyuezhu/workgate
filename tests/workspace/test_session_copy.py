@@ -25,13 +25,13 @@ from workgate.control.transfers.session_copy_store import (
     TransferPayloadCapacityError,
 )
 from workgate.persistence import FileStateStore
-from workgate.protocol.executor import ExecutorResult, OperationError
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.executor import ExecutorResult, OperationError
+from workgate_protocol.protocol.ids import (
     new_command_id,
     new_executor_id,
     new_session_id,
 )
-from workgate.schemas.result_models.jobs import JobStartOutput
+from workgate_protocol.schemas.result_models.jobs import JobStartOutput
 
 
 def _disabled_object_store(

@@ -32,7 +32,7 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
-from workgate.protocol.ids import (
+from workgate_protocol.protocol.ids import (
     new_reserved_job_id,
     new_reserved_shell_id,
     new_task_id,

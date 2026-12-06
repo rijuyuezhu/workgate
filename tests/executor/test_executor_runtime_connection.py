@@ -16,8 +16,9 @@ from workgate.executor.profile import (
     executor_run_lock,
 )
 from workgate.executor.runtime import build_executor_runtime
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.executor import (
+from workgate.version import __version__
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.executor import (
     SESSION_CHANGE_WORKDIR_OP,
     SESSION_CREATE_OP,
     ExecutorCommand,
@@ -28,8 +29,7 @@ from workgate.protocol.executor import (
     SessionInventorySummary,
     ShellInventorySummary,
 )
-from workgate.protocol.ids import new_command_id, new_executor_id
-from workgate.version import __version__
+from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
 
 class _FakeControlClient:

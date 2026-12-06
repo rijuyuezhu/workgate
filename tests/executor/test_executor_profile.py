@@ -10,8 +10,8 @@ from workgate.executor.profile import (
     executor_run_lock,
 )
 from workgate.persistence import FileStateStore
-from workgate.protocol.credentials import new_executor_credential
-from workgate.protocol.ids import new_executor_id
+from workgate_protocol.protocol.credentials import new_executor_credential
+from workgate_protocol.protocol.ids import new_executor_id
 
 
 def _store(tmp_path: Path) -> FileStateStore:

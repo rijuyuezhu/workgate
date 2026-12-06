@@ -9,12 +9,12 @@ from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.runtime import build_control_runtime
 from workgate.control.state import ControlSessionRecord, ExecutorTrustRecord
 from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.protocol.credentials import (
+from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
 )
-from workgate.protocol.executor import SESSION_CREATE_OP
-from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate_protocol.protocol.executor import SESSION_CREATE_OP
+from workgate_protocol.protocol.ids import new_executor_id, new_session_id
 
 
 def _configure(monkeypatch, tmp_path) -> None:
@@ -1378,7 +1378,7 @@ async def test_idle_policy_failed_explicit_session_create_restores_count(
     tmp_path, monkeypatch
 ):
     from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1406,7 +1406,7 @@ async def test_idle_policy_does_not_discard_uncertain_session_create(
     tmp_path, monkeypatch
 ):
     from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1478,8 +1478,11 @@ async def test_idle_policy_audit_failure_does_not_stop_following_tasks(
 async def test_idle_policy_real_failed_session_start_restores_count(
     tmp_path, monkeypatch
 ):
-    from workgate.protocol.executor import ExecutorResult, OperationError
-    from workgate.protocol.ids import new_command_id
+    from workgate_protocol.protocol.executor import (
+        ExecutorResult,
+        OperationError,
+    )
+    from workgate_protocol.protocol.ids import new_command_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1511,7 +1514,7 @@ async def test_idle_policy_failed_session_publication_keeps_safe_overcount(
     tmp_path, monkeypatch
 ):
     from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service
@@ -1545,7 +1548,7 @@ async def test_idle_policy_failed_create_after_task_deletion_cleans_session(
     tmp_path, monkeypatch
 ):
     from workgate.control.state import ControlSessionRecord
-    from workgate.protocol.ids import new_session_id
+    from workgate_protocol.protocol.ids import new_session_id
 
     _settings, harness = _harness(monkeypatch, tmp_path)
     service = harness.control.task_service

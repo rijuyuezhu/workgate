@@ -35,8 +35,8 @@ from workgate.hosted_chat.tools.native_tool_kinds import (
     SESSION_SHELL_EFFECT_TOOLS,
     SESSION_SHELL_READ_TOOLS,
 )
-from workgate.protocol.ids import ReservedShellId, SessionId
-from workgate.schemas.input_models.files import (
+from workgate_protocol.protocol.ids import ReservedShellId, SessionId
+from workgate_protocol.schemas.input_models.files import (
     EditEndLineArg,
     EditStartLineArg,
     FileContentArg,
@@ -47,9 +47,12 @@ from workgate.schemas.input_models.files import (
     RecursiveArg,
     SnapshotIdArg,
 )
-from workgate.schemas.input_models.patch import PatchCwdArg, PatchTextArg
-from workgate.schemas.input_models.session import SessionWorkdirArg
-from workgate.schemas.input_models.shell import (
+from workgate_protocol.schemas.input_models.patch import (
+    PatchCwdArg,
+    PatchTextArg,
+)
+from workgate_protocol.schemas.input_models.session import SessionWorkdirArg
+from workgate_protocol.schemas.input_models.shell import (
     EnterArg,
     InputTextArg,
     PythonCodeArg,
@@ -66,8 +69,8 @@ from workgate.schemas.input_models.shell import (
     ShellTimeoutArg,
     ToolPurposeArg,
 )
-from workgate.schemas.result_models.session import SessionStartOutput
-from workgate.schemas.result_models.shell import (
+from workgate_protocol.schemas.result_models.session import SessionStartOutput
+from workgate_protocol.schemas.result_models.shell import (
     ListPersistentShellsOutput,
     PersistentShellInfo,
     ReadPersistentShellOutput,

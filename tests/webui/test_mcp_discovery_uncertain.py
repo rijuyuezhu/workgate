@@ -12,7 +12,7 @@ from workgate.agent_bridge.auth_store import AgentAuthStore
 from workgate.agent_bridge.state import load_agent_manifest
 from workgate.config.settings import Settings
 from workgate.control.executor_transport import ExecutorTransportError
-from workgate.protocol.errors import ProtocolErrorCode
+from workgate_protocol.protocol.errors import ProtocolErrorCode
 
 BASE = "https://workgate.example"
 

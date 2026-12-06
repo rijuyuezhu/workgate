@@ -7,11 +7,11 @@ from workgate.control.http.app import build_http_app
 from workgate.control.runtime import build_control_runtime
 from workgate.oauth.core.scopes import default_scope
 from workgate.oauth.protocol.token_codec import issue_access_token
-from workgate.protocol.executor import (
+from workgate.version import __version__
+from workgate_protocol.protocol.executor import (
     ExecutorHelloRequest,
     ExecutorRuntimeSummary,
 )
-from workgate.version import __version__
 
 
 def _configure(monkeypatch, tmp_path: Path) -> None:

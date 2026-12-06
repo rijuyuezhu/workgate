@@ -37,7 +37,7 @@ from workgate.executor.shell.shell import (
     run_shell_command_timeout,
     send_persistent_shell_input_execute,
 )
-from workgate.schemas.result_models.shell import CommandResult
+from workgate_protocol.schemas.result_models.shell import CommandResult
 
 # Test-only providers preserve legacy regression injection points while the
 # production executor module remains free of ambient Settings/store globals.

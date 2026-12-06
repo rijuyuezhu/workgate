@@ -9,17 +9,17 @@ from dataclasses import dataclass, replace
 import httpx
 from pydantic import ValidationError
 
-from workgate.protocol.credentials import executor_credential_verifier
-from workgate.protocol.endpoint_migration import (
+from workgate_protocol.protocol.credentials import executor_credential_verifier
+from workgate_protocol.protocol.endpoint_migration import (
     endpoint_identity_proof,
     https_origin,
 )
-from workgate.protocol.errors import (
+from workgate_protocol.protocol.errors import (
     ProtocolError,
     ProtocolErrorCode,
     ProtocolErrorResponse,
 )
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     EXECUTOR_ENDPOINT_PROOF_PATH,
     EXECUTOR_HEARTBEAT_PATH,
     EXECUTOR_HELLO_PATH,

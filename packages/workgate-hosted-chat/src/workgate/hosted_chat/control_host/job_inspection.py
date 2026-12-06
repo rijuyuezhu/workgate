@@ -35,12 +35,12 @@ from workgate.jobs.managed import (
     managed_job_tail_execute,
 )
 from workgate.jobs.persistence import TERMINAL_STATUSES
-from workgate.protocol.executor import (
+from workgate_protocol.protocol.executor import (
     JOB_LIST_ATTEMPTS_OP,
     ReservedJobAttemptRequest,
 )
-from workgate.protocol.ids import ReservedJobId, SessionId
-from workgate.schemas.result_models.jobs import (
+from workgate_protocol.protocol.ids import ReservedJobId, SessionId
+from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,
     JobOutput,
     JobTailOutput,
