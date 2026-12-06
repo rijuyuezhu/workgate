@@ -18,27 +18,31 @@ from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
 
-import workgate.executor.browser as browser_ops
-import workgate.executor.tool_composition as tool_comp
-from workgate.executor.browser import (
-    BrowserService,
-    browser_capability_available,
-)
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.control_client import ExecutorControlClient
-from workgate.executor.hello import build_executor_hello
-from workgate.executor.profile import ExecutorProfile
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.sessions import ExecutorSessionService
-from workgate.executor.shell_service import ShellService
-from workgate.executor.tool_composition import build_executor_tool_dispatcher
-from workgate.executor.tool_session.store import UnknownAgentSessionError
+import workgate_executor.executor.browser as browser_ops
+import workgate_executor.executor.tool_composition as tool_comp
 from workgate_control.control.http.app import build_http_app
 from workgate_control.control.mcp.app import build_mcp
 from workgate_control.control.runtime import build_control_runtime
 from workgate_control.control.state import ExecutorTrustRecord
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings, clear_settings_cache
+from workgate_executor.executor.browser import (
+    BrowserService,
+    browser_capability_available,
+)
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.control_client import ExecutorControlClient
+from workgate_executor.executor.hello import build_executor_hello
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.sessions import ExecutorSessionService
+from workgate_executor.executor.shell_service import ShellService
+from workgate_executor.executor.tool_composition import (
+    build_executor_tool_dispatcher,
+)
+from workgate_executor.executor.tool_session.store import (
+    UnknownAgentSessionError,
+)
 from workgate_protocol.errors import (
     BrowserUnavailableError,
     SessionTerminationRequestedError,

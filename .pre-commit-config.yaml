@@ -31,4 +31,4 @@ repos:
         entry: bash -c 'cd ui-terminal && npm ci && npm run check'
         language: system
         pass_filenames: false
-        files: ^(ui-terminal/(src/.*\.(js|tsx|css)|scripts/.*\.mjs|package(-lock)?\.json|tsconfig\.json)|(src|packages/workgate-control/src)/workgate/ui/static/(xterm(_bundle\.js|\.css|\.LICENSE\.txt)|react_files(_bundle\.(js|css)|\.LICENSE\.txt)))$
+        files: ^(ui-terminal/(src/.*\.(js|tsx|css)|scripts/.*\.mjs|package(-lock)?\.json|tsconfig\.json)|packages/workgate-control/src/workgate_control/ui/static/(xterm(_bundle\.js|\.css|\.LICENSE\.txt)|react_files(_bundle\.(js|css)|\.LICENSE\.txt)))$

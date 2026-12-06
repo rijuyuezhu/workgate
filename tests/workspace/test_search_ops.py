@@ -6,11 +6,13 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.executor.fs.files import files_config_from_executor_config
-from workgate.executor.fs.files_service import FilesService
-from workgate.executor.search.composition import build_search_service
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.fs.files import (
+    files_config_from_executor_config,
+)
+from workgate_executor.executor.fs.files_service import FilesService
+from workgate_executor.executor.search.composition import build_search_service
 
 _SESSION_COUNTER = 0
 

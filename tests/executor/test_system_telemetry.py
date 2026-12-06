@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import workgate.executor.system_telemetry as telemetry_module
+import workgate_executor.executor.system_telemetry as telemetry_module
 
 
 @pytest.fixture(autouse=True)

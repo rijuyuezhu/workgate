@@ -4,17 +4,19 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor.connection import RuntimePolicyAction
-from workgate.executor.runtime import (
-    SourceCutoverDeferred,
-    build_executor_runtime,
-)
-from workgate.executor.service import ExecutorServiceManager
-from workgate.executor.source.runtime_update import ExecutorRuntimeUpdateStatus
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
 from workgate_core.platform import host as host_module
 from workgate_core.platform.host import HostOS
+from workgate_executor.executor.connection import RuntimePolicyAction
+from workgate_executor.executor.runtime import (
+    SourceCutoverDeferred,
+    build_executor_runtime,
+)
+from workgate_executor.executor.service import ExecutorServiceManager
+from workgate_executor.executor.source.runtime_update import (
+    ExecutorRuntimeUpdateStatus,
+)
 from workgate_protocol.protocol.executor import (
     ExecutorHelloResponse,
     ExecutorRuntimeOwnership,

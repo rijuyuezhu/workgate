@@ -162,7 +162,7 @@ def _capture_window_image(hwnd: int, destination: Path) -> None:
     command = [
         sys.executable,
         "-m",
-        "workgate.executor.gui.windows_capture",
+        "workgate_executor.executor.gui.windows_capture",
         str(hwnd),
         str(destination),
     ]

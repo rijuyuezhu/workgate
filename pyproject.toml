@@ -128,15 +128,15 @@ src = [
 ]
 
 [tool.ruff.per-file-target-version]
-"packages/workgate-executor/src/workgate/executor/gui/linux_atspi_helper.py" = "py310"
-"packages/workgate-executor/src/workgate/executor/gui/limits.py" = "py310"
+"packages/workgate-executor/src/workgate_executor/executor/gui/linux_atspi_helper.py" = "py310"
+"packages/workgate-executor/src/workgate_executor/executor/gui/limits.py" = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["workgate", "workgate_protocol", "workgate_core", "workgate_control"]
+known-first-party = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -163,7 +163,7 @@ parallel = true
 patch = ["subprocess"]
 relative_files = true
 sigterm = true
-source = ["workgate", "workgate_protocol", "workgate_core", "workgate_control"]
+source = ["workgate", "workgate_protocol", "workgate_core", "workgate_control", "workgate_executor"]
 
 [tool.coverage.paths]
 source = [
@@ -171,7 +171,7 @@ source = [
     "packages/workgate-protocol/src/workgate_protocol",
     "packages/workgate-core/src/workgate_core",
     "packages/workgate-control/src/workgate_control",
-    "packages/workgate-executor/src/workgate",
+    "packages/workgate-executor/src/workgate_executor",
     "packages/workgate-hosted-chat/src/workgate",
     "workgate",
     "*/runtime/workgate",

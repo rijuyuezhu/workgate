@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from workgate.executor.gui import windows_capture as capture
+from workgate_executor.executor.gui import windows_capture as capture
 from workgate_protocol.errors import GuiUnavailableError
 
 

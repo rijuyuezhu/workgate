@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.gui import linux_atspi_helper as helper
+from workgate_executor.executor.gui import linux_atspi_helper as helper
 
 
 def _element(
@@ -201,7 +201,7 @@ def test_snapshot_locator_allows_provider_only_semantic_click(monkeypatch):
 async def test_linux_backend_preserves_provider_identity_from_helper(
     monkeypatch,
 ):
-    from workgate.executor.gui import linux
+    from workgate_executor.executor.gui import linux
 
     async def environ():
         return {"DISPLAY": ":12", "XDG_SESSION_TYPE": "x11"}

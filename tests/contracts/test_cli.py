@@ -6,12 +6,12 @@ import pytest
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 import workgate.colocate.cli as colocate_cli
-import workgate.executor.cli as executor_cli
-import workgate.executor.jobs.cli as jobs_cli
 import workgate.main as cli
 import workgate_control.control.cli as server_cli
 import workgate_core.agent_bridge.cli as agent_cli
 import workgate_core.config.settings as settings_module
+import workgate_executor.executor.cli as executor_cli
+import workgate_executor.executor.jobs.cli as jobs_cli
 from workgate_core.agent_bridge.auth_store import AgentAuthStore
 from workgate_core.app_paths import AppPaths, app_paths
 from workgate_core.config.executor import ExecutorConfig

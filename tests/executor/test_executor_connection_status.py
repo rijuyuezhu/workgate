@@ -9,15 +9,17 @@ from types import SimpleNamespace
 import pytest
 from tests.executor.test_executor_service import _paired_manager
 
-from workgate.executor import connection_status
-from workgate.executor.cli import _print_service_status
-from workgate.executor.connection_status import ExecutorConnectionStatusStore
-from workgate.executor.service import (
+from workgate_core.persistence import FileStateStore
+from workgate_core.platform.host import HostOS
+from workgate_executor.executor import connection_status
+from workgate_executor.executor.cli import _print_service_status
+from workgate_executor.executor.connection_status import (
+    ExecutorConnectionStatusStore,
+)
+from workgate_executor.executor.service import (
     ExecutorServiceState,
     ExecutorServiceStatus,
 )
-from workgate_core.persistence import FileStateStore
-from workgate_core.platform.host import HostOS
 
 
 def _store(tmp_path: Path) -> ExecutorConnectionStatusStore:

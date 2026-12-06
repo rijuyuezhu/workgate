@@ -1,10 +1,10 @@
 import pytest
 
-import workgate.executor.shell.shell as shell
-from workgate.executor.runtime import build_executor_runtime
+import workgate_executor.executor.shell.shell as shell
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
 from workgate_core.platform.posix import tmux as tmux_helper
+from workgate_executor.executor.runtime import build_executor_runtime
 
 
 def test_detached_tmux_env_removes_enclosing_client_markers(

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.gui import linux, linux_kwin
+from workgate_executor.executor.gui import linux, linux_kwin
 from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 KDE = {
@@ -248,7 +248,7 @@ async def test_backend_native_kwin_snapshot_skips_missing_atspi(monkeypatch):
 async def test_native_kwin_capture_does_not_require_atspi_list(
     monkeypatch, tmp_path
 ):
-    from workgate.executor.gui import linux_atspi_helper
+    from workgate_executor.executor.gui import linux_atspi_helper
 
     backend = linux.LinuxGuiBackend()
     backend._env = dict(KDE)

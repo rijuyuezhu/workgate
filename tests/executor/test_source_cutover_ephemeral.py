@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.runtime import build_executor_runtime
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.runtime import build_executor_runtime
 from workgate_protocol.protocol.executor import SessionInventorySummary
 
 SESSION_ID = "sess_0000000000000000000001"
@@ -45,7 +45,7 @@ def idle_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(runtime, "_build_reconnect_hello", reconnect_inventory)
     monkeypatch.setattr(
-        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
+        "workgate_executor.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         all_shells,
     )
     return runtime

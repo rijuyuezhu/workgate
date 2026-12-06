@@ -11,8 +11,11 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-import workgate.executor.fs.files as files_ops
-from workgate.executor.fs.files import (
+import workgate_executor.executor.fs.files as files_ops
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.persistence import get_state_store, use_state_store
+from workgate_executor.executor.fs.files import (
     _delete_file_or_dir_local,
     _list_files_local,
     _read_file_local,
@@ -20,13 +23,10 @@ from workgate.executor.fs.files import (
     files_config_from_executor_config,
     parse_hashline_edit_input,
 )
-from workgate.executor.fs.files_service import FilesService
-from workgate.executor.path import resolve_path
-from workgate.executor.tool_session.bindings import SessionBinding
-from workgate.executor.tool_session.resolver import SessionResolver
-from workgate_core.config.executor import resolve_executor_config
-from workgate_core.config.settings import clear_settings_cache, get_settings
-from workgate_core.persistence import get_state_store, use_state_store
+from workgate_executor.executor.fs.files_service import FilesService
+from workgate_executor.executor.path import resolve_path
+from workgate_executor.executor.tool_session.bindings import SessionBinding
+from workgate_executor.executor.tool_session.resolver import SessionResolver
 
 _SESSION_COUNTER = 0
 
@@ -471,7 +471,9 @@ def test_read_text_handles_truncated_utf8_sequence(tmp_path, monkeypatch):
 
 
 def test_parse_read_target_supports_line_and_raw_selectors():
-    from workgate.executor.tool_session.selectors import parse_read_target
+    from workgate_executor.executor.tool_session.selectors import (
+        parse_read_target,
+    )
 
     assert parse_read_target("src/foo.py:50-80").path == "src/foo.py"
     ranged = parse_read_target("src/foo.py:50+20:raw")
@@ -503,7 +505,9 @@ def test_parse_read_target_supports_line_and_raw_selectors():
     ],
 )
 def test_parse_read_target_rejects_invalid_multi_range_selectors(target):
-    from workgate.executor.tool_session.selectors import parse_read_target
+    from workgate_executor.executor.tool_session.selectors import (
+        parse_read_target,
+    )
 
     with pytest.raises(ValueError):
         parse_read_target(target)

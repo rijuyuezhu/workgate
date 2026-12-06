@@ -6,22 +6,24 @@ from typing import cast
 import httpx
 import pytest
 
-from workgate.executor import control_client as control_client_module
-from workgate.executor.connection import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
+from workgate_executor.executor import control_client as control_client_module
+from workgate_executor.executor.connection import (
     ExecutorConnection,
     RuntimePolicyAction,
     executor_retry_delay,
 )
-from workgate.executor.control_client import (
+from workgate_executor.executor.control_client import (
     ExecutorControlClient,
     ExecutorControlError,
 )
-from workgate.executor.errors import ExecutorResourceInventoryUnavailable
-from workgate.executor.profile import ExecutorProfile
-from workgate.executor.runtime import build_executor_runtime
-from workgate_core.config.executor import resolve_executor_config
-from workgate_core.config.settings import Settings
-from workgate_core.version import __version__
+from workgate_executor.executor.errors import (
+    ExecutorResourceInventoryUnavailable,
+)
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_executor.executor.runtime import build_executor_runtime
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
 from workgate_protocol.protocol.executor import (
@@ -1132,7 +1134,7 @@ def test_reconnect_backoff_is_exponential_jittered_and_bounded() -> None:
 async def test_windows_gui_capability_changes_rehello_on_heartbeat(
     monkeypatch,
 ) -> None:
-    import workgate.executor.connection as connection_module
+    import workgate_executor.executor.connection as connection_module
 
     available = False
     monkeypatch.setattr(
@@ -1417,7 +1419,9 @@ def test_connection_logging_deduplicates_heartbeats_and_redacts_raw_errors(
         status_callback=lambda phase, reason: observed.append((phase, reason)),
     )
 
-    with caplog.at_level(logging.INFO, logger="workgate.executor.connection"):
+    with caplog.at_level(
+        logging.INFO, logger="workgate_executor.executor.connection"
+    ):
         connection._report_status("reconnecting")
         connection._report_status("reconnecting", "TimeoutError")
         connection._report_status("reconnecting", "ConnectionResetError")
@@ -1444,7 +1448,9 @@ def test_connection_logging_deduplicates_heartbeats_and_redacts_raw_errors(
     # Durable status callbacks still run on every heartbeat.
     assert len(observed) == 12
 
-    with caplog.at_level(logging.INFO, logger="workgate.executor.connection"):
+    with caplog.at_level(
+        logging.INFO, logger="workgate_executor.executor.connection"
+    ):
         connection._report_status(
             "reconnecting", "secret\nAuthorization: bearer hidden"
         )
@@ -1474,7 +1480,9 @@ async def test_reconnect_warning_identifies_safe_request_status_and_code(
         max_concurrent_commands=1,
         sleep=lambda _delay: asyncio.sleep(0),
     )
-    with caplog.at_level(logging.INFO, logger="workgate.executor.connection"):
+    with caplog.at_level(
+        logging.INFO, logger="workgate_executor.executor.connection"
+    ):
         connection.start()
         try:
             await asyncio.wait_for(client.recovered.wait(), timeout=2)
@@ -1501,7 +1509,7 @@ def test_reconnect_warning_includes_only_allowlisted_transport_type(
         max_concurrent_commands=1,
     )
     with caplog.at_level(
-        logging.WARNING, logger="workgate.executor.connection"
+        logging.WARNING, logger="workgate_executor.executor.connection"
     ):
         connection._report_status(
             "reconnecting",
@@ -1523,7 +1531,7 @@ def test_reconnect_warning_includes_only_allowlisted_transport_type(
     assert "private" not in caplog.text
 
     with caplog.at_level(
-        logging.WARNING, logger="workgate.executor.connection"
+        logging.WARNING, logger="workgate_executor.executor.connection"
     ):
         connection._report_status("connected")
         connection._report_status(
@@ -1548,7 +1556,7 @@ def test_reconnect_warning_rejects_untrusted_request_kind(
         max_concurrent_commands=1,
     )
     with caplog.at_level(
-        logging.WARNING, logger="workgate.executor.connection"
+        logging.WARNING, logger="workgate_executor.executor.connection"
     ):
         connection._report_status(
             "reconnecting",
@@ -1568,7 +1576,7 @@ def test_reconnect_warning_rejects_untrusted_request_kind(
 def test_connection_logging_failure_does_not_block_status_callback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from workgate.executor import connection as connection_module
+    from workgate_executor.executor import connection as connection_module
 
     observed: list[tuple[str, str | None]] = []
 

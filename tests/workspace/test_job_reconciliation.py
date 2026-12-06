@@ -2,13 +2,13 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.executor.jobs import lifecycle as job_lifecycle
 from workgate_core.jobs.reconciliation import (
     JobObservation,
     JobTransition,
     reconcile_job,
 )
 from workgate_core.jobs.state import JobStatusPayload, job_attempt_state
+from workgate_executor.executor.jobs import lifecycle as job_lifecycle
 
 
 def _status_payload(

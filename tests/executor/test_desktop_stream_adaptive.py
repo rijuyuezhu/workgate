@@ -4,7 +4,7 @@ import io
 
 from PIL import Image
 
-from workgate.executor.gui.stream import (
+from workgate_executor.executor.gui.stream import (
     FRAME_PROFILES,
     AdaptivePacer,
     compress_desktop_frame,

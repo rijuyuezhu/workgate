@@ -13,7 +13,7 @@ def main() -> None:
     runtime_root = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(runtime_root))
     try:
-        from workgate.executor.jobs.runner import main as runner_main
+        from workgate_executor.executor.jobs.runner import main as runner_main
 
         runner_main()
     except Exception as exc:

@@ -8,9 +8,6 @@ import time
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.executor import shell_service
-from workgate.executor.jobs import shell as job_shell
-from workgate.executor.shell import shell as shell_ops
 from workgate.hosted_chat.control_host.cancellation import (
     sweep_native_cancellations,
 )
@@ -34,6 +31,9 @@ from workgate_control.oauth.core.context import (
 )
 from workgate_core.audit import query_audit
 from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor import shell_service
+from workgate_executor.executor.jobs import shell as job_shell
+from workgate_executor.executor.shell import shell as shell_ops
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import (
     JOB_LOOKUP_ATTEMPT_OP,

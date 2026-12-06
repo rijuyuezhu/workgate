@@ -178,7 +178,7 @@ def schedule_macos_source_cutover(
         checkout.parent.parent / "source-cutover"
     )
     plist = directory / (version + ".plist")
-    label = "com.workgate.executor.source-cutover." + version
+    label = "com.workgate_executor.executor.source-cutover." + version
     payload = {
         "Label": label,
         "ProgramArguments": [

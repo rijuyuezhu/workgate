@@ -9,21 +9,26 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor import service
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.executor.service import (
-    ExecutorServiceManager,
-    ExecutorServiceState,
-    ExecutorServiceStatus,
-)
-from workgate.executor.source import runtime_update
-from workgate.executor.source.runtime_update import ExecutorRuntimeStateStore
 from workgate_core.config.executor import (
     ExecutorConfig,
     resolve_executor_config,
 )
 from workgate_core.config.settings import Settings, load_settings
 from workgate_core.utils.systemd import systemd_quote
+from workgate_executor.executor import service
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_executor.executor.service import (
+    ExecutorServiceManager,
+    ExecutorServiceState,
+    ExecutorServiceStatus,
+)
+from workgate_executor.executor.source import runtime_update
+from workgate_executor.executor.source.runtime_update import (
+    ExecutorRuntimeStateStore,
+)
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.executor import ExecutorRuntimeOwnership
 from workgate_protocol.protocol.ids import new_executor_id
@@ -836,7 +841,7 @@ def test_launchd_definition_uses_private_local_paths_without_credentials(
     payload = plistlib.loads(manager.launchd_plist_path.read_bytes())
 
     assert status.state == ExecutorServiceState.RUNNING
-    assert payload["Label"] == "com.workgate.executor"
+    assert payload["Label"] == "com.workgate_executor.executor"
     assert payload["RunAtLoad"] is True
     assert payload["KeepAlive"] is True
     assert payload["ProgramArguments"] == manager._runtime_command()

@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import workgate.executor.hello as hello_module
-import workgate.executor.overlay as overlay_module
-from workgate.executor.hello import build_executor_hello
-from workgate.executor.overlay import detect_tailscale_overlay
+import workgate_executor.executor.hello as hello_module
+import workgate_executor.executor.overlay as overlay_module
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.hello import build_executor_hello
+from workgate_executor.executor.overlay import detect_tailscale_overlay
 from workgate_protocol.protocol.executor import TrustedOverlay
 
 

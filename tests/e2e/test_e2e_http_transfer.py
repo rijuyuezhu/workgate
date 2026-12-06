@@ -13,7 +13,7 @@ from tests.e2e.helpers import (
     streamable_http_tool_client,
 )
 
-from workgate.executor.overlay import detect_tailscale_overlay
+from workgate_executor.executor.overlay import detect_tailscale_overlay
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 

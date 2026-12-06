@@ -11,9 +11,6 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.control_client import ExecutorControlClient
-from workgate.executor.profile import ExecutorProfile
 from workgate_control.control.http.downloads import (
     _token_fingerprint,
     download_routes,
@@ -38,6 +35,9 @@ from workgate_core.config.settings import (
     clear_settings_cache,
     get_settings,
 )
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.control_client import ExecutorControlClient
+from workgate_executor.executor.profile import ExecutorProfile
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.executor import (
     EXECUTOR_RESULT_PATH,

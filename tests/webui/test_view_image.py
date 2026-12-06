@@ -9,8 +9,7 @@ from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
 
-import workgate.executor.image as image_ops
-from workgate.executor.tool_session.store import ToolSessionStore
+import workgate_executor.executor.image as image_ops
 from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.executor import (
     ExecutorConfig,
@@ -22,6 +21,7 @@ from workgate_core.config.settings import (
     get_settings,
 )
 from workgate_core.utils.image_types import detect_image_type
+from workgate_executor.executor.tool_session.store import ToolSessionStore
 
 PNG_BYTES = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lP7LAAAAAElFTkSuQmCC"

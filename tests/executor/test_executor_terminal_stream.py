@@ -8,8 +8,8 @@ from websockets.datastructures import Headers
 from websockets.exceptions import InvalidStatus, SecurityError
 from websockets.http11 import Response
 
-from workgate.executor.profile import ExecutorProfile
-from workgate.executor.terminal import stream as stream_module
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_executor.executor.terminal import stream as stream_module
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.ids import new_executor_id
 

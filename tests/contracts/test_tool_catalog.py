@@ -98,9 +98,11 @@ async def test_executor_transfer_operations_are_not_public_tools(
     """Internal executor operations stay callable only through its dispatcher."""
     from fastapi.testclient import TestClient
 
-    from workgate.executor.dispatch import EXECUTOR_INTERNAL_OPERATION_NAMES
     from workgate_control.control.http.app import build_http_app
     from workgate_core.config.settings import clear_settings_cache
+    from workgate_executor.executor.dispatch import (
+        EXECUTOR_INTERNAL_OPERATION_NAMES,
+    )
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")

@@ -12,8 +12,6 @@ from tests.support.paired import build_paired_control_harness
 from tests.support.sessions import build_tool_session_store
 
 import workgate_core.agent_bridge.mcp as agent_mcp_module
-from workgate.executor.agent import ExecutorAgentBridgeService
-from workgate.executor.tool_session.store import UnknownAgentSessionError
 from workgate_control.control.agent_bridge import ControlAgentBridgeService
 from workgate_core.config.control import resolve_control_config
 from workgate_core.config.executor import (
@@ -21,6 +19,10 @@ from workgate_core.config.executor import (
     resolve_executor_config,
 )
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.agent import ExecutorAgentBridgeService
+from workgate_executor.executor.tool_session.store import (
+    UnknownAgentSessionError,
+)
 
 _SERVER_SOURCE = """import os
 import uuid

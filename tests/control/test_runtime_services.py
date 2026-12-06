@@ -1,7 +1,5 @@
 import pytest
 
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.services import build_runtime_services
 from workgate_control.control.runtime import build_control_runtime
 from workgate_control.control.transfers.session_copy import (
     SESSION_COPY_MANAGED_KIND,
@@ -23,6 +21,8 @@ from workgate_core.persistence import (
     get_state_store,
     use_state_store,
 )
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.services import build_runtime_services
 
 
 def _outer_services(tmp_path):

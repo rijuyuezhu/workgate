@@ -2,8 +2,10 @@
 
 from pathlib import Path
 
-from workgate.executor.tool_session.retention import JobProtectionReader
 from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.tool_session.retention import (
+    JobProtectionReader,
+)
 
 
 def _reader(tmp_path: Path) -> tuple[FileStateStore, JobProtectionReader]:

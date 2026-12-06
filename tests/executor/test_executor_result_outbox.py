@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from tests.executor.test_executor_connection import _hello, _policy
 
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.control_client import ExecutorControlError
-from workgate.executor.profile import ExecutorProfile
-from workgate.executor.result_outbox import (
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.control_client import ExecutorControlError
+from workgate_executor.executor.profile import ExecutorProfile
+from workgate_executor.executor.result_outbox import (
     ExecutorResultOutbox,
     ResultOutboxFullError,
 )
@@ -56,7 +56,7 @@ def test_private_persisted_results_and_profile_isolation(tmp_path: Path):
 
 
 def test_bounded_outbox_never_overwrites_existing_result(tmp_path, monkeypatch):
-    from workgate.executor import result_outbox
+    from workgate_executor.executor import result_outbox
 
     profile = _profile()
     store = ExecutorResultOutbox(tmp_path, profile)
@@ -211,7 +211,7 @@ async def test_terminal_unknown_command_discards_stale_replayed_result(
 async def test_disk_capacity_failure_keeps_direct_result_submission(
     tmp_path, monkeypatch
 ):
-    from workgate.executor import result_outbox
+    from workgate_executor.executor import result_outbox
 
     store = ExecutorResultOutbox(tmp_path, _profile())
     monkeypatch.setattr(result_outbox, "_MAX_RESULTS", 0)
@@ -372,7 +372,7 @@ async def test_config_apply_keeps_ack_before_restart_path(tmp_path):
 def test_quarantined_corrupt_results_remain_inside_total_storage_budget(
     tmp_path, monkeypatch
 ):
-    from workgate.executor import result_outbox
+    from workgate_executor.executor import result_outbox
 
     store = ExecutorResultOutbox(tmp_path, _profile())
     monkeypatch.setattr(result_outbox, "_MAX_RESULTS", 1)

@@ -31,11 +31,11 @@ from tests.e2e.helpers import (  # noqa: E402
     write_yaml_config,
 )
 
-from workgate.executor.connection_status import (  # noqa: E402
-    ExecutorConnectionStatusStore,
-)
 from workgate_core.persistence import FileStateStore  # noqa: E402
 from workgate_core.platform.windows_task import WindowsUserTask  # noqa: E402
+from workgate_executor.executor.connection_status import (  # noqa: E402
+    ExecutorConnectionStatusStore,
+)
 
 
 def _powershell(argv: list[str]) -> subprocess.CompletedProcess[str]:

@@ -7,9 +7,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from workgate.executor.service import ExecutorServiceManager
-from workgate.executor.source import source_stage
 from workgate_core.version import __version__
+from workgate_executor.executor.service import ExecutorServiceManager
+from workgate_executor.executor.source import source_stage
 
 SHA = "a" * 40
 ANNOTATED = "b" * 40

@@ -6,13 +6,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.errors import ExecutorResourceInventoryUnavailable
-from workgate.executor.runtime import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.errors import (
+    ExecutorResourceInventoryUnavailable,
+)
+from workgate_executor.executor.runtime import (
     SourceCutoverDeferred,
     build_executor_runtime,
 )
-from workgate_core.config.executor import resolve_executor_config
-from workgate_core.config.settings import Settings
 from workgate_protocol.protocol.executor import (
     JobInventorySummary,
     SessionInventorySummary,
@@ -48,7 +50,7 @@ def idle_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         return set()
 
     monkeypatch.setattr(
-        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
+        "workgate_executor.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         all_shells,
     )
     return runtime, connection, inventory
@@ -185,7 +187,7 @@ async def test_sessionless_shell_or_uncertain_shell_inventory_blocks(
         return {"unowned-ui-shell"} if active else None
 
     monkeypatch.setattr(
-        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
+        "workgate_executor.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         all_shells,
     )
     with pytest.raises(
@@ -252,7 +254,8 @@ async def test_readiness_reuses_the_authoritative_reconnect_inventory(
     )
     monkeypatch.setattr(runtime, "_started", True)
     monkeypatch.setattr(
-        "workgate.executor.overlay.detect_tailscale_overlay", lambda: None
+        "workgate_executor.executor.overlay.detect_tailscale_overlay",
+        lambda: None,
     )
     session = SessionInventorySummary(
         session_id=SESSION, workdir=str(workspace)
@@ -280,7 +283,9 @@ async def test_durable_lost_job_full_cutover_inventory_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, confirmed: bool
 ) -> None:
     """Real private jobs.json -> Hello projection -> native cutover guard."""
-    from workgate.executor.jobs.shell import shell_job_inventory_snapshot
+    from workgate_executor.executor.jobs.shell import (
+        shell_job_inventory_snapshot,
+    )
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -318,7 +323,8 @@ async def test_durable_lost_job_full_cutover_inventory_path(
     )
     monkeypatch.setattr(runtime, "_started", True)
     monkeypatch.setattr(
-        "workgate.executor.overlay.detect_tailscale_overlay", lambda: None
+        "workgate_executor.executor.overlay.detect_tailscale_overlay",
+        lambda: None,
     )
 
     async def inventory(session_ids: frozenset[str]):
@@ -330,7 +336,7 @@ async def test_durable_lost_job_full_cutover_inventory_path(
 
     monkeypatch.setattr(runtime.shell, "reconnect_inventory", inventory)
     monkeypatch.setattr(
-        "workgate.executor.shell.shell.authoritative_persistent_shell_ids_execute",
+        "workgate_executor.executor.shell.shell.authoritative_persistent_shell_ids_execute",
         absent,
     )
     hello = await runtime._build_reconnect_hello()

@@ -5,10 +5,10 @@ import hashlib
 
 import pytest
 
-import workgate.executor.transfers.peer_receiver as peer_module
-from workgate.executor.runtime import build_executor_runtime
+import workgate_executor.executor.transfers.peer_receiver as peer_module
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.runtime import build_executor_runtime
 from workgate_protocol.protocol.executor import (
     SESSION_CHANGE_WORKDIR_OP,
     SESSION_CREATE_OP,

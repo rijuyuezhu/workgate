@@ -11,8 +11,9 @@ from typing import Any, cast
 
 import pytest
 
-import workgate.executor.terminal.bridge as bridge_module
-from workgate.executor.terminal.bridge import (
+import workgate_executor.executor.terminal.bridge as bridge_module
+from workgate_core.platform.posix import terminal as posix_terminal
+from workgate_executor.executor.terminal.bridge import (
     TerminalBridgeBusyError,
     TerminalBridgeNotFoundError,
     close_terminal_bridge_execute,
@@ -21,11 +22,10 @@ from workgate.executor.terminal.bridge import (
     resize_terminal_bridge_execute,
     write_terminal_bridge_execute,
 )
-from workgate.executor.terminal.runtime import (
+from workgate_executor.executor.terminal.runtime import (
     build_terminal_runtime,
     use_terminal_runtime,
 )
-from workgate_core.platform.posix import terminal as posix_terminal
 from workgate_protocol.protocol.terminal import TERMINAL_BRIDGE_BACKEND
 
 

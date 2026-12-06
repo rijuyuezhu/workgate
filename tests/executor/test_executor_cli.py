@@ -4,13 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor import cli as executor_cli
-from workgate.executor.control_client import (
-    ExecutorControlClient,
-    ExecutorControlError,
-)
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.executor.service import ExecutorServiceState
 from workgate.main import _build_parser
 from workgate_core.app_paths import app_paths
 from workgate_core.config.executor import (
@@ -19,6 +12,16 @@ from workgate_core.config.executor import (
 )
 from workgate_core.config.settings import LoadedConfigFile, Settings
 from workgate_core.persistence import FileStateStore
+from workgate_executor.executor import cli as executor_cli
+from workgate_executor.executor.control_client import (
+    ExecutorControlClient,
+    ExecutorControlError,
+)
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_executor.executor.service import ExecutorServiceState
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.errors import ProtocolError, ProtocolErrorCode
 from workgate_protocol.protocol.ids import (

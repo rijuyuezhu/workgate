@@ -209,12 +209,14 @@ def test_move_between_two_executor_hosts(tmp_path):
 
     from pydantic import JsonValue, TypeAdapter
 
-    from workgate.executor.connection import operation_error_from_exception
-    from workgate.executor.runtime import build_executor_runtime
     from workgate_control.control.state import ExecutorTrustRecord
     from workgate_core.config.executor import resolve_executor_config
     from workgate_core.persistence import use_state_store
     from workgate_core.utils.serialization import to_jsonable
+    from workgate_executor.executor.connection import (
+        operation_error_from_exception,
+    )
+    from workgate_executor.executor.runtime import build_executor_runtime
     from workgate_protocol.protocol.credentials import (
         executor_credential_verifier,
         new_executor_credential,

@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from workgate.executor.transfers import peer_probe
+from workgate_executor.executor.transfers import peer_probe
 from workgate_protocol.protocol.executor import TrustedOverlay
 
 

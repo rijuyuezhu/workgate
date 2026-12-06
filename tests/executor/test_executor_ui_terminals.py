@@ -2,8 +2,8 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.executor.shell_service import ShellService
-from workgate.executor.ui_terminals import UiTerminalsService
+from workgate_executor.executor.shell_service import ShellService
+from workgate_executor.executor.ui_terminals import UiTerminalsService
 
 
 class _FakeShell:

@@ -4,12 +4,14 @@ from typing import Any, cast
 
 import pytest
 
-import workgate.executor.shell_service as shell_service_module
-from workgate.executor.errors import ExecutorResourceInventoryUnavailable
-from workgate.executor.shell_service import ShellService
-from workgate.executor.tool_session.store import ToolSessionStore
+import workgate_executor.executor.shell_service as shell_service_module
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.errors import (
+    ExecutorResourceInventoryUnavailable,
+)
+from workgate_executor.executor.shell_service import ShellService
+from workgate_executor.executor.tool_session.store import ToolSessionStore
 from workgate_protocol.schemas.result_models.shell import (
     KillPersistentShellOutput,
     ListPersistentShellsOutput,
@@ -597,9 +599,9 @@ async def test_reconnect_handles_lost_jobs_with_durable_absence_proof(
     confirmed_absence: bool,
     reconcile_expected: bool,
 ) -> None:
-    from workgate.executor import jobs as job_service_module
     from workgate_core.platform import windows_conpty
     from workgate_core.platform.host import HostOS
+    from workgate_executor.executor import jobs as job_service_module
 
     service, _store = _service(tmp_path)
     monkeypatch.setattr(
@@ -667,7 +669,7 @@ async def test_lost_job_cutover_evidence_requires_durable_confirmed_absence(
 ) -> None:
     from contextlib import contextmanager
 
-    from workgate.executor.jobs import shell as jobs_shell
+    from workgate_executor.executor.jobs import shell as jobs_shell
 
     sid = "sess_0000000000000000000001"
     row = {
@@ -695,8 +697,8 @@ async def test_lost_job_cutover_evidence_requires_durable_confirmed_absence(
     assert jobs[0].status == status
     assert jobs[0]._shell_absence_confirmed is expected
 
-    from workgate.executor import jobs as job_service_module
     from workgate_core.platform.host import HostOS
+    from workgate_executor.executor import jobs as job_service_module
 
     service, _store = _service(tmp_path)
     reconcile_calls = []

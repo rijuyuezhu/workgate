@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor.jobs import runner as job_runner
-from workgate.executor.jobs import runner_bootstrap
 from workgate_core.jobs import persistence, status
+from workgate_executor.executor.jobs import runner as job_runner
+from workgate_executor.executor.jobs import runner_bootstrap
 
 
 @pytest.mark.parametrize(

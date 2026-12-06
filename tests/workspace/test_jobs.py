@@ -13,10 +13,6 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-from workgate.executor.jobs import ExecutorJobService, runner_bootstrap
-from workgate.executor.jobs import lifecycle as job_lifecycle
-from workgate.executor.jobs import runner as job_runner
-from workgate.executor.jobs import shell as job_shell
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_core.jobs import managed as job_managed
@@ -26,6 +22,10 @@ from workgate_core.jobs import state as job_state
 from workgate_core.jobs import status as job_status
 from workgate_core.persistence import get_state_store, use_state_store
 from workgate_core.platform.shell import default_shell
+from workgate_executor.executor.jobs import ExecutorJobService, runner_bootstrap
+from workgate_executor.executor.jobs import lifecycle as job_lifecycle
+from workgate_executor.executor.jobs import runner as job_runner
+from workgate_executor.executor.jobs import shell as job_shell
 from workgate_protocol.protocol.ids import new_session_id
 from workgate_protocol.schemas.result_models.jobs import (
     JobInfo,

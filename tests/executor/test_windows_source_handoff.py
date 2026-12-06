@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor.service import (
-    ExecutorServiceManager,
-    UnsupportedExecutorServiceError,
-)
-from workgate.executor.source import source_handoff
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
 from workgate_core.platform.host import HostOS
 from workgate_core.platform.windows_task import _literal
 from workgate_core.supervisor import PARENT_FD_ENV
+from workgate_executor.executor.service import (
+    ExecutorServiceManager,
+    UnsupportedExecutorServiceError,
+)
+from workgate_executor.executor.source import source_handoff
 
 VERSION = "5.0.0a77"
 

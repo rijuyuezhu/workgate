@@ -9,9 +9,9 @@ from tests.support.paired import (
     build_paired_http_app,
 )
 
-import workgate.executor.tool_composition as executor_composition
 import workgate_control.ui.dashboard as dashboard_module
 import workgate_control.ui.http.dashboard as ui_dashboard_module
+import workgate_executor.executor.tool_composition as executor_composition
 from workgate_control.oauth.core.scopes import SCOPE_SHELL_READ
 from workgate_control.oauth.protocol.token_codec import issue_access_token
 from workgate_core.config.settings import clear_settings_cache, get_settings

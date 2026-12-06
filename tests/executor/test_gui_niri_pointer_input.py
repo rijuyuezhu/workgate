@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.gui import linux
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.gui import linux
 from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 ENV = {

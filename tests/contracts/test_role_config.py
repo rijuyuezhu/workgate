@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor.runtime import build_executor_runtime
 from workgate_control.control.runtime import build_control_runtime
 from workgate_core.config.control import (
     get_control_config,
@@ -14,6 +13,7 @@ from workgate_core.config.executor import (
 )
 from workgate_core.config.role_config import use_role_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.runtime import build_executor_runtime
 
 
 def test_role_configs_expose_only_their_authority(tmp_path: Path) -> None:

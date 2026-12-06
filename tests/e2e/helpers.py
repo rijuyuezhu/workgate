@@ -19,10 +19,13 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
 
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
 from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.persistence import FileStateStore
 from workgate_core.tools.mcp_text import has_explicit_tool_text
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,

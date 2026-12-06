@@ -6,16 +6,16 @@ from typing import Any, cast
 import pytest
 from tests.support.sessions import build_tool_session_store
 
-from workgate.executor.errors import ExecutorOperationFailure
-from workgate.executor.runtime import build_executor_runtime
-from workgate.executor.sessions import ExecutorSessionService
-from workgate.executor.shell_service import ShellService
-from workgate.executor.tool_session.store import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_executor.executor.errors import ExecutorOperationFailure
+from workgate_executor.executor.runtime import build_executor_runtime
+from workgate_executor.executor.sessions import ExecutorSessionService
+from workgate_executor.executor.shell_service import ShellService
+from workgate_executor.executor.tool_session.store import (
     ToolSessionStore,
     UnknownAgentSessionError,
 )
-from workgate_core.config.executor import resolve_executor_config
-from workgate_core.config.settings import Settings
 
 
 def _real_service(tmp_path: Path) -> ExecutorSessionService:

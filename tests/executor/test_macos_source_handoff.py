@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor.service import ExecutorServiceManager
-from workgate.executor.source import source_handoff
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
 from workgate_core.platform.host import HostOS
+from workgate_executor.executor.service import ExecutorServiceManager
+from workgate_executor.executor.source import source_handoff
 
 VERSION = "5.0.0a77"
 
@@ -61,7 +61,7 @@ def test_one_shot_launchd_agent_never_restarts(
     plist = directory / (VERSION + ".plist")
     payload = plistlib.loads(plist.read_bytes())
     assert payload == {
-        "Label": "com.workgate.executor.source-cutover." + VERSION,
+        "Label": "com.workgate_executor.executor.source-cutover." + VERSION,
         "ProgramArguments": [
             str(checkout / ".venv/bin/python"),
             str(checkout / "deploy/source/switch_macos.py"),

@@ -293,7 +293,7 @@ def test_windows_native_control_service_conflict_is_fail_closed(
 @pytest.mark.skipif(os.name == "nt", reason="Linux systemd unit paths")
 def test_linux_stopped_executor_service_conflict(tmp_path, monkeypatch):
     from workgate.colocate import service as colocate_service
-    from workgate.executor import service as executor_service
+    from workgate_executor.executor import service as executor_service
 
     monkeypatch.setattr(first_run.sys, "platform", "linux")
     monkeypatch.setattr(first_run, "_control_service_installed", lambda: False)
@@ -401,7 +401,7 @@ def test_linux_clean_native_service_preflight_allows_setup(
     tmp_path, monkeypatch
 ):
     from workgate.colocate import service as colocate_service
-    from workgate.executor import service as executor_service
+    from workgate_executor.executor import service as executor_service
 
     monkeypatch.setattr(first_run.sys, "platform", "linux")
     monkeypatch.setattr(first_run, "_control_service_installed", lambda: False)

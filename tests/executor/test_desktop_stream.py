@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 from tests.executor.test_gui_service import service
 
-from workgate.executor.gui.stream import (
+from workgate_executor.executor.gui.stream import (
     ExecutorDesktopStream,
     compress_desktop_frame,
 )
@@ -162,11 +162,13 @@ async def test_desktop_stream_real_loopback_websockets(tmp_path, monkeypatch):
     from websockets.asyncio.client import connect
     from websockets.typing import Subprotocol
 
-    from workgate.executor.gui.stream import connect_executor_desktop_stream
     from workgate_control.control.http.stream_routes import (
         desktop_stream_routes,
     )
     from workgate_control.control.streams import ControlStreamHub
+    from workgate_executor.executor.gui.stream import (
+        connect_executor_desktop_stream,
+    )
     from workgate_protocol.protocol.desktop import (
         DESKTOP_BROWSER_SUBPROTOCOL,
         DESKTOP_BROWSER_TOKEN_PREFIX,
@@ -359,7 +361,7 @@ async def test_desktop_refresh_respects_capture_rate_on_wayland(
     """Explicit refresh and immediate ACK cannot bypass the capture-rate cap."""
     import time
 
-    import workgate.executor.gui.stream as desktop
+    import workgate_executor.executor.gui.stream as desktop
 
     gui, _, _, session_id, _ = service(tmp_path)
     monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
@@ -544,7 +546,7 @@ async def test_desktop_frame_rejects_invalid_native_observation(
 def test_desktop_frame_rejects_unbounded_source_and_incompressible_frame(
     monkeypatch,
 ):
-    import workgate.executor.gui.stream as desktop
+    import workgate_executor.executor.gui.stream as desktop
 
     source = io.BytesIO()
     Image.new("RGB", (16_385, 1), "white").save(source, format="PNG")
@@ -571,7 +573,7 @@ async def test_desktop_executor_handshake_closes_on_invalid_control_ack(
 ):
     from types import SimpleNamespace
 
-    import workgate.executor.gui.stream as desktop
+    import workgate_executor.executor.gui.stream as desktop
 
     ws = _LocalWebSocket()
     await ws.incoming.put(cast(str, failure))
@@ -611,7 +613,9 @@ async def test_desktop_executor_connector_rejects_invalid_identity(
 ):
     from types import SimpleNamespace
 
-    from workgate.executor.gui.stream import connect_executor_desktop_stream
+    from workgate_executor.executor.gui.stream import (
+        connect_executor_desktop_stream,
+    )
 
     profile = cast(
         Any,

@@ -12,10 +12,13 @@ import pytest
 from tests.executor.test_executor_service import _paired_manager
 
 from workgate.colocate import service as colocate_service
-from workgate.executor import service as executor_service
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
 from workgate_core.persistence import FileStateStore
 from workgate_core.platform.windows_task import WindowsUserTask, _literal
+from workgate_executor.executor import service as executor_service
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.ids import new_executor_id
 
@@ -144,7 +147,7 @@ def test_windows_executor_install_uninstall_retains_profile(
     assert manager.uninstall().state.value == "not-installed"
     assert not manager.config_path.exists()
     assert manager.state_store is not None
-    from workgate.executor.profile import ExecutorProfileStore
+    from workgate_executor.executor.profile import ExecutorProfileStore
 
     assert ExecutorProfileStore(manager.state_store).load() == profile
 

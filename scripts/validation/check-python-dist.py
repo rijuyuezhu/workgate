@@ -68,7 +68,7 @@ def main() -> int:
                 )
             if (
                 name == "workgate_control"
-                and "workgate/ui/static/xterm_bundle.js" not in names
+                and "workgate_control/ui/static/xterm_bundle.js" not in names
             ):
                 raise SystemExit(
                     "workgate-control wheel must include browser terminal assets"

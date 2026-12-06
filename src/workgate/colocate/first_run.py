@@ -124,11 +124,11 @@ def _connect(args: argparse.Namespace, url: str) -> None:
 
 def _reject_existing_services(args: argparse.Namespace) -> None:
     """Do not install another role alongside existing native services."""
-    from workgate.executor.service import ExecutorServiceManager
     from workgate_core.config.executor import (
         EXECUTOR_SETTING_NAMES,
         resolve_executor_config,
     )
+    from workgate_executor.executor.service import ExecutorServiceManager
 
     from . import service as colocate_service
 

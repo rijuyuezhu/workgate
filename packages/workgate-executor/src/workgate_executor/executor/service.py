@@ -42,7 +42,7 @@ from .source.runtime_update import (
 )
 
 _SERVICE_NAME = "workgate-executor"
-_LAUNCHD_LABEL = "com.workgate.executor"
+_LAUNCHD_LABEL = "com.workgate_executor.executor"
 _WINDOWS_TASK_NAME = "Workgate Executor"
 _WINDOWS_TASK_DESCRIPTION = "Managed by Workgate: executor"
 _WINDOWS_SUCCESS_RESULTS = {0, 0x41300, 0x41301, 0x41303, 0x41306}

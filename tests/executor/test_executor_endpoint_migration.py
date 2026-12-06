@@ -9,22 +9,6 @@ import pytest
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 
-from workgate.executor.connection import (
-    ExecutorConnection,
-    ExecutorOwnerActionRequired,
-)
-from workgate.executor.control_client import (
-    ExecutorControlClient,
-    ExecutorControlError,
-)
-from workgate.executor.hello import build_executor_hello
-from workgate.executor.pairing import persist_profile_and_validate
-from workgate.executor.profile import ExecutorProfile, ExecutorProfileStore
-from workgate.executor.source.endpoint_migration import (
-    ExecutorEndpointMigrationRecord,
-    ExecutorEndpointMigrationStore,
-    InvalidEndpointMigrationError,
-)
 from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
@@ -34,6 +18,25 @@ from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.config.settings import Settings
 from workgate_core.persistence import FileStateStore
 from workgate_core.version import __version__
+from workgate_executor.executor.connection import (
+    ExecutorConnection,
+    ExecutorOwnerActionRequired,
+)
+from workgate_executor.executor.control_client import (
+    ExecutorControlClient,
+    ExecutorControlError,
+)
+from workgate_executor.executor.hello import build_executor_hello
+from workgate_executor.executor.pairing import persist_profile_and_validate
+from workgate_executor.executor.profile import (
+    ExecutorProfile,
+    ExecutorProfileStore,
+)
+from workgate_executor.executor.source.endpoint_migration import (
+    ExecutorEndpointMigrationRecord,
+    ExecutorEndpointMigrationStore,
+    InvalidEndpointMigrationError,
+)
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
@@ -799,7 +802,7 @@ async def test_client_probe_error_paths_and_switch_profile() -> None:
 
 @pytest.mark.asyncio
 async def test_endpoint_migration_controller_lifecycle(tmp_path: Path) -> None:
-    from workgate.executor.source.endpoint_migration import (
+    from workgate_executor.executor.source.endpoint_migration import (
         EndpointMigrationController,
     )
 

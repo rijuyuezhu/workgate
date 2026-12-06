@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
     if sys.platform != "win32" or len(args) != 2:
         raise SystemExit(
-            "usage: python -m workgate.executor.gui.windows_capture HWND PNG"
+            "usage: python -m workgate_executor.executor.gui.windows_capture HWND PNG"
         )
     hwnd = int(args[0])
     if hwnd <= 0:

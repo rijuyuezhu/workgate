@@ -13,8 +13,8 @@ from tests.e2e.helpers import (
     write_yaml_config,
 )
 
-from workgate.executor.profile import ExecutorProfileStore
 from workgate_core.persistence import FileStateStore
+from workgate_executor.executor.profile import ExecutorProfileStore
 
 
 def run_executor_admin(harness: BrowserHarness) -> None:

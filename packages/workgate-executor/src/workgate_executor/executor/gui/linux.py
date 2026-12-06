@@ -15,7 +15,7 @@ from typing import Any, cast
 
 from PIL import Image
 
-import workgate.executor.gui.linux_kwin as linux_kwin
+import workgate_executor.executor.gui.linux_kwin as linux_kwin
 from workgate_protocol.errors import GuiStaleStateError, GuiUnavailableError
 
 from .base import (

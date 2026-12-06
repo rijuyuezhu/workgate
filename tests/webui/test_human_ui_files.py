@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-import workgate.executor.fs.ui_files as executor_ui_files_module
 import workgate_control.ui.http.files as ui_files_module
+import workgate_executor.executor.fs.ui_files as executor_ui_files_module
 from workgate_control.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,

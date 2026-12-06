@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.executor.gui import linux
+from workgate_executor.executor.gui import linux
 from workgate_protocol.errors import GuiUnavailableError
 
 WINDOW = {

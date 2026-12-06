@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.shell import bounded_runner
+from workgate_executor.executor.shell import bounded_runner
 
 
 def _install_fake_kqueue_capabilities(monkeypatch, queue_factory):
@@ -1235,7 +1235,7 @@ def test_macos_launchd_reaps_setsid_escape(tmp_path):
         [
             sys.executable,
             "-m",
-            "workgate.executor.shell.bounded_runner",
+            "workgate_executor.executor.shell.bounded_runner",
             "--shell",
             "/bin/sh",
             "--command",
@@ -1310,7 +1310,7 @@ def test_macos_launchd_ignores_unrelated_zombie():
             [
                 sys.executable,
                 "-m",
-                "workgate.executor.shell.bounded_runner",
+                "workgate_executor.executor.shell.bounded_runner",
                 "--shell",
                 "/bin/sh",
                 "--command",
@@ -1341,7 +1341,7 @@ def test_linux_bounded_command_ignores_unrelated_zombie():
             [
                 sys.executable,
                 "-m",
-                "workgate.executor.shell.bounded_runner",
+                "workgate_executor.executor.shell.bounded_runner",
                 "--shell",
                 "/bin/sh",
                 "--command",

@@ -5,8 +5,8 @@ from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured
 
 import workgate_control.control.mcp.watchdogs as mcp_watchdogs
-from workgate.executor.dispatch import ExecutorDispatcher
 from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_executor.executor.dispatch import ExecutorDispatcher
 
 
 def _override_connector_handlers(harness, search, fetch) -> None:

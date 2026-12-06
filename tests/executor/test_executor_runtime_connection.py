@@ -8,15 +8,15 @@ from pydantic import JsonValue
 from websockets.exceptions import ConnectionClosedOK
 from websockets.frames import Close
 
-from workgate.executor.profile import (
+from workgate_core.config.executor import resolve_executor_config
+from workgate_core.config.settings import Settings
+from workgate_core.version import __version__
+from workgate_executor.executor.profile import (
     ExecutorAlreadyRunningError,
     ExecutorProfile,
     executor_run_lock,
 )
-from workgate.executor.runtime import build_executor_runtime
-from workgate_core.config.executor import resolve_executor_config
-from workgate_core.config.settings import Settings
-from workgate_core.version import __version__
+from workgate_executor.executor.runtime import build_executor_runtime
 from workgate_protocol.protocol.credentials import new_executor_credential
 from workgate_protocol.protocol.executor import (
     SESSION_CHANGE_WORKDIR_OP,
@@ -169,7 +169,9 @@ async def test_executor_runtime_protocol_guards_fail_closed(
 async def test_executor_runtime_profile_starts_v1_loop_and_holds_profile_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.executor import control_client as control_client_module
+    from workgate_executor.executor import (
+        control_client as control_client_module,
+    )
 
     state_dir = tmp_path / "state"
     workspace = tmp_path / "workspace"
@@ -222,7 +224,9 @@ async def test_executor_runtime_profile_starts_v1_loop_and_holds_profile_lock(
 async def test_executor_runtime_hello_includes_resource_inventory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.executor import control_client as control_client_module
+    from workgate_executor.executor import (
+        control_client as control_client_module,
+    )
 
     state_dir = tmp_path / "state"
     workspace = tmp_path / "workspace"
@@ -340,7 +344,7 @@ async def test_reconnect_hello_retries_when_session_ids_change(
 async def test_executor_runtime_terminal_attach_owns_stream_task(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.executor.terminal import stream as stream_module
+    from workgate_executor.executor.terminal import stream as stream_module
 
     settings = Settings(
         default_workdir=tmp_path / "workspace",
@@ -417,7 +421,7 @@ async def test_terminal_attach_reports_failed_stream_without_raw_error(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    from workgate.executor.terminal import stream as stream_module
+    from workgate_executor.executor.terminal import stream as stream_module
 
     runtime = build_executor_runtime(
         resolve_executor_config(
@@ -451,7 +455,9 @@ async def test_terminal_attach_reports_failed_stream_without_raw_error(
         stream_module, "connect_executor_terminal_stream", connect_stream
     )
 
-    with caplog.at_level("WARNING", logger="workgate.executor.runtime"):
+    with caplog.at_level(
+        "WARNING", logger="workgate_executor.executor.runtime"
+    ):
         result = await runtime._execute_protocol_command(
             ExecutorCommand(
                 id=new_command_id(),
@@ -505,7 +511,9 @@ async def test_terminal_stream_task_completion_logs_only_unexpected_error_type(
     async def cancelled() -> None:
         await asyncio.Event().wait()
 
-    with caplog.at_level("WARNING", logger="workgate.executor.runtime"):
+    with caplog.at_level(
+        "WARNING", logger="workgate_executor.executor.runtime"
+    ):
         for run in (completed, normally_closed, failed):
             task = asyncio.create_task(run())
             runtime._terminal_stream_tasks.add(task)
@@ -536,7 +544,9 @@ async def test_terminal_stream_task_completion_logs_only_unexpected_error_type(
 async def test_executor_runtime_restart_reuses_same_profile_credential(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from workgate.executor import control_client as control_client_module
+    from workgate_executor.executor import (
+        control_client as control_client_module,
+    )
 
     settings = Settings(
         default_workdir=tmp_path / "workspace", state_dir=tmp_path / "state"

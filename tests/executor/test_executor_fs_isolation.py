@@ -9,22 +9,26 @@ from typing import Any
 
 import pytest
 
-from workgate.executor.connection import ExecutorConnection
-from workgate.executor.errors import ExecutorOperationFailure
-from workgate.executor.fs.files import files_config_from_executor_config
-from workgate.executor.fs.files_service import FilesService
-from workgate.executor.fs.fs_runner import (
-    BlockingFilesystemRunner,
-    FilesystemRunnerStats,
-)
-from workgate.executor.fs.ui_files import UiFilesService
-from workgate.executor.search.composition import build_search_service
-from workgate.executor.services import build_runtime_services
-from workgate.executor.tool_composition import build_executor_tool_dispatcher
-from workgate.executor.tool_session.store import ToolSessionStore
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
 from workgate_core.version import __version__
+from workgate_executor.executor.connection import ExecutorConnection
+from workgate_executor.executor.errors import ExecutorOperationFailure
+from workgate_executor.executor.fs.files import (
+    files_config_from_executor_config,
+)
+from workgate_executor.executor.fs.files_service import FilesService
+from workgate_executor.executor.fs.fs_runner import (
+    BlockingFilesystemRunner,
+    FilesystemRunnerStats,
+)
+from workgate_executor.executor.fs.ui_files import UiFilesService
+from workgate_executor.executor.search.composition import build_search_service
+from workgate_executor.executor.services import build_runtime_services
+from workgate_executor.executor.tool_composition import (
+    build_executor_tool_dispatcher,
+)
+from workgate_executor.executor.tool_session.store import ToolSessionStore
 from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorHeartbeatResponse,

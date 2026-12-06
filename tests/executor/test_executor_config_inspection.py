@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.executor.runtime import build_executor_runtime
 from workgate_core.config import inspection
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
+from workgate_executor.executor.runtime import build_executor_runtime
 from workgate_protocol.protocol.executor import ExecutorCommand
 from workgate_protocol.protocol.ids import new_command_id, new_session_id
 
