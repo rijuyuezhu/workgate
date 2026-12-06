@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from workgate.control.hosted_chat.compaction import ForegroundCompaction
 from workgate.hosted_chat.context.compaction import (
     SummaryResponseError,
     rejected_summary_context_usage,
@@ -24,6 +23,7 @@ from workgate.hosted_chat.context.context_budget import (
     summary_generation_budget,
 )
 from workgate.hosted_chat.context.context_calibration import TokenCalibration
+from workgate.hosted_chat.control_host.compaction import ForegroundCompaction
 from workgate.hosted_chat.error_diagnostics import generation_failure
 from workgate.hosted_chat.providers.model_discovery import (
     _output_limit,

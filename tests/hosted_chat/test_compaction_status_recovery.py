@@ -4,8 +4,8 @@ from starlette.testclient import TestClient
 from tests.support.paired import build_paired_control_harness
 
 from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat import http as hosted_chat
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generations import GenerationStore
 from workgate.hosted_chat.storage.database import SQLiteDatabase

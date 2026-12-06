@@ -409,8 +409,8 @@ async def test_private_office_preview_is_bound_and_preserves_download(
     import hashlib
     from pathlib import Path
 
-    from workgate.control.http.hosted_chat.attachments import _office_preview
     from workgate.hosted_chat.attachments.attachment_history import file_record
+    from workgate.hosted_chat.http.attachments import _office_preview
 
     db, store, job, checkpoint, call, _ = publication
     data = b"Name,Value\n<script>alert(1)</script>,42\n"
@@ -466,7 +466,7 @@ async def test_private_office_preview_is_bound_and_preserves_download(
             await _office_preview(db, "alice", ident, lambda: None)
         return
     if mode in {"delete_during", "revoke_during"}:
-        from workgate.control.http.hosted_chat import attachments as routes
+        from workgate.hosted_chat.http import attachments as routes
 
         revoked = False
         render = routes.buffer_to_office_html

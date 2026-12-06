@@ -6,13 +6,17 @@ import pytest
 from tests.support.paired import build_paired_control_harness
 
 from workgate.config.settings import clear_settings_cache, get_settings
-from workgate.control.hosted_chat.native_creation import create_native
-from workgate.control.hosted_chat.native_dispatch import NativeToolDispatcher
-from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
     run_agent_loop,
+)
+from workgate.hosted_chat.control_host.native_creation import create_native
+from workgate.hosted_chat.control_host.native_dispatch import (
+    NativeToolDispatcher,
+)
+from workgate.hosted_chat.control_host.native_tool_node import (
+    NativeLoopToolNode,
 )
 from workgate.hosted_chat.error_diagnostics import generation_failure
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease

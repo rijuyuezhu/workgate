@@ -9,8 +9,8 @@ from threading import Event
 import pytest
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat import http as hosted_chat
 from workgate.hosted_chat.attachments import attachment_recovery
 from workgate.hosted_chat.attachments.attachment_recovery import (
     recover_private_attachments,
@@ -18,6 +18,7 @@ from workgate.hosted_chat.attachments.attachment_recovery import (
 from workgate.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
+from workgate.hosted_chat.plugin_state import generation_supervisor
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 
 
@@ -137,7 +138,7 @@ async def test_shutdown_drains_recovery(tmp_path, monkeypatch):
     await runtime.start()
     try:
         assert await asyncio.to_thread(entered.wait, 5)
-        runtime.generation_supervisor.wake_cleanup()
+        generation_supervisor(runtime).wake_cleanup()
         closing = asyncio.create_task(runtime.aclose())
         await asyncio.sleep(0.05)
         assert not closing.done()
@@ -171,7 +172,7 @@ async def test_generation_wakes_do_not_rescan_journals(tmp_path, monkeypatch):
     async with runtime.lifespan():
         await asyncio.wait_for(sweeps.get(), timeout=5)
         assert await asyncio.to_thread(recovered.wait, 5)
-        runtime.generation_supervisor.wake_cleanup()
+        generation_supervisor(runtime).wake_cleanup()
         await asyncio.wait_for(sweeps.get(), timeout=5)
         await asyncio.sleep(0.05)
         assert len(calls) == 1

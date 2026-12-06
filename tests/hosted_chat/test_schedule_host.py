@@ -6,13 +6,14 @@ from dataclasses import replace
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.hosted_chat import schedule_host as host
 from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.control_host import schedule_host as host
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generation_supervisor import (
     GenerationCapacityExceeded,
 )
 from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.plugin_state import generation_supervisor
 from workgate.hosted_chat.providers.provider_common import (
     ModelFinish,
     ModelThought,
@@ -153,11 +154,11 @@ async def test_supervisor_pending_capacity_and_dispatch(state, monkeypatch):
 
     monkeypatch.setattr(host, "run_scheduled_generation", execute)
     with monkeypatch.context() as patch:
-        patch.setattr(runtime.generation_supervisor, "start", exhausted)
+        patch.setattr(generation_supervisor(runtime), "start", exhausted)
         await host.tick_scheduled_generations(runtime, db)
     assert not submitted and occurrences.pending() == [item]
     await host.tick_scheduled_generations(runtime, db)
-    assert await runtime.generation_supervisor.wait_idle(
+    assert await generation_supervisor(runtime).wait_idle(
         item.owner, item.run_id
     )
     assert submitted == [item]

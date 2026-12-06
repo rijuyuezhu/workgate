@@ -3,8 +3,8 @@
 import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.hosted_chat import event_host as host
 from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.control_host import event_host as host
 from workgate.hosted_chat.events.event_bindings import EventBindings
 from workgate.hosted_chat.events.event_delivery_queue import EventDeliveryQueue
 from workgate.hosted_chat.events.event_generation_queue import EventGenerations
@@ -14,6 +14,7 @@ from workgate.hosted_chat.generations.generation_supervisor import (
     GenerationCapacityExceeded,
 )
 from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.plugin_state import generation_supervisor
 from workgate.hosted_chat.providers.provider_common import ModelToolCall
 
 
@@ -143,11 +144,11 @@ async def test_event_host_supervisor(state, monkeypatch, tmp_path):
 
     monkeypatch.setattr(host, "run_event_generation", execute)
     with monkeypatch.context() as patch:
-        patch.setattr(runtime.generation_supervisor, "start", exhausted)
+        patch.setattr(generation_supervisor(runtime), "start", exhausted)
         await host.tick_event_generations(runtime, db)
     assert not seen
     await host.tick_event_generations(runtime, db)
-    assert await runtime.generation_supervisor.wait_idle(
+    assert await generation_supervisor(runtime).wait_idle(
         item.owner, item.run_id
     )
     assert seen == [item]

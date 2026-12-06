@@ -10,9 +10,10 @@ from tests.support.hosted_chat_http import provider, runtime_for
 
 from workgate.config.settings import Settings
 from workgate.control.execution_context import control_execution_context
-from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat import http as hosted_chat
 from workgate.hosted_chat.generations.generations import GenerationStore
+from workgate.hosted_chat.plugin_state import generation_supervisor
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
@@ -765,7 +766,7 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
         assert DurableTaskRepository(db).is_run_cancelled(run)
         assert ActorLease.claim(db, "local-user", run) is None
         await asyncio.wait_for(stopped.wait(), timeout=5)
-        assert await runtime.generation_supervisor.wait_idle("local-user", run)
+        assert await generation_supervisor(runtime).wait_idle("local-user", run)
 
         async def cleaned():
             while (
@@ -816,7 +817,7 @@ async def test_generation_http_abort_cancels_native_effect_and_driver(
         assert state["modelSteps"][1]["tool_call_id"] == "create"
         assert (await client.post(path + "/abort")).status_code == 409
         assert (await client.post(path + "/attach")).status_code == 202
-        assert not runtime.generation_supervisor.active("local-user", run)
+        assert not generation_supervisor(runtime).active("local-user", run)
 
 
 def test_generation_http_abort_pending_question(tmp_path, monkeypatch):

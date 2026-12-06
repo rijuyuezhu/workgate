@@ -425,12 +425,16 @@ async def test_control_shutdown_drains_generation_drivers_before_native_services
 ):
     import asyncio
 
+    from workgate.hosted_chat.control_plugin import HostedChatControlPlugin
+    from workgate.hosted_chat.plugin_state import generation_supervisor
+
     runtime = build_control_runtime(
         Settings(
             default_workdir=tmp_path,
             state_dir=tmp_path / "generation-shutdown",
             auth_mode="none",
-        )
+        ),
+        plugins=(HostedChatControlPlugin(),),
     )
     started = asyncio.Event()
     stopped = asyncio.Event()
@@ -450,7 +454,7 @@ async def test_control_shutdown_drains_generation_drivers_before_native_services
 
     monkeypatch.setattr(runtime.managed_jobs_runtime, "aclose", close_native)
     async with runtime.lifespan():
-        assert runtime.generation_supervisor.start("local-user", "run", driver)
+        assert generation_supervisor(runtime).start("local-user", "run", driver)
         await started.wait()
     assert stopped.is_set()
-    assert not runtime.generation_supervisor.active("local-user", "run")
+    assert not generation_supervisor(runtime).active("local-user", "run")

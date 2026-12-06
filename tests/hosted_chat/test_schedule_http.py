@@ -5,9 +5,10 @@ import pytest
 from tests.support.hosted_chat_http import provider, runtime_for
 
 from workgate.control.execution_context import control_execution_context
-from workgate.control.hosted_chat import schedule_host as host
 from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents.agents import AgentRepository
+from workgate.hosted_chat.control_host import schedule_host as host
+from workgate.hosted_chat.plugin_state import generation_supervisor
 from workgate.oauth.core.urls import resource_url
 from workgate.oauth.protocol.token_codec import issue_access_token
 
@@ -144,7 +145,7 @@ async def test_schedule_http_owner_scope_run_and_observation(
         assert (
             await client.post(path + "/run", headers=alice)
         ).status_code == 409
-        assert await runtime.generation_supervisor.wait_idle(
+        assert await generation_supervisor(runtime).wait_idle(
             "alice", item["runId"]
         )
         assert (await client.get(path, headers=reader)).json()["runCount"] == 1

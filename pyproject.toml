@@ -24,7 +24,6 @@ dependencies = [
 [project.optional-dependencies]
 # Control-only Hosted Chat dependencies, from final upstream v6.0.3.
 hosted-chat = [
-    "workgate-control[hosted-chat]==6.0.0a1",
     "workgate-hosted-chat==6.0.0a1",
 ]
 s3 = [

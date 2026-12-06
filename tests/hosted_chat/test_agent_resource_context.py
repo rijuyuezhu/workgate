@@ -6,8 +6,8 @@ import json
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.http import hosted_chat
 from workgate.control.http.app import build_http_app
+from workgate.hosted_chat import http as hosted_chat
 from workgate.hosted_chat.agents.agent_resources import (
     agent_context_messages,
     context_file_ids,

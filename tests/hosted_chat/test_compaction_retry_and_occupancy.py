@@ -4,17 +4,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from workgate.control.hosted_chat import compaction as hosted_chat_compaction
-from workgate.control.hosted_chat.compaction import (
-    ForegroundCompaction,
-    _SummaryResponseError,
-)
 from workgate.hosted_chat.agents import agent_runtime
 from workgate.hosted_chat.context.compaction import CompactionFailed
 from workgate.hosted_chat.context.context_budget import (
     DEFAULT_COMPACTION_RATIO,
     SummaryRequestLimits,
     should_trigger_summarization,
+)
+from workgate.hosted_chat.control_host import (
+    compaction as hosted_chat_compaction,
+)
+from workgate.hosted_chat.control_host.compaction import (
+    ForegroundCompaction,
+    _SummaryResponseError,
 )
 from workgate.hosted_chat.providers.provider_common import ModelFinish
 

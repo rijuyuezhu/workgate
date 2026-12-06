@@ -69,7 +69,6 @@ from .sessions import api_session_action, api_session_skills
 from .tasks import api_task_action, api_task_detail, api_tasks
 from .terminals import api_terminal_action, api_terminal_read, api_terminals
 from .todos import api_todos
-from .workspace_assets import workspace_asset_routes as workspace_asset_routes
 
 
 def ui_csrf_cookie_for_request(request: Request) -> str:

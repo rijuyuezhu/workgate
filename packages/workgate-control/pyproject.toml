@@ -13,9 +13,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-hosted-chat = [
-    "workgate-hosted-chat==6.0.0a1",
-]
 s3 = [
     "boto3>=1.40,<2",
 ]

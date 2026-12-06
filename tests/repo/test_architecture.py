@@ -161,6 +161,16 @@ def test_main_cli_stays_a_thin_composition_root() -> None:
 
 
 def test_control_is_used_only_through_process_and_public_adapters() -> None:
+    plugin_control_targets = {
+        f"{_PACKAGE_NAME}.control.plugins",
+        f"{_PACKAGE_NAME}.control.runtime",
+        f"{_PACKAGE_NAME}.control.execution_context",
+        f"{_PACKAGE_NAME}.control.jobs",
+        f"{_PACKAGE_NAME}.control.tool_timeouts",
+        f"{_PACKAGE_NAME}.control.mcp.composition",
+        f"{_PACKAGE_NAME}.control.transfers.downloads",
+        f"{_PACKAGE_NAME}.control.transfers.session_copy",
+    }
     edges = (
         (importer, target)
         for importer, target in _local_imports()
@@ -169,14 +179,42 @@ def test_control_is_used_only_through_process_and_public_adapters() -> None:
     )
 
     for importer, target in edges:
-        assert (
+        is_cli_adapter = (
             importer
             in {
                 f"{_PACKAGE_NAME}.main",
                 f"{_PACKAGE_NAME}.colocate.temporary_control",
             }
             and target == f"{_PACKAGE_NAME}.control.cli"
-        ), (importer, target)
+        )
+        is_hosted_chat_plugin = (
+            importer
+            in {
+                f"{_PACKAGE_NAME}.hosted_chat.control_plugin",
+                f"{_PACKAGE_NAME}.hosted_chat.plugin_state",
+            }
+            or importer.startswith(
+                (
+                    f"{_PACKAGE_NAME}.hosted_chat.control_host.",
+                    f"{_PACKAGE_NAME}.hosted_chat.http.",
+                )
+            )
+            or importer == f"{_PACKAGE_NAME}.hosted_chat.http"
+        ) and target in plugin_control_targets
+        assert is_cli_adapter or is_hosted_chat_plugin, (importer, target)
+
+
+def test_control_does_not_depend_on_hosted_chat() -> None:
+    actual = frozenset(
+        (importer, target)
+        for importer, target in _local_imports()
+        if importer.startswith(
+            (f"{_PACKAGE_NAME}.control", f"{_PACKAGE_NAME}.ui")
+        )
+        and target.startswith(f"{_PACKAGE_NAME}.hosted_chat")
+    )
+
+    assert actual == frozenset()
 
 
 def test_control_does_not_depend_on_executor_composition() -> None:
@@ -736,9 +774,9 @@ _ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
         ("workgate-cli", "workgate-executor"),
         ("workgate-cli", "workgate-hosted-chat"),
         ("workgate-cli", "workgate-core"),
-        ("workgate-control", "workgate-hosted-chat"),
         ("workgate-control", "workgate-core"),
         ("workgate-executor", "workgate-core"),
+        ("workgate-hosted-chat", "workgate-control"),
         ("workgate-hosted-chat", "workgate-core"),
     }
 )

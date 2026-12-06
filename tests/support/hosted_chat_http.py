@@ -4,6 +4,7 @@ from typing import Literal
 
 from workgate.config.settings import Settings
 from workgate.control.runtime import build_control_runtime
+from workgate.hosted_chat.control_plugin import HostedChatControlPlugin
 from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
 from workgate.hosted_chat.storage.database import SQLiteDatabase
@@ -27,7 +28,8 @@ def runtime_for(
             ui_enabled=ui_enabled,
             base_url=base_url,
             agent_bridge_enabled=False,
-        )
+        ),
+        plugins=(HostedChatControlPlugin(),),
     )
 
 

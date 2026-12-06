@@ -5,13 +5,9 @@ from starlette.routing import BaseRoute
 from workgate.config.control import ControlConfig
 from workgate.oauth.http.routes import oauth_public_routes
 
-from ...ui.http.routes import (
-    UI_API_PREFIX,
-    human_ui_routes,
-    workspace_asset_routes,
-)
+from ...ui.http.routes import UI_API_PREFIX, human_ui_routes
 from ..executor_bootstrap import executor_bootstrap_routes
-from ..runtime import ControlRuntime, hosted_chat_installed
+from ..runtime import ControlRuntime
 from .config_inspection import config_inspection_routes
 from .executor_admin import executor_admin_routes
 from .executor_routes import executor_routes
@@ -46,49 +42,6 @@ def control_http_routes(
 
     ui_routes, ui_public_routes = human_ui_routes(settings)
     if runtime is not None:
-        if (
-            settings.ui_enabled
-            and settings.hosted_chat_enabled
-            and hosted_chat_installed()
-        ):
-            from .hosted_chat import hosted_chat_generation_routes
-            from .hosted_chat.action_oauth import (
-                hosted_chat_action_oauth_routes,
-            )
-            from .hosted_chat.actions import hosted_chat_action_routes
-            from .hosted_chat.agents import hosted_chat_agent_routes
-            from .hosted_chat.artifacts import hosted_chat_artifact_routes
-            from .hosted_chat.attachments import hosted_chat_attachment_routes
-            from .hosted_chat.events import hosted_chat_event_routes
-            from .hosted_chat.memory import hosted_chat_memory_routes
-            from .hosted_chat.policy import hosted_chat_policy_routes
-            from .hosted_chat.providers import hosted_chat_provider_routes
-            from .hosted_chat.schedules import hosted_chat_schedule_routes
-            from .hosted_chat.skills import hosted_chat_skill_routes
-            from .hosted_chat.workspace import hosted_chat_workspace_routes
-
-            ui_routes.extend(hosted_chat_generation_routes(runtime))
-            ui_routes.extend(hosted_chat_workspace_routes(runtime))
-            ui_routes.extend(hosted_chat_action_routes(runtime))
-            action_protected, action_public = hosted_chat_action_oauth_routes(
-                runtime
-            )
-            ui_routes.extend([*action_protected, *action_public])
-            ui_public_routes.extend(action_public)
-            ui_routes.extend(hosted_chat_agent_routes(runtime))
-            ui_routes.extend(hosted_chat_attachment_routes(runtime))
-            ui_routes.extend(hosted_chat_artifact_routes(runtime))
-            ui_routes.extend(hosted_chat_memory_routes(runtime))
-            ui_routes.extend(hosted_chat_policy_routes(runtime))
-            ui_routes.extend(hosted_chat_provider_routes(runtime))
-            ui_routes.extend(hosted_chat_schedule_routes(runtime))
-            ui_routes.extend(hosted_chat_skill_routes(runtime))
-            event_admin, event_ingress = hosted_chat_event_routes(runtime)
-            ui_routes.extend([*event_admin, *event_ingress])
-            ui_public_routes.extend(event_ingress)
-            chat_assets = workspace_asset_routes(settings.ui_path)
-            ui_routes.extend(chat_assets)
-            ui_public_routes.extend(chat_assets)
         active_plugins = (
             runtime.active_plugins()
             if hasattr(runtime, "active_plugins")
