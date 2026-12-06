@@ -375,6 +375,26 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         )
         assert pty_kill.ok, pty_kill
 
+        synthetic_token = "AKIA" + "0" * 16
+        (workdir / "leak.env").write_text(
+            f"TEST_KEY={synthetic_token}\n", encoding="utf-8"
+        )
+        scan_res = await transport.call(
+            executor_id,
+            op="secret_scan",
+            session_id=session_id,
+            args={"glob": "*.env"},
+            timeout_s=10.0,
+        )
+        assert scan_res.ok, scan_res
+        assert isinstance(scan_res.result, dict)
+        findings = scan_res.result["findings"]
+        assert isinstance(findings, list) and len(findings) == 1
+        first_finding = findings[0]
+        assert isinstance(first_finding, dict)
+        assert first_finding["rule"] == "aws_access_key"
+        assert first_finding["redacted_preview"] == "AKIA****"
+
         term_res = await transport.call(
             executor_id,
             op="session.terminate",
