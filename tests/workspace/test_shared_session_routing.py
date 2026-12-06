@@ -5,8 +5,8 @@ from typing import Any
 import httpx
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
-
 from tests.support.responses import mcp_structured
+
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings, clear_settings_cache
 from workgate.control.http.app import build_http_app

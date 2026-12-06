@@ -4,8 +4,8 @@ import json
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.hosted_chat.native_tool_node import NativeLoopToolNode
 from workgate.hosted_chat.actions import (
     action_effects,

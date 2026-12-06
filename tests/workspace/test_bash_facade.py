@@ -2,11 +2,11 @@ import asyncio
 from pathlib import Path
 
 import pytest
-
-import workgate.executor.shell.bash as shell_ops
 from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured, python_shell_command
 from tests.support.sessions import get_test_tool_session_store
+
+import workgate.executor.shell.bash as shell_ops
 from workgate.config.executor import ExecutorConfig, resolve_executor_config
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.control.mcp.app import build_mcp

@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from workgate import __version__
 from workgate.config.control import resolve_control_config
 from workgate.config.settings import Settings
 from workgate.control.executor_transport import ExecutorTransportClosedError
@@ -26,6 +25,7 @@ from workgate.protocol.executor import (
     ShellInventorySummary,
 )
 from workgate.protocol.ids import new_executor_id, new_session_id
+from workgate.version import __version__
 
 
 @pytest.mark.asyncio

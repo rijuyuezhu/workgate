@@ -4,8 +4,8 @@ import json
 from typing import Literal
 
 from fastapi.testclient import TestClient
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.agent_bridge.diagnostics import manifest_diagnostics
 from workgate.config.role_config import use_role_config
 from workgate.config.settings import Settings

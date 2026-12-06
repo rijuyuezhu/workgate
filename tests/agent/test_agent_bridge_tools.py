@@ -7,9 +7,9 @@ from typing import Any, cast
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.shared.auth import OAuthToken
-
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured, mcp_text
+
 from workgate.agent_bridge.auth import literal_config_mapping, oauth_status
 from workgate.agent_bridge.auth_store import AgentAuthStore
 from workgate.agent_bridge.mcp import AgentMcpClientManager, AgentMcpTool

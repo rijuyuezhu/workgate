@@ -3,8 +3,8 @@
 from types import SimpleNamespace
 
 import pytest
-
 from tests.executor.test_windows_capture import NativeCall
+
 from workgate.errors import GuiUnavailableError
 from workgate.executor.gui import windows
 from workgate.executor.gui.windows import WindowsGuiBackend

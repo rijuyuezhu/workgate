@@ -8,10 +8,10 @@ from typing import Any, Literal
 
 import pytest
 from pydantic import BaseModel
+from tests.workspace.test_session_copy import _fresh_cross_executor_service
 
 import workgate.executor.transfers.peer_receiver as receiver_module
 import workgate.executor.transfers.peer_sender as sender_module
-from tests.workspace.test_session_copy import _fresh_cross_executor_service
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.control.transfers.session_copy import ControlSessionCopyService

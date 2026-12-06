@@ -5,10 +5,12 @@ import json
 
 import pytest
 from playwright.sync_api import expect
-
 from tests.e2e.browser.harness import PROJECT_ROOT, BrowserHarness
 
-_HTML = PROJECT_ROOT / "src/workgate/control/mcp/image_preview.html"
+_HTML = (
+    PROJECT_ROOT
+    / "packages/workgate-control/src/workgate/control/mcp/image_preview.html"
+)
 _TOKEN = "A" * 43
 _URL = f"https://files.example.test/download/{_TOKEN}"
 _EXPIRED_URL = f"https://files.example.test/download/{'B' * 43}"

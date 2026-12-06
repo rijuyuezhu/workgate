@@ -12,7 +12,6 @@ import workgate.control.cli as server_cli
 import workgate.executor.cli as executor_cli
 import workgate.executor.jobs.cli as jobs_cli
 import workgate.main as cli
-from workgate import __version__
 from workgate.agent_bridge.auth_store import AgentAuthStore
 from workgate.app_paths import AppPaths, app_paths
 from workgate.config.executor import ExecutorConfig
@@ -28,6 +27,7 @@ from workgate.config.surface import (
     cli_overrides_from_args,
     register_setting_cli_args,
 )
+from workgate.version import __version__
 
 
 def _command_parser(name: str) -> argparse.ArgumentParser:
@@ -492,6 +492,28 @@ def test_version_subcommand_prints_package_version(capsys):
     args.handler(args)
 
     assert capsys.readouterr().out.startswith(f"workgate {__version__}")
+
+
+def test_package_version_falls_back_to_workgate_core_and_source(monkeypatch):
+    import importlib.metadata as importlib_metadata
+
+    from workgate import version as version_module
+
+    def only_core(name: str) -> str:
+        if name == "workgate-core":
+            return "9.8.7"
+        raise importlib_metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(version_module.importlib_metadata, "version", only_core)
+    assert version_module.package_version() == "9.8.7"
+
+    def missing_all(name: str) -> str:
+        raise importlib_metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(
+        version_module.importlib_metadata, "version", missing_all
+    )
+    assert version_module.package_version() == __version__
 
 
 def test_every_setting_has_generic_cli_option():

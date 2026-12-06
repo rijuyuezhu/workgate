@@ -330,8 +330,8 @@ async def test_sse_replay_uses_live_attachment_not_historical_snapshot(
     tmp_path,
 ):
     import httpx
-
     from tests.support.hosted_chat_http import runtime_for
+
     from workgate.control.http.app import build_http_app
 
     runtime = runtime_for(tmp_path)
@@ -513,8 +513,8 @@ async def test_office_preview_http_uses_owner_read_scope_and_original_download(
     tmp_path,
 ):
     import httpx
-
     from tests.support.hosted_chat_http import runtime_for
+
     from workgate.control.execution_context import control_execution_context
     from workgate.control.http.app import build_http_app
     from workgate.oauth.core.urls import resource_url

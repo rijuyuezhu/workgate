@@ -1,8 +1,8 @@
 """Minimal Control WebUI PWA manifest and icon contract tests (E2/#406)."""
 
 from starlette.testclient import TestClient
-
 from tests.support.hosted_chat_http import runtime_for
+
 from workgate.control.http.app import build_http_app
 
 

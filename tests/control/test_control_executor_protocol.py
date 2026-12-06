@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from workgate import __version__
 from workgate.protocol.credentials import (
     executor_credential_is_trusted,
     executor_credential_verifier,
@@ -61,6 +60,7 @@ from workgate.schemas.result_models.jobs import (
     ReservedJobAttemptReceipt,
     ReservedJobCancelReceipt,
 )
+from workgate.version import __version__
 
 
 def _decoded_token_bytes(value: str, prefix: str) -> bytes:
@@ -477,7 +477,14 @@ def test_protocol_error_taxonomy_is_intentionally_small() -> None:
 
 
 def test_protocol_package_has_no_runtime_or_persistence_imports() -> None:
-    protocol_dir = Path(__file__).parents[2] / "src" / "workgate" / "protocol"
+    protocol_dir = (
+        Path(__file__).parents[2]
+        / "packages"
+        / "workgate-core"
+        / "src"
+        / "workgate"
+        / "protocol"
+    )
     forbidden_roots = {
         "fastapi",
         "httpx",

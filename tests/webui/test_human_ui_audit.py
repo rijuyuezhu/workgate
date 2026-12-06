@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from tests.support.paired import build_paired_http_app
+
 from workgate.audit import audit, audit_tool_call_end, audit_tool_call_start
 from workgate.config.settings import clear_settings_cache, get_settings
 from workgate.oauth.core.scopes import (
@@ -360,7 +360,13 @@ async def test_audit_detail_never_echoes_invalid_inline_image_data(
 
 def test_audit_static_ui_avoids_html_injection_for_untrusted_details() -> None:
     static_root = (
-        Path(__file__).parents[2] / "src" / "workgate" / "ui" / "static"
+        Path(__file__).parents[2]
+        / "packages"
+        / "workgate-control"
+        / "src"
+        / "workgate"
+        / "ui"
+        / "static"
     )
     audit_script = (static_root / "audit.js").read_text(encoding="utf-8")
     react_details = (

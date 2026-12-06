@@ -8,11 +8,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-
 from tests.e2e.helpers import (
     run_http_process_with_executors,
     streamable_http_tool_client,
 )
+
 from workgate.executor.overlay import detect_tailscale_overlay
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]

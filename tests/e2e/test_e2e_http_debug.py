@@ -1,6 +1,5 @@
 import httpx
 import pytest
-
 from tests.e2e.helpers import DebugHttpToolClient, run_http_process
 from tests.e2e.scenarios import (
     assert_core_tool_surface,

@@ -8,7 +8,6 @@ from pydantic import JsonValue
 from websockets.exceptions import ConnectionClosedOK
 from websockets.frames import Close
 
-from workgate import __version__
 from workgate.config.executor import resolve_executor_config
 from workgate.config.settings import Settings
 from workgate.executor.profile import (
@@ -30,6 +29,7 @@ from workgate.protocol.executor import (
     ShellInventorySummary,
 )
 from workgate.protocol.ids import new_command_id, new_executor_id
+from workgate.version import __version__
 
 
 class _FakeControlClient:

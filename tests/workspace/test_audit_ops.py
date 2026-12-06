@@ -1,9 +1,9 @@
 import asyncio
 
 import pytest
-
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
+
 from workgate.audit import (
     audit,
     audit_call_context,

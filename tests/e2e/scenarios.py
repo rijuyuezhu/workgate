@@ -6,7 +6,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from tests.e2e.helpers import ToolClient, assert_required_tools
 from tests.support.responses import python_shell_command
 

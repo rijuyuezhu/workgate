@@ -4,8 +4,8 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-
 from tests.support.hosted_chat_http import provider, runtime_for
+
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.generations.generations import GenerationStore

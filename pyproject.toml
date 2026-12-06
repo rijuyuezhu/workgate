@@ -16,53 +16,22 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "aiofiles>=25.1.0",
-    "authlib>=1.7.2",
-    "cryptography==50.0.2; sys_platform == 'win32' and platform_machine == 'ARM64'",
-    "cryptography>=50.0.2; sys_platform != 'win32' or platform_machine != 'ARM64'",
-    "fastapi>=0.138.1",
-    "httpx>=0.28.1",
-    "httpx2>=2.5.0,<3",
-    "idna>=3.10",
-    "mcp>=2.3.0,<3",
-    "pathspec>=1.1.1",
-    "pillow>=12.1.1",
-    "playwright>=1.61.0",
-    "pydantic>=2.13.4",
-    "pydantic-settings>=2.14.2",
-    "pyjwt>=2.14.0",
-    "python-multipart>=0.0.32",
-    "pywinpty>=2.0.13; platform_system == 'Windows'",
-    "tzdata>=2025.2; platform_system == 'Windows'",
-    "uiautomation>=2.0.29,<3; platform_system == 'Windows'",
-    "pyyaml>=6.0.3",
-    "uvicorn[standard]>=0.49.0",
-    "websockets>=16.0",
+    "workgate-core==6.0.0a1",
+    "workgate-control==6.0.0a1",
+    "workgate-executor==6.0.0a1",
 ]
 
 [project.optional-dependencies]
 # Control-only Hosted Chat dependencies, from final upstream v6.0.3.
 hosted-chat = [
-    "httpcore>=1.0,<2",
-    "zstandard>=0.23.0,<1",
-    "xlrd>=2.0.2,<3",
-    "pypdf>=5.0,<7",
-    "python-docx>=1.1,<2",
-    "langgraph>=1.0.10,<2",
-    "langchain-core>=1.2.8,<2",
-    # No Windows ARM64 wheel; the pinned tokenizer has a conservative byte-count fallback.
-    "tiktoken>=0.9,<1; sys_platform != 'win32' or platform_machine != 'ARM64'",
-    "regex>=2024.5,<2027",
-    "ddgs>=9,<10",
+    "workgate-control[hosted-chat]==6.0.0a1",
+    "workgate-hosted-chat==6.0.0a1",
 ]
 s3 = [
-    "boto3>=1.40,<2",
+    "workgate-control[s3]==6.0.0a1",
 ]
 gui = [
-    "dbus-next>=0.2.3,<1; platform_system == 'Linux'",
-    "python-xlib>=0.33,<1; platform_system == 'Linux'",
-    "pyobjc-framework-ApplicationServices>=11.1,<13; platform_system == 'Darwin'",
-    "pyobjc-framework-Quartz>=11.1,<13; platform_system == 'Darwin'",
+    "workgate-executor[gui]==6.0.0a1",
 ]
 
 [dependency-groups]
@@ -88,9 +57,16 @@ docs = [
 requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv.workspace]
+members = ["packages/*"]
+
 # The upstream PyPI Windows ARM64 wheel dynamically imports OpenSSL DLLs.
 # Use WorkGate's release-verified, statically linked ARM64 artifact instead.
 [tool.uv.sources]
+workgate-core = { workspace = true }
+workgate-control = { workspace = true }
+workgate-executor = { workspace = true }
+workgate-hosted-chat = { workspace = true }
 cryptography = [
     { url = "https://github.com/rijuyuezhu/workgate/releases/download/v5.0.0/cryptography-50.0.2-cp314-abi3-win_arm64.whl", marker = "sys_platform == 'win32' and platform_machine == 'ARM64'" },
     { index = "pypi", marker = "sys_platform != 'win32' or platform_machine != 'ARM64'" },
@@ -102,6 +78,8 @@ url = "https://pypi.org/simple"
 explicit = true
 
 [tool.uv.build-backend]
+module-name = "workgate"
+namespace = true
 source-include = [
     "ui-terminal/**",
     "ui/workspace/**",
@@ -128,7 +106,6 @@ source-exclude = [
     "/ui/workspace/**/vite-output.log",
     "/ui/workspace/**/frontend.tar.gz",
     "/ui/workspace/**/*.tsbuildinfo",
-
 ]
 
 [project.urls]
@@ -141,18 +118,34 @@ workgate = "workgate.main:main"
 [tool.ruff]
 line-length = 80
 target-version = "py314"
+src = [
+    "src",
+    "packages/workgate-core/src",
+    "packages/workgate-control/src",
+    "packages/workgate-executor/src",
+    "packages/workgate-hosted-chat/src",
+]
 
 [tool.ruff.per-file-target-version]
-"src/workgate/executor/gui/linux_atspi_helper.py" = "py310"
-"src/workgate/executor/gui/limits.py" = "py310"
+"packages/workgate-executor/src/workgate/executor/gui/linux_atspi_helper.py" = "py310"
+"packages/workgate-executor/src/workgate/executor/gui/limits.py" = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["workgate"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = [
+    "src",
+    "packages/workgate-core/src",
+    "packages/workgate-control/src",
+    "packages/workgate-executor/src",
+    "packages/workgate-hosted-chat/src",
+]
 asyncio_mode = "auto"
 timeout = 120
 timeout_method = "thread"
@@ -173,6 +166,10 @@ source = ["workgate"]
 [tool.coverage.paths]
 source = [
     "src/workgate",
+    "packages/workgate-core/src/workgate",
+    "packages/workgate-control/src/workgate",
+    "packages/workgate-executor/src/workgate",
+    "packages/workgate-hosted-chat/src/workgate",
     "workgate",
     "*/runtime/workgate",
     "*/runtimes/*/workgate",
@@ -207,3 +204,10 @@ output = "coverage.xml"
 pythonVersion = "3.14"
 typeCheckingMode = "standard"
 reportDeprecated = "error"
+extraPaths = [
+    "src",
+    "packages/workgate-core/src",
+    "packages/workgate-control/src",
+    "packages/workgate-executor/src",
+    "packages/workgate-hosted-chat/src",
+]

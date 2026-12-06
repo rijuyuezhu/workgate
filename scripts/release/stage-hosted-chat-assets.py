@@ -9,7 +9,10 @@ def main() -> int:
     root = Path(__file__).resolve().parents[2]
     workspace = root / "ui/workspace"
     source = workspace / "client/dist"
-    target = root / "src/workgate/hosted_chat/workspace_assets"
+    target = (
+        root
+        / "packages/workgate-hosted-chat/src/workgate/hosted_chat/workspace_assets"
+    )
     required = (
         "index.html",
         "assets",

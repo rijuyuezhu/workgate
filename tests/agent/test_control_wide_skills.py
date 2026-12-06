@@ -221,7 +221,6 @@ def test_public_control_skill_tools_across_real_paired_session(
 ) -> None:
     """HTTP/MCP ToolRouter → real session → Executor, then Control fallback."""
     from fastapi.testclient import TestClient
-
     from tests.support.paired import build_paired_http_app
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-home"))

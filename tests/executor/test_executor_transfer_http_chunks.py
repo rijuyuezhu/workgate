@@ -4,9 +4,9 @@ import hashlib
 
 import httpx
 import pytest
+from tests.executor.test_executor_transfer_http import _runtime
 
 import workgate.executor.transfers.transfer_http as transfer_http
-from tests.executor.test_executor_transfer_http import _runtime
 
 
 def _source(tmp_path, *, size=8500):

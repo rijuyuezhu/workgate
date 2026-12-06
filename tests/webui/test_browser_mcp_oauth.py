@@ -371,11 +371,11 @@ async def test_actual_mcp_sdk_pkce_exchange_uses_public_callback(
     import json
 
     import httpx2 as httpx
-
     from tests.agent.test_agent_oauth_flow import (
         _oauth_metadata,
         _protected_resource,
     )
+
     from workgate.agent_bridge.auth import build_stored_oauth_provider
 
     broker, app, config = relay

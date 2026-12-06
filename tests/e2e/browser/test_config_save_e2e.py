@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
-
 from tests.e2e.browser.harness import BrowserHarness
+
 from workgate.config.roles import CONTROL_SETTING_NAMES, EXECUTOR_SETTING_NAMES
 
 

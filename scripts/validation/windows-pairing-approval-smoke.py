@@ -27,6 +27,7 @@ from tests.e2e.helpers import (  # noqa: E402
     stop_process,
     write_yaml_config,
 )
+
 from workgate.config.settings import Settings, configure_settings  # noqa: E402
 from workgate.executor.profile import ExecutorProfileStore  # noqa: E402
 from workgate.oauth.protocol.token_codec import issue_access_token  # noqa: E402
