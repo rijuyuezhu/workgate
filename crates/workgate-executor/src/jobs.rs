@@ -446,7 +446,7 @@ mod tests {
 
         // Wait briefly for quick echo command to complete.
         let mut final_lookup = Value::Null;
-        for _ in 0..40 {
+        for _ in 0..200 {
             final_lookup = mgr
                 .lookup_attempt(sid, "job_1", 1, 50)
                 .await

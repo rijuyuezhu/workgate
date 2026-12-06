@@ -43,9 +43,7 @@ def installation(tmp_path: Path, switcher, monkeypatch: pytest.MonkeyPatch):
     launcher.write_text("original executor launcher")
     log = directory / "executor.log"
     log.write_text("")
-    plist = (
-        tmp_path / "Library/LaunchAgents/com.workgate.executor.plist"
-    )
+    plist = tmp_path / "Library/LaunchAgents/com.workgate.executor.plist"
     plist.parent.mkdir(parents=True)
     stable = root / "bin/workgate"
     stable.parent.mkdir()

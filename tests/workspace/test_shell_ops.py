@@ -65,7 +65,9 @@ def test_bounded_runner_uses_trusted_absolute_script():
     assert argv[0] == sys.executable
     assert os.path.isabs(argv[1])
     assert argv[1].endswith(
-        os.path.join("workgate_executor", "executor", "shell", "bounded_runner.py")
+        os.path.join(
+            "workgate_executor", "executor", "shell", "bounded_runner.py"
+        )
     )
     assert "-m" not in argv
 
