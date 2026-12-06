@@ -274,13 +274,13 @@ def test_offline_and_unknown_owner(tmp_path, monkeypatch):
 
 def test_oauth_management_requires_separate_write_scope(tmp_path):
     """Listing alone does not grant secret-bearing config read or mutation."""
-    from workgate.oauth.core.scopes import (
+    from workgate_control.oauth.core.scopes import (
         SCOPE_EXECUTOR_USE,
         SCOPE_SHELL_READ,
         SCOPE_SHELL_WRITE,
     )
-    from workgate.oauth.core.state import OAuthState, use_oauth_state
-    from workgate.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.oauth.core.state import OAuthState, use_oauth_state
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
     from workgate_core.config.role_config import use_role_config
 
     project = tmp_path / "project"
@@ -509,9 +509,12 @@ def test_mcp_auth_management_private_store_and_owner_authority(tmp_path):
 
 
 def test_mcp_auth_endpoint_denied_without_management_scope(tmp_path):
-    from workgate.oauth.core.scopes import SCOPE_EXECUTOR_USE, SCOPE_SHELL_WRITE
-    from workgate.oauth.core.state import OAuthState, use_oauth_state
-    from workgate.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.oauth.core.scopes import (
+        SCOPE_EXECUTOR_USE,
+        SCOPE_SHELL_WRITE,
+    )
+    from workgate_control.oauth.core.state import OAuthState, use_oauth_state
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
     from workgate_core.config.role_config import use_role_config
 
     project = tmp_path / "project"
@@ -794,8 +797,8 @@ def test_explicit_mcp_probe_owner_and_disabled_without_connection(
 
 def test_unpaired_control_manages_network_mcp_without_executor(tmp_path):
     """Standalone Control works with no Executor runtime, pairing or RPC."""
-    from workgate.control.http.app import build_http_app
-    from workgate.control.runtime import build_control_runtime
+    from workgate_control.control.http.app import build_http_app
+    from workgate_control.control.runtime import build_control_runtime
 
     project = tmp_path / "project"
     project.mkdir()

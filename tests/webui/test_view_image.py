@@ -10,8 +10,8 @@ from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
 
 import workgate.executor.image as image_ops
-from workgate.control.mcp.app import build_mcp
 from workgate.executor.tool_session.store import ToolSessionStore
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.executor import (
     ExecutorConfig,
     resolve_executor_config,

@@ -6,8 +6,8 @@ from mcp.types import CallToolResult, ImageContent
 from tests.executor.test_gui_service import FakeGuiBackend
 from tests.support.paired import build_paired_http_app
 
-from workgate.oauth.core.scopes import SCOPE_GUI_USE, SCOPE_SHELL_READ
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_control.oauth.core.scopes import SCOPE_GUI_USE, SCOPE_SHELL_READ
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.errors import GuiUnavailableError
 

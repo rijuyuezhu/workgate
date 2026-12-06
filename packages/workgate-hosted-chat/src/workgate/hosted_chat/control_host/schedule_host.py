@@ -3,7 +3,6 @@
 import asyncio
 from contextlib import aclosing, suppress
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.actions.action_effects import ACTION_CAPABILITY
 from workgate.hosted_chat.agents.agent_resources import (
     agent_context_messages,
@@ -49,6 +48,7 @@ from workgate.hosted_chat.tools.ask_user_tools import (
     ASK_USER_QUESTION_TOOL_NAME,
 )
 from workgate.hosted_chat.tools.sleep_tool import SLEEP_TOOL_NAME
+from workgate_control.control.runtime import ControlRuntime
 
 from ..plugin_state import generation_supervisor
 from .foreground_loop import safe_generation_error

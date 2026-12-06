@@ -8,11 +8,11 @@ from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 from tests.control.test_control_stream_routes import _Transport
 
-from workgate.control.http.stream_routes import (
+from workgate_control.control.http.stream_routes import (
     desktop_stream_routes,
     terminal_stream_routes,
 )
-from workgate.control.streams import ControlStreamHub
+from workgate_control.control.streams import ControlStreamHub
 from workgate_protocol.protocol.desktop import (
     DESKTOP_BROWSER_SUBPROTOCOL,
     DESKTOP_BROWSER_TOKEN_PREFIX,

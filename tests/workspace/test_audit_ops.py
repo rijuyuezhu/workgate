@@ -249,8 +249,11 @@ async def test_task_audit_rejects_unattached_session_filter(tmp_path):
 def test_http_audit_tail_enforces_read_and_full_scopes(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
-    from workgate.oauth.core.scopes import SCOPE_AUDIT_FULL, SCOPE_AUDIT_READ
-    from workgate.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.oauth.core.scopes import (
+        SCOPE_AUDIT_FULL,
+        SCOPE_AUDIT_READ,
+    )
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
 
     base_url = "https://audit-tool.example"
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "oauth")

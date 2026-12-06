@@ -8,8 +8,6 @@ import time
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.control.execution_context import control_execution_context
-from workgate.control.executor_transport import ExecutorTransportError
 from workgate.executor import shell_service
 from workgate.executor.jobs import shell as job_shell
 from workgate.executor.shell import shell as shell_ops
@@ -28,7 +26,12 @@ from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_control.control.execution_context import control_execution_context
+from workgate_control.control.executor_transport import ExecutorTransportError
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
 from workgate_core.audit import query_audit
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.errors import ProtocolErrorCode
@@ -1225,7 +1228,7 @@ async def test_managed_copy_lost_response_recovers_actual_file_and_refuses_dupli
 async def test_managed_copy_cancels_on_revocation_without_ending_reused_sessions(
     bound, monkeypatch
 ):
-    from workgate.control.transfers.session_copy import (
+    from workgate_control.control.transfers.session_copy import (
         SESSION_COPY_MANAGED_KIND,
     )
 
@@ -1345,7 +1348,7 @@ async def test_managed_copy_requires_both_owned_sessions_and_background_mode(
 async def test_copy_cleanup_does_not_cancel_newer_native_retry(
     bound, monkeypatch
 ):
-    from workgate.control.transfers.session_copy import (
+    from workgate_control.control.transfers.session_copy import (
         SESSION_COPY_MANAGED_KIND,
     )
 
@@ -1438,7 +1441,7 @@ async def test_copy_cleanup_does_not_cancel_newer_native_retry(
 async def test_managed_retry_rejects_active_attempt_then_recovers_lost_response(
     bound, monkeypatch
 ):
-    from workgate.control.transfers.session_copy import (
+    from workgate_control.control.transfers.session_copy import (
         SESSION_COPY_MANAGED_KIND,
     )
 
@@ -1711,7 +1714,7 @@ async def test_batch_retry_replays_definitive_refusal_without_reoffering_sibling
 async def test_mixed_retry_batch_preflights_each_native_grant(
     bound, tracked_shells, monkeypatch
 ):
-    from workgate.control.transfers.session_copy import (
+    from workgate_control.control.transfers.session_copy import (
         SESSION_COPY_MANAGED_KIND,
     )
 
@@ -1864,7 +1867,7 @@ async def test_poll_only_exact_owned_attempt_with_read_scope(
 async def test_managed_poll_uses_read_grants_and_exact_native_attempt(
     bound, monkeypatch
 ):
-    from workgate.control.transfers.session_copy import (
+    from workgate_control.control.transfers.session_copy import (
         SESSION_COPY_MANAGED_KIND,
     )
 

@@ -30,8 +30,8 @@ from tests.e2e.helpers import (
     provision_executor_pair,
 )
 
-from workgate.oauth.core.scopes import default_scope
-from workgate.ui.session import (
+from workgate_control.oauth.core.scopes import default_scope
+from workgate_control.ui.session import (
     UI_CSRF_HEADER,
     UI_SESSION_BINDING_HEADER,
     UI_SESSION_BINDING_STORAGE_KEY,

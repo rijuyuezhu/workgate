@@ -6,18 +6,18 @@ import pytest
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import CallToolResult
 
-from workgate.control.mcp.app import build_mcp
-from workgate.control.transfers import downloads
-from workgate.control.transfers.download_snapshot import (
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.transfers import downloads
+from workgate_control.control.transfers.download_snapshot import (
     DownloadSnapshot,
     new_staging_path,
     open_private_staging,
 )
-from workgate.control.transfers.download_store import (
+from workgate_control.control.transfers.download_store import (
     ClaimedDownload,
     release_claim,
 )
-from workgate.control.transfers.downloads import (
+from workgate_control.control.transfers.downloads import (
     _register_snapshot,
     _revoke_file_link_owned,
     claim_download,

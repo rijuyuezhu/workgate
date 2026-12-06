@@ -17,7 +17,6 @@ from playwright.sync_api import expect, sync_playwright
 from tests.hosted_chat.test_generation_http import fake_stream
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.http.app import build_http_app
 from workgate.hosted_chat import http as hosted_chat
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.http.workspace_assets import workspace_asset_routes
@@ -30,6 +29,7 @@ from workgate.hosted_chat.providers.provider_profiles import ProviderRepository
 from workgate.hosted_chat.storage.bookmarks import Bookmarks
 from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_control.control.http.app import build_http_app
 
 
 @pytest.mark.browser

@@ -312,7 +312,7 @@ async def test_invalid_persisted_python_timeout_creates_no_script_or_job(
 
 @pytest.mark.asyncio
 async def test_tool_registry_exposes_opt_in_flag_for_both_tools() -> None:
-    from workgate.control.mcp.app import build_mcp
+    from workgate_control.control.mcp.app import build_mcp
 
     tools = {tool.name: tool for tool in await build_mcp().list_tools()}
     for name in ("bash", "run_python_code"):
@@ -356,7 +356,7 @@ async def test_real_control_dispatches_persisted_bash_and_python(
         from tests.support.paired import build_paired_control_harness
         from tests.support.responses import mcp_structured
 
-        from workgate.control.mcp.app import build_mcp
+        from workgate_control.control.mcp.app import build_mcp
 
         monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
         from workgate_core.config.settings import clear_settings_cache

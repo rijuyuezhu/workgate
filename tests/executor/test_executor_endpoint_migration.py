@@ -9,12 +9,6 @@ import pytest
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 
-from workgate.control.executor_transport import (
-    ExecutorTransport,
-    ExecutorTransportError,
-)
-from workgate.control.http.executor_routes import executor_routes
-from workgate.control.state import ControlState, ExecutorTrustRecord
 from workgate.executor.connection import (
     ExecutorConnection,
     ExecutorOwnerActionRequired,
@@ -31,6 +25,12 @@ from workgate.executor.source.endpoint_migration import (
     ExecutorEndpointMigrationStore,
     InvalidEndpointMigrationError,
 )
+from workgate_control.control.executor_transport import (
+    ExecutorTransport,
+    ExecutorTransportError,
+)
+from workgate_control.control.http.executor_routes import executor_routes
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.config.settings import Settings
 from workgate_core.persistence import FileStateStore
 from workgate_core.version import __version__

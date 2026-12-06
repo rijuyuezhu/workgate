@@ -15,8 +15,6 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, TypeAdapter, model_validator
 
-from workgate.control.mcp.composition import build_mcp
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import (
     ModelToolCall,
@@ -35,6 +33,8 @@ from workgate.hosted_chat.tools.native_tool_kinds import (
     SESSION_SHELL_EFFECT_TOOLS,
     SESSION_SHELL_READ_TOOLS,
 )
+from workgate_control.control.mcp.composition import build_mcp
+from workgate_control.control.runtime import ControlRuntime
 from workgate_protocol.protocol.ids import ReservedShellId, SessionId
 from workgate_protocol.schemas.input_models.files import (
     EditEndLineArg,

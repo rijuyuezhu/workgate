@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from workgate.oauth.core.scopes import (
+from workgate_control.oauth.core.scopes import (
     SCOPE_SHELL_EXECUTE,
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,

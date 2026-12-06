@@ -12,26 +12,26 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from starlette.requests import Request
 
-from workgate.control.http.app import build_http_app
-from workgate.control.mcp.app import build_mcp, build_mcp_http_app
-from workgate.control.state import ExecutorTrustRecord
-from workgate.oauth.core.scopes import default_scope
-from workgate.oauth.core.state import (
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.mcp.app import build_mcp, build_mcp_http_app
+from workgate_control.control.state import ExecutorTrustRecord
+from workgate_control.oauth.core.scopes import default_scope
+from workgate_control.oauth.core.state import (
     OAuthState,
     oauth_state,
     use_oauth_state,
 )
-from workgate.oauth.protocol.token_codec import (
+from workgate_control.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.ui.http.session import (
+from workgate_control.ui.http.session import (
     has_valid_ui_csrf,
     has_valid_ui_origin,
     ui_request_origin,
     ui_session_claims,
 )
-from workgate.ui.session import (
+from workgate_control.ui.session import (
     UI_CSRF_HEADER,
     UI_SESSION_BINDING_HEADER,
     UI_SESSION_BINDING_PROTOCOL_PREFIX,
@@ -808,7 +808,7 @@ def test_browser_oauth_pkce_flow_reaches_authenticated_ui(
     assert new_session
     # A durable state read failure is not a successful revocation. Recovery
     # permits a real logout, which must invalidate both signed cookies.
-    from workgate.ui.session_registry import WebAuthStore
+    from workgate_control.ui.session_registry import WebAuthStore
 
     def inaccessible(self, identity):
         raise OSError("unavailable registry")

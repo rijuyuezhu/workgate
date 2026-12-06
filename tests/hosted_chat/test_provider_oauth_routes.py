@@ -7,7 +7,10 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
 from workgate.hosted_chat.http import providers as mod
-from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
+from workgate_control.oauth.core.scopes import (
+    SCOPE_SHELL_READ,
+    SCOPE_SHELL_WRITE,
+)
 
 ACME = (
     Path(__file__).resolve().parents[1]

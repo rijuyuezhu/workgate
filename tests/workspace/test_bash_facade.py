@@ -7,9 +7,9 @@ from tests.support.responses import mcp_structured, python_shell_command
 from tests.support.sessions import get_test_tool_session_store
 
 import workgate.executor.shell.bash as shell_ops
-from workgate.control.mcp.app import build_mcp
 from workgate.executor.tool_session.lifecycle import session_lifecycle_lock
 from workgate.executor.tool_session.store import ToolSessionStore
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.executor import (
     ExecutorConfig,
     resolve_executor_config,

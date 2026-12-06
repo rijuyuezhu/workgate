@@ -44,7 +44,7 @@ HOSTED_CHAT_FRONTEND_PREFIXES = (
 )
 BROWSER_E2E_PREFIXES = (
     "src/workgate/ui/",
-    "packages/workgate-control/src/workgate/ui/",
+    "packages/workgate-control/src/workgate_control/ui/",
     "src/workgate/browser/",
     "ui-terminal/",
     "tests/e2e/browser/",

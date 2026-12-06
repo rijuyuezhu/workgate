@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control import service
+from workgate_control.control import service
 from workgate_core.config.control import CONTROL_SETTING_NAMES
 from workgate_core.utils.systemd import systemd_quote
 

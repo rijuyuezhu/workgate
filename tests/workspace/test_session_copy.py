@@ -8,19 +8,19 @@ from typing import Any
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-import workgate.control.transfers.session_copy as session_copy_module
-from workgate.control.state import ControlSessionRecord
-from workgate.control.tool_routing import ControlToolRouter
-from workgate.control.transfers.object_store_transfer import (
+import workgate_control.control.transfers.session_copy as session_copy_module
+from workgate_control.control.state import ControlSessionRecord
+from workgate_control.control.tool_routing import ControlToolRouter
+from workgate_control.control.transfers.object_store_transfer import (
     ObjectStoreRouteUnavailable,
     S3ObjectTransferService,
 )
-from workgate.control.transfers.payload_store import PayloadStore
-from workgate.control.transfers.session_copy import (
+from workgate_control.control.transfers.payload_store import PayloadStore
+from workgate_control.control.transfers.session_copy import (
     SESSION_COPY_MANAGED_KIND,
     ControlSessionCopyService,
 )
-from workgate.control.transfers.session_copy_store import (
+from workgate_control.control.transfers.session_copy_store import (
     TransferPayloadCapacityError,
 )
 from workgate_core.config.settings import clear_settings_cache, get_settings

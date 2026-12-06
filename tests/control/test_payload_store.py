@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.transfers.payload_store import PayloadStore
+from workgate_control.control.transfers.payload_store import PayloadStore
 
 
 def _store(tmp_path: Path) -> PayloadStore:

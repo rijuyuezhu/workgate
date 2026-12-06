@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.persistence import (
     FileStateStore,
     SqliteStateStore,

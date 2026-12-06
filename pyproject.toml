@@ -136,7 +136,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["workgate", "workgate_protocol", "workgate_core"]
+known-first-party = ["workgate", "workgate_protocol", "workgate_core", "workgate_control"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -163,14 +163,14 @@ parallel = true
 patch = ["subprocess"]
 relative_files = true
 sigterm = true
-source = ["workgate", "workgate_protocol", "workgate_core"]
+source = ["workgate", "workgate_protocol", "workgate_core", "workgate_control"]
 
 [tool.coverage.paths]
 source = [
     "src/workgate",
     "packages/workgate-protocol/src/workgate_protocol",
     "packages/workgate-core/src/workgate_core",
-    "packages/workgate-control/src/workgate",
+    "packages/workgate-control/src/workgate_control",
     "packages/workgate-executor/src/workgate",
     "packages/workgate-hosted-chat/src/workgate",
     "workgate",

@@ -6,9 +6,12 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from workgate.control.mcp.app import build_mcp
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.oauth.core.scopes import default_scope
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
+from workgate_control.oauth.core.scopes import default_scope
 from workgate_core.config.inspection import capture_startup_config
 from workgate_core.config.roles import CONTROL_SETTING_NAMES
 from workgate_core.config.settings import load_settings
@@ -89,7 +92,7 @@ async def test_model_remote_config_inspection_and_save_use_executor_transport(
 ):
     from types import SimpleNamespace
 
-    from workgate.control.runtime import build_control_runtime
+    from workgate_control.control.runtime import build_control_runtime
     from workgate_core.config.settings import Settings
 
     runtime = build_control_runtime(Settings())
@@ -146,7 +149,7 @@ async def test_model_remote_config_inspection_and_save_use_executor_transport(
 
 @pytest.mark.asyncio
 async def test_model_remote_config_needs_executor_grant(monkeypatch):
-    from workgate.control.runtime import build_control_runtime
+    from workgate_control.control.runtime import build_control_runtime
     from workgate_core.config.settings import Settings
 
     runtime = build_control_runtime(Settings())

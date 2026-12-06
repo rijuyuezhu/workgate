@@ -7,7 +7,6 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -38,6 +37,7 @@ from workgate.hosted_chat.subagents.subagent_scope import (
     SubagentGraphScope,
     SubagentScope,
 )
+from workgate_control.control.runtime import ControlRuntime
 
 from .foreground_loop import ObservableStreamInterrupted
 from .native_creation import _grant

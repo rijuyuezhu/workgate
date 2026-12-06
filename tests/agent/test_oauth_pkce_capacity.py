@@ -10,12 +10,12 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
 
-from workgate.control.mcp.app import _add_public_routes_to_mcp_http_app
-from workgate.oauth.core import service as oauth_service
-from workgate.oauth.core.client_store import client_store_path
-from workgate.oauth.core.models import AuthCode, OAuthClient
-from workgate.oauth.core.requests import AuthorizationRequestInput
-from workgate.oauth.core.state import (
+from workgate_control.control.mcp.app import _add_public_routes_to_mcp_http_app
+from workgate_control.oauth.core import service as oauth_service
+from workgate_control.oauth.core.client_store import client_store_path
+from workgate_control.oauth.core.models import AuthCode, OAuthClient
+from workgate_control.oauth.core.requests import AuthorizationRequestInput
+from workgate_control.oauth.core.state import (
     build_oauth_state,
     oauth_state,
     use_oauth_state,

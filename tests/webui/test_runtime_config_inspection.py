@@ -9,9 +9,14 @@ import pytest
 from starlette.requests import Request
 from starlette.routing import Route
 
-from workgate.control.http.config_inspection import config_inspection_routes
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
-from workgate.oauth.core.scopes import (
+from workgate_control.control.http.config_inspection import (
+    config_inspection_routes,
+)
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
+from workgate_control.oauth.core.scopes import (
     SCOPE_EXECUTOR_USE,
     SCOPE_SHELL_READ,
     default_scope,

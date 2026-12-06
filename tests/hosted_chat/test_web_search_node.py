@@ -6,7 +6,6 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -28,6 +27,7 @@ from workgate.hosted_chat.web.web_research import (
     WEB_SEARCH_CAPABILITY,
     web_search_requested,
 )
+from workgate_control.control.http.app import build_http_app
 
 OWNER = "local-user"
 

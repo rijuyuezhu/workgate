@@ -8,13 +8,16 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.memory.memory import memory_config
 from workgate.hosted_chat.providers.sampling import validate_sampling
 from workgate.hosted_chat.storage.bookmarks import BookmarkConflict, Bookmarks
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.ui.http.routes import UI_API_PREFIX, ui_csrf_cookie_for_request
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.ui.http.routes import (
+    UI_API_PREFIX,
+    ui_csrf_cookie_for_request,
+)
 
 from ..plugin_state import generation_supervisor
 from . import _HEADERS, _principal

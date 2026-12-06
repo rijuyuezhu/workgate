@@ -2,7 +2,6 @@
 
 import asyncio
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.events.event_generation_queue import (
     EventGeneration,
     EventGenerations,
@@ -13,6 +12,7 @@ from workgate.hosted_chat.generations.generation_supervisor import (
 )
 from workgate.hosted_chat.providers.providers import stream_model
 from workgate.hosted_chat.storage.database import SQLiteDatabase
+from workgate_control.control.runtime import ControlRuntime
 
 from ..plugin_state import generation_supervisor
 from .schedule_host import run_model_only_generation

@@ -206,8 +206,8 @@ def test_http_manual_skills_reach_provider_only(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from tests.support.hosted_chat_http import provider, runtime_for
 
-    from workgate.control.http.app import build_http_app
     from workgate.hosted_chat import http as hosted_chat
+    from workgate_control.control.http.app import build_http_app
 
     runtime = runtime_for(tmp_path)
     database = provider(runtime)

@@ -6,7 +6,6 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -30,6 +29,7 @@ from workgate.hosted_chat.subagents.subagent_wakeup import (
     WakeupLease,
     reconcile_wakeups,
 )
+from workgate_control.control.runtime import ControlRuntime
 
 from .foreground_loop import run_foreground_native_loop
 from .native_creation import _grant

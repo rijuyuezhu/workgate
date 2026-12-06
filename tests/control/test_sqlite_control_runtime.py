@@ -5,8 +5,8 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.config.settings import Settings
 from workgate_core.persistence import (
     FileStateStore,

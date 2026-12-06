@@ -7,7 +7,6 @@ import json
 import time
 from collections.abc import Awaitable, Callable, Collection
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -25,6 +24,7 @@ from workgate.hosted_chat.subagents.detached_subagents import (
 from workgate.hosted_chat.subagents.detached_task_lease import (
     reconcile_reservations,
 )
+from workgate_control.control.runtime import ControlRuntime
 
 from .detached_worker import run_detached_subagent
 from .native_creation import _grant

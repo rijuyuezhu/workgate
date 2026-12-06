@@ -8,7 +8,6 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.hosted_chat_http import provider, runtime_for
 
-from workgate.control.http.app import build_http_app
 from workgate.hosted_chat import http as hosted_chat
 from workgate.hosted_chat.attachments import message_media
 from workgate.hosted_chat.attachments.message_media import (
@@ -17,6 +16,7 @@ from workgate.hosted_chat.attachments.message_media import (
 )
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
+from workgate_control.control.http.app import build_http_app
 
 
 @pytest.fixture

@@ -11,10 +11,10 @@ from tests.support.responses import mcp_structured
 from tests.support.sessions import build_tool_session_store
 
 import workgate.executor.gui.base as gui_base
-from workgate.control.mcp.app import build_mcp
 from workgate.executor.gui.base import GuiService, GuiSnapshot
 from workgate.executor.sessions import ExecutorSessionService
 from workgate.executor.shell_service import ShellService
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import (
     Settings,

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.transfers.payload_store import PayloadStore
-from workgate.control.transfers.session_copy_store import (
+from workgate_control.control.transfers.payload_store import PayloadStore
+from workgate_control.control.transfers.session_copy_store import (
     SessionCopyCheckpointStore,
     TransferPayloadCapacityError,
 )

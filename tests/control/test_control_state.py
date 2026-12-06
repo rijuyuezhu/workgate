@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from workgate.control.state import (
+from workgate_control.control.state import (
     ControlSessionRecord,
     ControlState,
     ExecutorTrustRecord,

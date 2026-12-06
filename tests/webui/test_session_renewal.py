@@ -5,14 +5,14 @@ import time
 import jwt
 import pytest
 
-from workgate.oauth.core.models import OAuthClient
-from workgate.oauth.core.state import OAuthState, use_oauth_state
-from workgate.oauth.protocol.token_codec import (
+from workgate_control.oauth.core.models import OAuthClient
+from workgate_control.oauth.core.state import OAuthState, use_oauth_state
+from workgate_control.oauth.protocol.token_codec import (
     issue_access_token,
     validate_bearer_token,
 )
-from workgate.ui import session_registry
-from workgate.ui.session import (
+from workgate_control.ui import session_registry
+from workgate_control.ui.session import (
     issue_ui_session,
     renew_ui_session,
     revoke_ui_session,

@@ -9,11 +9,11 @@ from tests.executor.test_executor_transport import (
     _running_transport,
 )
 
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
 )
-from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.persistence import FileStateStore
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,

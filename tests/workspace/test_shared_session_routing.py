@@ -7,14 +7,14 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from tests.support.responses import mcp_structured
 
-from workgate.control.http.app import build_http_app
-from workgate.control.mcp.app import build_mcp
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ExecutorTrustRecord
 from workgate.executor.connection import ExecutorConnection
 from workgate.executor.control_client import ExecutorControlClient
 from workgate.executor.profile import ExecutorProfile
 from workgate.executor.runtime import build_executor_runtime
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import ExecutorTrustRecord
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings, clear_settings_cache
 from workgate_protocol.protocol.credentials import (

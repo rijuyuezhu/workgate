@@ -6,8 +6,6 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from workgate.control.runtime import ControlRuntime
-from workgate.control.transfers.downloads import _safe_download_filename
 from workgate.hosted_chat.attachments.attachment_uploads import (
     MAX_ATTACHMENT_BYTES,
     publish_attachment,
@@ -20,6 +18,8 @@ from workgate.hosted_chat.tools.tool_attachment_publication import (
     TOOL_NAME,
     ToolAttachmentPublication,
 )
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.control.transfers.downloads import _safe_download_filename
 from workgate_protocol.protocol.ids import SessionId
 from workgate_protocol.protocol.transfer import DEFAULT_TRANSFER_CHUNK_BYTES
 

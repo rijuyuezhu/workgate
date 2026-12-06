@@ -10,9 +10,9 @@ from mcp.shared.auth import OAuthToken
 from tests.support.paired import build_paired_mcp
 from tests.support.responses import mcp_structured, mcp_text
 
-from workgate.control import agent_bridge as control_agent_bridge_module
-from workgate.control.agent_bridge import ControlAgentBridgeService
-from workgate.control.mcp.app import build_mcp
+from workgate_control.control import agent_bridge as control_agent_bridge_module
+from workgate_control.control.agent_bridge import ControlAgentBridgeService
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.agent_bridge.auth import literal_config_mapping, oauth_status
 from workgate_core.agent_bridge.auth_store import AgentAuthStore
 from workgate_core.agent_bridge.mcp import AgentMcpClientManager, AgentMcpTool

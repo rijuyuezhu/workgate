@@ -5,7 +5,6 @@ import time
 import pytest
 from tests.support.paired import build_paired_control_harness
 
-from workgate.control.executor_transport import ExecutorTransportError
 from workgate.hosted_chat.control_host.cancellation import (
     sweep_native_cancellations,
 )
@@ -15,6 +14,7 @@ from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate_control.control.executor_transport import ExecutorTransportError
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import SESSION_TERMINATE_OP

@@ -733,7 +733,7 @@ async def test_mcp_search_facade_returns_grounded_results(
     from tests.support.paired import build_paired_control_harness
     from tests.support.responses import mcp_structured
 
-    from workgate.control.mcp.app import build_mcp
+    from workgate_control.control.mcp.app import build_mcp
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AGENT_BRIDGE_ENABLED", "false")

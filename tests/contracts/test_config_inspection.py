@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from workgate.oauth.core.scopes import (
+from workgate_control.oauth.core.scopes import (
     default_scope,
     normalize_requested_scope,
     supported_scopes,

@@ -10,12 +10,15 @@ from tests.support.paired import (
     build_paired_http_app,
 )
 
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
 )
-from workgate.control.state import ControlSessionRecord
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_control.control.state import ControlSessionRecord
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import (

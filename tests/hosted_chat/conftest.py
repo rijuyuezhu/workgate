@@ -2,12 +2,12 @@
 
 import pytest
 
-from workgate.control import plugins as control_plugins
-from workgate.control import runtime as control_runtime
 from workgate.hosted_chat.control_plugin import (
     HOSTED_CHAT_PLUGIN_NAME,
     HostedChatControlPlugin,
 )
+from workgate_control.control import plugins as control_plugins
+from workgate_control.control import runtime as control_runtime
 
 
 @pytest.fixture(autouse=True)

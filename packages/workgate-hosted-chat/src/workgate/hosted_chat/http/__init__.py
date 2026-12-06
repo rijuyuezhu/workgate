@@ -11,7 +11,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.actions.action_effects import ACTION_CAPABILITY
 from workgate.hosted_chat.approvals.approval_claims import ApprovalClaimStore
 from workgate.hosted_chat.attachments.attachment_history import (
@@ -43,10 +42,17 @@ from workgate.hosted_chat.tools.ask_user_tools import (
 )
 from workgate.hosted_chat.tools.machine_permissions import require_machine_scope
 from workgate.hosted_chat.web.web_research import WEB_SEARCH_CAPABILITY
-from workgate.oauth.core.context import current_oauth_claims
-from workgate.oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET, scope_set
-from workgate.oauth.protocol.token_codec import validate_bearer_token
-from workgate.ui.http.routes import UI_API_PREFIX, revalidate_browser_session
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.oauth.core.context import current_oauth_claims
+from workgate_control.oauth.core.scopes import (
+    SUPPORTED_OAUTH_SCOPE_SET,
+    scope_set,
+)
+from workgate_control.oauth.protocol.token_codec import validate_bearer_token
+from workgate_control.ui.http.routes import (
+    UI_API_PREFIX,
+    revalidate_browser_session,
+)
 
 from ..control_host.cancellation import sweep_native_cancellations
 from ..control_host.event_host import tick_event_generations

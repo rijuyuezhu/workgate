@@ -6,13 +6,13 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import (
     ModelToolCall,
     complete_tool_batch,
 )
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
+from workgate_control.control.runtime import ControlRuntime
 from workgate_protocol.protocol.ids import ReservedJobId, SessionId
 
 from .cancellation import cancel_native_jobs

@@ -6,13 +6,13 @@ from typing import Any, Literal
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import ModelToolCall
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.tools.external_mcp_policy import control_mcp_catalog
 from workgate.hosted_chat.tools.machine_permissions import require_machine_scope
 from workgate.hosted_chat.tools.mcp_content import mcp_result_envelope
+from workgate_control.control.runtime import ControlRuntime
 from workgate_core.agent_bridge.service import RedactedAgentMcpError
 from workgate_protocol.errors import PublicToolValueError
 

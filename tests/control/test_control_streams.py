@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from workgate.control.streams import ControlStreamHub
-from workgate.ui.http.live_state import UiTerminalConnectionRegistry
+from workgate_control.control.streams import ControlStreamHub
+from workgate_control.ui.http.live_state import UiTerminalConnectionRegistry
 
 
 class _FakeSocket:

@@ -162,9 +162,11 @@ async def test_desktop_stream_real_loopback_websockets(tmp_path, monkeypatch):
     from websockets.asyncio.client import connect
     from websockets.typing import Subprotocol
 
-    from workgate.control.http.stream_routes import desktop_stream_routes
-    from workgate.control.streams import ControlStreamHub
     from workgate.executor.gui.stream import connect_executor_desktop_stream
+    from workgate_control.control.http.stream_routes import (
+        desktop_stream_routes,
+    )
+    from workgate_control.control.streams import ControlStreamHub
     from workgate_protocol.protocol.desktop import (
         DESKTOP_BROWSER_SUBPROTOCOL,
         DESKTOP_BROWSER_TOKEN_PREFIX,

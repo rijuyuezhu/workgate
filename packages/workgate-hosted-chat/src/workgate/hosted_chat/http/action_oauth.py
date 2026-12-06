@@ -9,7 +9,6 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import BaseRoute, Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.actions.action_oauth_flow import (
     _CALLBACK,
     ActionOAuthFlows,
@@ -18,6 +17,7 @@ from workgate.hosted_chat.actions.action_oauth_flow import (
 from workgate.hosted_chat.actions.actions import ActionRepository
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.tools.machine_permissions import require_machine_scope
+from workgate_control.control.runtime import ControlRuntime
 
 from . import _HEADERS, _principal
 from .actions import _body

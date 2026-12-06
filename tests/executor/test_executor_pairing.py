@@ -3,12 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.executor_transport import ExecutorTransport
-from workgate.control.pairing import (
+from workgate_control.control.executor_transport import ExecutorTransport
+from workgate_control.control.pairing import (
     ExecutorPairingError,
     ExecutorPairingService,
 )
-from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.persistence import FileStateStore
 from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (

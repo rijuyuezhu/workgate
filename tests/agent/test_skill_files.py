@@ -372,8 +372,8 @@ def test_reject_symlinked_config_root_and_non_utf8_file(tmp_path):
 
 
 def test_skill_file_http_rejects_missing_write_scope(tmp_path, monkeypatch):
-    from workgate.control.http import executor_admin
-    from workgate.oauth.core.context import MissingOAuthScopeError
+    from workgate_control.control.http import executor_admin
+    from workgate_control.oauth.core.context import MissingOAuthScopeError
 
     workdir = tmp_path / "workdir"
     workdir.mkdir()

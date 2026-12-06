@@ -4,7 +4,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.memory.memory import MemoryRepository, memory_config
 from workgate.hosted_chat.memory.memory_preferences import (
     automatic_memory_preferences,
@@ -12,7 +11,8 @@ from workgate.hosted_chat.memory.memory_preferences import (
 from workgate.hosted_chat.memory.memory_protection import MemoryContentBlocked
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.storage.storage import WorkspaceRepository
-from workgate.ui.http.routes import UI_API_PREFIX
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.ui.http.routes import UI_API_PREFIX
 
 from . import _HEADERS, _principal
 

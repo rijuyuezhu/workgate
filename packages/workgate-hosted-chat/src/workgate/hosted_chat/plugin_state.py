@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import cast
 
-from workgate.control.runtime import ControlRuntime
+from workgate_control.control.runtime import ControlRuntime
 
 from .generations.generation_supervisor import GenerationSupervisor
 

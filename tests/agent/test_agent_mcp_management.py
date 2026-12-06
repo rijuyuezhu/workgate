@@ -331,7 +331,7 @@ async def test_refresh_reprobes_executor_and_updates_discovery_cache(
 ) -> None:
     from tests.support.paired import build_paired_control_harness
 
-    from workgate.control.agent_bridge import ControlAgentBridgeService
+    from workgate_control.control.agent_bridge import ControlAgentBridgeService
     from workgate_core.agent_bridge.management import ManagedMcpConfig
     from workgate_core.config.control import resolve_control_config
 

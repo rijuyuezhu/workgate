@@ -6,9 +6,9 @@ from typing import Any, cast
 
 import pytest
 
-from workgate.control.agent_bridge import ControlAgentBridgeService
-from workgate.control.sessions import ControlSessionCoordinator
 from workgate.executor.runtime import build_executor_runtime
+from workgate_control.control.agent_bridge import ControlAgentBridgeService
+from workgate_control.control.sessions import ControlSessionCoordinator
 from workgate_core.config.control import resolve_control_config
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings

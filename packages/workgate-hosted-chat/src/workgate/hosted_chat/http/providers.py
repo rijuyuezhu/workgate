@@ -5,7 +5,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.provider_plugins.routes import handle_plugin_request
 from workgate.hosted_chat.providers.model_discovery import (
     CatalogUnavailable,
@@ -19,8 +18,9 @@ from workgate.hosted_chat.providers.provider_profiles import (
 )
 from workgate.hosted_chat.storage.credential_cipher import CredentialCipher
 from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.oauth.core.scopes import SCOPE_SHELL_WRITE
-from workgate.ui.http.routes import UI_API_PREFIX
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.oauth.core.scopes import SCOPE_SHELL_WRITE
+from workgate_control.ui.http.routes import UI_API_PREFIX
 
 from ..plugin_state import generation_supervisor
 from . import _HEADERS, _principal

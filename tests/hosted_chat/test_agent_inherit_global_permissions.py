@@ -11,7 +11,7 @@ from workgate.hosted_chat.tools.machine_permissions import (
     machine_policy,
     resolve_agent_ceiling,
 )
-from workgate.oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET
+from workgate_control.oauth.core.scopes import SUPPORTED_OAUTH_SCOPE_SET
 
 EXEC_A = "exec_aaaaaaaaaaaaaaaaaaaaaa"
 EXEC_B = "exec_bbbbbbbbbbbbbbbbbbbbbb"

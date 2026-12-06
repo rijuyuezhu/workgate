@@ -5,9 +5,11 @@ import hashlib
 from starlette.testclient import TestClient
 from tests.control.test_transfer_gateway import _app, _headers, _Transport
 
-import workgate.control.transfers.transfer_gateway as gateway_module
-from workgate.control.transfers.payload_store import PayloadStore
-from workgate.control.transfers.transfer_gateway import ControlTransferGateway
+import workgate_control.control.transfers.transfer_gateway as gateway_module
+from workgate_control.control.transfers.payload_store import PayloadStore
+from workgate_control.control.transfers.transfer_gateway import (
+    ControlTransferGateway,
+)
 
 
 def _setup(tmp_path, data, digest=None):

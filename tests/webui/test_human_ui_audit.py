@@ -5,12 +5,12 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.oauth.core.scopes import (
+from workgate_control.oauth.core.scopes import (
     SCOPE_AUDIT_FULL,
     SCOPE_AUDIT_READ,
     SCOPE_SHELL_WRITE,
 )
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 from workgate_core.audit import (
     audit,
     audit_tool_call_end,

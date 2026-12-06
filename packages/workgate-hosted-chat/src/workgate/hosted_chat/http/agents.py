@@ -4,11 +4,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.ui.http.routes import UI_API_PREFIX
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.ui.http.routes import UI_API_PREFIX
 
 from ..plugin_state import generation_supervisor
 from . import _HEADERS, _principal

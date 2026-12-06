@@ -13,9 +13,9 @@ from tests.support.sessions import (
 )
 
 import workgate.executor.transfers.transfer as transfer_ops
-from workgate.control.mcp.app import build_mcp
 from workgate.executor.path import temp_dir as _executor_temp_dir
 from workgate.executor.transfers.transfer import TransferContext
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import clear_settings_cache, get_settings
 

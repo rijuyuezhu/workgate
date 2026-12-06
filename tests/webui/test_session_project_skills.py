@@ -137,7 +137,7 @@ def test_session_skills_resolve_per_project_without_private_paths(
 def test_session_skills_requires_read_scope(monkeypatch, tmp_path):
     from fastapi import HTTPException
 
-    import workgate.ui.http.sessions as routes
+    import workgate_control.ui.http.sessions as routes
 
     workdir = tmp_path / "workdir"
     workdir.mkdir()

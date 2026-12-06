@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.runtime import build_control_runtime
 from workgate.executor.runtime import build_executor_runtime
+from workgate_control.control.runtime import build_control_runtime
 from workgate_core.config.control import (
     get_control_config,
     resolve_control_config,

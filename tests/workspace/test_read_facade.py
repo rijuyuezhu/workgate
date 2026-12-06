@@ -2,8 +2,8 @@ import pytest
 from tests.support.paired import build_paired_control_harness
 from tests.support.responses import mcp_structured
 
-from workgate.control.mcp.app import build_mcp
 from workgate.executor.tool_session.selectors import parse_read_target
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.settings import clear_settings_cache, get_settings
 
 

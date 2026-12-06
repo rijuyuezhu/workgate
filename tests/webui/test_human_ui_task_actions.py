@@ -6,8 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.oauth.core.scopes import SCOPE_SHELL_READ, SCOPE_SHELL_WRITE
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_control.oauth.core.scopes import (
+    SCOPE_SHELL_READ,
+    SCOPE_SHELL_WRITE,
+)
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 from workgate_core.config.settings import clear_settings_cache, get_settings
 
 BASE_URL = "https://workgate.example"
@@ -177,7 +180,7 @@ async def test_task_action_audit_is_emitted_by_canonical_service(
     _configure(monkeypatch, tmp_path)
     events = []
     monkeypatch.setattr(
-        "workgate.control.task_state.audit",
+        "workgate_control.control.task_state.audit",
         lambda event, **fields: events.append((event, fields)),
     )
     app, harness = build_paired_http_app(get_settings())

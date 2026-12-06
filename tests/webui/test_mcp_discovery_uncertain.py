@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
-from workgate.control.executor_transport import ExecutorTransportError
+from workgate_control.control.executor_transport import ExecutorTransportError
 from workgate_core.agent_bridge.auth import credential_store_key
 from workgate_core.agent_bridge.auth_store import AgentAuthStore
 from workgate_core.agent_bridge.state import load_agent_manifest

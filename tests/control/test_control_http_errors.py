@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from workgate.control.http.errors import install_error_handlers
 from workgate.executor.tool_session import SessionTerminationRequestedError
+from workgate_control.control.http.errors import install_error_handlers
 
 
 def test_control_http_error_handlers_preserve_session_shape() -> None:

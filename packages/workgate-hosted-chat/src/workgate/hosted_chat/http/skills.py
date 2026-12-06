@@ -9,7 +9,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.content_filters import ContentFilterBlocked
 from workgate.hosted_chat.skills.managed_skill_files import (
     ManagedSkillFiles,
@@ -22,7 +21,8 @@ from workgate.hosted_chat.skills.managed_skills import (
 )
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.tools.machine_permissions import require_machine_scope
-from workgate.ui.http.routes import UI_API_PREFIX
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.ui.http.routes import UI_API_PREFIX
 
 from . import _HEADERS, _principal
 

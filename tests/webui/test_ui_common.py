@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from workgate.ui.http import common as ui_common
+from workgate_control.ui.http import common as ui_common
 
 
 @pytest.mark.parametrize(

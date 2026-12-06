@@ -6,7 +6,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.events.event_bindings import EventBindings
 from workgate.hosted_chat.events.event_delivery_queue import (
     EventDeliveryQueue,
@@ -20,7 +19,8 @@ from workgate.hosted_chat.events.event_envelope import (
 from workgate.hosted_chat.events.event_source_keys import EventSourceKeys
 from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.tools.machine_permissions import require_machine_scope
-from workgate.ui.http.routes import UI_API_PREFIX
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.ui.http.routes import UI_API_PREFIX
 
 from ..plugin_state import generation_supervisor
 from . import _HEADERS, _principal

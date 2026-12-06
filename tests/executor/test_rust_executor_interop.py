@@ -12,9 +12,9 @@ import pytest
 import uvicorn
 from starlette.applications import Starlette
 
-from workgate.control.executor_transport import ExecutorTransport
-from workgate.control.http.executor_routes import executor_routes
-from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.executor_transport import ExecutorTransport
+from workgate_control.control.http.executor_routes import executor_routes
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.persistence import SqliteStateStore
 from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (

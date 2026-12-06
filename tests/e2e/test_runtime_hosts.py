@@ -5,11 +5,11 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-import workgate.control.http.app as http_app
-import workgate.control.mcp.app as mcp_app
-from workgate.control.http.app import build_http_app
-from workgate.control.mcp.app import build_mcp, build_mcp_http_app
-from workgate.control.runtime import build_control_runtime
+import workgate_control.control.http.app as http_app
+import workgate_control.control.mcp.app as mcp_app
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.mcp.app import build_mcp, build_mcp_http_app
+from workgate_control.control.runtime import build_control_runtime
 from workgate_core.config.settings import Settings, configure_settings
 from workgate_core.persistence import (
     FileStateStore,

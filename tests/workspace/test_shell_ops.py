@@ -20,10 +20,8 @@ from tests.support.sessions import (
     get_test_tool_session_store as get_tool_session_store,
 )
 
-import workgate.control.mcp.watchdogs as mcp_watchdogs
 import workgate.executor.shell.shell as shell_ops
-from workgate.control.http.app import build_http_app
-from workgate.control.tool_timeouts import tool_timeout_s
+import workgate_control.control.mcp.watchdogs as mcp_watchdogs
 from workgate.executor.shell.shell import (
     _shared_tail_bytes,
     _subprocess_env,
@@ -35,6 +33,8 @@ from workgate.executor.shell.shell import (
     run_shell_command_timeout,
     send_persistent_shell_input_execute,
 )
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.tool_timeouts import tool_timeout_s
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.schemas.result_models.shell import CommandResult

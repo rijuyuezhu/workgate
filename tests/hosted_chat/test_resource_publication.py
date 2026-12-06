@@ -7,16 +7,16 @@ import httpx
 import pytest
 from tests.support.hosted_chat_http import runtime_for
 
-from workgate.control.execution_context import control_execution_context
-from workgate.control.http.app import build_http_app
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.attachments.attachment_uploads import (
     publish_attachment,
 )
 from workgate.hosted_chat.context.context_extraction import extract_context_text
 from workgate.hosted_chat.storage.database import SQLiteDatabase
-from workgate.oauth.core.urls import resource_url
-from workgate.oauth.protocol.token_codec import issue_access_token
+from workgate_control.control.execution_context import control_execution_context
+from workgate_control.control.http.app import build_http_app
+from workgate_control.oauth.core.urls import resource_url
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 
 PREFIX = "/api/ui/chat/files"
 

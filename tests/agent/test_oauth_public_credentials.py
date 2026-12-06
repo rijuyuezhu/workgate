@@ -4,10 +4,10 @@ from typing import Literal
 
 import pytest
 
-import workgate.control.http.app as http_app
-import workgate.control.mcp.app as mcp_app
-from workgate.control.runtime import build_control_runtime
-from workgate.oauth.core.security import (
+import workgate_control.control.http.app as http_app
+import workgate_control.control.mcp.app as mcp_app
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.oauth.core.security import (
     MIN_OAUTH_SIGNING_SECRET_BYTES,
     OAUTH_SIGNING_SECRET_FILE_NAME,
     oauth_signing_secret,

@@ -5,10 +5,6 @@ import copy
 import time
 from typing import Any
 
-from workgate.control.execution_context import control_execution_context
-from workgate.control.runtime import ControlRuntime
-from workgate.control.tool_timeouts import tool_timeout_s
-from workgate.control.transfers.session_copy import SESSION_COPY_MANAGED_KIND
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import (
     ModelToolCall,
@@ -23,8 +19,14 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     reserved_job_request,
     reserved_shell_request,
 )
-from workgate.oauth.core.context import current_oauth_claims
-from workgate.oauth.core.scopes import scope_set
+from workgate_control.control.execution_context import control_execution_context
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.control.tool_timeouts import tool_timeout_s
+from workgate_control.control.transfers.session_copy import (
+    SESSION_COPY_MANAGED_KIND,
+)
+from workgate_control.oauth.core.context import current_oauth_claims
+from workgate_control.oauth.core.scopes import scope_set
 from workgate_core.audit import (
     audit_call_context,
     audit_tool_call_end,

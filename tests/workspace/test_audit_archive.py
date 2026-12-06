@@ -268,8 +268,11 @@ def test_cold_query_enforces_oauth_read_and_full_scope(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from tests.support.paired import build_paired_http_app
 
-    from workgate.oauth.core.scopes import SCOPE_AUDIT_FULL, SCOPE_AUDIT_READ
-    from workgate.oauth.protocol.token_codec import issue_access_token
+    from workgate_control.oauth.core.scopes import (
+        SCOPE_AUDIT_FULL,
+        SCOPE_AUDIT_READ,
+    )
+    from workgate_control.oauth.protocol.token_codec import issue_access_token
 
     _configure(tmp_path, monkeypatch)
     base_url = "https://cold-audit.example"

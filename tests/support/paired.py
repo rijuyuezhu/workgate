@@ -4,10 +4,13 @@ from typing import Any, cast
 
 from pydantic import JsonValue, TypeAdapter
 
-from workgate.control.runtime import ControlRuntime, build_control_runtime
-from workgate.control.state import ExecutorTrustRecord
 from workgate.executor.connection import operation_error_from_exception
 from workgate.executor.runtime import ExecutorRuntime, build_executor_runtime
+from workgate_control.control.runtime import (
+    ControlRuntime,
+    build_control_runtime,
+)
+from workgate_control.control.state import ExecutorTrustRecord
 from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
 from workgate_core.persistence import use_state_store
@@ -111,7 +114,7 @@ def build_paired_control_harness(
 
 def build_paired_mcp(settings: Settings):
     """Build the public MCP adapter over one test-only paired executor."""
-    from workgate.control.mcp.app import build_mcp
+    from workgate_control.control.mcp.app import build_mcp
 
     harness = build_paired_control_harness(settings)
     return build_mcp(runtime=harness.control), harness
@@ -119,7 +122,7 @@ def build_paired_mcp(settings: Settings):
 
 def build_paired_http_app(settings: Settings):
     """Build the public REST adapter over one test-only paired executor."""
-    from workgate.control.http.app import build_http_app
+    from workgate_control.control.http.app import build_http_app
 
     harness = build_paired_control_harness(settings)
     return build_http_app(runtime=harness.control), harness

@@ -8,8 +8,6 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from workgate.control.mcp.composition import build_mcp
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.generations.generation_actor_lease import ActorLease
 from workgate.hosted_chat.providers.provider_common import (
     ModelToolCall,
@@ -20,6 +18,8 @@ from workgate.hosted_chat.subagents.durable_tasks import (
     NativeTaskOwnershipError,
     NativeTaskPreDispatchDenied,
 )
+from workgate_control.control.mcp.composition import build_mcp
+from workgate_control.control.runtime import ControlRuntime
 from workgate_protocol.protocol.ids import TaskId
 from workgate_protocol.schemas.input_models.task import (
     PlanStepsArg,

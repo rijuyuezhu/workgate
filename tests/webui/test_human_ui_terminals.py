@@ -7,9 +7,12 @@ from pydantic import ValidationError
 from starlette.websockets import WebSocketDisconnect
 from tests.support.paired import PairedControlHarness, build_paired_http_app
 
-import workgate.ui.http.terminals as terminal_module
-from workgate.oauth.core.scopes import SCOPE_SHELL_EXECUTE, SCOPE_SHELL_READ
-from workgate.oauth.protocol.token_codec import issue_access_token
+import workgate_control.ui.http.terminals as terminal_module
+from workgate_control.oauth.core.scopes import (
+    SCOPE_SHELL_EXECUTE,
+    SCOPE_SHELL_READ,
+)
+from workgate_control.oauth.protocol.token_codec import issue_access_token
 from workgate_core.config.settings import (
     Settings,
     clear_settings_cache,

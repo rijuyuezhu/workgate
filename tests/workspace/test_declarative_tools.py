@@ -6,7 +6,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent
 
-from workgate.oauth.core.context import (
+from workgate_control.oauth.core.context import (
     bind_oauth_claims,
     require_oauth_scopes,
     reset_oauth_claims,

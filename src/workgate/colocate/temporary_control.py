@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from workgate.control.cli import register_control_cli
+from workgate_control.control.cli import register_control_cli
 
 
 def _build_parser() -> argparse.ArgumentParser:

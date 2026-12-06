@@ -5,16 +5,19 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from workgate.control import executors as executor_fleet_module
-from workgate.control.executor_transport import ExecutorTransportError
-from workgate.control.mcp.app import build_mcp
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import (
+from workgate_control.control import executors as executor_fleet_module
+from workgate_control.control.executor_transport import ExecutorTransportError
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import (
     ControlSessionRecord,
     ControlState,
     ExecutorTrustRecord,
 )
-from workgate.oauth.core.context import bind_oauth_claims, reset_oauth_claims
+from workgate_control.oauth.core.context import (
+    bind_oauth_claims,
+    reset_oauth_claims,
+)
 from workgate_core.config.settings import Settings
 from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (

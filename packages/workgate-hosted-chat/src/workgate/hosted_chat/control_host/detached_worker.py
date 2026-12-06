@@ -7,7 +7,6 @@ from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 from dataclasses import replace
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -29,6 +28,7 @@ from workgate.hosted_chat.storage.database import SQLiteDatabase
 from workgate.hosted_chat.subagents.detached_task_lease import DetachedTaskLease
 from workgate.hosted_chat.subagents.durable_tasks import DurableTaskRepository
 from workgate.hosted_chat.subagents.subagent_scope import DetachedExecutionScope
+from workgate_control.control.runtime import ControlRuntime
 
 from .graph_loop import run_native_graph
 from .native_creation import _grant

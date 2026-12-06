@@ -7,7 +7,6 @@ import time
 from collections.abc import Awaitable, Callable, Collection
 from contextlib import suppress
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agent_runtime import (
     AgentContext,
     AgentLoopState,
@@ -45,6 +44,7 @@ from workgate.hosted_chat.tools.machine_permissions import (
     effective_machine_access,
 )
 from workgate.hosted_chat.tools.sleep_tool import SLEEP_TOOL_NAME
+from workgate_control.control.runtime import ControlRuntime
 
 from .child_host import AuthenticatedChildHost
 from .compaction import ForegroundCompaction

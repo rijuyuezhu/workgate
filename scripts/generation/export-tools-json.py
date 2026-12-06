@@ -12,8 +12,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from workgate.control.mcp.app import build_mcp
-from workgate.control.mcp.instructions import SERVER_INSTRUCTIONS
+from workgate_control.control.mcp.app import build_mcp
+from workgate_control.control.mcp.instructions import SERVER_INSTRUCTIONS
 from workgate_core.config.settings import clear_settings_cache
 from workgate_core.tools.catalog import build_tool_catalog
 from workgate_core.tools.declarative import DeclarativeToolRegistry

@@ -6,7 +6,7 @@ import stat
 import pytest
 import yaml
 
-from workgate.control.first_run import (
+from workgate_control.control.first_run import (
     initialize_control_config,
     initialize_control_from_args,
 )
@@ -262,7 +262,7 @@ def test_fresh_default_config_home_requires_no_existing_xdg_dir(
             "XDG_CONFIG_HOME", str(tmp_path / "fresh" / ".config")
         )
         monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "fresh" / ".state"))
-    from workgate.control.first_run import initialize_control_config
+    from workgate_control.control.first_run import initialize_control_config
 
     path = app_paths().config_file
     assert not path.parent.exists()

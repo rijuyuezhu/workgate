@@ -4,15 +4,15 @@ from threading import Event
 
 import pytest
 
-from workgate.oauth.core import service as oauth_service
-from workgate.oauth.core.client_store import (
+from workgate_control.oauth.core import service as oauth_service
+from workgate_control.oauth.core.client_store import (
     CLIENT_STORE_VERSION,
     client_store_path,
     persist_approved_clients,
 )
-from workgate.oauth.core.models import AuthCode, OAuthClient
-from workgate.oauth.core.requests import RegistrationRequest
-from workgate.oauth.core.state import (
+from workgate_control.oauth.core.models import AuthCode, OAuthClient
+from workgate_control.oauth.core.requests import RegistrationRequest
+from workgate_control.oauth.core.state import (
     OAuthState,
     oauth_state,
     use_oauth_state,

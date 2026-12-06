@@ -6,7 +6,6 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.agents.agents import AgentRepository
 from workgate.hosted_chat.approvals.approval_settings import (
     CHAT_PREFIX,
@@ -30,7 +29,8 @@ from workgate.hosted_chat.tools.machine_permissions import (
     validate_access_map,
 )
 from workgate.hosted_chat.web.web_research import effective_web_preference
-from workgate.ui.http.routes import UI_API_PREFIX
+from workgate_control.control.runtime import ControlRuntime
+from workgate_control.ui.http.routes import UI_API_PREFIX
 
 from ..control_host.native_creation import _registered
 from ..plugin_state import generation_supervisor

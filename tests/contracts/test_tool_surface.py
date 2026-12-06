@@ -8,8 +8,8 @@ from mcp.types import CallToolResult, TextContent
 from tests.support.paired import build_paired_http_app
 from tests.support.responses import mcp_text
 
-from workgate.control.http.app import build_http_app
-from workgate.control.mcp.app import build_mcp
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.mcp.app import build_mcp
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_core.tools.declarative import _normalize_description
 from workgate_core.version import __version__
@@ -969,7 +969,7 @@ def test_http_get_query_params_are_type_coerced(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKGATE_AGENT_BRIDGE_ENABLED", "false")
     clear_settings_cache()
 
-    import workgate.control.transfers.downloads as download_ops
+    import workgate_control.control.transfers.downloads as download_ops
 
     clock = {"now": 1_000.0}
     monkeypatch.setattr(download_ops, "_now_s", lambda: clock["now"])

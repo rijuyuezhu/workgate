@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportClosedError,
     ExecutorTransportError,
 )
-from workgate.control.state import ControlState, ExecutorTrustRecord
-from workgate.control.streams import ControlStreamHub
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.streams import ControlStreamHub
 from workgate_core.persistence import FileStateStore
 from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
@@ -546,7 +546,7 @@ async def test_executor_lifecycle_logging_separates_queue_and_result_wait(
     )
     await _mark_online(transport, credential)
     with caplog.at_level(
-        logging.DEBUG, logger="workgate.control.executor_transport"
+        logging.DEBUG, logger="workgate_control.control.executor_transport"
     ):
         waiting = asyncio.create_task(transport.call(executor_id, "shell.run"))
         await asyncio.sleep(0)

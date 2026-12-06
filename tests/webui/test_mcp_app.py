@@ -6,10 +6,12 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-import workgate.control.mcp.app as mcp_app
-from workgate.control.http.request_limits import RequestBodyLimitMiddleware
-from workgate.oauth.http.middleware import AuthMiddleware
-from workgate.ui.session import (
+import workgate_control.control.mcp.app as mcp_app
+from workgate_control.control.http.request_limits import (
+    RequestBodyLimitMiddleware,
+)
+from workgate_control.oauth.http.middleware import AuthMiddleware
+from workgate_control.ui.session import (
     UI_SESSION_BINDING_HEADER,
     issue_ui_session,
     ui_session_cookie_name,

@@ -3,7 +3,7 @@ import re
 import subprocess
 import sys
 
-import workgate.control.server as control_server
+import workgate_control.control.server as control_server
 import workgate_core.utils.runtime_logging as runtime_logging
 from workgate_core.config.control import resolve_control_config
 from workgate_core.config.settings import Settings

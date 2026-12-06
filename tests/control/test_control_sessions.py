@@ -5,12 +5,12 @@ from typing import Any
 
 import pytest
 
-from workgate.control.executor_transport import (
+from workgate_control.control.executor_transport import (
     ExecutorTransport,
     ExecutorTransportError,
 )
-from workgate.control.sessions import ControlSessionCoordinator
-from workgate.control.state import (
+from workgate_control.control.sessions import ControlSessionCoordinator
+from workgate_control.control.state import (
     ControlSessionRecord,
     ControlState,
     ExecutorTrustRecord,
@@ -767,7 +767,7 @@ async def test_hello_reports_orphan_and_cross_executor_session_diagnostics(
     )
     coordinator = _coordinator(state, transport)  # type: ignore[arg-type]
 
-    with caplog.at_level("WARNING", logger="workgate.control.sessions"):
+    with caplog.at_level("WARNING", logger="workgate_control.control.sessions"):
         await coordinator.reconcile_hello(executor_id)
 
     assert f"reported orphan session {orphan} unknown to control" in caplog.text

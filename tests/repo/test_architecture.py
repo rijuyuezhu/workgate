@@ -483,7 +483,7 @@ def test_control_builds_without_executor_or_native_terminal_dependencies(
         sys.meta_path.insert(0, BlockExecutorImports())
 
         from workgate_core.config.settings import Settings
-        from workgate.control.runtime import build_control_runtime
+        from workgate_control.control.runtime import build_control_runtime
 
         root = Path({str(tmp_path)!r})
         runtime = build_control_runtime(
@@ -638,7 +638,7 @@ def test_control_cli_imports_without_executor_dependencies() -> None:
                 return None
 
         sys.meta_path.insert(0, BlockExecutorImports())
-        import workgate.control.cli
+        import workgate_control.control.cli
         """
     )
     completed = subprocess.run(

@@ -7,20 +7,23 @@ from pathlib import Path
 
 import pytest
 
-from workgate.control.transfers import download_store
-from workgate.control.transfers import downloads as downloads_module
-from workgate.control.transfers.download_snapshot import (
+from workgate_control.control.transfers import download_store
+from workgate_control.control.transfers import downloads as downloads_module
+from workgate_control.control.transfers.download_snapshot import (
     DownloadSnapshot,
     new_staging_path,
     open_private_staging,
     snapshot_directory,
 )
-from workgate.control.transfers.download_store import backup_path, store_path
-from workgate.control.transfers.downloads import (
+from workgate_control.control.transfers.download_store import (
+    backup_path,
+    store_path,
+)
+from workgate_control.control.transfers.downloads import (
     _list_file_links_owned,
     _register_snapshot,
 )
-from workgate.control.transfers.payload_store import PayloadStore
+from workgate_control.control.transfers.payload_store import PayloadStore
 from workgate_core.config.control import ControlConfig, resolve_control_config
 from workgate_core.config.settings import clear_settings_cache, get_settings
 
@@ -83,8 +86,8 @@ import sys
 from pathlib import Path
 from workgate_core.config.control import resolve_control_config
 from workgate_core.config.settings import clear_settings_cache, get_settings
-from workgate.control.transfers.download_snapshot import DownloadSnapshot, new_staging_path, open_private_staging
-from workgate.control.transfers.downloads import _register_snapshot
+from workgate_control.control.transfers.download_snapshot import DownloadSnapshot, new_staging_path, open_private_staging
+from workgate_control.control.transfers.downloads import _register_snapshot
 from workgate_core.persistence import FileStateStore, use_state_store
 clear_settings_cache()
 settings = get_settings()

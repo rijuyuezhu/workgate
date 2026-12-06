@@ -5,11 +5,11 @@ import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
-from workgate.control.executor_transport import ExecutorTransport
-from workgate.control.http.app import build_http_app
-from workgate.control.http.executor_routes import executor_routes
-from workgate.control.runtime import build_control_runtime
-from workgate.control.state import ControlState, ExecutorTrustRecord
+from workgate_control.control.executor_transport import ExecutorTransport
+from workgate_control.control.http.app import build_http_app
+from workgate_control.control.http.executor_routes import executor_routes
+from workgate_control.control.runtime import build_control_runtime
+from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.config.settings import Settings
 from workgate_core.persistence import FileStateStore
 from workgate_core.version import __version__
@@ -142,7 +142,8 @@ def test_heartbeat_rechecks_version_after_control_upgrade(
     )
 
     monkeypatch.setattr(
-        "workgate.control.executor_transport.__version__", "next-release"
+        "workgate_control.control.executor_transport.__version__",
+        "next-release",
     )
     hint = client.post("/executor/v1/heartbeat", headers=headers)
     assert hint.status_code == 200

@@ -6,7 +6,6 @@ import time
 from collections.abc import Awaitable, Callable, Collection
 from typing import Protocol
 
-from workgate.control.runtime import ControlRuntime
 from workgate.hosted_chat.actions.action_effects import (
     ACTION_CAPABILITY,
     ActionEffects,
@@ -144,6 +143,7 @@ from workgate.hosted_chat.web.web_research import (
     validate_search,
     web_search,
 )
+from workgate_control.control.runtime import ControlRuntime
 
 from .external_mcp import (
     EXTERNAL_MCP_CALL_TOOL,
