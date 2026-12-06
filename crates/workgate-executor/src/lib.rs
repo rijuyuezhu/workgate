@@ -5,6 +5,7 @@ pub mod dispatch;
 pub mod jobs;
 pub mod profile;
 pub mod protocol;
+pub mod pty;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -46,7 +47,7 @@ pub async fn build_hello_request(
             .to_string_lossy()
             .into_owned(),
         sessions: dispatcher.session_inventory().await,
-        shells: Vec::new(),
+        shells: dispatcher.shell_inventory(),
         jobs: dispatcher.job_inventory().await,
         connected_control_url: Some(profile.control_url.clone()),
         endpoint_migration_ready: false,

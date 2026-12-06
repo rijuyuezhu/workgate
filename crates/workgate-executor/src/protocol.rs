@@ -25,6 +25,8 @@ pub const JOB_RETRY_RESERVED_OP: &str = "job.retry_reserved";
 pub const JOB_LOOKUP_ATTEMPT_OP: &str = "job.lookup_attempt";
 pub const JOB_LIST_ATTEMPTS_OP: &str = "job.list_attempts";
 pub const JOB_CANCEL_ATTEMPT_OP: &str = "job.cancel_attempt";
+pub const SHELL_START_RESERVED_OP: &str = "shell.start_reserved";
+pub const SHELL_LOOKUP_RESERVED_OP: &str = "shell.lookup_reserved";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExecutorRuntimeOwnership {

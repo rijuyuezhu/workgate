@@ -312,6 +312,69 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert first_attempt["present"] is True
         assert first_attempt["status"] == "succeeded"
 
+        pty_cmd = "cmd" if os.name == "nt" else "cat"
+        pty_start = await transport.call(
+            executor_id,
+            op="shell.start_reserved",
+            session_id=session_id,
+            args={
+                "shell_id": "sh_rust_interop",
+                "command": pty_cmd,
+                "rows": 24,
+                "cols": 80,
+            },
+            timeout_s=10.0,
+        )
+        assert pty_start.ok, pty_start
+
+        pty_send = await transport.call(
+            executor_id,
+            op="send_persistent_shell_input",
+            session_id=session_id,
+            args={
+                "shell_id": "sh_rust_interop",
+                "input_text": "rust-pty-live",
+                "enter": True,
+            },
+            timeout_s=10.0,
+        )
+        assert pty_send.ok, pty_send
+
+        pty_output = ""
+        for _ in range(40):
+            pty_read = await transport.call(
+                executor_id,
+                op="read_persistent_shell_output",
+                session_id=session_id,
+                args={"shell_id": "sh_rust_interop", "lines": 50},
+                timeout_s=10.0,
+            )
+            assert pty_read.ok, pty_read
+            assert isinstance(pty_read.result, dict)
+            pty_output = str(pty_read.result["output"])
+            if "rust-pty-live" in pty_output:
+                break
+            await asyncio.sleep(0.05)
+        assert "rust-pty-live" in pty_output
+
+        pty_resize = await transport.call(
+            executor_id,
+            op="resize_persistent_shell",
+            session_id=session_id,
+            args={"shell_id": "sh_rust_interop", "rows": 40, "cols": 120},
+            timeout_s=10.0,
+        )
+        assert pty_resize.ok, pty_resize
+
+        pty_kill = await transport.call(
+            executor_id,
+            op="kill_persistent_shell",
+            session_id=session_id,
+            args={"shell_id": "sh_rust_interop"},
+            timeout_s=10.0,
+        )
+        assert pty_kill.ok, pty_kill
+
         term_res = await transport.call(
             executor_id,
             op="session.terminate",

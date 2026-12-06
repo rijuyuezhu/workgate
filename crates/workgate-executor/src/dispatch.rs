@@ -17,11 +17,13 @@ use tokio::time::timeout;
 use crate::jobs::{JobManager, StartAttemptSpec};
 use crate::protocol::{
     ExecutorCommand, ExecutorResult, JobInventorySummary,
-    SessionInventorySummary, JOB_CANCEL_ATTEMPT_OP, JOB_LIST_ATTEMPTS_OP,
-    JOB_LOOKUP_ATTEMPT_OP, JOB_RETRY_RESERVED_OP, JOB_START_RESERVED_OP,
-    SESSION_CHANGE_WORKDIR_OP, SESSION_CREATE_OP, SESSION_LOOKUP_OP,
-    SESSION_TERMINATE_OP,
+    SessionInventorySummary, ShellInventorySummary, JOB_CANCEL_ATTEMPT_OP,
+    JOB_LIST_ATTEMPTS_OP, JOB_LOOKUP_ATTEMPT_OP, JOB_RETRY_RESERVED_OP,
+    JOB_START_RESERVED_OP, SESSION_CHANGE_WORKDIR_OP, SESSION_CREATE_OP,
+    SESSION_LOOKUP_OP, SESSION_TERMINATE_OP, SHELL_LOOKUP_RESERVED_OP,
+    SHELL_START_RESERVED_OP,
 };
+use crate::pty::{ShellManager, StartShellSpec};
 
 const DEFAULT_BASH_TIMEOUT_S: u64 = 60;
 const DEFAULT_MAX_OUTPUT_BYTES: usize = 256 * 1024;
@@ -39,6 +41,7 @@ pub struct Dispatcher {
     default_workdir: PathBuf,
     sessions: Arc<RwLock<HashMap<String, SessionEntry>>>,
     jobs: JobManager,
+    shells: ShellManager,
 }
 
 fn now_unix_s() -> f64 {
@@ -71,6 +74,7 @@ impl Dispatcher {
             default_workdir,
             sessions: Arc::new(RwLock::new(HashMap::new())),
             jobs: JobManager::new(),
+            shells: ShellManager::new(),
         }
     }
 
@@ -87,11 +91,14 @@ impl Dispatcher {
                 .jobs
                 .has_active_jobs_for_session(&entry.session_id)
                 .await;
+            let has_persistent_shells = self
+                .shells
+                .has_active_shells_for_session(&entry.session_id);
             items.push(SessionInventorySummary {
                 session_id: entry.session_id,
                 workdir: entry.workdir.to_string_lossy().into_owned(),
                 last_active_at: Some(entry.last_active_at),
-                has_persistent_shells: false,
+                has_persistent_shells,
                 has_active_jobs,
             });
         }
@@ -101,6 +108,10 @@ impl Dispatcher {
 
     pub async fn job_inventory(&self) -> Vec<JobInventorySummary> {
         self.jobs.inventory().await
+    }
+
+    pub fn shell_inventory(&self) -> Vec<ShellInventorySummary> {
+        self.shells.inventory()
     }
 
     async fn session_workdir(&self, session_id: Option<&str>) -> PathBuf {
@@ -127,6 +138,17 @@ impl Dispatcher {
             JOB_LOOKUP_ATTEMPT_OP => self.handle_job_lookup(cmd).await,
             JOB_LIST_ATTEMPTS_OP => self.handle_job_list_attempts(cmd).await,
             JOB_CANCEL_ATTEMPT_OP => self.handle_job_cancel(cmd).await,
+            SHELL_START_RESERVED_OP => self.handle_shell_start(cmd).await,
+            SHELL_LOOKUP_RESERVED_OP => self.handle_shell_lookup(cmd).await,
+            "list_persistent_shells" => self.handle_shell_list(cmd).await,
+            "send_persistent_shell_input" => {
+                self.handle_shell_send_input(cmd).await
+            }
+            "read_persistent_shell_output" => {
+                self.handle_shell_read_output(cmd).await
+            }
+            "resize_persistent_shell" => self.handle_shell_resize(cmd).await,
+            "kill_persistent_shell" => self.handle_shell_kill(cmd).await,
             "bash" => self.handle_bash(cmd).await,
             "read" => self.handle_read(cmd).await,
             "write_file" => self.handle_write_file(cmd).await,
@@ -1061,6 +1083,230 @@ impl Dispatcher {
         match self.jobs.retry_attempt(session_id, job_id, attempt).await {
             Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
             Err(msg) => ExecutorResult::err(&cmd.id, "job_error", msg),
+        }
+    }
+
+    async fn handle_shell_start(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "shell.start_reserved requires session_id",
+            );
+        };
+        let Some(shell_id) = cmd.args.get("shell_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "shell.start_reserved requires string 'shell_id'",
+            );
+        };
+        let Some(command_str) = cmd.args.get("command").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "shell.start_reserved requires string 'command'",
+            );
+        };
+        let base = self.session_workdir(Some(session_id)).await;
+        let cwd = match cmd.args.get("cwd").and_then(Value::as_str) {
+            Some(c) if !c.is_empty() && c != "." => resolve_path(&base, c),
+            _ => base,
+        };
+        let rows = cmd.args.get("rows").and_then(Value::as_u64).map(|r| r as u16);
+        let cols = cmd.args.get("cols").and_then(Value::as_u64).map(|c| c as u16);
+        let mut env = HashMap::new();
+        if let Some(env_obj) = cmd.args.get("env").and_then(Value::as_object) {
+            for (k, v) in env_obj {
+                if let Some(vs) = v.as_str() {
+                    env.insert(k.clone(), vs.to_string());
+                }
+            }
+        }
+        match self.shells.start_shell(StartShellSpec {
+            shell_id: shell_id.to_string(),
+            session_id: session_id.to_string(),
+            command: command_str.to_string(),
+            cwd,
+            rows,
+            cols,
+            env,
+        }) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
+        }
+    }
+
+    async fn handle_shell_lookup(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "shell.lookup_reserved requires session_id",
+            );
+        };
+        let Some(shell_id) = cmd.args.get("shell_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "shell.lookup_reserved requires string 'shell_id'",
+            );
+        };
+        let payload = self.shells.lookup_shell(session_id, shell_id);
+        ExecutorResult::ok(&cmd.id, payload)
+    }
+
+    async fn handle_shell_list(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "list_persistent_shells requires session_id",
+            );
+        };
+        let payload = self.shells.list_shells(session_id);
+        ExecutorResult::ok(&cmd.id, payload)
+    }
+
+    async fn handle_shell_send_input(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "send_persistent_shell_input requires session_id",
+            );
+        };
+        let Some(shell_id) = cmd.args.get("shell_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "send_persistent_shell_input requires string 'shell_id'",
+            );
+        };
+        let Some(input_text) =
+            cmd.args.get("input_text").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "send_persistent_shell_input requires string 'input_text'",
+            );
+        };
+        let enter = cmd
+            .args
+            .get("enter")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        match self
+            .shells
+            .send_input(session_id, shell_id, input_text, enter)
+        {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
+        }
+    }
+
+    async fn handle_shell_read_output(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "read_persistent_shell_output requires session_id",
+            );
+        };
+        let Some(shell_id) = cmd.args.get("shell_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "read_persistent_shell_output requires string 'shell_id'",
+            );
+        };
+        let lines = cmd
+            .args
+            .get("lines")
+            .and_then(Value::as_u64)
+            .unwrap_or(200) as usize;
+        match self.shells.read_output(session_id, shell_id, lines) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
+        }
+    }
+
+    async fn handle_shell_resize(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "resize_persistent_shell requires session_id",
+            );
+        };
+        let Some(shell_id) = cmd.args.get("shell_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "resize_persistent_shell requires string 'shell_id'",
+            );
+        };
+        let Some(rows) = cmd.args.get("rows").and_then(Value::as_u64) else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "resize_persistent_shell requires integer 'rows'",
+            );
+        };
+        let Some(cols) = cmd.args.get("cols").and_then(Value::as_u64) else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "resize_persistent_shell requires integer 'cols'",
+            );
+        };
+        match self
+            .shells
+            .resize_shell(session_id, shell_id, rows as u16, cols as u16)
+        {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
+        }
+    }
+
+    async fn handle_shell_kill(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(session_id) = cmd.session_id.as_deref() else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "kill_persistent_shell requires session_id",
+            );
+        };
+        let Some(shell_id) = cmd.args.get("shell_id").and_then(Value::as_str)
+        else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "kill_persistent_shell requires string 'shell_id'",
+            );
+        };
+        match self.shells.kill_shell(session_id, shell_id) {
+            Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+            Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
         }
     }
 }
