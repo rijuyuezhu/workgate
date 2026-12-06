@@ -61,7 +61,7 @@ def test_one_shot_launchd_agent_never_restarts(
     plist = directory / (VERSION + ".plist")
     payload = plistlib.loads(plist.read_bytes())
     assert payload == {
-        "Label": "com.workgate_executor.executor.source-cutover." + VERSION,
+        "Label": "com.workgate.executor.source-cutover." + VERSION,
         "ProgramArguments": [
             str(checkout / ".venv/bin/python"),
             str(checkout / "deploy/source/switch_macos.py"),

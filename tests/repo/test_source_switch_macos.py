@@ -44,7 +44,7 @@ def installation(tmp_path: Path, switcher, monkeypatch: pytest.MonkeyPatch):
     log = directory / "executor.log"
     log.write_text("")
     plist = (
-        tmp_path / "Library/LaunchAgents/com.workgate_executor.executor.plist"
+        tmp_path / "Library/LaunchAgents/com.workgate.executor.plist"
     )
     plist.parent.mkdir(parents=True)
     stable = root / "bin/workgate"
@@ -65,7 +65,7 @@ def installation(tmp_path: Path, switcher, monkeypatch: pytest.MonkeyPatch):
         plist.write_bytes(
             plistlib.dumps(
                 {
-                    "Label": "com.workgate_executor.executor",
+                    "Label": "com.workgate.executor",
                     "ProgramArguments": [str(python), str(launcher)],
                 }
             )
@@ -88,7 +88,7 @@ def installation(tmp_path: Path, switcher, monkeypatch: pytest.MonkeyPatch):
         assert args == (
             "launchctl",
             "print",
-            f"gui/{os.getuid()}/com.workgate_executor.executor",
+            f"gui/{os.getuid()}/com.workgate.executor",
         )
         if not state["loaded"]:
             return "\tpath = /foreign/agent.plist\n\tstate = running\n\tprogram = /usr/bin/python"

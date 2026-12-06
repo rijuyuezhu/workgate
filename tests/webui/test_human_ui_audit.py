@@ -368,7 +368,7 @@ def test_audit_static_ui_avoids_html_injection_for_untrusted_details() -> None:
         / "packages"
         / "workgate-control"
         / "src"
-        / "workgate"
+        / "workgate_control"
         / "ui"
         / "static"
     )

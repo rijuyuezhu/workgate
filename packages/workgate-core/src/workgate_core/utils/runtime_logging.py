@@ -9,6 +9,15 @@ _LOG_LEVELS = {
     "info": logging.INFO,
     "debug": logging.DEBUG,
 }
+_WORKGATE_LOGGER_ROOTS = (
+    "workgate",
+    "workgate_protocol",
+    "workgate_core",
+    "workgate_control",
+    "workgate_executor",
+    "workgate_chat",
+)
+_WORKGATE_LOGGER_PREFIXES = tuple(f"{root}." for root in _WORKGATE_LOGGER_ROOTS)
 
 
 class _WorkgateInfoFilter(logging.Filter):
@@ -17,8 +26,8 @@ class _WorkgateInfoFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         return (
             record.levelno >= logging.WARNING
-            or record.name == "workgate"
-            or record.name.startswith("workgate.")
+            or record.name in _WORKGATE_LOGGER_ROOTS
+            or record.name.startswith(_WORKGATE_LOGGER_PREFIXES)
         )
 
 
@@ -37,7 +46,8 @@ def configure_runtime_logging(log_level: str) -> None:
     )
     root = logging.getLogger()
     root.setLevel(root_level)
-    logging.getLogger("workgate").setLevel(level)
+    for logger_root in _WORKGATE_LOGGER_ROOTS:
+        logging.getLogger(logger_root).setLevel(level)
     for handler in root.handlers:
         if _INFO_FILTER not in handler.filters:
             handler.addFilter(_INFO_FILTER)

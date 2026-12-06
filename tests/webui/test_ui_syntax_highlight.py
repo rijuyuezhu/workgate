@@ -10,7 +10,7 @@ STATIC_ROOT = (
     / "packages"
     / "workgate-control"
     / "src"
-    / "workgate"
+    / "workgate_control"
     / "ui"
     / "static"
 )

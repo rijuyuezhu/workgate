@@ -64,7 +64,7 @@ def _native(python: Path, role: str) -> dict:
     name, description = _TASKS[role]
     code = (
         "import json,subprocess;"
-        "from workgate.platform.windows_task import WindowsUserTask;"
+        "from workgate_core.platform.windows_task import WindowsUserTask;"
         f"t=WindowsUserTask({name!r},description={description!r},"
         "run=lambda a:subprocess.run(a,check=True,capture_output=True,text=True,"
         "timeout=30));"

@@ -142,7 +142,7 @@ def test_runtime_logging_emits_timestamp_level_and_module_from_fresh_process():
     assert not result.stdout
     assert re.fullmatch(
         r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{4} "
-        r"INFO workgate\.executor\.connection: connected\n",
+        r"INFO workgate_executor\.executor\.connection: connected\n",
         result.stderr,
     )
 

@@ -841,7 +841,7 @@ def test_launchd_definition_uses_private_local_paths_without_credentials(
     payload = plistlib.loads(manager.launchd_plist_path.read_bytes())
 
     assert status.state == ExecutorServiceState.RUNNING
-    assert payload["Label"] == "com.workgate_executor.executor"
+    assert payload["Label"] == "com.workgate.executor"
     assert payload["RunAtLoad"] is True
     assert payload["KeepAlive"] is True
     assert payload["ProgramArguments"] == manager._runtime_command()
