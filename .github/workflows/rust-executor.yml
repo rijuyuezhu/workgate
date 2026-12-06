@@ -40,8 +40,12 @@ jobs:
         run: cargo clippy --manifest-path crates/workgate-executor/Cargo.toml --all-targets -- -D warnings
       - name: Cargo test
         run: cargo test --manifest-path crates/workgate-executor/Cargo.toml
-      - name: Cargo build
+      - name: Cargo build (debug)
         run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
+      - name: Cargo build (release)
+        run: |
+          cargo build --release --manifest-path crates/workgate-executor/Cargo.toml
+          ls -lh crates/workgate-executor/target/release/workgate-executor
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
       - name: Sync Python test environment
         run: uv sync --locked --group dev

@@ -158,6 +158,8 @@ impl Dispatcher {
             "glob_search" => self.handle_glob_search(cmd).await,
             "search" => self.handle_search(cmd).await,
             "tree_view" => self.handle_tree_view(cmd).await,
+            "secret_scan" => self.handle_secret_scan(cmd).await,
+            "apply_patch" => self.handle_apply_patch(cmd).await,
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",
@@ -1308,6 +1310,192 @@ impl Dispatcher {
             Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
             Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
         }
+    }
+
+    async fn handle_secret_scan(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let max_results = cmd
+            .args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .unwrap_or(200) as usize;
+        let glob_matcher = match cmd.args.get("glob").and_then(Value::as_str) {
+            Some(pat) if !pat.is_empty() => match Glob::new(pat) {
+                Ok(g) => Some(g.compile_matcher()),
+                Err(err) => {
+                    return ExecutorResult::err(
+                        &cmd.id,
+                        "invalid_pattern",
+                        format!("invalid glob pattern: {err}"),
+                    );
+                }
+            },
+            _ => None,
+        };
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let root = match cmd.args.get("cwd").and_then(Value::as_str) {
+            Some(c) if !c.is_empty() && c != "." => resolve_path(&base, c),
+            _ => base,
+        };
+
+        let rules: [(&str, &str); 6] = [
+            ("aws_access_key", r"AKIA[0-9A-Z]{16}"),
+            ("github_token", r"(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}"),
+            ("github_pat", r"github_pat_[A-Za-z0-9_]{20,}"),
+            ("private_key_header", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+            ("slack_token", r"xox[baprs]-[A-Za-z0-9-]{10,}"),
+            ("openai_key", r"sk-[A-Za-z0-9]{20,}"),
+        ];
+        let compiled: Vec<(&str, regex::Regex)> = rules
+            .iter()
+            .filter_map(|(name, pat)| {
+                RegexBuilder::new(pat).build().ok().map(|re| (*name, re))
+            })
+            .collect();
+
+        let mut findings = Vec::new();
+        let mut truncated = false;
+        for entry in WalkDir::new(&root)
+            .sort_by_file_name()
+            .into_iter()
+            .filter_map(Result::ok)
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+            let rel = entry
+                .path()
+                .strip_prefix(&root)
+                .unwrap_or(entry.path())
+                .to_string_lossy()
+                .into_owned();
+            if rel.starts_with(".git/") || rel.contains("/.git/") {
+                continue;
+            }
+            if let Some(ref matcher) = glob_matcher {
+                let name = entry.file_name().to_string_lossy();
+                if !matcher.is_match(rel.as_str())
+                    && !matcher.is_match(name.as_ref())
+                {
+                    continue;
+                }
+            }
+            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+                continue;
+            };
+            for (idx, line) in text.lines().enumerate() {
+                for (rule_name, re) in &compiled {
+                    if let Some(m) = re.find(line) {
+                        if findings.len() >= max_results {
+                            truncated = true;
+                            break;
+                        }
+                        let matched = m.as_str();
+                        let prefix: String = matched.chars().take(4).collect();
+                        findings.push(json!({
+                            "rule": rule_name,
+                            "path": rel,
+                            "line": idx + 1,
+                            "redacted_preview": format!("{prefix}****"),
+                        }));
+                    }
+                }
+                if truncated {
+                    break;
+                }
+            }
+            if truncated {
+                break;
+            }
+        }
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "findings": findings,
+                "truncated": truncated,
+            }),
+        )
+    }
+
+    async fn handle_apply_patch(&self, cmd: &ExecutorCommand) -> ExecutorResult {
+        let Some(patch) = cmd.args.get("patch").and_then(Value::as_str) else {
+            return ExecutorResult::err(
+                &cmd.id,
+                "invalid_args",
+                "apply_patch requires string 'patch'",
+            );
+        };
+        for line in patch.lines() {
+            if let Some(target) =
+                line.strip_prefix("+++ ").or_else(|| line.strip_prefix("--- "))
+            {
+                let trimmed = target.trim();
+                if trimmed == "/dev/null" {
+                    continue;
+                }
+                let clean = trimmed
+                    .strip_prefix("a/")
+                    .or_else(|| trimmed.strip_prefix("b/"))
+                    .unwrap_or(trimmed);
+                if clean.starts_with('/') || clean.split('/').any(|p| p == "..")
+                {
+                    return ExecutorResult::err(
+                        &cmd.id,
+                        "invalid_patch_path",
+                        format!("patch path escapes cwd: {clean}"),
+                    );
+                }
+            }
+        }
+        let base = self.session_workdir(cmd.session_id.as_deref()).await;
+        let cwd = match cmd.args.get("cwd").and_then(Value::as_str) {
+            Some(c) if !c.is_empty() && c != "." => resolve_path(&base, c),
+            _ => base,
+        };
+        for check_only in [true, false] {
+            let mut proc = Command::new("git");
+            proc.arg("apply");
+            if check_only {
+                proc.arg("--check");
+            }
+            proc.arg("-")
+                .current_dir(&cwd)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped());
+            let mut child = match proc.spawn() {
+                Ok(c) => c,
+                Err(err) => {
+                    return ExecutorResult::err(
+                        &cmd.id,
+                        "apply_patch_failed",
+                        format!("failed to spawn git apply: {err}"),
+                    );
+                }
+            };
+            if let Some(mut stdin) = child.stdin.take() {
+                use tokio::io::AsyncWriteExt;
+                let _ = stdin.write_all(patch.as_bytes()).await;
+            }
+            match child.wait_with_output().await {
+                Ok(out) if out.status.success() => {}
+                Ok(out) => {
+                    let stderr = String::from_utf8_lossy(&out.stderr);
+                    return ExecutorResult::err(
+                        &cmd.id,
+                        "apply_patch_failed",
+                        format!("git apply failed: {}", stderr.trim()),
+                    );
+                }
+                Err(err) => {
+                    return ExecutorResult::err(
+                        &cmd.id,
+                        "apply_patch_failed",
+                        format!("git apply wait failed: {err}"),
+                    );
+                }
+            }
+        }
+        ExecutorResult::ok(&cmd.id, json!({ "applied": true }))
     }
 }
 
