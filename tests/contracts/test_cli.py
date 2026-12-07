@@ -9,11 +9,8 @@ import workgate.colocate.cli as colocate_cli
 import workgate.main as cli
 import workgate_control.control.cli as server_cli
 import workgate_core.agent_bridge.cli as agent_cli
-import workgate_core.config.settings as settings_module
-import workgate_executor.executor.cli as executor_cli
-import workgate_executor.executor.jobs.cli as jobs_cli
 from workgate_core.agent_bridge.auth_store import AgentAuthStore
-from workgate_core.app_paths import AppPaths, app_paths
+from workgate_core.app_paths import app_paths
 from workgate_core.config.executor import ExecutorConfig
 from workgate_core.config.roles import (
     CONTROL_SETTING_NAMES,
@@ -180,14 +177,11 @@ def test_root_help_lists_registered_commands():
         "colocate",
         "control",
         "mcp",
-        "executor",
         "version",
     ):
         assert command in help_text
         assert command in subparsers.choices
-    for command in ("job-runner", "bounded-runner"):
-        assert command in subparsers.choices
-        assert command not in help_text
+    assert "executor" not in subparsers.choices
     assert "server" not in subparsers.choices
     assert "tui" not in subparsers.choices
     with pytest.raises(SystemExit):
@@ -261,78 +255,12 @@ def test_executor_child_settings_match_executor_config():
     assert SHARED_SETTING_NAMES <= EXECUTOR_SETTING_NAMES
 
 
-def test_executor_cli_exposes_action_owned_settings():
-    executor = _command_parser("executor")
-    actions = next(
-        action
-        for action in executor._actions
-        if isinstance(action, argparse._SubParsersAction)
-    )
-    for command in (
-        "connect",
-        "run",
-        "install-service",
-        "status",
-        "start",
-        "stop",
-        "restart",
-        "uninstall-service",
-        "logs",
-    ):
-        parser = actions.choices[command]
-        option_strings = {
-            option
-            for action in parser._actions
-            for option in action.option_strings
-        }
-        expected = (
-            EXECUTOR_SETTING_NAMES
-            if command in ("run", "install-service")
-            else {"state_dir"}
-        )
-        assert {
-            spec.name
-            for spec in SETTING_SPECS
-            if spec.cli_flag in option_strings
-        } == expected
-
-
 def test_narrow_cli_rejects_unowned_flags_but_keeps_service_settings(
     tmp_path, monkeypatch
 ):
-    from workgate_core.config.cli import settings_from_args
-
     parser = cli._build_parser()
-    for args in (
-        [
-            "executor",
-            "connect",
-            "https://example.com",
-            "--default-workdir",
-            "/tmp",
-        ],
-        ["executor", "status", "--default-workdir", "/tmp"],
-        ["executor", "logs", "--shell-executable", "/bin/sh"],
-        ["mcp", "--port", "9999", "secret", "list"],
-    ):
-        with pytest.raises(SystemExit):
-            parser.parse_args(args)
-
-    monkeypatch.delenv("WORKGATE_DEFAULT_WORKDIR", raising=False)
-    config = tmp_path / "executor.yaml"
-    config.write_text(
-        "default_workdir: /tmp/workgate-custom\n", encoding="utf-8"
-    )
-    status = parser.parse_args(["executor", "status", "--config", str(config)])
-    assert str(settings_from_args(status).default_workdir) == (
-        "/tmp/workgate-custom"
-    )
-    assert (
-        parser.parse_args(
-            ["executor", "install-service", "--default-workdir", "/tmp"]
-        ).default_workdir
-        == "/tmp"
-    )
+    with pytest.raises(SystemExit):
+        parser.parse_args(["mcp", "--port", "9999", "secret", "list"])
 
 
 def test_role_cli_loading_does_not_import_foreign_config_values(
@@ -357,15 +285,6 @@ def test_role_cli_loading_does_not_import_foreign_config_values(
     monkeypatch.setenv("WORKGATE_OAUTH_ADMIN_PIN", "env-control-secret")
     monkeypatch.setenv("WORKGATE_SHELL_EXECUTABLE", "/bin/executor-env-shell")
 
-    executor_args = cli._build_parser().parse_args(
-        ["executor", "run", "--config", str(config)]
-    )
-    executor_settings = settings_from_args(executor_args)
-    assert executor_settings.default_workdir == workspace
-    assert executor_settings.shell_executable == "/bin/executor-env-shell"
-    assert executor_settings.oauth_admin_pin is None
-    assert executor_settings.port == Settings().port
-
     control_args = cli._build_parser().parse_args(
         ["control", "--config", str(config)]
     )
@@ -378,25 +297,6 @@ def test_role_cli_loading_does_not_import_foreign_config_values(
     ].get_default(call_default_factory=True)
 
 
-def test_executor_cli_parses_subprocess_env_filters():
-    from workgate_core.config.cli import settings_from_args
-
-    args = cli._build_parser().parse_args(
-        [
-            "executor",
-            "run",
-            "--subprocess-env-blocklist",
-            "SECRET_A,SECRET_B",
-            "--subprocess-env-blocked-prefixes",
-            "PRIVATE_,TOKEN_",
-        ]
-    )
-
-    settings = settings_from_args(args)
-    assert settings.subprocess_env_blocklist == ["SECRET_A", "SECRET_B"]
-    assert settings.subprocess_env_blocked_prefixes == ["PRIVATE_", "TOKEN_"]
-
-
 def test_cli_numeric_overrides_use_settings_validation():
     from workgate_core.config.cli import settings_from_args
 
@@ -406,78 +306,6 @@ def test_cli_numeric_overrides_use_settings_validation():
 
     with pytest.raises(ValueError, match="mcp_max_sessions"):
         settings_from_args(args)
-
-
-def test_control_and_executor_discover_distinct_default_yaml_files(
-    tmp_path, monkeypatch
-):
-    from workgate_core.config.cli import settings_from_args
-
-    workgate_config = tmp_path / "config"
-    paths = AppPaths(
-        config_dir=workgate_config,
-        state_dir=tmp_path / "state",
-        data_dir=tmp_path / "data",
-        runtime_dir=tmp_path / "runtime",
-    )
-    monkeypatch.setattr(settings_module, "app_paths", lambda: paths)
-    monkeypatch.setattr(executor_cli, "app_paths", lambda: paths)
-    executor_config_dir = workgate_config / "executor"
-    executor_config_dir.mkdir(parents=True)
-    control_config = workgate_config / "config.yaml"
-    executor_config = executor_config_dir / "config.yaml"
-    workspace = tmp_path / "executor-workspace"
-    control_config.write_text(
-        "port: 9876\noauth_admin_pin: control-only-secret\n",
-        encoding="utf-8",
-    )
-    executor_config.write_text(
-        f"default_workdir: {workspace}\nshell_executable: /bin/executor-only\n",
-        encoding="utf-8",
-    )
-    monkeypatch.delenv("WORKGATE_CONFIG", raising=False)
-    monkeypatch.delenv("WORKGATE_DEFAULT_WORKDIR", raising=False)
-    monkeypatch.delenv("WORKGATE_OAUTH_ADMIN_PIN", raising=False)
-    monkeypatch.delenv("WORKGATE_SHELL_EXECUTABLE", raising=False)
-    monkeypatch.delenv("WORKGATE_STATE_DIR", raising=False)
-
-    control_args = cli._build_parser().parse_args(["control"])
-    control = settings_from_args(control_args)
-    assert control.port == 9876
-    assert control.oauth_admin_pin == "control-only-secret"
-    assert control.default_workdir != workspace
-
-    executor_args = cli._build_parser().parse_args(["executor", "run"])
-    executor = settings_from_args(executor_args)
-    assert executor.default_workdir == workspace
-    assert executor.state_dir == paths.executor_state_dir
-    assert executor.shell_executable == "/bin/executor-only"
-    assert executor.oauth_admin_pin is None
-    assert executor.port == Settings().port
-
-
-def test_workgate_config_overrides_executor_default_yaml(tmp_path, monkeypatch):
-    from workgate_core.config.cli import settings_from_args
-
-    config_home = tmp_path / "config-home"
-    workgate_config = config_home / "workgate"
-    executor_config_dir = workgate_config / "executor"
-    executor_config_dir.mkdir(parents=True)
-    (executor_config_dir / "config.yaml").write_text(
-        f"default_workdir: {tmp_path / 'default-workspace'}\n",
-        encoding="utf-8",
-    )
-    explicit = tmp_path / "selected.yaml"
-    selected_workspace = tmp_path / "selected-workspace"
-    explicit.write_text(
-        f"default_workdir: {selected_workspace}\n", encoding="utf-8"
-    )
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
-    monkeypatch.setenv("WORKGATE_CONFIG", str(explicit))
-    monkeypatch.delenv("WORKGATE_DEFAULT_WORKDIR", raising=False)
-
-    args = cli._build_parser().parse_args(["executor", "run"])
-    assert settings_from_args(args).default_workdir == selected_workspace
 
 
 def test_version_option_prints_package_version(capsys):
@@ -582,27 +410,6 @@ def test_bool_cli_values_parse_explicitly():
         parser.parse_args(["control", "--ui-enabled", "false"]).ui_enabled
         is False
     )
-
-
-def test_executor_connect_subcommand_parses_final_pairing_contract():
-    args = cli._build_parser().parse_args(
-        [
-            "executor",
-            "connect",
-            "https://example.com",
-            "--name",
-            "npu-4card",
-            "--state-dir",
-            "/home/user/.workgate",
-        ]
-    )
-
-    assert args.handler is executor_cli._connect_from_args
-    assert args.executor_command == "connect"
-    assert args.control_url == "https://example.com"
-    assert args.name == "npu-4card"
-    assert str(args.state_dir) == "/home/user/.workgate"
-    assert not hasattr(args, "invite")
 
 
 def test_main_dispatches_to_argparse_handler(monkeypatch):
@@ -751,55 +558,6 @@ def test_control_run_lock_preserves_body_timeout_errors(tmp_path):
         server_cli.control_run_lock(tmp_path / "state"),
     ):
         raise TimeoutError("body timeout")
-
-
-def test_internal_job_runner_is_dispatched_by_argparse(monkeypatch):
-    help_text = cli._build_parser().format_help()
-    calls = []
-
-    def run_job_runner(args):
-        calls.append(
-            (
-                args.command_file,
-                args.log_file,
-                args.status_file,
-                args.cwd,
-                args.shell,
-                args.max_log_bytes,
-            )
-        )
-
-    monkeypatch.setattr(jobs_cli, "run_job_runner_from_args", run_job_runner)
-
-    assert "job-runner" not in help_text
-    cli.main(
-        [
-            "job-runner",
-            "--command-file",
-            "command.txt",
-            "--log-file",
-            "job.log",
-            "--status-file",
-            "status.json",
-            "--cwd",
-            "/tmp/work",
-            "--shell",
-            "/bin/sh",
-            "--max-log-bytes",
-            "1234",
-        ]
-    )
-
-    assert calls == [
-        (
-            "command.txt",
-            "job.log",
-            "status.json",
-            "/tmp/work",
-            "/bin/sh",
-            1234,
-        )
-    ]
 
 
 def test_control_overrides_include_only_explicit_values():

@@ -8,9 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.support.sessions import (
-    get_test_tool_session_store as get_tool_session_store,
-)
 
 import workgate_core.audit.payloads as audit_payload_module
 from workgate_core.audit import (
@@ -135,19 +132,17 @@ def test_audit_dual_writes_session_log_but_keeps_global_extras(
     tmp_path, monkeypatch
 ):
     global_path = _configure_audit(tmp_path, monkeypatch)
-    store = get_tool_session_store()
-    store.clear()
-    session = store.create_session(
-        session_id=str(new_session_id()), workdir=tmp_path, label="audit owner"
-    )
-
+    session_id = str(new_session_id())
+    session_dir = tmp_path / ".state" / "sessions" / session_id
+    session_dir.mkdir(parents=True, exist_ok=True)
+    (session_dir / "session.json").write_text("{}", encoding="utf-8")
     audit("global_extra", detail="not owned by a session")
     call_id = "dual-write-call"
     session_ids, _ = audit_tool_call_start(
         call_id=call_id,
         transport="http",
         tool="read",
-        input={"session_id": session.session_id, "path": "file.txt"},
+        input={"session_id": session_id, "path": "file.txt"},
     )
     with audit_call_context(call_id, session_ids):
         audit("nested_session_event", detail="owned")
@@ -161,23 +156,18 @@ def test_audit_dual_writes_session_log_but_keeps_global_extras(
         session_ids=session_ids,
     )
 
-    session_path = (
-        tmp_path / ".state" / "sessions" / session.session_id / "audit.jsonl"
-    )
+    session_path = tmp_path / ".state" / "sessions" / session_id / "audit.jsonl"
     assert global_path.is_file()
     assert session_path.is_file()
     assert query_audit(event="global_extra")["count"] == 1
-    assert (
-        query_session_audit(session.session_id, event="global_extra")["count"]
-        == 0
-    )
-    session_result = query_session_audit(session.session_id)
+    assert query_session_audit(session_id, event="global_extra")["count"] == 0
+    session_result = query_session_audit(session_id)
     assert session_result["count"] == 1
     entry = session_result["entries"][0]
     assert entry["id"] == f"call:{call_id}"
-    assert entry["session"] == session.session_id
+    assert entry["session"] == session_id
     assert entry["related_events"][0]["event"] == "nested_session_event"
-    assert get_session_audit_entry(session.session_id, entry["id"]) == entry
+    assert get_session_audit_entry(session_id, entry["id"]) == entry
 
 
 def test_audit_skips_invalid_session_ids_without_leaving_running_calls(

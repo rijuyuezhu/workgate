@@ -690,7 +690,6 @@ _MALH_LAYERS: dict[str, int] = {
     "oauth": 2,
     "control": 2,
     "ui": 2,
-    "executor": 2,
     "hosted_chat": 2,
     # L3: Entrypoints & composition root
     "cli": 3,
