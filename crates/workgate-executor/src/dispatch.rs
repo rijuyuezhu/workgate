@@ -16,6 +16,7 @@ use crate::fs::{
     handle_hashline_edit, handle_list_files, handle_read, handle_view_image,
     handle_write_file, SnapshotStore,
 };
+use crate::ops::{handle_endpoint_migrate, handle_self_update};
 use crate::protocol::{
     ExecutorCommand, ExecutorResult, JobInventorySummary,
     SessionInventorySummary, ShellInventorySummary, JOB_CANCEL_ATTEMPT_OP,
@@ -241,6 +242,9 @@ impl Dispatcher {
             "agent_mcp.call_tool" => {
                 handle_mcp_call_tool(cmd, &self.mcp, &workdir).await
             }
+            // Ops: endpoint-migration.v1 & binary self-update (L1 ops)
+            "endpoint.migrate" => handle_endpoint_migrate(cmd).await,
+            "executor.self_update" => handle_self_update(cmd).await,
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",

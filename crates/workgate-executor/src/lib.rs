@@ -8,6 +8,7 @@ pub mod protocol;
 // L1 — Domain services
 pub mod agent_bridge;
 pub mod fs;
+pub mod ops;
 pub mod search;
 pub mod shell;
 pub mod transfer;
@@ -49,7 +50,10 @@ pub async fn build_hello_request(
             platform: Some(runtime_platform()),
             ownership: ExecutorRuntimeOwnership::SelfContained,
         },
-        capabilities: vec![EXECUTOR_CAPABILITY_SESSIONS.to_string()],
+        capabilities: vec![
+            EXECUTOR_CAPABILITY_SESSIONS.to_string(),
+            "endpoint-migration.v1".to_string(),
+        ],
         overlay: None,
         boot_id: None,
         default_workdir: dispatcher
