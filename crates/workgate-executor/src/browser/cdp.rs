@@ -145,25 +145,26 @@ pub async fn launch_chromium(
     let port = pick_free_port()?;
     let mut cmd = Command::new(bin);
     cmd.arg(format!("--remote-debugging-port={port}"))
+        .arg("--remote-debugging-address=127.0.0.1")
         .arg(format!("--user-data-dir={}", user_data_dir.display()))
         .arg(format!("--window-size={width},{height}"))
         .arg("--no-first-run")
         .arg("--no-default-browser-check")
         .arg("--disable-gpu")
         .arg("--disable-dev-shm-usage")
-        .arg("about:blank")
+        .arg("--use-mock-keychain")
+        .arg("--password-store=basic")
+        .arg("--disable-background-networking")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    cmd.arg("--use-mock-keychain")
-        .arg("--password-store=basic")
-        .arg("--disable-background-networking");
     if headless {
         cmd.arg("--headless=new");
         if cfg!(target_os = "linux") {
             cmd.arg("--no-sandbox").arg("--disable-setuid-sandbox");
         }
     }
+    cmd.arg("about:blank");
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to spawn Chromium {}: {e}", bin.display()))?;
