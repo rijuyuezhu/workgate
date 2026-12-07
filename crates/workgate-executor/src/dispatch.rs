@@ -11,6 +11,10 @@ use crate::agent_bridge::{
     handle_mcp_list_tools, handle_mcp_manage, handle_read_agent_skill_file,
     StdioMcpRegistry,
 };
+use crate::browser::{
+    handle_browser_act, handle_browser_run_script, handle_browser_session,
+    handle_browser_snapshot, BrowserManager,
+};
 use crate::fs::{
     handle_apply_patch, handle_delete_file_or_dir, handle_edit_lines,
     handle_hashline_edit, handle_list_files, handle_read, handle_view_image,
@@ -60,6 +64,7 @@ pub struct Dispatcher {
     bridges: TerminalBridgeManager,
     transfers: TransferManager,
     mcp: StdioMcpRegistry,
+    browsers: BrowserManager,
 }
 
 impl Dispatcher {
@@ -72,6 +77,7 @@ impl Dispatcher {
             bridges: TerminalBridgeManager::new(),
             transfers: TransferManager::new(),
             mcp: StdioMcpRegistry::new(),
+            browsers: BrowserManager::new(),
         }
     }
 
@@ -245,6 +251,15 @@ impl Dispatcher {
             // Ops: endpoint-migration.v1 & binary self-update (L1 ops)
             "endpoint.migrate" => handle_endpoint_migrate(cmd).await,
             "executor.self_update" => handle_self_update(cmd).await,
+            // Browser CDP automation (L1 browser)
+            "browser_session" => handle_browser_session(cmd, &self.browsers).await,
+            "browser_snapshot" => {
+                handle_browser_snapshot(cmd, &self.browsers, &workdir).await
+            }
+            "browser_act" => handle_browser_act(cmd, &self.browsers).await,
+            "browser_run_script" => {
+                handle_browser_run_script(cmd, &workdir).await
+            }
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",
