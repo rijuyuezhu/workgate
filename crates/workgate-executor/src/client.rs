@@ -75,9 +75,28 @@ impl ControlClient {
             .default_headers(headers)
             .redirect(Policy::none());
 
-        // Plain HTTP is only valid for loopback; avoid leaking bearer via HTTP_PROXY.
-        if !profile.control_url.to_ascii_lowercase().starts_with("https://") {
+        let url_lower = profile.control_url.to_ascii_lowercase();
+        if !url_lower.starts_with("https://")
+            || url_lower.starts_with("https://localhost")
+            || url_lower.starts_with("https://127.0.0.1")
+            || url_lower.starts_with("https://[::1]")
+        {
             builder = builder.no_proxy();
+        }
+        if url_lower.starts_with("https://") {
+            if let Some(cert_path) = std::env::var_os("SSL_CERT_FILE")
+                .or_else(|| std::env::var_os("REQUESTS_CA_BUNDLE"))
+            {
+                if let Ok(pem) = std::fs::read(&cert_path) {
+                    if let Ok(certs) = reqwest::Certificate::from_pem_bundle(&pem) {
+                        for cert in certs {
+                            builder = builder.add_root_certificate(cert);
+                        }
+                    } else if let Ok(cert) = reqwest::Certificate::from_pem(&pem) {
+                        builder = builder.add_root_certificate(cert);
+                    }
+                }
+            }
         }
 
         let client = builder.build().map_err(ControlError::ClientBuild)?;

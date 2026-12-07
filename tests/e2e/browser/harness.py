@@ -29,6 +29,7 @@ from tests.e2e.helpers import (
     free_tcp_port,
     provision_executor_pair,
 )
+from tests.support.rust_paired import find_rust_executor_binary
 
 from workgate_control.oauth.core.scopes import default_scope
 from workgate_control.ui.session import (
@@ -229,7 +230,7 @@ class BrowserHarness:
                 executor_file.write_text('{"max_jobs": 18}\n')
                 executor_process_env["WORKGATE_CONFIG"] = str(executor_file)
             executor = _start_logged_process(
-                [sys.executable, "-m", "workgate.main", "executor", "run"],
+                [str(find_rust_executor_binary()), "run"],
                 cwd=PROJECT_ROOT,
                 env=executor_process_env,
                 stdout_path=artifacts / "executor.stdout.log",
@@ -250,7 +251,7 @@ class BrowserHarness:
                 remote_config.mkdir(parents=True, exist_ok=True)
                 remote_env["XDG_CONFIG_HOME"] = str(remote_config)
                 remote_executor = _start_logged_process(
-                    [sys.executable, "-m", "workgate.main", "executor", "run"],
+                    [str(find_rust_executor_binary()), "run"],
                     cwd=PROJECT_ROOT,
                     env=remote_env,
                     stdout_path=artifacts / "remote-executor.stdout.log",
@@ -397,7 +398,7 @@ class BrowserHarness:
         )
         environment["TMUX_TMPDIR"] = str(self.executor_tmux_tmpdir)
         self.executor = _start_logged_process(
-            [sys.executable, "-m", "workgate.main", "executor", "run"],
+            [str(find_rust_executor_binary()), "run"],
             cwd=PROJECT_ROOT,
             env=environment,
             stdout_path=self.artifacts / "executor.stdout.log",

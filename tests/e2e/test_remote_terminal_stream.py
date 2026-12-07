@@ -29,16 +29,35 @@ from websockets.typing import Subprotocol
 pytestmark = [pytest.mark.integration, pytest.mark.topology]
 
 
-def _tls_certificate(directory: Path) -> tuple[Path, Path]:
-    """Short-lived localhost trust root for a production-style HTTPS endpoint."""
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
+def _tls_certificate(directory: Path) -> tuple[Path, Path, Path]:
+    """Short-lived localhost CA + leaf cert for a production-style HTTPS endpoint."""
     now = datetime.now(UTC)
-    cert = (
+    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    ca_name = x509.Name(
+        [x509.NameAttribute(NameOID.COMMON_NAME, "workgate-test-ca")]
+    )
+    ca_cert = (
         x509.CertificateBuilder()
-        .subject_name(name)
-        .issuer_name(name)
-        .public_key(key.public_key())
+        .subject_name(ca_name)
+        .issuer_name(ca_name)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(hours=1))
+        .add_extension(
+            x509.BasicConstraints(ca=True, path_length=None), critical=True
+        )
+        .sign(ca_key, hashes.SHA256())
+    )
+    leaf_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    leaf_name = x509.Name(
+        [x509.NameAttribute(NameOID.COMMON_NAME, "localhost")]
+    )
+    leaf_cert = (
+        x509.CertificateBuilder()
+        .subject_name(leaf_name)
+        .issuer_name(ca_name)
+        .public_key(leaf_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - timedelta(minutes=1))
         .not_valid_after(now + timedelta(hours=1))
@@ -47,22 +66,24 @@ def _tls_certificate(directory: Path) -> tuple[Path, Path]:
             critical=False,
         )
         .add_extension(
-            x509.BasicConstraints(ca=True, path_length=None), critical=True
+            x509.BasicConstraints(ca=False, path_length=None), critical=True
         )
-        .sign(key, hashes.SHA256())
+        .sign(ca_key, hashes.SHA256())
     )
+    ca_file = directory / "ca.crt"
     cert_file = directory / "localhost.crt"
     key_file = directory / "localhost.key"
-    cert_file.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    ca_file.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
+    cert_file.write_bytes(leaf_cert.public_bytes(serialization.Encoding.PEM))
     key_file.write_bytes(
-        key.private_bytes(
+        leaf_key.private_bytes(
             serialization.Encoding.PEM,
             serialization.PrivateFormat.PKCS8,
             serialization.NoEncryption(),
         )
     )
     key_file.chmod(0o600)
-    return cert_file, key_file
+    return ca_file, cert_file, key_file
 
 
 async def _forward_tls_to_control(
@@ -171,13 +192,13 @@ async def test_control_terminal_stream_on_two_distinct_executor_processes(
     configs = tmp_path / "configs"
     logs = tmp_path / "logs"
     env = isolated_xdg_env(tmp_path / "xdg")
-    cert_file, key_file = _tls_certificate(tmp_path)
+    ca_file, cert_file, key_file = _tls_certificate(tmp_path)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(certfile=str(cert_file), keyfile=str(key_file))
     # Exercise the real HTTPX and websockets proxy bypass behavior too.
     env.update(
         {
-            "SSL_CERT_FILE": str(cert_file),
+            "SSL_CERT_FILE": str(ca_file),
             "HTTPS_PROXY": "http://127.0.0.1:1",
             "NO_PROXY": "localhost,127.0.0.1",
             "no_proxy": "localhost,127.0.0.1",
