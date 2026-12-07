@@ -45,6 +45,7 @@ fn media_type_for(path: &Path) -> &'static str {
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("gif") => "image/gif",
         Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
         Some("json") => "application/json",
         Some("md") => "text/markdown",
         Some("html" | "htm") => "text/html",
@@ -191,12 +192,12 @@ fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let bytes = fs::read(&path).unwrap_or_default();
     let media_type = media_type_for(&path);
-    if media_type.starts_with("image/") {
+    if media_type.starts_with("image/") && media_type != "image/svg+xml" {
         return ExecutorResult::ok(
             &cmd.id,
             json!({
                 "kind": "image",
-                "path": path.to_string_lossy(),
+                "path": rel_display(&path, workdir),
                 "bytes": meta.len(),
                 "media_type": media_type,
                 "inline": true,
@@ -216,7 +217,7 @@ fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
             &cmd.id,
             json!({
                 "kind": "text",
-                "path": path.to_string_lossy(),
+                "path": rel_display(&path, workdir),
                 "bytes": meta.len(),
                 "size": meta.len(),
                 "mtime": mtime_secs(&meta),
@@ -234,10 +235,9 @@ fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
             &cmd.id,
             json!({
                 "kind": "binary",
-                "path": path.to_string_lossy(),
+                "path": rel_display(&path, workdir),
                 "bytes": meta.len(),
                 "media_type": media_type,
-                "is_text": false,
                 "preview_encoding": "hex",
                 "preview_bytes": n,
                 "preview": hex_encode(&bytes[..n]),
@@ -259,13 +259,13 @@ fn op_content(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     let sha = SnapshotStore::sha256_hex(&bytes);
     let text = match String::from_utf8(bytes) {
         Ok(t) => t,
-        Err(_) => return ExecutorResult::err(&cmd.id, "binary_file", "file is not valid UTF-8"),
+        Err(_) => return ExecutorResult::err(&cmd.id, "binary_file", "Binary files cannot be opened in the text editor"),
     };
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "kind": "text",
-            "path": path.to_string_lossy(),
+            "path": rel_display(&path, workdir),
             "content": text,
             "file_sha256": sha,
             "sha256": sha,
@@ -391,6 +391,10 @@ fn op_upload(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         Err(e) => return ExecutorResult::err(&cmd.id, "invalid_args", format!("invalid base64: {e}")),
     };
     let path = resolve_path(workdir, raw);
+    let overwrite = cmd.args.get("overwrite").and_then(Value::as_bool).unwrap_or(false);
+    if path.exists() && !overwrite {
+        return ExecutorResult::err(&cmd.id, "FileExistsError", "destination already exists");
+    }
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
@@ -401,7 +405,7 @@ fn op_upload(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         &cmd.id,
         json!({
             "action": "upload",
-            "path": path.to_string_lossy(),
+            "path": rel_display(&path, workdir),
             "bytes": bytes.len(),
             "size": bytes.len(),
             "sha256": SnapshotStore::sha256_hex(&bytes),
@@ -415,6 +419,7 @@ fn op_mkdir(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         Err(e) => return e,
     };
     let path = resolve_path(workdir, raw);
+    if path.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
     match fs::create_dir_all(&path) {
         Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "mkdir", "path": path.to_string_lossy() })),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("mkdir failed: {e}")),
@@ -428,6 +433,7 @@ fn op_delete(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let recursive = cmd.args.get("recursive").and_then(Value::as_bool).unwrap_or(false);
     let path = resolve_path(workdir, raw);
+    if path.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
     let res = if path.is_dir() {
         if recursive {
             fs::remove_dir_all(&path)
@@ -454,6 +460,7 @@ fn op_copy(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let src = resolve_path(workdir, src_raw);
     let dst = resolve_path(workdir, dst_raw);
+    if src.parent().is_none() || dst.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
     let kind = if src.is_dir() { "directory" } else { "file" };
     let res = if src.is_dir() {
         copy_dir_recursive(&src, &dst)
@@ -489,6 +496,7 @@ fn op_move(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let src = resolve_path(workdir, src_raw);
     let dst = resolve_path(workdir, dst_raw);
+    if src.parent().is_none() || dst.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
     let kind = if src.is_dir() { "directory" } else { "file" };
     if let Some(parent) = dst.parent() {
         let _ = fs::create_dir_all(parent);

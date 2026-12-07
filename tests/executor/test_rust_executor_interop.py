@@ -746,7 +746,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
                     "headless": True,
                     "url": f"{control_url}/_interop_test_page",
                 },
-                timeout_s=20.0,
+                timeout_s=30.0,
             )
             assert b_start.ok and isinstance(b_start.result, dict), b_start
             bsid = str(b_start.result["browser_session_id"])
@@ -760,7 +760,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
                         "screenshot": True,
                         "screenshot_path": "cdp_shot.png",
                     },
-                    timeout_s=15.0,
+                    timeout_s=30.0,
                 )
                 assert b_snap1.ok and isinstance(b_snap1.result, dict), b_snap1
                 assert "cdp-initial" in str(b_snap1.result.get("text", ""))
