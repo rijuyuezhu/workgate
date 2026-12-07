@@ -155,17 +155,27 @@ pub async fn launch_chromium(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    cmd.arg("--use-mock-keychain")
+        .arg("--password-store=basic")
+        .arg("--disable-background-networking");
     if headless {
         cmd.arg("--headless=new");
+        if cfg!(target_os = "linux") {
+            cmd.arg("--no-sandbox").arg("--disable-setuid-sandbox");
+        }
     }
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to spawn Chromium {}: {e}", bin.display()))?;
 
     let list_url = format!("http://127.0.0.1:{port}/json/list");
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(2))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
     let mut ws_url = None;
-    for _ in 0..60 {
+    for _ in 0..120 {
         if let Ok(resp) = client.get(&list_url).send().await {
             if let Ok(targets) = resp.json::<Vec<Value>>().await {
                 if let Some(found) = targets.iter().find_map(|t| {

@@ -95,6 +95,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
     port = _free_port()
     control_url = f"http://127.0.0.1:{port}"
+
     async def _interop_page(_request: Request) -> HTMLResponse:
         return HTMLResponse(
             "<html><body>"
@@ -592,7 +593,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert skills_res.ok and isinstance(skills_res.result, dict)
 
         # Verify edit_lines snapshot_id grounding (valid & stale rejection)
-        (workdir / "snap_edit.txt").write_text("alpha\nbeta\n", encoding="utf-8")
+        (workdir / "snap_edit.txt").write_text(
+            "alpha\nbeta\n", encoding="utf-8"
+        )
         snap_read = await transport.call(
             executor_id,
             op="read",
