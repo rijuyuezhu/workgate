@@ -67,6 +67,7 @@ pub struct Dispatcher {
     shells: ShellManager,
     bridges: TerminalBridgeManager,
     transfers: TransferManager,
+    peers: crate::transfer::PeerTransferManager,
     mcp: StdioMcpRegistry,
     browsers: BrowserManager,
     gui: GuiStateStore,
@@ -81,6 +82,7 @@ impl Dispatcher {
             shells: ShellManager::new(),
             bridges: TerminalBridgeManager::new(),
             transfers: TransferManager::new(),
+            peers: crate::transfer::PeerTransferManager::new(),
             mcp: StdioMcpRegistry::new(),
             browsers: BrowserManager::new(),
             gui: GuiStateStore::new(),
@@ -130,6 +132,7 @@ impl Dispatcher {
                 handle_job_list_attempts(cmd, &self.jobs).await
             }
             JOB_CANCEL_ATTEMPT_OP => handle_job_cancel(cmd, &self.jobs).await,
+            "job" => crate::shell::handle_job_unified(cmd, &self.jobs).await,
             // Persistent PTY shells & WebUI terminal bridges (L1 shell)
             SHELL_START_RESERVED_OP | "start_persistent_shell" => {
                 handle_shell_start(cmd, &self.shells, &workdir).await
@@ -268,8 +271,11 @@ impl Dispatcher {
             "ui.mcp.auth" => crate::agent_bridge::handle_ui_mcp_auth(cmd).await,
             op if op.starts_with("ui.files.") => crate::fs::handle_ui_files_op(cmd, &workdir).await,
             op if op.starts_with("ui.terminals.") => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
+            op if op.starts_with("transfer.") => crate::transfer::handle_transfer_dot_op(cmd, &self.peers, &workdir).await,
+            op if op.starts_with("peer.") => crate::transfer::handle_peer_probe_op(cmd, &self.peers).await,
+            "gui.stream.attach" => crate::gui::handle_gui_stream_attach(cmd).await,
             // Browser CDP automation (L1 browser)
-            "browser_session" => handle_browser_session(cmd, &self.browsers).await,
+            "browser_session" => handle_browser_session(cmd, &self.browsers, &workdir).await,
             "browser_snapshot" => {
                 handle_browser_snapshot(cmd, &self.browsers, &workdir).await
             }

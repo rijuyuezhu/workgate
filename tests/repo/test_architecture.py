@@ -957,3 +957,31 @@ def test_rust_executor_no_monolithic_files() -> None:
                 )
             )
     assert oversized == [], f"Oversized Rust modules: {oversized}"
+
+
+def test_rust_executor_covers_all_python_executor_operations() -> None:
+    """Enforce 100% operation parity between Python Executor/Control and Rust dispatch.rs."""
+    from workgate_executor.executor.dispatch import EXECUTOR_OPERATION_NAMES
+    from workgate_protocol.protocol import executor as proto_exec
+
+    dispatch_src = (_RUST_EXECUTOR_SRC / "dispatch.rs").read_text(
+        encoding="utf-8"
+    )
+    rust_literals = set(re.findall(r'"([a-z0-9_.]+)"', dispatch_src))
+    const_ops = {
+        name: getattr(proto_exec, name)
+        for name in dir(proto_exec)
+        if name.endswith("_OP")
+    }
+    rust_ops = rust_literals | {
+        op for name, op in const_ops.items() if name in dispatch_src
+    }
+
+    expected_ops = set(EXECUTOR_OPERATION_NAMES) | set(const_ops.values())
+    prefixes = ("ui.files.", "ui.terminals.", "transfer.", "peer.")
+    missing = sorted(
+        op
+        for op in expected_ops
+        if op not in rust_ops and not any(op.startswith(pf) for pf in prefixes)
+    )
+    assert missing == [], f"Operations missing from Rust dispatch.rs: {missing}"

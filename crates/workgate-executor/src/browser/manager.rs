@@ -57,6 +57,7 @@ fn browser_profiles_root() -> PathBuf {
 pub async fn handle_browser_session(
     cmd: &ExecutorCommand,
     manager: &BrowserManager,
+    workdir: &Path,
 ) -> ExecutorResult {
     let Some(action) = cmd.args.get("action").and_then(Value::as_str) else {
         return ExecutorResult::err(
@@ -128,6 +129,16 @@ pub async fn handle_browser_session(
                 Err(msg) => return ExecutorResult::err(&cmd.id, "browser_launch_failed", msg),
             };
             let ws_url = launched.ws_url.clone();
+            if let Some(state_rel) = cmd.args.get("storage_state_path").and_then(Value::as_str) {
+                let state_path = resolve_path(workdir, state_rel);
+                if let Ok(raw) = std::fs::read(&state_path) {
+                    if let Ok(val) = serde_json::from_slice::<Value>(&raw) {
+                        if let Some(cookies) = val.get("cookies").and_then(Value::as_array) {
+                            let _ = cdp_send(&ws_url, "Network.setCookies", json!({ "cookies": cookies }), 10_000).await;
+                        }
+                    }
+                }
+            }
             if let Some(u) = url {
                 if let Err(msg) = cdp_send(&ws_url, "Page.navigate", json!({ "url": u }), 30_000).await {
                     let mut l = launched;
@@ -163,6 +174,17 @@ pub async fn handle_browser_session(
             };
             let removed = manager.sessions.lock().await.remove(bsid);
             if let Some(mut b) = removed {
+                if let Some(save_rel) = cmd.args.get("save_storage_state_path").and_then(Value::as_str) {
+                    if let Ok(res) = cdp_send(&b.launched.ws_url, "Network.getAllCookies", json!({}), 10_000).await {
+                        let cookies = res.get("cookies").cloned().unwrap_or_else(|| json!([]));
+                        let save_path = resolve_path(workdir, save_rel);
+                        if let Some(parent) = save_path.parent() {
+                            let _ = std::fs::create_dir_all(parent);
+                        }
+                        let payload = json!({ "cookies": cookies, "origins": [] });
+                        let _ = std::fs::write(&save_path, serde_json::to_vec_pretty(&payload).unwrap_or_default());
+                    }
+                }
                 let _ = b.launched.child.kill().await;
                 if b.launched.ephemeral {
                     let _ = std::fs::remove_dir_all(&b.launched.user_data_dir);

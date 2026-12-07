@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::fs;
 use tokio::sync::RwLock;
@@ -14,7 +15,7 @@ use crate::protocol::{
 };
 use crate::shell::{JobManager, ShellManager};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct SessionEntry {
     session_id: String,
     workdir: PathBuf,
@@ -24,14 +25,52 @@ struct SessionEntry {
 #[derive(Clone)]
 pub struct SessionStore {
     default_workdir: PathBuf,
+    state_file: Option<PathBuf>,
     sessions: Arc<RwLock<HashMap<String, SessionEntry>>>,
 }
 
 impl SessionStore {
     pub fn new(default_workdir: PathBuf) -> Self {
+        let state_file = std::env::var("WORKGATE_RUST_STATE_DIR")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .map(|dir| PathBuf::from(dir).join("sessions.json"));
+        Self::with_optional_state_file(default_workdir, state_file)
+    }
+
+    pub fn with_state_file(default_workdir: PathBuf, state_file: PathBuf) -> Self {
+        Self::with_optional_state_file(default_workdir, Some(state_file))
+    }
+
+    fn with_optional_state_file(
+        default_workdir: PathBuf,
+        state_file: Option<PathBuf>,
+    ) -> Self {
+        let initial = state_file
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|raw| serde_json::from_slice::<HashMap<String, SessionEntry>>(&raw).ok())
+            .unwrap_or_default();
         Self {
             default_workdir,
-            sessions: Arc::new(RwLock::new(HashMap::new())),
+            state_file,
+            sessions: Arc::new(RwLock::new(initial)),
+        }
+    }
+
+    async fn persist(&self) {
+        let Some(path) = self.state_file.as_ref() else {
+            return;
+        };
+        let snapshot = self.sessions.read().await.clone();
+        if let Ok(bytes) = serde_json::to_vec_pretty(&snapshot) {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let tmp = path.with_extension("json.tmp");
+            if std::fs::write(&tmp, &bytes).is_ok() {
+                let _ = std::fs::rename(&tmp, path);
+            }
         }
     }
 
@@ -116,6 +155,7 @@ impl SessionStore {
             .write()
             .await
             .insert(session_id.to_string(), entry);
+        self.persist().await;
 
         ExecutorResult::ok(
             &cmd.id,
@@ -207,13 +247,16 @@ impl SessionStore {
         };
         entry.workdir = canonical.clone();
         entry.last_active_at = now_unix_s();
+        let last_active = entry.last_active_at;
+        drop(guard);
+        self.persist().await;
 
         ExecutorResult::ok(
             &cmd.id,
             json!({
                 "session_id": session_id,
                 "workdir": canonical.to_string_lossy(),
-                "last_active_at": entry.last_active_at,
+                "last_active_at": last_active,
             }),
         )
     }
@@ -234,6 +277,9 @@ impl SessionStore {
             );
         };
         let removed = self.sessions.write().await.remove(session_id).is_some();
+        if removed {
+            self.persist().await;
+        }
         ExecutorResult::ok(
             &cmd.id,
             json!({
