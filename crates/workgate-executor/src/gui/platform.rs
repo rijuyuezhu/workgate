@@ -7,15 +7,14 @@ use serde_json::Value;
 use super::types::{GuiElement, WindowBounds, WindowSummary};
 
 pub fn gui_available() -> bool {
-    if cfg!(target_os = "macos") || cfg!(windows) {
-        return true;
-    }
     #[cfg(target_os = "linux")]
     {
         super::linux::gui_available()
     }
     #[cfg(not(target_os = "linux"))]
-    false
+    {
+        cfg!(target_os = "macos") || cfg!(windows)
+    }
 }
 
 pub fn list_windows() -> Result<Vec<WindowSummary>, String> {
