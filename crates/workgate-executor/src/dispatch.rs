@@ -248,7 +248,7 @@ impl Dispatcher {
                 handle_manage_agent_skill(cmd, &workdir).await
             }
             "agent_mcp.list_servers" => {
-                handle_mcp_list_servers(cmd, &self.mcp).await
+                handle_mcp_list_servers(cmd, &self.mcp, &workdir).await
             }
             "agent_mcp.list_tools" => {
                 handle_mcp_list_tools(cmd, &self.mcp, &workdir).await

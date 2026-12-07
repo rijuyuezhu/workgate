@@ -106,8 +106,15 @@ class _RustExecutorFacade:
 
     @config.setter
     def config(self, value: ExecutorConfig) -> None:
+        changed = (
+            self._harness.agent_config_dir != value.agent_config_dir
+            or self._harness.agent_auth_dir != value.agent_auth_dir
+        )
         self._config = value
         self._harness.agent_config_dir = value.agent_config_dir
+        self._harness.agent_auth_dir = value.agent_auth_dir
+        if changed and self._harness._proc is not None:
+            self._harness.close()
 
     async def aclose(self) -> None:
         await self._harness.aclose()
@@ -123,6 +130,7 @@ class RustPairedControlHarness:
     shell: str | None = None
     state_dir: Path | None = None
     agent_config_dir: Path | None = None
+    agent_auth_dir: Path | None = None
     _executor_config: ExecutorConfig | None = field(default=None, repr=False)
     _executor_facade: _RustExecutorFacade | None = field(
         default=None, repr=False
@@ -149,6 +157,8 @@ class RustPairedControlHarness:
                 env["WORKGATE_STATE_DIR"] = str(self.state_dir)
             if self.agent_config_dir is not None:
                 env["WORKGATE_AGENT_CONFIG_DIR"] = str(self.agent_config_dir)
+            if self.agent_auth_dir is not None:
+                env["WORKGATE_AGENT_AUTH_DIR"] = str(self.agent_auth_dir)
             self._proc = subprocess.Popen(
                 [
                     str(binary),
@@ -262,8 +272,7 @@ def build_rust_paired_control_harness(
         default_workdir,
         shell=getattr(settings, "shell_executable", None),
         state_dir=exec_state,
-        agent_config_dir=getattr(settings, "agent_config_dir", None)
-        or exec_cfg.agent_config_dir,
+        agent_config_dir=exec_cfg.agent_config_dir,
         _executor_config=exec_cfg,
     )
     transport = cast(Any, control.executor_transport)

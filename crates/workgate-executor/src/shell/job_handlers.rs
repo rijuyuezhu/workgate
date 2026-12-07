@@ -163,7 +163,7 @@ pub async fn handle_job_lookup(cmd: &ExecutorCommand, jobs: &JobManager) -> Exec
     let state = jobs
         .attempt_state(session_id, job_id, attempt, retry_key)
         .await;
-    if state != "matching" {
+    if state == "superseded" || (state == "unknown" && retry_key.is_some()) {
         return ExecutorResult::ok(
             &cmd.id,
             build_attempt_receipt(session_id, job_id, attempt, retry_key, None, state),

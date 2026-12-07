@@ -92,71 +92,38 @@ impl JobManager {
     }
 
     pub async fn set_retry_key(&self, job_id: &str, attempt: u64, retry_key: Option<String>) {
-        self.retry_keys
-            .write()
-            .await
-            .insert((job_id.to_string(), attempt), retry_key);
-    }
-
-    pub async fn attempt_state(
-        &self,
-        session_id: &str,
-        job_id: &str,
-        attempt: u64,
-        retry_key: Option<&str>,
-    ) -> &'static str {
-        let mut max_att: u64 = 0;
-        {
-            let guard = self.attempts.read().await;
-            for ((jid, att), entry) in guard.iter() {
-                if jid == job_id && entry.read().await.session_id == session_id {
-                    max_att = max_att.max(*att);
-                }
-            }
-        }
-        if max_att == 0 {
-            return "unknown";
-        }
-        if max_att > attempt {
-            return "superseded";
-        }
-        if max_att == attempt {
-            let stored = self
-                .retry_keys
-                .read()
-                .await
-                .get(&(job_id.to_string(), attempt))
-                .cloned()
-                .flatten();
-            if stored.as_deref() == retry_key {
-                "matching"
-            } else {
-                "superseded"
-            }
-        } else {
-            "unknown"
-        }
+        self.retry_keys.write().await.insert((job_id.to_string(), attempt), retry_key);
     }
 
     pub async fn latest_attempt(&self, session_id: &str, job_id: &str) -> u64 {
-        let mut max_att: u64 = 1;
-        let guard = self.attempts.read().await;
-        for ((jid, att), entry) in guard.iter() {
-            if jid == job_id && entry.read().await.session_id == session_id {
-                max_att = max_att.max(*att);
-            }
+        self.max_attempt_opt(session_id, job_id).await.unwrap_or(1)
+    }
+
+    async fn max_attempt_opt(&self, session_id: &str, job_id: &str) -> Option<u64> {
+        let mut max_att: Option<u64> = None;
+        for ((jid, att), e) in self.attempts.read().await.iter() {
+            if jid == job_id && e.read().await.session_id == session_id { max_att = Some(max_att.map_or(*att, |m| m.max(*att))); }
         }
         max_att
     }
 
-    pub async fn has_active_jobs_for_session(&self, session_id: &str) -> bool {
-        let entries: Vec<Arc<RwLock<JobAttempt>>> =
-            self.attempts.read().await.values().cloned().collect();
-        for entry in entries {
-            let guard = entry.read().await;
-            if guard.session_id == session_id && guard.status.is_active() {
-                return true;
+    pub async fn attempt_state(&self, session_id: &str, job_id: &str, attempt: u64, retry_key: Option<&str>) -> &'static str {
+        match self.max_attempt_opt(session_id, job_id).await {
+            None => "unknown",
+            Some(m) if m > attempt => "superseded",
+            Some(m) if m == attempt => {
+                let stored = self.retry_keys.read().await.get(&(job_id.to_string(), attempt)).cloned().flatten();
+                if stored.as_deref() == retry_key { "matching" } else { "superseded" }
             }
+            _ => "unknown",
+        }
+    }
+
+    pub async fn has_active_jobs_for_session(&self, session_id: &str) -> bool {
+        let entries: Vec<_> = self.attempts.read().await.values().cloned().collect();
+        for entry in entries {
+            let g = entry.read().await;
+            if g.session_id == session_id && g.status.is_active() { return true; }
         }
         false
     }
