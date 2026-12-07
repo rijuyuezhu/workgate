@@ -10,7 +10,24 @@ pub fn now_unix_s() -> f64 {
         .unwrap_or(0.0)
 }
 
+fn expand_tilde(raw: &str) -> Option<PathBuf> {
+    if raw == "~" {
+        return std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(PathBuf::from);
+    }
+    if let Some(rest) = raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\")) {
+        return std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(|h| PathBuf::from(h).join(rest));
+    }
+    None
+}
+
 pub fn resolve_path(base: &Path, raw: &str) -> PathBuf {
+    if let Some(expanded) = expand_tilde(raw) {
+        return expanded;
+    }
     let p = Path::new(raw);
     if p.is_absolute() {
         p.to_path_buf()

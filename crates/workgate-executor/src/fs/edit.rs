@@ -70,7 +70,13 @@ pub async fn handle_edit_lines(
     };
     if let Some(snap_id) = cmd.args.get("snapshot_id").and_then(Value::as_str) {
         let current_sha = SnapshotStore::sha256_hex(content.as_bytes());
-        if let Err(msg) = snapshots.verify(snap_id, &path, &current_sha) {
+        if let Err(msg) = snapshots.verify_range(
+            snap_id,
+            &path,
+            &current_sha,
+            start_line as usize,
+            end_line as usize,
+        ) {
             return ExecutorResult::err(&cmd.id, "stale_snapshot", msg);
         }
     }

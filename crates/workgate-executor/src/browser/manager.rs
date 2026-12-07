@@ -109,6 +109,25 @@ pub async fn handle_browser_session(
                 std::process::id(),
                 BROWSER_SEQ.fetch_add(1, Ordering::Relaxed)
             );
+            let has_profile = cmd
+                .args
+                .get("profile_id")
+                .and_then(Value::as_str)
+                .map(|s| !s.is_empty())
+                .unwrap_or(false);
+            let has_storage_state = cmd
+                .args
+                .get("storage_state_path")
+                .and_then(Value::as_str)
+                .map(|s| !s.is_empty())
+                .unwrap_or(false);
+            if has_profile && has_storage_state {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "invalid_args",
+                    "profile_id and storage_state_path cannot be combined",
+                );
+            }
             let (profile_dir, ephemeral) =
                 match cmd.args.get("profile_id").and_then(Value::as_str) {
                     Some(pid) if !pid.is_empty() => (browser_profiles_root().join(pid), false),
@@ -274,6 +293,16 @@ pub async fn handle_browser_snapshot(
         .and_then(Value::as_bool)
         .unwrap_or(true);
     if take_screenshot {
+        if let Some(rel) = cmd.args.get("screenshot_path").and_then(Value::as_str) {
+            let target = resolve_path(workdir, rel);
+            if target.exists() {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "already_exists",
+                    format!("screenshot_path already exists and will not be overwritten: {}", target.display()),
+                );
+            }
+        }
         if let Ok(shot) = cdp_send(&ws_url, "Page.captureScreenshot", json!({ "format": "png" }), 30_000).await {
             if let Some(b64) = shot.get("data").and_then(Value::as_str) {
                 if let Some(rel) = cmd.args.get("screenshot_path").and_then(Value::as_str) {
