@@ -5,7 +5,7 @@ use std::process::Command;
 
 pub const LINUX_UNIT_NAME: &str = "workgate-executor.service";
 pub const MACOS_LAUNCHD_LABEL: &str = "com.workgate.executor";
-pub const WINDOWS_TASK_NAME: &str = "WorkgateExecutor";
+pub const WINDOWS_TASK_NAME: &str = "Workgate Executor";
 
 fn home_dir() -> PathBuf {
     std::env::var_os("HOME")

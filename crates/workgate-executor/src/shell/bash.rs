@@ -1,6 +1,7 @@
 //! L1 bounded shell command execution handler.
 
 use std::path::Path;
+use std::process::Stdio;
 use std::time::Duration;
 
 use serde_json::{json, Value};
@@ -59,8 +60,25 @@ pub async fn handle_bash(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResul
         }
     }
 
-    let fut = proc.output();
-    match timeout(Duration::from_secs(timeout_s), fut).await {
+    proc.stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(unix)]
+    {
+        proc.process_group(0);
+    }
+    let child = match proc.spawn() {
+        Ok(c) => c,
+        Err(err) => {
+            return ExecutorResult::err(
+                &cmd.id,
+                "execution_failed",
+                format!("failed to spawn command: {err}"),
+            );
+        }
+    };
+    let child_pid = child.id();
+    match timeout(Duration::from_secs(timeout_s), child.wait_with_output()).await {
         Ok(Ok(output)) => {
             let (stdout, stdout_truncated) =
                 truncate_utf8(&output.stdout, max_output);
@@ -80,18 +98,42 @@ pub async fn handle_bash(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResul
         Ok(Err(err)) => ExecutorResult::err(
             &cmd.id,
             "execution_failed",
-            format!("failed to spawn command: {err}"),
+            format!("failed to collect command output: {err}"),
         ),
-        Err(_) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "exit_code": -1,
-                "stdout": "",
-                "stderr": format!("command timed out after {timeout_s}s"),
-                "truncated": false,
-                "timed_out": true,
-            }),
-        ),
+        Err(_) => {
+            cleanup_process_tree(child_pid).await;
+            ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "exit_code": -1,
+                    "stdout": "",
+                    "stderr": format!("command timed out after {timeout_s}s"),
+                    "truncated": false,
+                    "timed_out": true,
+                }),
+            )
+        }
+    }
+}
+
+async fn cleanup_process_tree(pid: Option<u32>) {
+    let Some(pgid) = pid else { return };
+    #[cfg(unix)]
+    {
+        let neg = format!("-{pgid}");
+        let _ = std::process::Command::new("kill")
+            .args(["-TERM", &neg])
+            .status();
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        let _ = std::process::Command::new("kill")
+            .args(["-KILL", &neg])
+            .status();
+    }
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &pgid.to_string()])
+            .status();
     }
 }
 

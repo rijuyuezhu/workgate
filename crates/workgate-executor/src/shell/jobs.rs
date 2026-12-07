@@ -1,19 +1,21 @@
 //! Native async tracked background-job manager for Workgate Rust executor.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
+use std::fs::OpenOptions;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
-use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::{oneshot, RwLock};
 
+use super::job_store::{
+    job_artifact_paths, read_tail_lines, recover_persisted_attempt,
+    write_job_meta, PersistedJobMeta,
+};
 use crate::protocol::JobInventorySummary;
-
-const MAX_RETAINED_LOG_LINES: usize = 5000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JobStatus {
@@ -46,11 +48,13 @@ struct JobAttempt {
     command: String,
     cwd: PathBuf,
     env: HashMap<String, String>,
+    pid: Option<u32>,
+    log_path: PathBuf,
+    meta_path: PathBuf,
     status: JobStatus,
     exit_code: Option<i32>,
     started_at: f64,
     finished_at: Option<f64>,
-    logs: VecDeque<String>,
     cancel_tx: Option<oneshot::Sender<()>>,
 }
 
@@ -77,13 +81,6 @@ fn now_unix_s() -> f64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0)
-}
-
-fn push_log_line(logs: &mut VecDeque<String>, line: String) {
-    if logs.len() >= MAX_RETAINED_LOG_LINES {
-        logs.pop_front();
-    }
-    logs.push_back(line);
 }
 
 impl JobManager {
@@ -166,9 +163,20 @@ impl JobManager {
             c.args(["-lc", &command]);
             c
         };
+        let (log_path, meta_path) = job_artifact_paths(&job_id, attempt);
+        let out_file = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(&log_path)
+            .map_err(|err| format!("failed to open job log file: {err}"))?;
+        let err_file = out_file
+            .try_clone()
+            .map_err(|err| format!("failed to clone job log handle: {err}"))?;
+
         proc.current_dir(&cwd)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
+            .stdout(Stdio::from(out_file))
+            .stderr(Stdio::from(err_file))
             .kill_on_drop(false);
         #[cfg(unix)]
         {
@@ -181,11 +189,24 @@ impl JobManager {
         let mut child = proc
             .spawn()
             .map_err(|err| format!("failed to spawn background job: {err}"))?;
-        let stdout = child.stdout.take();
-        let stderr = child.stderr.take();
+        let child_pid = child.id();
         let (cancel_tx, mut cancel_rx) = oneshot::channel::<()>();
 
         let started_at = now_unix_s();
+        write_job_meta(
+            &meta_path,
+            &PersistedJobMeta {
+                job_id: job_id.clone(),
+                session_id: session_id.clone(),
+                attempt,
+                name: name.clone(),
+                pid: child_pid,
+                status: JobStatus::Running.as_str().to_string(),
+                exit_code: None,
+                started_at,
+                finished_at: None,
+            },
+        );
         let record = Arc::new(RwLock::new(JobAttempt {
             job_id: job_id.clone(),
             session_id: session_id.clone(),
@@ -194,11 +215,13 @@ impl JobManager {
             command,
             cwd,
             env,
+            pid: child_pid,
+            log_path,
+            meta_path,
             status: JobStatus::Running,
             exit_code: None,
             started_at,
             finished_at: None,
-            logs: VecDeque::new(),
             cancel_tx: Some(cancel_tx),
         }));
 
@@ -206,26 +229,6 @@ impl JobManager {
             .write()
             .await
             .insert(key, Arc::clone(&record));
-
-        // Stream stdout and stderr lines into the bounded ring buffer.
-        if let Some(out) = stdout {
-            let rec = Arc::clone(&record);
-            tokio::spawn(async move {
-                let mut lines = BufReader::new(out).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    push_log_line(&mut rec.write().await.logs, line);
-                }
-            });
-        }
-        if let Some(err) = stderr {
-            let rec = Arc::clone(&record);
-            tokio::spawn(async move {
-                let mut lines = BufReader::new(err).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    push_log_line(&mut rec.write().await.logs, line);
-                }
-            });
-        }
 
         // Track child completion or cancellation.
         let rec = Arc::clone(&record);
@@ -256,6 +259,20 @@ impl JobManager {
             } else {
                 guard.status = JobStatus::Failed;
             }
+            write_job_meta(
+                &guard.meta_path,
+                &PersistedJobMeta {
+                    job_id: guard.job_id.clone(),
+                    session_id: guard.session_id.clone(),
+                    attempt: guard.attempt,
+                    name: guard.name.clone(),
+                    pid: guard.pid,
+                    status: guard.status.as_str().to_string(),
+                    exit_code: guard.exit_code,
+                    started_at: guard.started_at,
+                    finished_at: guard.finished_at,
+                },
+            );
         });
 
         Ok(json!({
@@ -275,34 +292,32 @@ impl JobManager {
         attempt: u64,
         lines: usize,
     ) -> Result<Value, String> {
-        let entry = self
+        if let Some(entry) = self
             .attempts
             .read()
             .await
             .get(&(job_id.to_string(), attempt))
             .cloned()
-            .ok_or_else(|| format!("job attempt not found: {job_id}#{attempt}"))?;
-        let guard = entry.read().await;
-        if guard.session_id != session_id {
-            return Err(format!(
-                "job {job_id} does not belong to session {session_id}"
-            ));
+        {
+            let guard = entry.read().await;
+            if guard.session_id != session_id {
+                return Err(format!(
+                    "job {job_id} does not belong to session {session_id}"
+                ));
+            }
+            return Ok(json!({
+                "job_id": guard.job_id,
+                "session_id": guard.session_id,
+                "attempt": guard.attempt,
+                "name": guard.name,
+                "status": guard.status.as_str(),
+                "exit_code": guard.exit_code,
+                "started_at": guard.started_at,
+                "finished_at": guard.finished_at,
+                "output": read_tail_lines(&guard.log_path, lines),
+            }));
         }
-        let total = guard.logs.len();
-        let start = total.saturating_sub(lines);
-        let tail: Vec<&str> =
-            guard.logs.iter().skip(start).map(String::as_str).collect();
-        Ok(json!({
-            "job_id": guard.job_id,
-            "session_id": guard.session_id,
-            "attempt": guard.attempt,
-            "name": guard.name,
-            "status": guard.status.as_str(),
-            "exit_code": guard.exit_code,
-            "started_at": guard.started_at,
-            "finished_at": guard.finished_at,
-            "output": tail.join("\n"),
-        }))
+        recover_persisted_attempt(session_id, job_id, attempt, lines)
     }
 
     pub async fn list_attempts(
