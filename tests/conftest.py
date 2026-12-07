@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from workgate_core.config.settings import clear_settings_cache
-from workgate_executor.executor.path import resolve_default_workdir
+from workgate_core.config.settings import clear_settings_cache, get_settings
+from workgate_core.persistence import FileStateStore, use_state_store
 
 _SYSTEM_TMP_ROOT = Path(tempfile.mkdtemp(prefix="workgate-tests-"))
 _SYSTEM_TMP_SEQUENCE = itertools.count()
@@ -19,9 +19,6 @@ atexit.register(shutil.rmtree, _SYSTEM_TMP_ROOT, ignore_errors=True)
 def isolated_runtime_paths(monkeypatch, tmp_path):
     state_dir = tmp_path / ".workgate"
     runtime_dir = tmp_path / ".xdg-runtime"
-    # Keep the process temp root isolated without nesting it under pytest's
-    # already-long tmp_path. tmux appends its own socket suffix under
-    # TMUX_TMPDIR and Unix-domain socket paths have a small fixed limit.
     system_tmp = _SYSTEM_TMP_ROOT / str(next(_SYSTEM_TMP_SEQUENCE))
     runtime_dir.mkdir()
     system_tmp.mkdir()
@@ -36,42 +33,10 @@ def isolated_runtime_paths(monkeypatch, tmp_path):
         monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr(tempfile, "tempdir", str(system_tmp))
     clear_settings_cache()
-    from tests.support.sessions import configure_test_tool_session_store
-    from workgate_core.config.settings import get_settings
-    from workgate_core.persistence import FileStateStore, use_state_store
-    from workgate_executor.executor.path import resolve_path
-    from workgate_executor.executor.tool_session.store import ToolSessionStore
 
-    initial_settings = get_settings()
     state_store = FileStateStore(lambda: get_settings().state_dir)
-
-    def test_path_resolver(
-        path,
-        *,
-        must_exist=False,
-        allow_missing_parent=True,
-        follow_final_symlink=True,
-    ):
-        settings = get_settings()
-        return resolve_path(
-            path,
-            base=resolve_default_workdir(settings.default_workdir),
-            must_exist=must_exist,
-            allow_missing_parent=allow_missing_parent,
-            follow_final_symlink=follow_final_symlink,
-        )
-
-    test_store = ToolSessionStore(
-        state_store=state_store,
-        path_resolver=test_path_resolver,
-        default_workdir=initial_settings.default_workdir,
-        max_session_snapshots=initial_settings.max_session_snapshots,
-        max_session_snapshot_bytes=initial_settings.max_session_snapshot_bytes,
-    )
-    previous_tool_session_store = configure_test_tool_session_store(test_store)
     try:
         with use_state_store(state_store):
             yield
     finally:
-        configure_test_tool_session_store(previous_tool_session_store)
         clear_settings_cache()

@@ -81,6 +81,11 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --group dev
       - run: brew install tmux
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: crates/workgate-executor
+      - name: Build native Rust executor
+        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
       - run: uv run pytest -n auto -q -m "not topology"
       - name: Verify optional Hosted Chat dependencies
         run: |
@@ -124,6 +129,11 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --group dev
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: crates/workgate-executor
+      - name: Build native Rust executor
+        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
       - name: Native Windows contracts and integration smoke
         run: uv run python scripts/validation/windows-native-ci.py
       - name: Pinned source installer and Windows Task Scheduler contracts
@@ -158,6 +168,11 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --group dev --extra s3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: crates/workgate-executor
+      - name: Build native Rust executor
+        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
       - name: Run real-process deployment topologies
         run: uv run pytest -q -m topology --basetemp=topology-artifacts
       - name: Source-native service setup and rollback contracts
@@ -184,18 +199,11 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --group dev
-      - name: Install and smoke-check locked Chromium revision
-        run: |
-          for attempt in 1 2 3; do
-            if uv run playwright install chromium; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              exit 1
-            fi
-            sleep $((attempt * 5))
-          done
-          uv run python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); p.chromium.launch().close(); p.stop()'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: crates/workgate-executor
+      - name: Build native Rust executor
+        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
       - name: Run branch coverage
         run: |
           find . -maxdepth 1 -name '.coverage*' -delete
