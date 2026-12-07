@@ -65,6 +65,19 @@ pub async fn handle_bash(
         }
     }
     if cmd.args.get("pty").and_then(Value::as_bool).unwrap_or(false) {
+        if let Some(name) = cmd.args.get("name").and_then(Value::as_str) {
+            if shells.has_shell(name)
+                || name.starts_with("shell_")
+                || name.starts_with("sh_")
+                || name.starts_with("chat-shell-")
+            {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "invalid_args",
+                    format!("reserved shell name prefix not allowed: {name}"),
+                );
+            }
+        }
         let session_id = cmd.session_id.as_deref().unwrap_or("default").to_string();
         let shell_id = cmd
             .args

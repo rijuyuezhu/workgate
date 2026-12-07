@@ -128,6 +128,14 @@ impl ShellManager {
             }
         }
 
+        if self
+            .shells
+            .lock()
+            .map_err(|_| "shell registry lock poisoned".to_string())?
+            .contains_key(&shell_id)
+        {
+            return Err(format!("persistent shell already exists: {shell_id}"));
+        }
         let rows = rows.unwrap_or(DEFAULT_PTY_ROWS).clamp(3, 500);
         let cols = cols.unwrap_or(DEFAULT_PTY_COLS).clamp(20, 1600);
         let pty_system = native_pty_system();
@@ -216,6 +224,13 @@ impl ShellManager {
             "cols": cols,
             "started_at": started_at,
         }))
+    }
+
+    pub fn has_shell(&self, shell_id: &str) -> bool {
+        self.shells
+            .lock()
+            .map(|guard| guard.contains_key(shell_id))
+            .unwrap_or(false)
     }
 
     pub fn lookup_shell(&self, session_id: &str, shell_id: &str) -> Value {

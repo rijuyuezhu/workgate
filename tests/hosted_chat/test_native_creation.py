@@ -308,12 +308,15 @@ def tracked_shells(bound, monkeypatch):
     ):
         call_args = dict(args) if isinstance(args, dict) else args
         if op == JOB_START_RESERVED_OP and isinstance(call_args, dict):
-            if call_args.get("kind") == "python" or "code" in call_args:
-                if "code" in call_args and "sleep" not in str(
+            if (
+                call_args.get("kind") == "python"
+                or call_args.get("code") is not None
+            ):
+                if call_args.get("code") is not None and "sleep" not in str(
                     call_args["code"]
                 ):
                     call_args["code"] = "import time; time.sleep(60)"
-            elif "command" in call_args and "sleep" not in str(
+            elif call_args.get("command") is not None and "sleep" not in str(
                 call_args["command"]
             ):
                 call_args["command"] = "sleep 60"
@@ -340,14 +343,47 @@ def tracked_shells(bound, monkeypatch):
                 token = f"{jid}:1"
                 started.append(token)
                 active_jobs[jid] = (session_id, token)
-        elif op == JOB_RETRY_RESERVED_OP and isinstance(call_args, dict):
+        elif (
+            op == JOB_RETRY_RESERVED_OP
+            and isinstance(call_args, dict)
+            and isinstance(res.result, dict)
+            and res.result.get("state") == "matching"
+        ):
             jid = str(call_args.get("job_id") or "")
-            attempts = call_args.get("expected_attempt") or (
+            prev = active_jobs.pop(jid, None)
+            if prev is not None:
+                killed.append(prev[1])
+            attempts = call_args.get("attempt") or (
                 len([s for s in started if s.startswith(f"{jid}:")]) + 1
             )
             token = f"{jid}:{attempts}"
             started.append(token)
             active_jobs[jid] = (session_id, token)
+        elif op == "job.cancel_attempt" and isinstance(res.result, dict):
+            stop = res.result.get("stop")
+            if isinstance(stop, dict) and stop.get("killed"):
+                jid = str(res.result.get("job_id") or "")
+                entry = active_jobs.pop(jid, None)
+                if entry is not None:
+                    killed.append(entry[1])
+        elif (
+            op == "job"
+            and isinstance(call_args, dict)
+            and call_args.get("retry")
+        ):
+            result_dict = res.result if isinstance(res.result, dict) else {}
+            for item in result_dict.get("retried", []):
+                if isinstance(item, dict):
+                    jid = str(item.get("job_id") or "")
+                    prev = active_jobs.pop(jid, None)
+                    if prev is not None:
+                        killed.append(prev[1])
+                    attempts = item.get("attempts") or (
+                        len([s for s in started if s.startswith(f"{jid}:")]) + 1
+                    )
+                    token = f"{jid}:{attempts}"
+                    started.append(token)
+                    active_jobs[jid] = (session_id, token)
         elif (
             op == "job"
             and isinstance(call_args, dict)
@@ -356,7 +392,16 @@ def tracked_shells(bound, monkeypatch):
             result_dict = res.result if isinstance(res.result, dict) else {}
             for item in result_dict.get("cancelled", []):
                 if isinstance(item, dict) and item.get("killed"):
-                    jid = str(item.get("job_id") or "")
+                    job_obj = item.get("job")
+                    jid = str(
+                        item.get("job_id")
+                        or (
+                            job_obj.get("job_id")
+                            if isinstance(job_obj, dict)
+                            else ""
+                        )
+                        or ""
+                    )
                     entry = active_jobs.pop(jid, None)
                     if entry is not None:
                         killed.append(entry[1])
@@ -368,6 +413,7 @@ def tracked_shells(bound, monkeypatch):
         return res
 
     monkeypatch.setattr(transport, "call", intercept)
+    monkeypatch.setattr(harness, "call", intercept)
     return started, killed
 
 
@@ -690,6 +736,8 @@ def reserved_shell_backend(bound, monkeypatch):
                 ok=True,
                 result={
                     "mode": "pty",
+                    "command": str(payload.get("command") or ""),
+                    "cwd": str(payload.get("cwd") or "."),
                     "result": StartPersistentShellOutput(
                         shell_id=shell_id,
                         cwd=str(payload.get("cwd") or "."),

@@ -71,9 +71,12 @@ pub struct StartAttemptSpec {
     pub env: HashMap<String, String>,
 }
 
+type RetryKeyMap = HashMap<(String, u64), Option<String>>;
+
 #[derive(Clone, Default)]
 pub struct JobManager {
     attempts: Arc<RwLock<AttemptMap>>,
+    retry_keys: Arc<RwLock<RetryKeyMap>>,
 }
 
 fn now_unix_s() -> f64 {
@@ -86,6 +89,64 @@ fn now_unix_s() -> f64 {
 impl JobManager {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub async fn set_retry_key(&self, job_id: &str, attempt: u64, retry_key: Option<String>) {
+        self.retry_keys
+            .write()
+            .await
+            .insert((job_id.to_string(), attempt), retry_key);
+    }
+
+    pub async fn attempt_state(
+        &self,
+        session_id: &str,
+        job_id: &str,
+        attempt: u64,
+        retry_key: Option<&str>,
+    ) -> &'static str {
+        let mut max_att: u64 = 0;
+        {
+            let guard = self.attempts.read().await;
+            for ((jid, att), entry) in guard.iter() {
+                if jid == job_id && entry.read().await.session_id == session_id {
+                    max_att = max_att.max(*att);
+                }
+            }
+        }
+        if max_att == 0 {
+            return "unknown";
+        }
+        if max_att > attempt {
+            return "superseded";
+        }
+        if max_att == attempt {
+            let stored = self
+                .retry_keys
+                .read()
+                .await
+                .get(&(job_id.to_string(), attempt))
+                .cloned()
+                .flatten();
+            if stored.as_deref() == retry_key {
+                "matching"
+            } else {
+                "superseded"
+            }
+        } else {
+            "unknown"
+        }
+    }
+
+    pub async fn latest_attempt(&self, session_id: &str, job_id: &str) -> u64 {
+        let mut max_att: u64 = 1;
+        let guard = self.attempts.read().await;
+        for ((jid, att), entry) in guard.iter() {
+            if jid == job_id && entry.read().await.session_id == session_id {
+                max_att = max_att.max(*att);
+            }
+        }
+        max_att
     }
 
     pub async fn has_active_jobs_for_session(&self, session_id: &str) -> bool {
@@ -279,8 +340,12 @@ impl JobManager {
             "job_id": job_id,
             "session_id": session_id,
             "attempt": attempt,
+            "attempts": attempt,
+            "kind": "shell",
             "status": JobStatus::Running.as_str(),
-            "name": name,
+            "name": name.unwrap_or_default(),
+            "created_at": started_at,
+            "updated_at": started_at,
             "started_at": started_at,
         }))
     }
@@ -421,6 +486,9 @@ impl JobManager {
                 return Err(format!(
                     "job {job_id} does not belong to session {session_id}"
                 ));
+            }
+            if guard.status.is_active() {
+                return Err(format!("job {job_id} is still active"));
             }
             (
                 guard.command.clone(),

@@ -86,6 +86,7 @@ fn build_attempt_receipt(
     session_id: &str,
     job_id: &str,
     attempt: u64,
+    retry_key: Option<&str>,
     payload: Option<&Value>,
     state: &str,
 ) -> Value {
@@ -94,6 +95,7 @@ fn build_attempt_receipt(
             "session_id": session_id,
             "job_id": job_id,
             "attempt": attempt,
+            "retry_key": retry_key,
             "state": state,
             "job": Value::Null,
             "output": Value::Null,
@@ -119,6 +121,7 @@ fn build_attempt_receipt(
         "session_id": session_id,
         "job_id": job_id,
         "attempt": attempt,
+        "retry_key": retry_key,
         "state": "matching",
         "job": {
             "job_id": job_id,
@@ -147,36 +150,36 @@ pub async fn handle_job_lookup(cmd: &ExecutorCommand, jobs: &JobManager) -> Exec
             "job.lookup_attempt requires session_id",
         );
     };
-    let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
-    else {
+    let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str) else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
             "job.lookup_attempt requires string 'job_id'",
         );
     };
-    let attempt = cmd
-        .args
-        .get("attempt")
-        .and_then(Value::as_u64)
-        .unwrap_or(1);
-    let lines = cmd
-        .args
-        .get("lines")
-        .and_then(Value::as_u64)
-        .unwrap_or(200) as usize;
+    let attempt = cmd.args.get("attempt").and_then(Value::as_u64).unwrap_or(1);
+    let retry_key = cmd.args.get("retry_key").and_then(Value::as_str);
+    let lines = cmd.args.get("lines").and_then(Value::as_u64).unwrap_or(200) as usize;
+    let state = jobs
+        .attempt_state(session_id, job_id, attempt, retry_key)
+        .await;
+    if state != "matching" {
+        return ExecutorResult::ok(
+            &cmd.id,
+            build_attempt_receipt(session_id, job_id, attempt, retry_key, None, state),
+        );
+    }
     match jobs.lookup_attempt(session_id, job_id, attempt, lines).await {
         Ok(payload) => ExecutorResult::ok(
             &cmd.id,
-            build_attempt_receipt(session_id, job_id, attempt, Some(&payload), "matching"),
+            build_attempt_receipt(session_id, job_id, attempt, retry_key, Some(&payload), "matching"),
         ),
         Err(_) => ExecutorResult::ok(
             &cmd.id,
-            build_attempt_receipt(session_id, job_id, attempt, None, "unknown"),
+            build_attempt_receipt(session_id, job_id, attempt, retry_key, None, "unknown"),
         ),
     }
 }
-
 
 pub async fn handle_job_list_attempts(cmd: &ExecutorCommand, jobs: &JobManager) -> ExecutorResult {
     let Some(session_id) = cmd.session_id.as_deref() else {
@@ -186,28 +189,40 @@ pub async fn handle_job_list_attempts(cmd: &ExecutorCommand, jobs: &JobManager) 
             "job.list_attempts requires session_id",
         );
     };
-    let Some(raw_attempts) =
-        cmd.args.get("attempts").and_then(Value::as_array)
-    else {
+    let Some(raw_attempts) = cmd.args.get("attempts").and_then(Value::as_array) else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
             "job.list_attempts requires array 'attempts'",
         );
     };
-    let mut targets = Vec::with_capacity(raw_attempts.len());
+    let mut receipts = Vec::with_capacity(raw_attempts.len());
     for item in raw_attempts {
         if let (Some(jid), Some(att)) = (
             item.get("job_id").and_then(Value::as_str),
             item.get("attempt").and_then(Value::as_u64),
         ) {
-            targets.push((jid.to_string(), att));
+            let rk = item.get("retry_key").and_then(Value::as_str);
+            let state = jobs.attempt_state(session_id, jid, att, rk).await;
+            if state == "matching" {
+                if let Ok(mut v) = jobs.lookup_attempt(session_id, jid, att, 0).await {
+                    if let Some(obj) = v.as_object_mut() {
+                        obj.remove("output");
+                    }
+                    receipts.push(build_attempt_receipt(
+                        session_id,
+                        jid,
+                        att,
+                        rk,
+                        Some(&v),
+                        "matching",
+                    ));
+                }
+            }
         }
     }
-    let payload = jobs.list_attempts(session_id, &targets).await;
-    ExecutorResult::ok(&cmd.id, payload)
+    ExecutorResult::ok(&cmd.id, json!({ "receipts": receipts }))
 }
-
 
 pub async fn handle_job_cancel(cmd: &ExecutorCommand, jobs: &JobManager) -> ExecutorResult {
     let Some(session_id) = cmd.session_id.as_deref() else {
@@ -217,25 +232,76 @@ pub async fn handle_job_cancel(cmd: &ExecutorCommand, jobs: &JobManager) -> Exec
             "job.cancel_attempt requires session_id",
         );
     };
-    let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
-    else {
+    let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str) else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
             "job.cancel_attempt requires string 'job_id'",
         );
     };
-    let attempt = cmd
-        .args
-        .get("attempt")
-        .and_then(Value::as_u64)
-        .unwrap_or(1);
+    let attempt = cmd.args.get("attempt").and_then(Value::as_u64).unwrap_or(1);
+    let retry_key = cmd.args.get("retry_key").and_then(Value::as_str);
+    let state = jobs
+        .attempt_state(session_id, job_id, attempt, retry_key)
+        .await;
+    if state != "matching" {
+        let mut receipt =
+            build_attempt_receipt(session_id, job_id, attempt, retry_key, None, state);
+        if let Some(obj) = receipt.as_object_mut() {
+            obj.insert("stop".into(), Value::Null);
+        }
+        return ExecutorResult::ok(&cmd.id, receipt);
+    }
     match jobs.cancel_attempt(session_id, job_id, attempt).await {
-        Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
-        Err(msg) => ExecutorResult::err(&cmd.id, "job_not_found", msg),
+        Ok(cancel_val) => {
+            let killed = cancel_val
+                .get("cancelled")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            match jobs.lookup_attempt(session_id, job_id, attempt, 0).await {
+                Ok(job_payload) => {
+                    let mut receipt = build_attempt_receipt(
+                        session_id,
+                        job_id,
+                        attempt,
+                        retry_key,
+                        Some(&job_payload),
+                        "matching",
+                    );
+                    let job_obj = receipt.get("job").cloned().unwrap_or(Value::Null);
+                    if let Some(obj) = receipt.as_object_mut() {
+                        obj.insert(
+                            "stop".into(),
+                            json!({
+                                "job": job_obj,
+                                "killed": killed,
+                                "stderr": "",
+                            }),
+                        );
+                    }
+                    ExecutorResult::ok(&cmd.id, receipt)
+                }
+                Err(_) => {
+                    let mut receipt = build_attempt_receipt(
+                        session_id, job_id, attempt, retry_key, None, "unknown",
+                    );
+                    if let Some(obj) = receipt.as_object_mut() {
+                        obj.insert("stop".into(), Value::Null);
+                    }
+                    ExecutorResult::ok(&cmd.id, receipt)
+                }
+            }
+        }
+        Err(_) => {
+            let mut receipt =
+                build_attempt_receipt(session_id, job_id, attempt, retry_key, None, "unknown");
+            if let Some(obj) = receipt.as_object_mut() {
+                obj.insert("stop".into(), Value::Null);
+            }
+            ExecutorResult::ok(&cmd.id, receipt)
+        }
     }
 }
-
 
 pub async fn handle_job_retry(cmd: &ExecutorCommand, jobs: &JobManager) -> ExecutorResult {
     let Some(session_id) = cmd.session_id.as_deref() else {
@@ -245,8 +311,7 @@ pub async fn handle_job_retry(cmd: &ExecutorCommand, jobs: &JobManager) -> Execu
             "job.retry_reserved requires session_id",
         );
     };
-    let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str)
-    else {
+    let Some(job_id) = cmd.args.get("job_id").and_then(Value::as_str) else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
@@ -260,14 +325,39 @@ pub async fn handle_job_retry(cmd: &ExecutorCommand, jobs: &JobManager) -> Execu
             "job.retry_reserved requires integer 'attempt'",
         );
     };
-    match jobs.retry_attempt(session_id, job_id, attempt).await {
-        Ok(payload) => ExecutorResult::ok(
+    let retry_key = cmd.args.get("retry_key").and_then(Value::as_str);
+    let current_state = jobs
+        .attempt_state(session_id, job_id, attempt, retry_key)
+        .await;
+    if current_state != "unknown" {
+        return ExecutorResult::ok(
             &cmd.id,
-            build_attempt_receipt(session_id, job_id, attempt, Some(&payload), "matching"),
-        ),
+            build_attempt_receipt(session_id, job_id, attempt, retry_key, None, "rejected"),
+        );
+    }
+    match jobs.retry_attempt(session_id, job_id, attempt).await {
+        Ok(payload) => {
+            jobs.set_retry_key(job_id, attempt, retry_key.map(str::to_string))
+                .await;
+            let full = jobs
+                .lookup_attempt(session_id, job_id, attempt, 0)
+                .await
+                .unwrap_or(payload);
+            ExecutorResult::ok(
+                &cmd.id,
+                build_attempt_receipt(
+                    session_id,
+                    job_id,
+                    attempt,
+                    retry_key,
+                    Some(&full),
+                    "matching",
+                ),
+            )
+        }
         Err(_) => ExecutorResult::ok(
             &cmd.id,
-            build_attempt_receipt(session_id, job_id, attempt, None, "rejected"),
+            build_attempt_receipt(session_id, job_id, attempt, retry_key, None, "rejected"),
         ),
     }
 }
@@ -280,7 +370,8 @@ pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> Exe
         let mut outputs = Vec::new();
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
-                match jobs.lookup_attempt(sid, jid, 1, lines).await {
+                let att = jobs.latest_attempt(sid, jid).await;
+                match jobs.lookup_attempt(sid, jid, att, lines).await {
                     Ok(v) => {
                         let out_text = v.get("output").and_then(Value::as_str).unwrap_or("").to_string();
                         outputs.push(json!({
@@ -300,11 +391,12 @@ pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> Exe
         let mut cancelled_items = Vec::new();
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
-                let killed = match jobs.cancel_attempt(sid, jid, 1).await {
+                let att = jobs.latest_attempt(sid, jid).await;
+                let killed = match jobs.cancel_attempt(sid, jid, att).await {
                     Ok(v) => v.get("cancelled").and_then(Value::as_bool).unwrap_or(true),
                     Err(_) => false,
                 };
-                if let Ok(job_info) = jobs.lookup_attempt(sid, jid, 1, 0).await {
+                if let Ok(job_info) = jobs.lookup_attempt(sid, jid, att, 0).await {
                     cancelled_items.push(json!({
                         "job": job_info,
                         "killed": killed,
@@ -319,8 +411,9 @@ pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> Exe
         let mut retried_items = Vec::new();
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
-                if jobs.retry_attempt(sid, jid, 2).await.is_ok() {
-                    if let Ok(job_info) = jobs.lookup_attempt(sid, jid, 2, 0).await {
+                let next_att = jobs.latest_attempt(sid, jid).await + 1;
+                if jobs.retry_attempt(sid, jid, next_att).await.is_ok() {
+                    if let Ok(job_info) = jobs.lookup_attempt(sid, jid, next_att, 0).await {
                         retried_items.push(job_info);
                     }
                 }
@@ -334,7 +427,8 @@ pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> Exe
         if !sid.is_empty() && j.session_id != sid {
             continue;
         }
-        if let Ok(mut v) = jobs.lookup_attempt(&j.session_id, &j.job_id, 1, 0).await {
+        let att = jobs.latest_attempt(&j.session_id, &j.job_id).await;
+        if let Ok(mut v) = jobs.lookup_attempt(&j.session_id, &j.job_id, att, 0).await {
             if let Some(obj) = v.as_object_mut() {
                 obj.entry("name").or_insert(json!(""));
                 obj.entry("attempts").or_insert(json!(1));
