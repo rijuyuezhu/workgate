@@ -4,7 +4,8 @@ use serde_json::{json, Value};
 use tempfile::tempdir;
 use workgate_executor::dispatch::Dispatcher;
 use workgate_executor::ops::{
-    apply_binary_update, compute_sha256_hex, render_launchd_plist,
+    apply_binary_update, compute_sha256_hex, endpoint_identity_proof,
+    executor_credential_verifier, normalize_https_origin, render_launchd_plist,
     render_systemd_unit,
 };
 use workgate_executor::profile::ExecutorProfile;
@@ -97,4 +98,85 @@ async fn endpoint_migration_updates_profile_atomically() {
     let reloaded = ExecutorProfile::from_file(&profile_path).unwrap();
     assert_eq!(reloaded.control_url, "https://new.example.com");
     assert_eq!(reloaded.credential, "new-secret");
+}
+
+#[test]
+fn endpoint_identity_proof_matches_python_golden_vectors() {
+    let cred = "wg_exec_test_token_1234567890abcdef1234567890abcdef";
+    let verifier = executor_credential_verifier(cred);
+    assert_eq!(
+        verifier,
+        "sha256:db748a361717adef6fbece9010837b607d426b65c0150e9769b5559da1183653"
+    );
+    let origin = normalize_https_origin("https://Control.Example.com:443/").unwrap();
+    assert_eq!(origin, "https://control.example.com");
+    assert!(normalize_https_origin("http://insecure.example.com").is_err());
+    assert!(normalize_https_origin("https://example.com/path").is_err());
+
+    let nonce = "a".repeat(64);
+    let exec_proof = endpoint_identity_proof(
+        &verifier,
+        "exec_1234567890123456789012",
+        &origin,
+        &nonce,
+        "executor",
+    );
+    let ctrl_proof = endpoint_identity_proof(
+        &verifier,
+        "exec_1234567890123456789012",
+        &origin,
+        &nonce,
+        "control",
+    );
+    assert_eq!(
+        exec_proof,
+        "c163feb099e1754847f9a8056be71ac4da4245dcb9bb534f415a478bf5ce41b6"
+    );
+    assert_eq!(
+        ctrl_proof,
+        "d28d1686312ef0ec17298a9cf43fbf7288592afd9202dcbb7f335b652c285500"
+    );
+}
+
+#[tokio::test]
+async fn ui_config_inspect_save_and_diagnostics_roundtrip() {
+    let dir = tempdir().expect("tempdir");
+    let cfg = dir.path().join("executor.json");
+    let dispatcher = Dispatcher::new(dir.path().to_path_buf());
+
+    let diag = dispatcher.execute(&cmd("ui.executor_diagnostics", json!({}))).await;
+    assert!(diag.ok);
+    assert_eq!(diag.result.unwrap()["runtime"], "rust-native");
+
+    let insp = dispatcher
+        .execute(&cmd("ui.config.inspect", json!({"config_path": cfg.to_string_lossy()})))
+        .await;
+    assert!(insp.ok);
+    let rev1 = insp.result.unwrap()["revision"].as_str().unwrap().to_string();
+
+    let saved = dispatcher
+        .execute(&cmd(
+            "ui.config.save",
+            json!({
+                "config_path": cfg.to_string_lossy(),
+                "revision": rev1,
+                "changes": {"log_level": "debug"},
+            }),
+        ))
+        .await;
+    assert!(saved.ok, "ui.config.save failed: {:?}", saved.error);
+
+    // Stale revision must be rejected
+    let conflict = dispatcher
+        .execute(&cmd(
+            "ui.config.save",
+            json!({
+                "config_path": cfg.to_string_lossy(),
+                "revision": rev1,
+                "changes": {"log_level": "info"},
+            }),
+        ))
+        .await;
+    assert!(!conflict.ok);
+    assert_eq!(conflict.error.unwrap().code, "revision_conflict");
 }

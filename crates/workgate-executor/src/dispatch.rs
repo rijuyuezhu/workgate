@@ -21,7 +21,10 @@ use crate::fs::{
     handle_write_file, SnapshotStore,
 };
 use crate::gui::{handle_gui_action, handle_gui_list, handle_gui_state, GuiStateStore};
-use crate::ops::{handle_endpoint_migrate, handle_self_update};
+use crate::ops::{
+    handle_endpoint_migrate, handle_self_update, handle_ui_config_inspect,
+    handle_ui_config_save, handle_ui_executor_diagnostics,
+};
 use crate::protocol::{
     ExecutorCommand, ExecutorResult, JobInventorySummary,
     SessionInventorySummary, ShellInventorySummary, JOB_CANCEL_ATTEMPT_OP,
@@ -178,7 +181,7 @@ impl Dispatcher {
             "delete_file_or_dir" => {
                 handle_delete_file_or_dir(cmd, &workdir).await
             }
-            "edit_lines" => handle_edit_lines(cmd, &workdir).await,
+            "edit_lines" => handle_edit_lines(cmd, &self.snapshots, &workdir).await,
             "hashline_edit" => {
                 handle_hashline_edit(cmd, &self.snapshots, &workdir).await
             }
@@ -238,7 +241,7 @@ impl Dispatcher {
             "read_agent_skill_file" => {
                 handle_read_agent_skill_file(cmd, &workdir).await
             }
-            "agent_skill.manage" => {
+            "agent_skill.manage" | "ui.skill.manage" => {
                 handle_manage_agent_skill(cmd, &workdir).await
             }
             "agent_mcp.list_servers" => {
@@ -247,13 +250,16 @@ impl Dispatcher {
             "agent_mcp.list_tools" => {
                 handle_mcp_list_tools(cmd, &self.mcp, &workdir).await
             }
-            "agent_mcp.manage" => handle_mcp_manage(cmd, &self.mcp).await,
+            "agent_mcp.manage" | "ui.mcp.manage" => handle_mcp_manage(cmd, &self.mcp).await,
             "agent_mcp.call_tool" => {
                 handle_mcp_call_tool(cmd, &self.mcp, &workdir).await
             }
             // Ops: endpoint-migration.v1 & binary self-update (L1 ops)
             "endpoint.migrate" => handle_endpoint_migrate(cmd).await,
             "executor.self_update" => handle_self_update(cmd).await,
+            "ui.config.inspect" => handle_ui_config_inspect(cmd).await,
+            "ui.config.save" => handle_ui_config_save(cmd).await,
+            "ui.executor_diagnostics" => handle_ui_executor_diagnostics(cmd).await,
             // Browser CDP automation (L1 browser)
             "browser_session" => handle_browser_session(cmd, &self.browsers).await,
             "browser_snapshot" => {

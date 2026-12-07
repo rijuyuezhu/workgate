@@ -68,6 +68,50 @@ pub fn find_chromium_binary() -> Option<PathBuf> {
             }
         }
     }
+    find_playwright_chromium()
+}
+
+fn find_playwright_chromium() -> Option<PathBuf> {
+    let cache_root = if let Ok(p) = std::env::var("PLAYWRIGHT_BROWSERS_PATH") {
+        PathBuf::from(p)
+    } else if cfg!(target_os = "macos") {
+        PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches/ms-playwright")
+    } else if cfg!(target_os = "windows") {
+        PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("ms-playwright")
+    } else {
+        PathBuf::from(std::env::var_os("HOME")?).join(".cache/ms-playwright")
+    };
+    let entries = std::fs::read_dir(&cache_root).ok()?;
+    let mut dirs: Vec<PathBuf> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.starts_with("chromium-"))
+                    .unwrap_or(false)
+        })
+        .collect();
+    dirs.sort();
+    for dir in dirs.into_iter().rev() {
+        let rels: &[&str] = if cfg!(target_os = "macos") {
+            &[
+                "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+            ]
+        } else if cfg!(target_os = "windows") {
+            &["chrome-win64/chrome.exe", "chrome-win/chrome.exe"]
+        } else {
+            &["chrome-linux64/chrome", "chrome-linux/chrome"]
+        };
+        for rel in rels {
+            let cand = dir.join(rel);
+            if cand.is_file() {
+                return Some(cand);
+            }
+        }
+    }
     None
 }
 
@@ -111,17 +155,27 @@ pub async fn launch_chromium(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    cmd.arg("--use-mock-keychain")
+        .arg("--password-store=basic")
+        .arg("--disable-background-networking");
     if headless {
         cmd.arg("--headless=new");
+        if cfg!(target_os = "linux") {
+            cmd.arg("--no-sandbox").arg("--disable-setuid-sandbox");
+        }
     }
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("failed to spawn Chromium {}: {e}", bin.display()))?;
 
     let list_url = format!("http://127.0.0.1:{port}/json/list");
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(2))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
     let mut ws_url = None;
-    for _ in 0..60 {
+    for _ in 0..120 {
         if let Ok(resp) = client.get(&list_url).send().await {
             if let Ok(targets) = resp.json::<Vec<Value>>().await {
                 if let Some(found) = targets.iter().find_map(|t| {
