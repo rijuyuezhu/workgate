@@ -5,7 +5,7 @@ use base64::Engine;
 use serde_json::{json, Value};
 
 use crate::gui::platform::{
-    capture_screenshot_png, dispatch_gui_action, list_windows,
+    capture_screenshot_png, collect_elements, dispatch_gui_action, list_windows,
 };
 use crate::gui::types::GuiStateStore;
 use crate::protocol::{ExecutorCommand, ExecutorResult};
@@ -31,7 +31,23 @@ pub async fn handle_gui_state(
     let windows = list_windows().unwrap_or_default();
     let matched = windows.into_iter().find(|w| w.window_id == window_id);
     let bounds = matched.as_ref().and_then(|w| w.bounds.clone());
-    let state_id = store.mint(window_id, bounds.clone());
+    let app_name = matched.as_ref().map(|w| w.app.as_str()).unwrap_or("");
+    let include_elements = cmd
+        .args
+        .get("include_elements")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let max_elements = cmd
+        .args
+        .get("max_elements")
+        .and_then(Value::as_u64)
+        .unwrap_or(300) as usize;
+    let elements = if include_elements {
+        collect_elements(window_id, app_name, max_elements)
+    } else {
+        Vec::new()
+    };
+    let state_id = store.mint(window_id, bounds.clone(), elements.clone());
     let want_shot = cmd
         .args
         .get("screenshot")
@@ -51,7 +67,7 @@ pub async fn handle_gui_state(
             "title": matched.as_ref().map(|w| w.title.as_str()).unwrap_or(""),
             "app": matched.as_ref().map(|w| w.app.as_str()).unwrap_or(""),
             "bounds": bounds,
-            "elements": [],
+            "elements": elements,
             "screenshot_b64": screenshot_b64,
         }),
     )
@@ -82,12 +98,13 @@ pub async fn handle_gui_action(
             "gui_action requires actions array",
         );
     };
-    if let Err(msg) = store.consume(state_id, window_id) {
-        return ExecutorResult::err(&cmd.id, "stale_gui_state", msg);
-    }
+    let observed = match store.consume(state_id, window_id) {
+        Ok(obs) => obs,
+        Err(msg) => return ExecutorResult::err(&cmd.id, "stale_gui_state", msg),
+    };
     let mut applied = 0usize;
     for action in actions {
-        if let Err(msg) = dispatch_gui_action(action) {
+        if let Err(msg) = dispatch_gui_action(action, &observed.elements) {
             return ExecutorResult::err(&cmd.id, "gui_action_failed", msg);
         }
         applied += 1;
