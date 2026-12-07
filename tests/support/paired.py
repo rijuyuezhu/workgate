@@ -85,6 +85,12 @@ def build_paired_control_harness(
     executor_state_dir: Path | None = None,
 ) -> PairedControlHarness:
     """Build one control plus an eligible executor without a local-control fallback."""
+    import os
+
+    if os.environ.get("WORKGATE_TEST_EXECUTOR") == "rust":
+        from tests.support.rust_paired import build_rust_paired_control_harness
+
+        return cast(Any, build_rust_paired_control_harness(settings))
     control = build_control_runtime(settings)
     executor_settings = settings.model_copy(
         update={

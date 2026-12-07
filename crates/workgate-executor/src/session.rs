@@ -19,6 +19,8 @@ use crate::shell::{JobManager, ShellManager};
 struct SessionEntry {
     session_id: String,
     workdir: PathBuf,
+    #[serde(default)]
+    label: Option<String>,
     last_active_at: f64,
 }
 
@@ -145,10 +147,16 @@ impl SessionStore {
             );
         }
 
+        let label = cmd
+            .args
+            .get("label")
+            .and_then(Value::as_str)
+            .map(ToString::to_string);
         let now = now_unix_s();
         let entry = SessionEntry {
             session_id: session_id.to_string(),
             workdir: canonical.clone(),
+            label: label.clone(),
             last_active_at: now,
         };
         self.sessions
@@ -159,11 +167,14 @@ impl SessionStore {
 
         ExecutorResult::ok(
             &cmd.id,
-            json!({
-                "session_id": session_id,
-                "workdir": canonical.to_string_lossy(),
-                "last_active_at": now,
-            }),
+            crate::session_orientation::build_session_start_output(
+                session_id,
+                &canonical,
+                &self.default_workdir,
+                label.as_deref(),
+                now,
+                now,
+            ),
         )
     }
 
@@ -248,16 +259,20 @@ impl SessionStore {
         entry.workdir = canonical.clone();
         entry.last_active_at = now_unix_s();
         let last_active = entry.last_active_at;
+        let label = entry.label.clone();
         drop(guard);
         self.persist().await;
 
         ExecutorResult::ok(
             &cmd.id,
-            json!({
-                "session_id": session_id,
-                "workdir": canonical.to_string_lossy(),
-                "last_active_at": last_active,
-            }),
+            crate::session_orientation::build_session_start_output(
+                session_id,
+                &canonical,
+                &self.default_workdir,
+                label.as_deref(),
+                last_active,
+                last_active,
+            ),
         )
     }
 
@@ -284,7 +299,10 @@ impl SessionStore {
             &cmd.id,
             json!({
                 "session_id": session_id,
+                "absent": true,
                 "terminated": removed,
+                "stopped_jobs": [],
+                "stopped_shells": [],
             }),
         )
     }
@@ -313,17 +331,24 @@ impl SessionStore {
         &self,
         cmd: &ExecutorCommand,
     ) -> ExecutorResult {
+        let sid = cmd.session_id.as_deref().unwrap_or("");
         let workdir = self.workdir_for(cmd.session_id.as_deref()).await;
-        let is_git = workdir.join(".git").exists();
+        let (label, ts) = {
+            let g = self.sessions.read().await;
+            g.get(sid)
+                .map(|e| (e.label.clone(), e.last_active_at))
+                .unwrap_or((None, now_unix_s()))
+        };
         ExecutorResult::ok(
             &cmd.id,
-            json!({
-                "session_id": cmd.session_id,
-                "workdir": workdir.to_string_lossy(),
-                "os": std::env::consts::OS,
-                "arch": std::env::consts::ARCH,
-                "is_git_repo": is_git,
-            }),
+            crate::session_orientation::build_session_start_output(
+                sid,
+                &workdir,
+                &self.default_workdir,
+                label.as_deref(),
+                ts,
+                ts,
+            ),
         )
     }
 

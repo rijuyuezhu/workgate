@@ -889,6 +889,7 @@ _RUST_MALH_LAYERS: dict[str, int] = {
     "client": 2,
     "dispatch": 2,
     "session": 2,
+    "session_orientation": 2,
     # L3 — Crate composition & CLI entrypoints
     "lib": 3,
     "main": 3,

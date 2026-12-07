@@ -100,7 +100,10 @@ async fn ui_terminals_session_helpers_config_apply_and_telemetry() {
 
     let orient = dispatcher.execute(&cmd("session.orientation", json!({}))).await;
     assert!(orient.ok);
-    assert_eq!(orient.result.unwrap()["os"], std::env::consts::OS);
+    assert_eq!(
+        orient.result.unwrap()["environment"]["runtime"]["os"],
+        std::env::consts::OS
+    );
 
     let res_wd = dispatcher
         .execute(&cmd("session.resolve_workdir", json!({"workdir": "."})))

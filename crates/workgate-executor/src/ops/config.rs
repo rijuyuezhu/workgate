@@ -282,6 +282,12 @@ pub async fn handle_ui_executor_diagnostics(cmd: &ExecutorCommand) -> ExecutorRe
             "arch": std::env::consts::ARCH,
             "pid": std::process::id(),
             "telemetry": crate::ops::telemetry::collect_host_telemetry(),
+            "bridge": {
+                "status": "loaded",
+                "skills_count": 0,
+                "mcp_servers_count": 0,
+                "errors": [],
+            },
         }),
     )
 }

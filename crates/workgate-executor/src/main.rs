@@ -16,10 +16,14 @@ use workgate_executor::ops::{
     apply_binary_update, fetch_candidate_bytes, service_install,
     service_restart, service_status, service_uninstall,
 };
+use workgate_executor::dispatch::Dispatcher;
 use workgate_executor::profile::ExecutorProfile;
-use workgate_executor::protocol::{PairStartRequest, PairingExecutorMetadata};
+use workgate_executor::protocol::{
+    ExecutorCommand, ExecutorResult, PairStartRequest, PairingExecutorMetadata,
+};
 use workgate_executor::{
-    run_executor, runtime_platform, DEFAULT_WORKGATE_VERSION,
+    build_hello_request, run_executor, runtime_platform,
+    DEFAULT_WORKGATE_VERSION,
 };
 
 #[derive(Debug, Parser)]
@@ -47,6 +51,18 @@ enum Commands {
     SelfUpdate(SelfUpdateArgs),
     /// Print native executor version and platform metadata.
     Version,
+    /// Execute newline-delimited JSON ExecutorCommand requests over stdio (test/embedded RPC).
+    StdioRpc(StdioRpcArgs),
+}
+
+#[derive(Debug, Args)]
+struct StdioRpcArgs {
+    /// Default working directory for new execution sessions.
+    #[arg(long, env = "WORKGATE_DEFAULT_WORKDIR")]
+    default_workdir: Option<PathBuf>,
+    /// Protocol-reported Workgate version string.
+    #[arg(long, env = "WORKGATE_PROTOCOL_VERSION", default_value = DEFAULT_WORKGATE_VERSION)]
+    workgate_version: String,
 }
 
 #[derive(Debug, Args)]
@@ -147,6 +163,7 @@ async fn main() -> ExitCode {
             EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| EnvFilter::new("info")),
         )
+        .with_writer(std::io::stderr)
         .with_target(false)
         .init();
 
@@ -359,6 +376,56 @@ async fn main() -> ExitCode {
                     ExitCode::FAILURE
                 }
             }
+        }
+        Commands::StdioRpc(args) => {
+            use std::io::{BufRead, Write};
+            let default_workdir = args
+                .default_workdir
+                .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+            let dispatcher = Dispatcher::new(default_workdir);
+            let dummy_profile = ExecutorProfile::from_parts(
+                "http://127.0.0.1:1".into(),
+                "exec_stdio".into(),
+                "stdio".into(),
+            )
+            .expect("valid dummy profile");
+            let stdin = std::io::stdin();
+            let mut stdout = std::io::stdout();
+            for line in stdin.lock().lines().map_while(Result::ok) {
+                let trimmed = line.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                let res = match serde_json::from_str::<ExecutorCommand>(trimmed) {
+                    Ok(cmd) if cmd.op == "rpc.hello" => {
+                        let hello = build_hello_request(
+                            &dummy_profile,
+                            &dispatcher,
+                            &args.workgate_version,
+                        )
+                        .await;
+                        ExecutorResult::ok(
+                            &cmd.id,
+                            serde_json::to_value(hello).unwrap_or_default(),
+                        )
+                    }
+                    Ok(cmd) => dispatcher.execute(&cmd).await,
+                    Err(err) => ExecutorResult::err(
+                        "parse_error",
+                        "invalid_request",
+                        format!("invalid command json: {err}"),
+                    ),
+                };
+                if let Ok(mut out) = serde_json::to_string(&res) {
+                    out.push('\n');
+                    if stdout.write_all(out.as_bytes()).is_err()
+                        || stdout.flush().is_err()
+                    {
+                        break;
+                    }
+                }
+            }
+            ExitCode::SUCCESS
         }
     }
 }
