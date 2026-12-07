@@ -124,11 +124,7 @@ def _connect(args: argparse.Namespace, url: str) -> None:
 
 def _reject_existing_services(args: argparse.Namespace) -> None:
     """Do not install another role alongside existing native services."""
-    from workgate_core.config.executor import (
-        EXECUTOR_SETTING_NAMES,
-        resolve_executor_config,
-    )
-    from workgate_executor.executor.service import ExecutorServiceManager
+    from workgate_core.platform.windows_task import WindowsUserTask
 
     from . import service as colocate_service
 
@@ -149,18 +145,21 @@ def _reject_existing_services(args: argparse.Namespace) -> None:
             "Control or Colocate native service already installed; "
             "uninstall it explicitly before setup"
         )
-    paths = app_paths()
-    settings = load_settings(
-        args.executor_config,
-        setting_names=EXECUTOR_SETTING_NAMES,
-        default_config_path=paths.executor_config_file,
-        default_overrides={"state_dir": paths.executor_state_dir},
-    )
-    if (
-        ExecutorServiceManager(resolve_executor_config(settings))
-        .status()
-        .installed
-    ):
+    _ = args
+    if sys.platform == "win32":
+        exec_installed = (
+            WindowsUserTask("Workgate Executor", "Managed by Workgate").status()
+            is not None
+        )
+    else:
+        exec_unit = colocate_service.systemd_user_unit_path(
+            colocate_service._systemctl(
+                "show", "--property=UnitPath", "--value"
+            ).stdout,
+            "workgate-executor.service",
+        )
+        exec_installed = exec_unit.exists() or exec_unit.is_symlink()
+    if exec_installed:
         raise RuntimeError(
             "separate Executor service already installed; "
             "uninstall it explicitly before setup"
