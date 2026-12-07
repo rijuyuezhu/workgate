@@ -367,6 +367,85 @@ impl ShellManager {
         }))
     }
 
+
+    pub fn write_raw_by_id(&self, shell_id: &str, data: &[u8]) -> Result<usize, String> {
+        let handle = self
+            .shells
+            .lock()
+            .ok()
+            .and_then(|g| g.get(shell_id).cloned())
+            .ok_or_else(|| format!("unknown shell_id: {shell_id}"))?;
+        let mut shell = handle
+            .lock()
+            .map_err(|_| "shell lock poisoned".to_string())?;
+        shell
+            .writer
+            .write_all(data)
+            .map_err(|err| format!("failed to write PTY bytes: {err}"))?;
+        shell
+            .writer
+            .flush()
+            .map_err(|err| format!("failed to flush PTY bytes: {err}"))?;
+        Ok(data.len())
+    }
+
+    pub fn read_raw_since(
+        &self,
+        shell_id: &str,
+        cursor: usize,
+        max_bytes: usize,
+    ) -> Result<(Vec<u8>, usize, bool), String> {
+        let handle = self
+            .shells
+            .lock()
+            .ok()
+            .and_then(|g| g.get(shell_id).cloned())
+            .ok_or_else(|| format!("unknown shell_id: {shell_id}"))?;
+        let mut shell = handle
+            .lock()
+            .map_err(|_| "shell lock poisoned".to_string())?;
+        let alive = shell.is_alive();
+        let buf = shell
+            .output
+            .lock()
+            .map_err(|_| "output lock poisoned".to_string())?;
+        let start = cursor.min(buf.len());
+        let end = (start + max_bytes).min(buf.len());
+        let slice: Vec<u8> = buf.range(start..end).copied().collect();
+        Ok((slice, end, alive))
+    }
+
+    pub fn resize_by_id(
+        &self,
+        shell_id: &str,
+        rows: u16,
+        cols: u16,
+    ) -> Result<(u16, u16), String> {
+        let rows = rows.clamp(3, 500);
+        let cols = cols.clamp(20, 1600);
+        let handle = self
+            .shells
+            .lock()
+            .ok()
+            .and_then(|g| g.get(shell_id).cloned())
+            .ok_or_else(|| format!("unknown shell_id: {shell_id}"))?;
+        let mut shell = handle
+            .lock()
+            .map_err(|_| "shell lock poisoned".to_string())?;
+        shell
+            .master
+            .resize(PtySize {
+                rows,
+                cols,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .map_err(|err| format!("failed to resize PTY: {err}"))?;
+        shell.rows = rows;
+        shell.cols = cols;
+        Ok((rows, cols))
+    }
+
     pub fn kill_shell(
         &self,
         session_id: &str,

@@ -185,7 +185,77 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         )
         assert read_res.ok, read_res
         assert isinstance(read_res.result, dict)
-        assert read_res.result["content"] == "hello-rust-sqlite"
+        snap_id = read_res.result["snapshot_id"]
+        assert read_res.result["content"] == (
+            f"[greeting.txt#{snap_id}]\n1:hello-rust-sqlite\n"
+        )
+
+        # Raw read selector returns unnumbered text
+        raw_read = await transport.call(
+            executor_id,
+            op="read",
+            session_id=session_id,
+            args={"path": "greeting.txt:raw"},
+            timeout_s=10.0,
+        )
+        assert raw_read.ok and isinstance(raw_read.result, dict)
+        assert raw_read.result["content"] == "hello-rust-sqlite"
+
+        # Grounded hashline_edit round-trip + connector search/fetch + run_python_code + dashboard
+        hl_edit = await transport.call(
+            executor_id,
+            op="hashline_edit",
+            session_id=session_id,
+            args={
+                "input": f"[greeting.txt#{snap_id}]\n1:hello-rust-sqlite\n+hello-rust-hashline\n"
+            },
+            timeout_s=10.0,
+        )
+        assert hl_edit.ok and isinstance(hl_edit.result, dict), hl_edit
+        assert hl_edit.result["hunk_count"] == 1
+
+        ws_search = await transport.call(
+            executor_id,
+            op="workspace_search",
+            session_id=session_id,
+            args={"query": "hello-rust-hashline"},
+            timeout_s=10.0,
+        )
+        assert ws_search.ok and isinstance(ws_search.result, dict)
+        ws_results = ws_search.result["results"]
+        assert isinstance(ws_results, list) and len(ws_results) == 1
+
+        fetched = await transport.call(
+            executor_id,
+            op="fetch",
+            session_id=session_id,
+            args={"id": "greeting.txt"},
+            timeout_s=10.0,
+        )
+        assert fetched.ok and isinstance(fetched.result, dict)
+        assert fetched.result["text"] == "hello-rust-hashline"
+
+        py_run = await transport.call(
+            executor_id,
+            op="run_python_code",
+            session_id=session_id,
+            args={"code": "print('py-ok')"},
+            timeout_s=15.0,
+        )
+        assert py_run.ok and isinstance(py_run.result, dict)
+        py_stdout = py_run.result["stdout"]
+        assert isinstance(py_stdout, str) and py_stdout.strip() == "py-ok"
+
+        dash = await transport.call(
+            executor_id,
+            op="dashboard_snapshot",
+            session_id=session_id,
+            args={},
+            timeout_s=10.0,
+        )
+        assert dash.ok and isinstance(dash.result, dict)
+        sess_count = dash.result["session_count"]
+        assert isinstance(sess_count, int) and sess_count >= 1
 
         bash_res = await transport.call(
             executor_id,
@@ -197,7 +267,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert bash_res.ok, bash_res
         assert isinstance(bash_res.result, dict)
         assert bash_res.result["exit_code"] == 0
-        assert bash_res.result["stdout"] == "hello-rust-sqlite"
+        assert bash_res.result["stdout"] == "hello-rust-hashline"
 
         edit_res = await transport.call(
             executor_id,
@@ -400,7 +470,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_stat = await transport.call(
             executor_id,
-            op="transfer.stat",
+            op="transfer_stat",
             session_id=session_id,
             args={"path": "leak.env"},
             timeout_s=10.0,
@@ -411,7 +481,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_chunk = await transport.call(
             executor_id,
-            op="transfer.read_chunk",
+            op="transfer_read_chunk",
             session_id=session_id,
             args={"path": "leak.env", "offset": 0, "length": 1024},
             timeout_s=10.0,
@@ -422,7 +492,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_begin = await transport.call(
             executor_id,
-            op="transfer.begin_write",
+            op="transfer_begin_write",
             session_id=session_id,
             args={
                 "transfer_id": "tx_interop_1",
@@ -435,7 +505,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_write = await transport.call(
             executor_id,
-            op="transfer.write_chunk",
+            op="transfer_write_chunk",
             session_id=session_id,
             args={
                 "transfer_id": "tx_interop_1",
@@ -448,7 +518,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
         tx_done = await transport.call(
             executor_id,
-            op="transfer.finish_write",
+            op="transfer_finish_write",
             session_id=session_id,
             args={
                 "transfer_id": "tx_interop_1",
