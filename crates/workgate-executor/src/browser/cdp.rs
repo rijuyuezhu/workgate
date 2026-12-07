@@ -175,8 +175,15 @@ pub async fn launch_chromium(
         .timeout(Duration::from_secs(2))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
+    let new_url = format!("http://127.0.0.1:{port}/json/new?about:blank");
     let mut ws_url = None;
-    for _ in 0..120 {
+    for attempt in 0..180 {
+        if let Ok(Some(status)) = child.try_wait() {
+            return Err(format!(
+                "Chromium ({}) exited early with {status}",
+                bin.display()
+            ));
+        }
         if let Ok(resp) = client.get(&list_url).send().await {
             if let Ok(targets) = resp.json::<Vec<Value>>().await {
                 if let Some(found) = targets.iter().find_map(|t| {
@@ -190,6 +197,18 @@ pub async fn launch_chromium(
                 }) {
                     ws_url = Some(found);
                     break;
+                }
+                if targets.is_empty() && attempt >= 5 {
+                    if let Ok(nr) = client.put(&new_url).send().await {
+                        if let Ok(tv) = nr.json::<Value>().await {
+                            if let Some(u) =
+                                tv.get("webSocketDebuggerUrl").and_then(Value::as_str)
+                            {
+                                ws_url = Some(u.to_string());
+                                break;
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -122,6 +122,27 @@ pub async fn handle_ui_config_save(cmd: &ExecutorCommand) -> ExecutorResult {
     ExecutorResult::ok(&cmd.id, json!({ "revision": new_rev }))
 }
 
+pub async fn handle_ui_config_apply(cmd: &ExecutorCommand) -> ExecutorResult {
+    let path = cmd
+        .args
+        .get("config_path")
+        .and_then(Value::as_str)
+        .map(PathBuf::from)
+        .unwrap_or_else(default_config_path);
+    match load_config_map(&path) {
+        Ok((_values, revision)) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "applied": true,
+                "restart_required": false,
+                "revision": revision,
+                "path": path.to_string_lossy(),
+            }),
+        ),
+        Err(msg) => ExecutorResult::err(&cmd.id, "config_error", msg),
+    }
+}
+
 pub async fn handle_ui_executor_diagnostics(cmd: &ExecutorCommand) -> ExecutorResult {
     ExecutorResult::ok(
         &cmd.id,
@@ -131,6 +152,7 @@ pub async fn handle_ui_executor_diagnostics(cmd: &ExecutorCommand) -> ExecutorRe
             "os": std::env::consts::OS,
             "arch": std::env::consts::ARCH,
             "pid": std::process::id(),
+            "telemetry": crate::ops::telemetry::collect_host_telemetry(),
         }),
     )
 }
