@@ -1,4 +1,4 @@
-//! L1 WebUI Files surface (`ui.files.*` — all 12 operations).
+//! L1 WebUI Files surface (`ui.files.*` — all 12 operations, field-aligned with Python Control).
 
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
@@ -13,12 +13,46 @@ use crate::fs::snapshot::SnapshotStore;
 use crate::path::resolve_path;
 use crate::protocol::{ExecutorCommand, ExecutorResult};
 
+const UI_FILE_DIRECTORY_MAX_ENTRIES: usize = 500;
+const UI_FILE_BINARY_PREVIEW_BYTES: usize = 256;
+const UI_FILE_PREVIEW_MAX_BYTES: usize = 65_536;
+
 fn mtime_secs(meta: &fs::Metadata) -> f64 {
     meta.modified()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0)
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write;
+        let _ = write!(out, "{b:02x}");
+    }
+    out
+}
+
+fn media_type_for(path: &Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("json") => "application/json",
+        Some("md") => "text/markdown",
+        Some("html" | "htm") => "text/html",
+        Some("css") => "text/css",
+        Some("js" | "mjs") => "text/javascript",
+        Some("py" | "rs" | "ts" | "tsx" | "txt" | "toml" | "yaml" | "yml" | "sh") => "text/plain",
+        _ => "application/octet-stream",
+    }
 }
 
 fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -64,13 +98,8 @@ fn req_path<'a>(cmd: &'a ExecutorCommand, key: &str) -> Result<&'a str, Executor
     })
 }
 
-fn op_list(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let raw = cmd.args.get("path").and_then(Value::as_str).unwrap_or(".");
-    let dir = resolve_path(workdir, raw);
-    let rd = match fs::read_dir(&dir) {
-        Ok(r) => r,
-        Err(e) => return ExecutorResult::err(&cmd.id, "io_error", format!("list failed: {e}")),
-    };
+fn build_list_payload(dir: &Path) -> Result<Value, String> {
+    let rd = fs::read_dir(dir).map_err(|e| format!("list failed: {e}"))?;
     let mut entries = Vec::new();
     for item in rd.flatten() {
         let p = item.path();
@@ -78,10 +107,12 @@ fn op_list(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
             Ok(m) => m,
             Err(_) => continue,
         };
+        let is_dir = meta.is_dir();
         entries.push(json!({
             "name": item.file_name().to_string_lossy(),
             "path": p.to_string_lossy(),
-            "kind": if meta.is_dir() { "dir" } else { "file" },
+            "type": if is_dir { "directory" } else { "file" },
+            "kind": if is_dir { "dir" } else { "file" },
             "size": meta.len(),
             "mtime": mtime_secs(&meta),
         }));
@@ -91,10 +122,36 @@ fn op_list(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         let kb = b["kind"].as_str().unwrap_or("");
         ka.cmp(kb).then_with(|| a["name"].as_str().cmp(&b["name"].as_str()))
     });
-    ExecutorResult::ok(
-        &cmd.id,
-        json!({ "path": dir.to_string_lossy(), "entries": entries }),
-    )
+    let total = entries.len();
+    let is_truncated = total > UI_FILE_DIRECTORY_MAX_ENTRIES;
+    entries.truncate(UI_FILE_DIRECTORY_MAX_ENTRIES);
+    let parent = dir.parent().unwrap_or(dir);
+    Ok(json!({
+        "path": dir.to_string_lossy(),
+        "parent": parent.to_string_lossy(),
+        "count": entries.len(),
+        "limit_count": UI_FILE_DIRECTORY_MAX_ENTRIES,
+        "is_truncated": is_truncated,
+        "entries": entries,
+        "mutations": {
+            "write": true,
+            "delete": true,
+            "copy": true,
+            "move": true,
+            "rename": true,
+            "mkdir": true,
+            "upload": true,
+        },
+    }))
+}
+
+fn op_list(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
+    let raw = cmd.args.get("path").and_then(Value::as_str).unwrap_or(".");
+    let dir = resolve_path(workdir, raw);
+    match build_list_payload(&dir) {
+        Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+        Err(msg) => ExecutorResult::err(&cmd.id, "io_error", msg),
+    }
 }
 
 fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
@@ -103,29 +160,76 @@ fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         Err(e) => return e,
     };
     let path = resolve_path(workdir, raw);
+    if path.is_dir() {
+        return match build_list_payload(&path) {
+            Ok(mut obj) => {
+                if let Some(m) = obj.as_object_mut() {
+                    m.insert("kind".into(), json!("directory"));
+                }
+                ExecutorResult::ok(&cmd.id, obj)
+            }
+            Err(msg) => ExecutorResult::err(&cmd.id, "io_error", msg),
+        };
+    }
     let meta = match fs::metadata(&path) {
         Ok(m) => m,
         Err(e) => return ExecutorResult::err(&cmd.id, "io_error", format!("stat failed: {e}")),
     };
     let bytes = fs::read(&path).unwrap_or_default();
+    let media_type = media_type_for(&path);
+    if media_type.starts_with("image/") {
+        return ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "kind": "image",
+                "path": path.to_string_lossy(),
+                "bytes": meta.len(),
+                "media_type": media_type,
+                "inline": true,
+                "data_base64": BASE64.encode(&bytes),
+            }),
+        );
+    }
     let sha = SnapshotStore::sha256_hex(&bytes);
-    let is_text = std::str::from_utf8(&bytes).is_ok();
-    let preview = if is_text {
-        String::from_utf8_lossy(&bytes[..bytes.len().min(32_768)]).into_owned()
+    if let Ok(text) = std::str::from_utf8(&bytes) {
+        let preview_truncated = bytes.len() > UI_FILE_PREVIEW_MAX_BYTES;
+        let preview = if preview_truncated {
+            text.chars().take(UI_FILE_PREVIEW_MAX_BYTES).collect()
+        } else {
+            text.to_string()
+        };
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "kind": "text",
+                "path": path.to_string_lossy(),
+                "bytes": meta.len(),
+                "size": meta.len(),
+                "mtime": mtime_secs(&meta),
+                "sha256": sha,
+                "file_sha256": sha,
+                "media_type": media_type,
+                "is_text": true,
+                "preview_truncated": preview_truncated,
+                "content": preview,
+            }),
+        )
     } else {
-        String::new()
-    };
-    ExecutorResult::ok(
-        &cmd.id,
-        json!({
-            "path": path.to_string_lossy(),
-            "size": meta.len(),
-            "mtime": mtime_secs(&meta),
-            "sha256": sha,
-            "is_text": is_text,
-            "content": preview,
-        }),
-    )
+        let n = bytes.len().min(UI_FILE_BINARY_PREVIEW_BYTES);
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "kind": "binary",
+                "path": path.to_string_lossy(),
+                "bytes": meta.len(),
+                "media_type": media_type,
+                "is_text": false,
+                "preview_encoding": "hex",
+                "preview_bytes": n,
+                "preview": hex_encode(&bytes[..n]),
+            }),
+        )
+    }
 }
 
 fn op_content(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
@@ -146,8 +250,10 @@ fn op_content(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     ExecutorResult::ok(
         &cmd.id,
         json!({
+            "kind": "text",
             "path": path.to_string_lossy(),
             "content": text,
+            "file_sha256": sha,
             "sha256": sha,
         }),
     )
@@ -188,7 +294,9 @@ fn op_write(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         json!({
             "action": "write",
             "path": path.to_string_lossy(),
+            "bytes": content.len(),
             "size": content.len(),
+            "file_sha256": sha,
             "sha256": sha,
         }),
     )
@@ -205,14 +313,19 @@ fn op_download_info(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         Err(e) => return ExecutorResult::err(&cmd.id, "io_error", format!("stat failed: {e}")),
     };
     let size = meta.len();
-    let mtime = mtime_secs(&meta) as u64;
+    let mtime_ns = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "path": path.to_string_lossy(),
             "name": path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
             "size": size,
-            "identity": [size, mtime],
+            "identity": [0, 0, size, mtime_ns, mtime_ns],
         }),
     )
 }
@@ -242,8 +355,10 @@ fn op_download_chunk(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         &cmd.id,
         json!({
             "offset": offset,
+            "bytes": n,
             "length": n,
             "eof": n < length,
+            "sha256": SnapshotStore::sha256_hex(&buf),
             "data_base64": BASE64.encode(&buf),
         }),
     )
@@ -273,6 +388,7 @@ fn op_upload(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         json!({
             "action": "upload",
             "path": path.to_string_lossy(),
+            "bytes": bytes.len(),
             "size": bytes.len(),
             "sha256": SnapshotStore::sha256_hex(&bytes),
         }),
@@ -324,6 +440,7 @@ fn op_copy(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let src = resolve_path(workdir, src_raw);
     let dst = resolve_path(workdir, dst_raw);
+    let kind = if src.is_dir() { "directory" } else { "file" };
     let res = if src.is_dir() {
         copy_dir_recursive(&src, &dst)
     } else {
@@ -333,7 +450,16 @@ fn op_copy(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         fs::copy(&src, &dst).map(|_| ())
     };
     match res {
-        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "copy", "path": dst.to_string_lossy() })),
+        Ok(()) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "action": "copy",
+                "source": src.to_string_lossy(),
+                "destination": dst.to_string_lossy(),
+                "path": dst.to_string_lossy(),
+                "type": kind,
+            }),
+        ),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("copy failed: {e}")),
     }
 }
@@ -349,11 +475,21 @@ fn op_move(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let src = resolve_path(workdir, src_raw);
     let dst = resolve_path(workdir, dst_raw);
+    let kind = if src.is_dir() { "directory" } else { "file" };
     if let Some(parent) = dst.parent() {
         let _ = fs::create_dir_all(parent);
     }
     match fs::rename(&src, &dst) {
-        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "move", "path": dst.to_string_lossy() })),
+        Ok(()) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "action": "move",
+                "source": src.to_string_lossy(),
+                "destination": dst.to_string_lossy(),
+                "path": dst.to_string_lossy(),
+                "type": kind,
+            }),
+        ),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("move failed: {e}")),
     }
 }
@@ -367,16 +503,26 @@ fn op_rename(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         Ok(n) => n.trim(),
         Err(e) => return e,
     };
-    if new_name.is_empty() || new_name.contains('/') || new_name.contains('\\') {
+    if new_name.is_empty() || new_name == "." || new_name == ".." || new_name.contains('/') || new_name.contains('\\') {
         return ExecutorResult::err(&cmd.id, "invalid_args", "invalid rename target name");
     }
     let src = resolve_path(workdir, raw);
+    let kind = if src.is_dir() { "directory" } else { "file" };
     let Some(parent) = src.parent() else {
         return ExecutorResult::err(&cmd.id, "invalid_args", "cannot rename root path");
     };
     let dst = parent.join(new_name);
     match fs::rename(&src, &dst) {
-        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "rename", "path": dst.to_string_lossy() })),
+        Ok(()) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "action": "rename",
+                "source": src.to_string_lossy(),
+                "destination": dst.to_string_lossy(),
+                "path": dst.to_string_lossy(),
+                "type": kind,
+            }),
+        ),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("rename failed: {e}")),
     }
 }

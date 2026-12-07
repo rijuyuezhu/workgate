@@ -72,7 +72,13 @@ pub async fn handle_gui_stream_attach(cmd: &ExecutorCommand) -> ExecutorResult {
         .unwrap_or("desktop")
         .to_string();
     let seq = STREAM_SEQ.fetch_add(1, Ordering::Relaxed);
-    let stream_id = format!("gstream_{}_{seq}", std::process::id());
+    let stream_id = cmd
+        .args
+        .get("stream_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(ToOwned::to_owned)
+        .unwrap_or_else(|| format!("gstream_{}_{seq}", std::process::id()));
     let fps = cmd.args.get("fps").and_then(Value::as_u64).unwrap_or(2).clamp(1, 10);
     let max_frames = cmd.args.get("max_frames").and_then(Value::as_u64);
 
@@ -93,6 +99,7 @@ pub async fn handle_gui_stream_attach(cmd: &ExecutorCommand) -> ExecutorResult {
             &cmd.id,
             json!({
                 "attached": true,
+                "connected": true,
                 "mode": "websocket",
                 "stream_id": stream_id,
                 "window_id": window_id,
@@ -116,6 +123,7 @@ pub async fn handle_gui_stream_attach(cmd: &ExecutorCommand) -> ExecutorResult {
         &cmd.id,
         json!({
             "attached": true,
+            "connected": true,
             "mode": "snapshot",
             "stream_id": stream_id,
             "window_id": window_id,

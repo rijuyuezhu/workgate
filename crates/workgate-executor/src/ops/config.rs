@@ -53,16 +53,60 @@ pub async fn handle_ui_config_inspect(cmd: &ExecutorCommand) -> ExecutorResult {
         .map(PathBuf::from)
         .unwrap_or_else(default_config_path);
     match load_config_map(&path) {
-        Ok((values, revision)) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "role": "executor",
-                "path": path.to_string_lossy(),
-                "revision": revision,
-                "values": values,
-                "runtime": "rust-native",
-            }),
-        ),
+        Ok((values, revision)) => {
+            let fields: Vec<Value> = values
+                .iter()
+                .map(|(k, v)| {
+                    let ty = if v.is_boolean() {
+                        "bool"
+                    } else if v.is_i64() || v.is_u64() {
+                        "int"
+                    } else if v.is_f64() {
+                        "float"
+                    } else if v.is_array() || v.is_object() {
+                        "json"
+                    } else {
+                        "str"
+                    };
+                    json!({
+                        "name": k,
+                        "section": "executor",
+                        "description": "",
+                        "choices": null,
+                        "type": ty,
+                        "nullable": true,
+                        "default_value": null,
+                        "effective_value": v,
+                        "source": "file",
+                        "file_present": true,
+                        "file_value": v,
+                        "file_overridden": false,
+                    })
+                })
+                .collect();
+            let cfg_fmt = if path.extension().and_then(|e| e.to_str()) == Some("yaml") {
+                "yaml"
+            } else {
+                "json"
+            };
+            ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "revision": revision,
+                    "editable": true,
+                    "edit_reason": null,
+                    "role": "executor",
+                    "status": "running",
+                    "startup_version": env!("CARGO_PKG_VERSION"),
+                    "config_path": path.to_string_lossy(),
+                    "config_format": cfg_fmt,
+                    "fields": fields,
+                    "path": path.to_string_lossy(),
+                    "values": values,
+                    "runtime": "rust-native",
+                }),
+            )
+        }
         Err(msg) => ExecutorResult::err(&cmd.id, "config_error", msg),
     }
 }

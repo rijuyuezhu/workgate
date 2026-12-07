@@ -568,6 +568,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             timeout_s=10.0,
         )
         assert cfg_insp.ok and isinstance(cfg_insp.result, dict)
+        assert cfg_insp.result["editable"] is True
+        assert cfg_insp.result["status"] == "running"
+        assert isinstance(cfg_insp.result["fields"], list)
         cfg_rev = str(cfg_insp.result["revision"])
         cfg_save = await transport.call(
             executor_id,
@@ -581,6 +584,95 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             timeout_s=10.0,
         )
         assert cfg_save.ok, cfg_save
+
+        # Verify WebUI Files field-level contract against live Rust Executor
+        ui_wr = await transport.call(
+            executor_id,
+            op="ui.files.write",
+            session_id=session_id,
+            args={"path": "ui_contract.txt", "content": "contract-ok"},
+            timeout_s=10.0,
+        )
+        assert ui_wr.ok and isinstance(ui_wr.result, dict)
+        assert ui_wr.result["bytes"] == 11
+
+        ui_list = await transport.call(
+            executor_id,
+            op="ui.files.list",
+            session_id=session_id,
+            args={"path": "."},
+            timeout_s=10.0,
+        )
+        assert ui_list.ok and isinstance(ui_list.result, dict)
+        for key in (
+            "path",
+            "parent",
+            "count",
+            "limit_count",
+            "is_truncated",
+            "mutations",
+        ):
+            assert key in ui_list.result, f"missing ui.files.list key: {key}"
+
+        ui_cont = await transport.call(
+            executor_id,
+            op="ui.files.content",
+            session_id=session_id,
+            args={"path": "ui_contract.txt"},
+            timeout_s=10.0,
+        )
+        assert ui_cont.ok and isinstance(ui_cont.result, dict)
+        assert ui_cont.result["kind"] == "text"
+        assert isinstance(ui_cont.result["file_sha256"], str)
+
+        ui_chunk = await transport.call(
+            executor_id,
+            op="ui.files.download.chunk",
+            session_id=session_id,
+            args={"path": "ui_contract.txt", "offset": 0, "length": 64},
+            timeout_s=10.0,
+        )
+        assert ui_chunk.ok and isinstance(ui_chunk.result, dict)
+        assert ui_chunk.result["bytes"] == 11
+        assert isinstance(ui_chunk.result["sha256"], str)
+
+        # Verify gui.stream.attach echoes Control grant.stream_id & connected=True
+        gui_stream = await transport.call(
+            executor_id,
+            op="gui.stream.attach",
+            session_id=session_id,
+            args={
+                "stream_id": "gstream_ctrl_contract",
+                "session_id": session_id,
+                "window_id": "desktop",
+                "include_frame": False,
+            },
+            timeout_s=10.0,
+        )
+        assert gui_stream.ok and isinstance(gui_stream.result, dict)
+        assert gui_stream.result["stream_id"] == "gstream_ctrl_contract"
+        assert gui_stream.result["connected"] is True
+
+        # Verify unified job op + session helpers + ui.terminals.list
+        job_u = await transport.call(
+            executor_id,
+            op="job",
+            session_id=session_id,
+            args={"list_jobs": True},
+            timeout_s=10.0,
+        )
+        assert job_u.ok and isinstance(job_u.result, dict)
+        assert isinstance(job_u.result["jobs"], list)
+
+        orient = await transport.call(
+            executor_id,
+            op="session.orientation",
+            session_id=session_id,
+            args={},
+            timeout_s=10.0,
+        )
+        assert orient.ok and isinstance(orient.result, dict)
+        assert "workdir" in orient.result
 
         # Verify list_agent_skills over live Control <-> Rust Executor RPC
         skills_res = await transport.call(
