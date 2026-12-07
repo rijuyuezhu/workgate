@@ -4,7 +4,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-use crate::gui::types::{WindowBounds, WindowSummary};
+use crate::gui::types::{GuiElement, WindowBounds, WindowSummary};
 
 pub fn gui_available() -> bool {
     if cfg!(target_os = "linux") {
@@ -28,7 +28,6 @@ pub fn list_windows() -> Result<Vec<WindowSummary>, String> {
 }
 
 fn list_windows_linux() -> Result<Vec<WindowSummary>, String> {
-    // 1. Niri compositor
     if let Ok(out) = Command::new("niri").args(["msg", "-j", "windows"]).output() {
         if out.status.success() {
             if let Ok(items) = serde_json::from_slice::<Vec<Value>>(&out.stdout) {
@@ -59,7 +58,6 @@ fn list_windows_linux() -> Result<Vec<WindowSummary>, String> {
             }
         }
     }
-    // 2. X11 wmctrl fallback
     if let Ok(out) = Command::new("wmctrl").args(["-lG"]).output() {
         if out.status.success() {
             let mut wins = Vec::new();
@@ -148,6 +146,103 @@ fn list_windows_windows() -> Result<Vec<WindowSummary>, String> {
     Ok(wins)
 }
 
+pub fn collect_elements(
+    window_id: &str,
+    app: &str,
+    max_elements: usize,
+) -> Vec<GuiElement> {
+    let cap = max_elements.clamp(1, 500);
+    if cfg!(target_os = "windows") {
+        collect_elements_windows(window_id, cap)
+    } else if cfg!(target_os = "macos") {
+        collect_elements_macos(app, cap)
+    } else {
+        Vec::new()
+    }
+}
+
+fn collect_elements_windows(window_id: &str, cap: usize) -> Vec<GuiElement> {
+    let Some(hwnd) = window_id.strip_prefix("win32:") else {
+        return Vec::new();
+    };
+    let ps = format!(
+        "Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; \
+        $root=[System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]::new({hwnd})); \
+        $all=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition); \
+        $n=[Math]::Min($all.Count,{cap}); \
+        for($i=0;$i -lt $n;$i++){{ $e=$all.Item($i).Current; $r=$e.BoundingRectangle; \
+        if(-not $r.IsEmpty){{ \"$($e.ControlType.ProgrammaticName)`t$($e.Name)`t$([int]$r.X)`t$([int]$r.Y)`t$([int]$r.Width)`t$([int]$r.Height)\" }} }}"
+    );
+    let Ok(out) = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &ps])
+        .output()
+    else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    parse_tab_elements(&String::from_utf8_lossy(&out.stdout), cap)
+}
+
+fn collect_elements_macos(app: &str, cap: usize) -> Vec<GuiElement> {
+    if app.is_empty() {
+        return Vec::new();
+    }
+    let quoted = serde_json::to_string(app).unwrap_or_default();
+    let script = format!(
+        "tell application \"System Events\" to tell process {quoted}\n\
+         set out to \"\"\n\
+         set elems to entire contents of window 1\n\
+         set lim to {cap}\n\
+         if (count of elems) < lim then set lim to (count of elems)\n\
+         repeat with i from 1 to lim\n\
+           try\n\
+             set e to item i of elems\n\
+             set p to position of e\n\
+             set s to size of e\n\
+             set r to role of e\n\
+             set nm to name of e\n\
+             set out to out & r & tab & nm & tab & (item 1 of p) & tab & (item 2 of p) & tab & (item 1 of s) & tab & (item 2 of s) & linefeed\n\
+           end try\n\
+         end repeat\n\
+         return out\n\
+         end tell"
+    );
+    let Ok(out) = Command::new("osascript").args(["-e", &script]).output() else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    parse_tab_elements(&String::from_utf8_lossy(&out.stdout), cap)
+}
+
+pub fn parse_tab_elements(raw: &str, cap: usize) -> Vec<GuiElement> {
+    let mut elements = Vec::new();
+    for line in raw.lines() {
+        if elements.len() >= cap {
+            break;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        if cols.len() >= 6 {
+            let bounds = WindowBounds {
+                x: cols[2].trim().parse().unwrap_or(0),
+                y: cols[3].trim().parse().unwrap_or(0),
+                width: cols[4].trim().parse().unwrap_or(0),
+                height: cols[5].trim().parse().unwrap_or(0),
+            };
+            elements.push(GuiElement {
+                element_id: format!("el_{}", elements.len() + 1),
+                role: cols[0].trim().to_string(),
+                name: cols[1].trim().to_string(),
+                bounds: Some(bounds),
+            });
+        }
+    }
+    elements
+}
+
 pub fn capture_screenshot_png() -> Option<Vec<u8>> {
     let tmp = std::env::temp_dir().join(format!("wg_gui_{}.png", std::process::id()));
     let ok = if cfg!(target_os = "macos") {
@@ -193,7 +288,28 @@ pub fn capture_screenshot_png() -> Option<Vec<u8>> {
     bytes
 }
 
-pub fn dispatch_gui_action(action: &Value) -> Result<(), String> {
+pub fn resolve_action_coords(
+    action: &Value,
+    elements: &[GuiElement],
+) -> Result<(i64, i64), String> {
+    if let Some(el_id) = action.get("element_id").and_then(Value::as_str) {
+        let elem = elements
+            .iter()
+            .find(|e| e.element_id == el_id)
+            .ok_or_else(|| format!("unknown element_id '{el_id}' in gui_state"))?;
+        let bounds = elem
+            .bounds
+            .as_ref()
+            .ok_or_else(|| format!("element '{el_id}' has no screen bounds"))?;
+        let (cx, cy) = bounds.center();
+        return Ok((i64::from(cx), i64::from(cy)));
+    }
+    let x = action.get("x").and_then(Value::as_i64).unwrap_or(0);
+    let y = action.get("y").and_then(Value::as_i64).unwrap_or(0);
+    Ok((x, y))
+}
+
+pub fn dispatch_gui_action(action: &Value, elements: &[GuiElement]) -> Result<(), String> {
     let kind = action
         .get("type")
         .or_else(|| action.get("action"))
@@ -226,15 +342,28 @@ pub fn dispatch_gui_action(action: &Value) -> Result<(), String> {
             }
         }
         "click" => {
-            let x = action.get("x").and_then(Value::as_i64).unwrap_or(0).to_string();
-            let y = action.get("y").and_then(Value::as_i64).unwrap_or(0).to_string();
+            let (x, y) = resolve_action_coords(action, elements)?;
+            let (xs, ys) = (x.to_string(), y.to_string());
             if cfg!(target_os = "linux") {
-                run_any(&[("xdotool", &["mousemove", &x, &y, "click", "1"])])
+                run_any(&[
+                    ("ydotool", &["mousemove", "--absolute", "-x", &xs, "-y", &ys]),
+                    ("xdotool", &["mousemove", &xs, &ys, "click", "1"]),
+                ])
             } else if cfg!(target_os = "macos") {
-                let s = format!("tell application \"System Events\" to click at {{{x}, {y}}}");
+                let s = format!("tell application \"System Events\" to click at {{{xs}, {ys}}}");
                 run_any(&[("osascript", &["-e", &s])])
+            } else if cfg!(target_os = "windows") {
+                let ps = format!(
+                    "Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool SetCursorPos(int x, int y); \
+                    [DllImport(\"user32.dll\")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);' \
+                    -Name Win32Mouse -Namespace Workgate; \
+                    [Workgate.Win32Mouse]::SetCursorPos({xs},{ys}) | Out-Null; \
+                    [Workgate.Win32Mouse]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero); \
+                    [Workgate.Win32Mouse]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero)"
+                );
+                run_any(&[("powershell", &["-NoProfile", "-Command", &ps])])
             } else {
-                Ok(())
+                Err("unsupported OS".into())
             }
         }
         other => Err(format!("unsupported gui action: {other}")),

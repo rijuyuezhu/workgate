@@ -38,12 +38,19 @@ pub struct GuiElement {
     pub bounds: Option<WindowBounds>,
 }
 
+impl WindowBounds {
+    pub fn center(&self) -> (i32, i32) {
+        (self.x + self.width / 2, self.y + self.height / 2)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ObservedGuiState {
     pub state_id: String,
     pub window_id: String,
     pub created_at: Instant,
     pub bounds: Option<WindowBounds>,
+    pub elements: Vec<GuiElement>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -60,6 +67,7 @@ impl GuiStateStore {
         &self,
         window_id: &str,
         bounds: Option<WindowBounds>,
+        elements: Vec<GuiElement>,
     ) -> String {
         let seq = STATE_SEQ.fetch_add(1, Ordering::Relaxed);
         let mut h = Sha256::new();
@@ -76,6 +84,7 @@ impl GuiStateStore {
                     window_id: window_id.to_string(),
                     created_at: now,
                     bounds,
+                    elements,
                 },
             );
         }

@@ -63,3 +63,25 @@ async fn gui_state_single_use_enforcement_and_wait_action() {
     assert!(!replay.ok);
     assert_eq!(replay.error.unwrap().code, "stale_gui_state");
 }
+
+#[test]
+fn gui_element_parsing_and_element_id_coord_resolution() {
+    let raw = "ControlType.Button\tSubmit\t100\t200\t80\t40\nControlType.Edit\tName\t10\t20\t200\t30\n";
+    let elems = workgate_executor::gui::platform::parse_tab_elements(raw, 10);
+    assert_eq!(elems.len(), 2);
+    assert_eq!(elems[0].element_id, "el_1");
+    assert_eq!(elems[0].name, "Submit");
+
+    let coords = workgate_executor::gui::platform::resolve_action_coords(
+        &json!({"type": "click", "element_id": "el_1"}),
+        &elems,
+    )
+    .expect("resolve el_1");
+    assert_eq!(coords, (140, 220));
+
+    let missing = workgate_executor::gui::platform::resolve_action_coords(
+        &json!({"type": "click", "element_id": "el_999"}),
+        &elems,
+    );
+    assert!(missing.is_err());
+}
