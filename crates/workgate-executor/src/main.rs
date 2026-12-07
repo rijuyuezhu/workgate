@@ -12,6 +12,10 @@ use tracing_subscriber::EnvFilter;
 use workgate_executor::client::{
     ControlClient, PairPollOutcome, PairingClient,
 };
+use workgate_executor::ops::{
+    apply_binary_update, fetch_candidate_bytes, service_install,
+    service_restart, service_status, service_uninstall,
+};
 use workgate_executor::profile::ExecutorProfile;
 use workgate_executor::protocol::{PairStartRequest, PairingExecutorMetadata};
 use workgate_executor::{
@@ -37,8 +41,34 @@ enum Commands {
     Pair(PairArgs),
     /// Validate an executor profile or bearer credential against Control.
     Validate(AuthArgs),
+    /// Manage native user service (systemd / launchd / Windows Task Scheduler).
+    Service(ServiceArgs),
+    /// Atomically self-update this binary with SHA-256 verification.
+    SelfUpdate(SelfUpdateArgs),
     /// Print native executor version and platform metadata.
     Version,
+}
+
+#[derive(Debug, Args)]
+struct ServiceArgs {
+    /// Action: install, status, restart, or uninstall.
+    action: String,
+    /// Path to persisted executor/profile.json (required for install).
+    #[arg(long, env = "WORKGATE_EXECUTOR_PROFILE")]
+    profile: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+struct SelfUpdateArgs {
+    /// Download URL for the candidate binary.
+    #[arg(long)]
+    url: Option<String>,
+    /// Local file path for the candidate binary.
+    #[arg(long)]
+    from_file: Option<PathBuf>,
+    /// Expected 64-char hex SHA-256 digest.
+    #[arg(long)]
+    sha256: String,
 }
 
 #[derive(Debug, Args)]
@@ -122,6 +152,54 @@ async fn main() -> ExitCode {
 
     let cli = Cli::parse();
     match cli.command {
+        Commands::Service(args) => {
+            let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("workgate-executor"));
+            let outcome = match args.action.as_str() {
+                "install" => match args.profile.as_deref() {
+                    Some(p) => service_install(&exe, p),
+                    None => Err("service install requires --profile".into()),
+                },
+                "status" => service_status(),
+                "restart" => service_restart(),
+                "uninstall" => service_uninstall(),
+                other => Err(format!("unknown service action: {other}")),
+            };
+            match outcome {
+                Ok(msg) => {
+                    println!("{msg}");
+                    ExitCode::SUCCESS
+                }
+                Err(err) => {
+                    error!("{err}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        Commands::SelfUpdate(args) => {
+            let exe = match std::env::current_exe() {
+                Ok(p) => p,
+                Err(err) => {
+                    error!("cannot resolve current_exe: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            match fetch_candidate_bytes(args.url.as_deref(), args.from_file.as_deref()).await {
+                Ok(bytes) => match apply_binary_update(&exe, &bytes, &args.sha256) {
+                    Ok((sha, backup)) => {
+                        println!("updated {} (sha256={sha}, backup={})", exe.display(), backup.display());
+                        ExitCode::SUCCESS
+                    }
+                    Err(err) => {
+                        error!("{err}");
+                        ExitCode::FAILURE
+                    }
+                },
+                Err(err) => {
+                    error!("{err}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Commands::Version => {
             println!(
                 "workgate-executor {} (protocol {}, {})",

@@ -879,6 +879,7 @@ _RUST_MALH_LAYERS: dict[str, int] = {
     # L1 — Domain services
     "agent_bridge": 1,
     "fs": 1,
+    "ops": 1,
     "search": 1,
     "shell": 1,
     "transfer": 1,

@@ -1,6 +1,7 @@
 """Launch ordinary Control and Executor CLI processes on one machine."""
 
 import argparse
+import os
 from typing import Any
 
 from workgate_core.supervisor import ChildCommand, child_command, run_parent
@@ -16,6 +17,12 @@ def register_colocate_cli(subparsers: Any) -> argparse.ArgumentParser:
     )
     parser.add_argument("--control-config", metavar="PATH")
     parser.add_argument("--executor-config", metavar="PATH")
+    parser.add_argument(
+        "--executor-bin",
+        metavar="PATH",
+        default=os.environ.get("WORKGATE_EXECUTOR_BIN"),
+        help="Optional native Rust workgate-executor binary to launch instead of Python executor",
+    )
     parser.set_defaults(handler=run_colocate)
     actions = parser.add_subparsers(dest="colocate_command")
     from .first_run import setup_colocate
@@ -58,15 +65,21 @@ def _child_command(*args: str) -> list[str]:
 def run_colocate(args: argparse.Namespace) -> None:
     """One Parent owns two ordinary role Children, with no nested supervisor."""
     control = ["control"]
-    executor = ["executor", "run"]
     if args.control_config:
         control.extend(("--config", args.control_config))
-    if args.executor_config:
-        executor.extend(("--config", args.executor_config))
+
+    executor_bin = getattr(args, "executor_bin", None)
+    if executor_bin:
+        executor_cmd: tuple[str, ...] = (str(executor_bin), "run")
+    else:
+        executor = ["executor", "run"]
+        if args.executor_config:
+            executor.extend(("--config", args.executor_config))
+        executor_cmd = tuple(_child_command(*executor))
 
     run_parent(
         [
             ChildCommand("control", tuple(_child_command(*control))),
-            ChildCommand("executor", tuple(_child_command(*executor))),
+            ChildCommand("executor", executor_cmd),
         ]
     )
