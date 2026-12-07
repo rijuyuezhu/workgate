@@ -7,6 +7,7 @@ pub mod protocol;
 
 // L1 — Domain services
 pub mod agent_bridge;
+pub mod browser;
 pub mod fs;
 pub mod ops;
 pub mod search;
@@ -50,10 +51,16 @@ pub async fn build_hello_request(
             platform: Some(runtime_platform()),
             ownership: ExecutorRuntimeOwnership::SelfContained,
         },
-        capabilities: vec![
-            EXECUTOR_CAPABILITY_SESSIONS.to_string(),
-            "endpoint-migration.v1".to_string(),
-        ],
+        capabilities: {
+            let mut caps = vec![
+                EXECUTOR_CAPABILITY_SESSIONS.to_string(),
+                "endpoint-migration.v1".to_string(),
+            ];
+            if crate::browser::find_chromium_binary().is_some() {
+                caps.push("browser.v1".to_string());
+            }
+            caps
+        },
         overlay: None,
         boot_id: None,
         default_workdir: dispatcher
