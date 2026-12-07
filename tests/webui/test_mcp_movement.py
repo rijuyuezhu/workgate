@@ -376,26 +376,34 @@ def test_source_remove_conflict_rolls_back_target(
         def race(config_dir, action, *, name=None, **kwargs):
             if action == "remove" and name == "cas-failure":
                 if destination_edited:
-                    from workgate_core.agent_bridge.management import (
-                        ManagedMcpConfig,
+                    from workgate_protocol.protocol.executor import (
+                        ExecutorCommand,
                     )
+                    from workgate_protocol.protocol.ids import new_command_id
 
-                    destination = harness.executor.config.agent_config_dir
-                    row = original(
-                        destination, "get", name=name, owner_type="stdio"
-                    )["server"]
-                    original(
-                        destination,
-                        "update",
-                        name=name,
-                        owner_type="stdio",
-                        expected_revision=row["revision"],
-                        config=ManagedMcpConfig(
-                            type="stdio",
-                            command="printf",
-                            enabled=False,
-                            integrationId=row["integrationId"],
-                        ),
+                    row = harness._rpc_sync(
+                        ExecutorCommand(
+                            id=new_command_id(),
+                            op="ui.mcp.manage",
+                            args={"action": "get", "name": name},
+                        )
+                    ).result["server"]
+                    harness._rpc_sync(
+                        ExecutorCommand(
+                            id=new_command_id(),
+                            op="ui.mcp.manage",
+                            args={
+                                "action": "update",
+                                "name": name,
+                                "expected_revision": row["revision"],
+                                "config": {
+                                    "type": "stdio",
+                                    "command": "printf",
+                                    "enabled": False,
+                                    "integrationId": row["integrationId"],
+                                },
+                            },
+                        )
                     )
                 raise ValueError("source revision changed")
             return original(config_dir, action, name=name, **kwargs)

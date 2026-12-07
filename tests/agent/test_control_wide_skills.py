@@ -74,6 +74,7 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         }
     )
     harness = build_paired_control_harness(executor)
+    harness.agent_config_dir = executor_dir
     sessions = LocalSessions(harness, project)
     bridge = ControlAgentBridgeService(
         replace(resolve_control_config(control), agent_config_dir=control_dir),

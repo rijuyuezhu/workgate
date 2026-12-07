@@ -38,7 +38,8 @@ pub async fn handle_transfer_read_chunk(cmd: &ExecutorCommand, transfers: &Trans
     let offset = cmd.args.get("offset").and_then(Value::as_u64).unwrap_or(0);
     let length = cmd
         .args
-        .get("length")
+        .get("chunk_size")
+        .or_else(|| cmd.args.get("length"))
         .and_then(Value::as_u64)
         .map(|n| n as usize);
     let base = workdir.to_path_buf();

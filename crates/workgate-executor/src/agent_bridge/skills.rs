@@ -52,7 +52,12 @@ fn managed_skills_root() -> PathBuf {
 }
 
 fn global_skills_root() -> PathBuf {
-    dirs_home().join(".agents").join("skills")
+    if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
+        if !xdg.trim().is_empty() {
+            return PathBuf::from(xdg).join("agents").join("skills");
+        }
+    }
+    dirs_home().join(".config").join("agents").join("skills")
 }
 
 fn dirs_home() -> PathBuf {

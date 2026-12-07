@@ -25,12 +25,16 @@ pub async fn handle_job_start(cmd: &ExecutorCommand, jobs: &JobManager, workdir:
             "job.start_reserved requires string 'job_id'",
         );
     };
-    let Some(command_str) = cmd.args.get("command").and_then(Value::as_str)
-    else {
+    let command_str = if let Some(c) = cmd.args.get("command").and_then(Value::as_str) {
+        c.to_string()
+    } else if let Some(code) = cmd.args.get("code").and_then(Value::as_str) {
+        let escaped = code.replace('\'', "'\"'\"'");
+        format!("python3 -c '{escaped}'")
+    } else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
-            "job.start_reserved requires string 'command'",
+            "job.start_reserved requires string 'command' or 'code'",
         );
     };
     let base = workdir.to_path_buf();
@@ -51,23 +55,89 @@ pub async fn handle_job_start(cmd: &ExecutorCommand, jobs: &JobManager, workdir:
             }
         }
     }
+    let cwd_display = cwd.to_string_lossy().to_string();
+    let cmd_for_out = command_str.clone();
     match jobs
         .start_attempt(StartAttemptSpec {
             job_id: job_id.to_string(),
             session_id: session_id.to_string(),
             attempt: 1,
-            command: command_str.to_string(),
+            command: command_str,
             cwd,
             name,
             env,
         })
         .await
     {
-        Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+        Ok(payload) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "mode": "async",
+                "command": cmd_for_out,
+                "cwd": cwd_display,
+                "result": payload,
+            }),
+        ),
         Err(msg) => ExecutorResult::err(&cmd.id, "job_error", msg),
     }
 }
 
+fn build_attempt_receipt(
+    session_id: &str,
+    job_id: &str,
+    attempt: u64,
+    payload: Option<&Value>,
+    state: &str,
+) -> Value {
+    if state != "matching" {
+        return json!({
+            "session_id": session_id,
+            "job_id": job_id,
+            "attempt": attempt,
+            "state": state,
+            "job": Value::Null,
+            "output": Value::Null,
+        });
+    }
+    let p = payload.cloned().unwrap_or_else(|| json!({}));
+    let name = p
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or(job_id)
+        .to_string();
+    let status = p
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("running");
+    let command = p.get("command").and_then(Value::as_str).unwrap_or("");
+    let cwd = p.get("cwd").and_then(Value::as_str).unwrap_or(".");
+    let started_at = p.get("started_at").and_then(Value::as_f64).unwrap_or(0.0);
+    let finished_at = p.get("finished_at").cloned().unwrap_or(Value::Null);
+    let updated_at = finished_at.as_f64().unwrap_or(started_at);
+    let output = p.get("output").and_then(Value::as_str).map(str::to_string);
+    json!({
+        "session_id": session_id,
+        "job_id": job_id,
+        "attempt": attempt,
+        "state": "matching",
+        "job": {
+            "job_id": job_id,
+            "kind": "shell",
+            "name": name,
+            "status": status,
+            "command": command,
+            "cwd": cwd,
+            "session_id": session_id,
+            "created_at": started_at,
+            "updated_at": updated_at,
+            "last_started_at": started_at,
+            "completed_at": finished_at,
+            "attempts": attempt,
+            "exit_code": p.get("exit_code").cloned().unwrap_or(Value::Null),
+        },
+        "output": output,
+    })
+}
 
 pub async fn handle_job_lookup(cmd: &ExecutorCommand, jobs: &JobManager) -> ExecutorResult {
     let Some(session_id) = cmd.session_id.as_deref() else {
@@ -95,12 +165,15 @@ pub async fn handle_job_lookup(cmd: &ExecutorCommand, jobs: &JobManager) -> Exec
         .get("lines")
         .and_then(Value::as_u64)
         .unwrap_or(200) as usize;
-    match jobs
-        .lookup_attempt(session_id, job_id, attempt, lines)
-        .await
-    {
-        Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
-        Err(msg) => ExecutorResult::err(&cmd.id, "job_not_found", msg),
+    match jobs.lookup_attempt(session_id, job_id, attempt, lines).await {
+        Ok(payload) => ExecutorResult::ok(
+            &cmd.id,
+            build_attempt_receipt(session_id, job_id, attempt, Some(&payload), "matching"),
+        ),
+        Err(_) => ExecutorResult::ok(
+            &cmd.id,
+            build_attempt_receipt(session_id, job_id, attempt, None, "unknown"),
+        ),
     }
 }
 
@@ -180,8 +253,7 @@ pub async fn handle_job_retry(cmd: &ExecutorCommand, jobs: &JobManager) -> Execu
             "job.retry_reserved requires string 'job_id'",
         );
     };
-    let Some(attempt) = cmd.args.get("attempt").and_then(Value::as_u64)
-    else {
+    let Some(attempt) = cmd.args.get("attempt").and_then(Value::as_u64) else {
         return ExecutorResult::err(
             &cmd.id,
             "invalid_args",
@@ -189,11 +261,16 @@ pub async fn handle_job_retry(cmd: &ExecutorCommand, jobs: &JobManager) -> Execu
         );
     };
     match jobs.retry_attempt(session_id, job_id, attempt).await {
-        Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
-        Err(msg) => ExecutorResult::err(&cmd.id, "job_error", msg),
+        Ok(payload) => ExecutorResult::ok(
+            &cmd.id,
+            build_attempt_receipt(session_id, job_id, attempt, Some(&payload), "matching"),
+        ),
+        Err(_) => ExecutorResult::ok(
+            &cmd.id,
+            build_attempt_receipt(session_id, job_id, attempt, None, "rejected"),
+        ),
     }
 }
-
 /// Unified `job` companion handler (`poll`, `cancel`, `retry`, or `list_jobs`).
 pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> ExecutorResult {
     let sid = cmd.session_id.as_deref().unwrap_or("");
@@ -215,12 +292,18 @@ pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> Exe
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
                 match jobs.cancel_attempt(sid, jid, 1).await {
-                    Ok(v) => results.push(v),
-                    Err(e) => results.push(json!({"job_id": jid, "cancelled": false, "error": e})),
+                    Ok(mut v) => {
+                        if let Some(obj) = v.as_object_mut() {
+                            let cancelled = obj.get("cancelled").and_then(Value::as_bool).unwrap_or(true);
+                            obj.entry("killed").or_insert(json!(cancelled));
+                        }
+                        results.push(v);
+                    }
+                    Err(e) => results.push(json!({"job_id": jid, "cancelled": false, "killed": false, "error": e})),
                 }
             }
         }
-        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results }));
+        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results, "cancelled": results }));
     }
     if let Some(ids) = cmd.args.get("retry").and_then(Value::as_array) {
         let mut results = Vec::new();

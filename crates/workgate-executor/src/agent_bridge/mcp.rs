@@ -26,6 +26,10 @@ pub struct StdioMcpServerConfig {
     pub env: BTreeMap<String, String>,
     #[serde(default = "default_true")]
     pub enabled: bool,
+    #[serde(default, rename = "integrationId")]
+    pub integration_id: String,
+    #[serde(default)]
+    pub revision: String,
 }
 
 fn default_true() -> bool {
@@ -140,23 +144,48 @@ async fn stdio_jsonrpc_call(
     res
 }
 
+fn compute_mcp_revision(s: &StdioMcpServerConfig) -> String {
+    use sha2::{Digest, Sha256};
+    let payload = json!({
+        "name": s.name,
+        "type": "stdio",
+        "command": s.command,
+        "args": s.args,
+        "env": s.env,
+        "enabled": s.enabled,
+        "integrationId": s.integration_id,
+    });
+    let mut h = Sha256::new();
+    h.update(payload.to_string().as_bytes());
+    format!("{:x}", h.finalize())
+}
+
+fn server_to_json(s: &StdioMcpServerConfig) -> Value {
+    json!({
+        "name": s.name,
+        "type": "stdio",
+        "command": s.command,
+        "args": s.args,
+        "env": s.env,
+        "enabled": s.enabled,
+        "integrationId": s.integration_id,
+        "revision": s.revision,
+        "config": {
+            "type": "stdio",
+            "command": s.command,
+            "args": s.args,
+            "env": s.env,
+            "enabled": s.enabled,
+            "integrationId": s.integration_id,
+        },
+    })
+}
+
 pub async fn handle_mcp_list_servers(
     cmd: &ExecutorCommand,
     registry: &StdioMcpRegistry,
 ) -> ExecutorResult {
-    let rows: Vec<Value> = registry
-        .list()
-        .into_iter()
-        .map(|s| {
-            json!({
-                "name": s.name,
-                "type": "stdio",
-                "command": s.command,
-                "args": s.args,
-                "enabled": s.enabled,
-            })
-        })
-        .collect();
+    let rows: Vec<Value> = registry.list().iter().map(server_to_json).collect();
     ExecutorResult::ok(&cmd.id, json!({ "servers": rows }))
 }
 
@@ -167,6 +196,7 @@ pub async fn handle_mcp_manage(
     let Some(action) = cmd.args.get("action").and_then(Value::as_str) else {
         return ExecutorResult::err(&cmd.id, "invalid_args", "agent_mcp.manage requires action");
     };
+    let expected_revision = cmd.args.get("expected_revision").and_then(Value::as_str);
     match action {
         "list" => handle_mcp_list_servers(cmd, registry).await,
         "get" => {
@@ -174,8 +204,12 @@ pub async fn handle_mcp_manage(
                 return ExecutorResult::err(&cmd.id, "invalid_args", "get requires name");
             };
             match registry.get(name) {
-                Some(cfg) => ExecutorResult::ok(&cmd.id, json!({ "server": cfg })),
-                None => ExecutorResult::err(&cmd.id, "not_found", format!("unknown MCP server: {name}")),
+                Some(cfg) => ExecutorResult::ok(&cmd.id, json!({ "server": server_to_json(&cfg) })),
+                None => ExecutorResult::err_typed(
+                    &cmd.id,
+                    "KeyError",
+                    format!("unknown MCP server: {name}"),
+                ),
             }
         }
         "register" | "update" => {
@@ -207,17 +241,71 @@ pub async fn handle_mcp_manage(
                         .collect()
                 })
                 .unwrap_or_default();
-            let entry = StdioMcpServerConfig {
+            let enabled = cfg_val
+                .get("enabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let provided_id = cfg_val
+                .get("integrationId")
+                .or_else(|| cfg_val.get("integration_id"))
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned);
+            let mut guard = match registry.servers.lock() {
+                Ok(g) => g,
+                Err(_) => return ExecutorResult::err(&cmd.id, "internal_error", "lock poisoned"),
+            };
+            if action == "register" && guard.contains_key(name) {
+                return ExecutorResult::err_typed(
+                    &cmd.id,
+                    "ValueError",
+                    format!("MCP server already exists: {name}"),
+                );
+            }
+            let integration_id = if action == "update" {
+                let Some(existing) = guard.get(name) else {
+                    return ExecutorResult::err_typed(
+                        &cmd.id,
+                        "KeyError",
+                        format!("unknown MCP server: {name}"),
+                    );
+                };
+                if let Some(exp) = expected_revision {
+                    if existing.revision != exp {
+                        return ExecutorResult::err_typed(
+                            &cmd.id,
+                            "ValueError",
+                            format!("revision mismatch for MCP server: {name}"),
+                        );
+                    }
+                }
+                provided_id.unwrap_or_else(|| existing.integration_id.clone())
+            } else {
+                provided_id.unwrap_or_else(|| {
+                    use std::sync::atomic::{AtomicU64, Ordering};
+                    static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+                    let seq = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+                    let nanos = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_nanos())
+                        .unwrap_or(0);
+                    format!("int_{nanos:x}_{seq}")
+                })
+            };
+            let mut entry = StdioMcpServerConfig {
                 name: name.to_string(),
                 command: command.to_string(),
                 args,
                 env,
-                enabled: true,
+                enabled,
+                integration_id,
+                revision: String::new(),
             };
-            if let Ok(mut guard) = registry.servers.lock() {
-                guard.insert(name.to_string(), entry.clone());
-            }
-            ExecutorResult::ok(&cmd.id, json!({ "status": action, "server": entry }))
+            entry.revision = compute_mcp_revision(&entry);
+            guard.insert(name.to_string(), entry.clone());
+            ExecutorResult::ok(
+                &cmd.id,
+                json!({ "status": action, "server": server_to_json(&entry) }),
+            )
         }
         "enable" | "disable" => {
             let Some(name) = cmd.args.get("name").and_then(Value::as_str) else {
@@ -226,22 +314,55 @@ pub async fn handle_mcp_manage(
             let flag = action == "enable";
             if let Ok(mut guard) = registry.servers.lock() {
                 if let Some(s) = guard.get_mut(name) {
+                    if let Some(exp) = expected_revision {
+                        if s.revision != exp {
+                            return ExecutorResult::err_typed(
+                                &cmd.id,
+                                "ValueError",
+                                format!("revision mismatch for MCP server: {name}"),
+                            );
+                        }
+                    }
                     s.enabled = flag;
-                    return ExecutorResult::ok(&cmd.id, json!({ "name": name, "enabled": flag }));
+                    s.revision = compute_mcp_revision(s);
+                    return ExecutorResult::ok(
+                        &cmd.id,
+                        json!({ "name": name, "enabled": flag, "server": server_to_json(s) }),
+                    );
                 }
             }
-            ExecutorResult::err(&cmd.id, "not_found", format!("unknown MCP server: {name}"))
+            ExecutorResult::err_typed(
+                &cmd.id,
+                "KeyError",
+                format!("unknown MCP server: {name}"),
+            )
         }
         "remove" => {
             let Some(name) = cmd.args.get("name").and_then(Value::as_str) else {
                 return ExecutorResult::err(&cmd.id, "invalid_args", "remove requires name");
             };
-            let removed = registry
-                .servers
-                .lock()
-                .map(|mut g| g.remove(name).is_some())
-                .unwrap_or(false);
-            ExecutorResult::ok(&cmd.id, json!({ "name": name, "removed": removed }))
+            let mut guard = match registry.servers.lock() {
+                Ok(g) => g,
+                Err(_) => return ExecutorResult::err(&cmd.id, "internal_error", "lock poisoned"),
+            };
+            let Some(existing) = guard.get(name) else {
+                return ExecutorResult::err_typed(
+                    &cmd.id,
+                    "KeyError",
+                    format!("unknown MCP server: {name}"),
+                );
+            };
+            if let Some(exp) = expected_revision {
+                if existing.revision != exp {
+                    return ExecutorResult::err_typed(
+                        &cmd.id,
+                        "ValueError",
+                        format!("revision mismatch for MCP server: {name}"),
+                    );
+                }
+            }
+            guard.remove(name);
+            ExecutorResult::ok(&cmd.id, json!({ "name": name, "removed": true }))
         }
         other => ExecutorResult::err(
             &cmd.id,

@@ -85,11 +85,20 @@ impl TransferManager {
         } else {
             None
         };
+        let entry_type = if kind == "dir" { "directory" } else { kind };
+        let modified = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
         Ok(json!({
             "exists": true,
             "path": path.to_string_lossy(),
             "kind": kind,
+            "type": entry_type,
             "size": meta.len(),
+            "modified": modified,
             "sha256": sha256,
         }))
     }
@@ -117,12 +126,21 @@ impl TransferManager {
             .map_err(|err| format!("failed to read {}: {err}", path.display()))?;
         buf.truncate(n);
         let eof = offset.saturating_add(n as u64) >= total_size;
+        let digest = Sha256::digest(&buf);
+        let mut chunk_sha256 = String::with_capacity(digest.len() * 2);
+        for b in digest {
+            use std::fmt::Write as _;
+            let _ = write!(chunk_sha256, "{b:02x}");
+        }
         Ok(json!({
             "path": path.to_string_lossy(),
             "offset": offset,
+            "bytes": n,
             "bytes_read": n,
+            "size": total_size,
             "total_size": total_size,
             "eof": eof,
+            "sha256": chunk_sha256,
             "data_b64": BASE64.encode(&buf),
         }))
     }

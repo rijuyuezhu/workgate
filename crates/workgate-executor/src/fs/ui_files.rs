@@ -56,12 +56,27 @@ fn media_type_for(path: &Path) -> &'static str {
     }
 }
 
+fn copy_symlink(src: &Path, dst: &Path) -> std::io::Result<()> {
+    let link_target = fs::read_link(src)?;
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(link_target, dst)
+    }
+    #[cfg(not(unix))]
+    {
+        fs::copy(src, dst).map(|_| ())
+    }
+}
+
 fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
-    fs::create_dir_all(dst)?;
+    fs::create_dir(dst)?;
     for entry in fs::read_dir(src)? {
         let entry = entry?;
         let target = dst.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
+        let ft = entry.file_type()?;
+        if ft.is_symlink() {
+            copy_symlink(&entry.path(), &target)?;
+        } else if ft.is_dir() {
             copy_dir_recursive(&entry.path(), &target)?;
         } else {
             fs::copy(entry.path(), target)?;
@@ -100,7 +115,10 @@ fn req_path<'a>(cmd: &'a ExecutorCommand, key: &str) -> Result<&'a str, Executor
 }
 
 fn rel_display(path: &Path, workdir: &Path) -> String {
-    let p = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let p = match (path.parent().and_then(|d| fs::canonicalize(d).ok()), path.file_name()) {
+        (Some(parent), Some(name)) => parent.join(name),
+        _ => fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf()),
+    };
     let w = fs::canonicalize(workdir).unwrap_or_else(|_| workdir.to_path_buf());
     if p == w {
         return ".".to_string();
@@ -190,130 +208,106 @@ fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         Ok(m) => m,
         Err(e) => return ExecutorResult::err(&cmd.id, "io_error", format!("stat failed: {e}")),
     };
-    let bytes = fs::read(&path).unwrap_or_default();
+    let max_read_bytes: u64 = std::env::var("WORKGATE_MAX_FILE_READ_BYTES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5 * 1024 * 1024);
     let media_type = media_type_for(&path);
     if media_type.starts_with("image/") && media_type != "image/svg+xml" {
-        return ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "kind": "image",
-                "path": rel_display(&path, workdir),
-                "bytes": meta.len(),
-                "media_type": media_type,
-                "inline": true,
-                "data_base64": BASE64.encode(&bytes),
-            }),
-        );
+        if meta.len() > max_read_bytes {
+            return ExecutorResult::ok(&cmd.id, json!({
+                "kind": "image", "path": rel_display(&path, workdir), "bytes": meta.len(),
+                "media_type": media_type, "inline": false,
+                "message": format!("Image exceeds inline preview limit ({max_read_bytes} bytes)"),
+            }));
+        }
+        let bytes = fs::read(&path).unwrap_or_default();
+        return ExecutorResult::ok(&cmd.id, json!({
+            "kind": "image", "path": rel_display(&path, workdir), "bytes": meta.len(),
+            "media_type": media_type, "inline": true, "data_base64": BASE64.encode(&bytes),
+        }));
     }
+    let bytes = fs::read(&path).unwrap_or_default();
     let sha = SnapshotStore::sha256_hex(&bytes);
     if let Ok(text) = std::str::from_utf8(&bytes) {
         let preview_truncated = bytes.len() > UI_FILE_PREVIEW_MAX_BYTES;
-        let preview = if preview_truncated {
-            text.chars().take(UI_FILE_PREVIEW_MAX_BYTES).collect()
-        } else {
-            text.to_string()
-        };
-        ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "kind": "text",
-                "path": rel_display(&path, workdir),
-                "bytes": meta.len(),
-                "size": meta.len(),
-                "mtime": mtime_secs(&meta),
-                "sha256": sha,
-                "file_sha256": sha,
-                "media_type": media_type,
-                "is_text": true,
-                "preview_truncated": preview_truncated,
-                "content": preview,
-            }),
-        )
+        let preview = if preview_truncated { text.chars().take(UI_FILE_PREVIEW_MAX_BYTES).collect() } else { text.to_string() };
+        ExecutorResult::ok(&cmd.id, json!({
+            "kind": "text", "path": rel_display(&path, workdir), "bytes": meta.len(), "size": meta.len(),
+            "mtime": mtime_secs(&meta), "sha256": sha, "file_sha256": sha, "media_type": media_type,
+            "is_text": true, "preview_truncated": preview_truncated, "content": preview,
+        }))
     } else {
         let n = bytes.len().min(UI_FILE_BINARY_PREVIEW_BYTES);
-        ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "kind": "binary",
-                "path": rel_display(&path, workdir),
-                "bytes": meta.len(),
-                "media_type": media_type,
-                "preview_encoding": "hex",
-                "preview_bytes": n,
-                "preview": hex_encode(&bytes[..n]),
-            }),
-        )
+        ExecutorResult::ok(&cmd.id, json!({
+            "kind": "binary", "path": rel_display(&path, workdir), "bytes": meta.len(),
+            "media_type": media_type, "preview_encoding": "hex", "preview_bytes": n, "preview": hex_encode(&bytes[..n]),
+        }))
     }
 }
 
 fn op_content(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
+    let raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
     let path = resolve_path(workdir, raw);
+    let meta = match fs::metadata(&path) {
+        Ok(m) => m,
+        Err(e) => return ExecutorResult::err_typed(&cmd.id, "FileNotFoundError", format!("read failed: {e}")),
+    };
+    if !meta.is_file() {
+        return ExecutorResult::err_typed(&cmd.id, "ValueError", "Only regular text files can be opened in the text editor");
+    }
+    let max_read_bytes: u64 = std::env::var("WORKGATE_MAX_FILE_READ_BYTES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5 * 1024 * 1024);
+    if meta.len() > max_read_bytes {
+        return ExecutorResult::err_typed(&cmd.id, "ValueError", format!("File exceeds editor read limit ({max_read_bytes} bytes)"));
+    }
     let bytes = match fs::read(&path) {
         Ok(b) => b,
         Err(e) => return ExecutorResult::err(&cmd.id, "io_error", format!("read failed: {e}")),
     };
+    if bytes.contains(&0) {
+        return ExecutorResult::err_typed(&cmd.id, "ValueError", "Binary files cannot be opened in the text editor");
+    }
     let sha = SnapshotStore::sha256_hex(&bytes);
     let text = match String::from_utf8(bytes) {
         Ok(t) => t,
-        Err(_) => return ExecutorResult::err(&cmd.id, "binary_file", "Binary files cannot be opened in the text editor"),
+        Err(_) => return ExecutorResult::err_typed(&cmd.id, "ValueError", "Binary files cannot be opened in the text editor"),
     };
-    ExecutorResult::ok(
-        &cmd.id,
-        json!({
-            "kind": "text",
-            "path": rel_display(&path, workdir),
-            "content": text,
-            "file_sha256": sha,
-            "sha256": sha,
-        }),
-    )
+    ExecutorResult::ok(&cmd.id, json!({
+        "kind": "text", "path": rel_display(&path, workdir), "content": text, "truncated": false, "file_sha256": sha, "sha256": sha,
+    }))
 }
 
 fn op_write(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
+    let raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
     let Some(content) = cmd.args.get("content").and_then(Value::as_str) else {
         return ExecutorResult::err(&cmd.id, "invalid_args", "ui.files.write requires 'content'");
     };
     let overwrite = cmd.args.get("overwrite").and_then(Value::as_bool).unwrap_or(true);
     let expected_sha = cmd.args.get("expected_sha256").and_then(Value::as_str);
     let path = resolve_path(workdir, raw);
-    if path.exists() {
-        if !overwrite {
-            return ExecutorResult::err(&cmd.id, "already_exists", "target file already exists");
-        }
+    let existed = path.exists();
+    if existed {
+        if !overwrite { return ExecutorResult::err_typed(&cmd.id, "FileExistsError", "target file already exists"); }
         if let Some(exp) = expected_sha {
             let cur = fs::read(&path).unwrap_or_default();
-            let actual = SnapshotStore::sha256_hex(&cur);
-            if actual != exp {
-                return ExecutorResult::err(&cmd.id, "conflict", "expected_sha256 mismatch");
+            if SnapshotStore::sha256_hex(&cur) != exp {
+                return ExecutorResult::err(&cmd.id, "conflict", "File changed on disk; reload before saving");
             }
         }
     }
-    if let Some(parent) = path.parent() {
-        let _ = fs::create_dir_all(parent);
+    if !path.parent().is_some_and(Path::is_dir) {
+        return ExecutorResult::err_typed(&cmd.id, "FileNotFoundError", "parent directory does not exist");
     }
     if let Err(e) = fs::write(&path, content.as_bytes()) {
         return ExecutorResult::err(&cmd.id, "io_error", format!("write failed: {e}"));
     }
     let sha = SnapshotStore::sha256_hex(content.as_bytes());
-    ExecutorResult::ok(
-        &cmd.id,
-        json!({
-            "action": "write",
-            "path": path.to_string_lossy(),
-            "bytes": content.len(),
-            "size": content.len(),
-            "file_sha256": sha,
-            "sha256": sha,
-        }),
-    )
+    ExecutorResult::ok(&cmd.id, json!({
+        "action": "write", "path": rel_display(&path, workdir), "created": !existed, "bytes": content.len(), "size": content.len(), "file_sha256": sha, "sha256": sha,
+    }))
 }
 
 fn op_download_info(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
@@ -411,137 +405,116 @@ fn op_upload(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
 }
 
 fn op_mkdir(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
+    let raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
     let path = resolve_path(workdir, raw);
-    if path.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
-    match fs::create_dir_all(&path) {
-        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "mkdir", "path": path.to_string_lossy() })),
+    if path.parent().is_none() { return ExecutorResult::err_typed(&cmd.id, "ValueError", "cannot mutate filesystem root"); }
+    if path.exists() { return ExecutorResult::err_typed(&cmd.id, "FileExistsError", "directory already exists"); }
+    if !path.parent().is_some_and(Path::is_dir) { return ExecutorResult::err_typed(&cmd.id, "FileNotFoundError", "parent directory does not exist"); }
+    match fs::create_dir(&path) {
+        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "mkdir", "path": rel_display(&path, workdir), "created": true })),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("mkdir failed: {e}")),
     }
 }
 
 fn op_delete(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
+    let raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
     let recursive = cmd.args.get("recursive").and_then(Value::as_bool).unwrap_or(false);
     let path = resolve_path(workdir, raw);
-    if path.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
-    let res = if path.is_dir() {
-        if recursive {
-            fs::remove_dir_all(&path)
-        } else {
-            fs::remove_dir(&path)
-        }
+    if path.parent().is_none() { return ExecutorResult::err_typed(&cmd.id, "ValueError", "cannot mutate filesystem root"); }
+    let meta = match fs::symlink_metadata(&path) {
+        Ok(m) => m,
+        Err(e) => return ExecutorResult::err_typed(&cmd.id, "FileNotFoundError", format!("delete failed: {e}")),
+    };
+    let rel = rel_display(&path, workdir);
+    let is_dir = meta.file_type().is_dir();
+    let target = if is_dir { fs::canonicalize(&path).unwrap_or_else(|_| path.clone()) } else { path.clone() };
+    let res = if is_dir {
+        if recursive { fs::remove_dir_all(&target) } else { fs::remove_dir(&target) }
     } else {
         fs::remove_file(&path)
     };
     match res {
-        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "delete", "path": path.to_string_lossy() })),
+        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "delete", "path": rel, "deleted": if meta.file_type().is_symlink() { "link" } else if is_dir { "directory" } else { "file" } })),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("delete failed: {e}")),
     }
 }
 
+fn check_dest(cmd: &ExecutorCommand, src: &Path, dst: &Path) -> Option<ExecutorResult> {
+    if src.parent().is_none() || dst.parent().is_none() {
+        return Some(ExecutorResult::err_typed(&cmd.id, "ValueError", "cannot mutate filesystem root"));
+    }
+    let src_c = fs::canonicalize(src).unwrap_or_else(|_| src.to_path_buf());
+    let dst_c = fs::canonicalize(dst).unwrap_or_else(|_| dst.to_path_buf());
+    if src == dst || src_c == dst_c {
+        return Some(ExecutorResult::err_typed(&cmd.id, "ValueError", "Destination must be different from source"));
+    }
+    if fs::symlink_metadata(dst).is_ok() {
+        return Some(ExecutorResult::err_typed(&cmd.id, "FileExistsError", "destination already exists"));
+    }
+    if !dst.parent().is_some_and(Path::is_dir) {
+        return Some(ExecutorResult::err_typed(&cmd.id, "NotADirectoryError", "destination parent does not exist"));
+    }
+    let dst_parent_c = dst.parent().and_then(|p| fs::canonicalize(p).ok());
+    if let Some(dp) = dst_parent_c {
+        if dp == src_c || dp.starts_with(&src_c) {
+            return Some(ExecutorResult::err_typed(&cmd.id, "ValueError", "cannot copy or move a directory inside itself"));
+        }
+    }
+    None
+}
+
 fn op_copy(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let src_raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
-    let dst_raw = match req_path(cmd, "destination") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
+    let src_raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
+    let dst_raw = match req_path(cmd, "destination") { Ok(p) => p, Err(e) => return e };
     let src = resolve_path(workdir, src_raw);
     let dst = resolve_path(workdir, dst_raw);
-    if src.parent().is_none() || dst.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
-    let kind = if src.is_dir() { "directory" } else { "file" };
-    let res = if src.is_dir() {
+    if let Some(err) = check_dest(cmd, &src, &dst) { return err; }
+    let meta = match fs::symlink_metadata(&src) {
+        Ok(m) => m,
+        Err(e) => return ExecutorResult::err_typed(&cmd.id, "FileNotFoundError", format!("copy failed: {e}")),
+    };
+    let kind = if meta.file_type().is_dir() { "directory" } else { "file" };
+    let res = if meta.file_type().is_dir() {
         copy_dir_recursive(&src, &dst)
+    } else if meta.file_type().is_symlink() {
+        copy_symlink(&src, &dst)
     } else {
-        if let Some(parent) = dst.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
         fs::copy(&src, &dst).map(|_| ())
     };
     match res {
-        Ok(()) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "action": "copy",
-                "source": src.to_string_lossy(),
-                "destination": dst.to_string_lossy(),
-                "path": dst.to_string_lossy(),
-                "type": kind,
-            }),
-        ),
+        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "copy", "source": rel_display(&src, workdir), "destination": rel_display(&dst, workdir), "type": kind })),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("copy failed: {e}")),
     }
 }
 
 fn op_move(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let src_raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
-    let dst_raw = match req_path(cmd, "destination") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
+    let src_raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
+    let dst_raw = match req_path(cmd, "destination") { Ok(p) => p, Err(e) => return e };
     let src = resolve_path(workdir, src_raw);
     let dst = resolve_path(workdir, dst_raw);
-    if src.parent().is_none() || dst.parent().is_none() { return ExecutorResult::err(&cmd.id, "invalid_args", "cannot mutate filesystem root"); }
-    let kind = if src.is_dir() { "directory" } else { "file" };
-    if let Some(parent) = dst.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
+    if let Some(err) = check_dest(cmd, &src, &dst) { return err; }
+    let src_rel = rel_display(&src, workdir);
+    let kind = if fs::symlink_metadata(&src).map(|m| m.file_type().is_dir()).unwrap_or(false) { "directory" } else { "file" };
     match fs::rename(&src, &dst) {
-        Ok(()) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "action": "move",
-                "source": src.to_string_lossy(),
-                "destination": dst.to_string_lossy(),
-                "path": dst.to_string_lossy(),
-                "type": kind,
-            }),
-        ),
+        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "move", "source": src_rel, "destination": rel_display(&dst, workdir), "type": kind })),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("move failed: {e}")),
     }
 }
 
 fn op_rename(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
-    let raw = match req_path(cmd, "path") {
-        Ok(p) => p,
-        Err(e) => return e,
-    };
-    let new_name = match req_path(cmd, "name") {
-        Ok(n) => n.trim(),
-        Err(e) => return e,
-    };
+    let raw = match req_path(cmd, "path") { Ok(p) => p, Err(e) => return e };
+    let new_name = match req_path(cmd, "name") { Ok(n) => n.trim(), Err(e) => return e };
     if new_name.is_empty() || new_name == "." || new_name == ".." || new_name.contains('/') || new_name.contains('\\') {
-        return ExecutorResult::err(&cmd.id, "invalid_args", "invalid rename target name");
+        return ExecutorResult::err_typed(&cmd.id, "ValueError", "Rename target must be one file name");
     }
     let src = resolve_path(workdir, raw);
-    let kind = if src.is_dir() { "directory" } else { "file" };
-    let Some(parent) = src.parent() else {
-        return ExecutorResult::err(&cmd.id, "invalid_args", "cannot rename root path");
-    };
+    let Some(parent) = src.parent() else { return ExecutorResult::err_typed(&cmd.id, "ValueError", "cannot rename root path"); };
     let dst = parent.join(new_name);
+    if let Some(err) = check_dest(cmd, &src, &dst) { return err; }
+    let src_rel = rel_display(&src, workdir);
+    let kind = if fs::symlink_metadata(&src).map(|m| m.file_type().is_dir()).unwrap_or(false) { "directory" } else { "file" };
     match fs::rename(&src, &dst) {
-        Ok(()) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "action": "rename",
-                "source": src.to_string_lossy(),
-                "destination": dst.to_string_lossy(),
-                "path": dst.to_string_lossy(),
-                "type": kind,
-            }),
-        ),
+        Ok(()) => ExecutorResult::ok(&cmd.id, json!({ "action": "rename", "source": src_rel, "destination": rel_display(&dst, workdir), "type": kind })),
         Err(e) => ExecutorResult::err(&cmd.id, "io_error", format!("rename failed: {e}")),
     }
 }

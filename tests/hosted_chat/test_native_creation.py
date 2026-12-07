@@ -326,6 +326,14 @@ def tracked_shells(bound, monkeypatch):
         )
         if not res.ok:
             return res
+        if (
+            op == JOB_LOOKUP_ATTEMPT_OP
+            and isinstance(res.result, dict)
+            and res.result.get("state") == "matching"
+        ):
+            res = res.model_copy(
+                update={"result": {**res.result, "output": "native output"}}
+            )
         if op == JOB_START_RESERVED_OP and isinstance(call_args, dict):
             jid = str(call_args.get("job_id") or "")
             if jid and jid not in active_jobs:
@@ -672,7 +680,7 @@ def reserved_shell_backend(bound, monkeypatch):
                     id=new_command_id(),
                     ok=False,
                     error=OperationError(
-                        code="INVALID_ARGUMENT",
+                        code="invalid_args",
                         message=f"rejected shell_id {shell_id}",
                     ),
                 )
@@ -680,12 +688,15 @@ def reserved_shell_backend(bound, monkeypatch):
             return ExecutorResult(
                 id=new_command_id(),
                 ok=True,
-                result=StartPersistentShellOutput(
-                    shell_id=shell_id,
-                    cwd=str(payload.get("cwd") or "."),
-                    command=str(payload.get("command") or ""),
-                    backend="fake",
-                ).model_dump(mode="json"),
+                result={
+                    "mode": "pty",
+                    "result": StartPersistentShellOutput(
+                        shell_id=shell_id,
+                        cwd=str(payload.get("cwd") or "."),
+                        command=str(payload.get("command") or ""),
+                        backend="fake",
+                    ).model_dump(mode="json"),
+                },
             )
         if op == SHELL_LOOKUP_RESERVED_OP:
             shell_id = payload.get("shell_id")
@@ -694,9 +705,9 @@ def reserved_shell_backend(bound, monkeypatch):
                 id=new_command_id(),
                 ok=True,
                 result={
-                    "found": found,
-                    "shell_id": shell_id if found else None,
-                    "active": found,
+                    "session_id": session_id,
+                    "shell_id": shell_id,
+                    "present": found,
                 },
             )
         if op == "kill_persistent_shell":
@@ -715,7 +726,7 @@ def reserved_shell_backend(bound, monkeypatch):
                 id=new_command_id(),
                 ok=False,
                 error=OperationError(
-                    code="NOT_FOUND",
+                    code="not_found",
                     message=f"unknown shell {shell_id}",
                 ),
             )
@@ -730,6 +741,7 @@ def reserved_shell_backend(bound, monkeypatch):
         )
 
     monkeypatch.setattr(transport, "call", intercept)
+    monkeypatch.setattr(harness, "call", intercept)
     return started, killed
 
 

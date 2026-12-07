@@ -198,19 +198,14 @@ impl SessionStore {
             Some(entry) => ExecutorResult::ok(
                 &cmd.id,
                 json!({
-                    "present": true,
                     "session_id": entry.session_id,
                     "workdir": entry.workdir.to_string_lossy(),
                     "last_active_at": entry.last_active_at,
+                    "has_persistent_shells": false,
+                    "has_active_jobs": false,
                 }),
             ),
-            None => ExecutorResult::ok(
-                &cmd.id,
-                json!({
-                    "present": false,
-                    "session_id": session_id,
-                }),
-            ),
+            None => ExecutorResult::ok(&cmd.id, Value::Null),
         }
     }
 
