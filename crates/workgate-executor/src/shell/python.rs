@@ -75,19 +75,35 @@ pub async fn handle_run_python_code(
     let outcome = timeout(Duration::from_secs(timeout_s), proc.output()).await;
     let _ = fs::remove_file(&script_path).await;
 
+    let script_str = script_path.to_string_lossy().to_string();
+    let cmd_str = format!("{} {}", python_executable(), script_str);
+    let cwd_str = cwd.to_string_lossy().to_string();
     match outcome {
         Ok(Ok(out)) => {
             let (stdout, stdout_trunc) = truncate_utf8(&out.stdout, max_output);
             let (stderr, stderr_trunc) = truncate_utf8(&out.stderr, max_output);
+            let code = out.status.code().unwrap_or(-1);
+            let truncated = stdout_trunc || stderr_trunc;
+            let inner = json!({
+                "exit_code": code,
+                "stdout": stdout,
+                "stderr": stderr,
+                "truncated": truncated,
+                "timed_out": false,
+            });
             ExecutorResult::ok(
                 &cmd.id,
                 json!({
-                    "exit_code": out.status.code().unwrap_or(-1),
+                    "mode": "command",
+                    "command": cmd_str,
+                    "cwd": cwd_str,
+                    "script_path": script_str,
+                    "result": inner,
+                    "exit_code": code,
                     "stdout": stdout,
                     "stderr": stderr,
-                    "truncated": stdout_trunc || stderr_trunc,
+                    "truncated": truncated,
                     "timed_out": false,
-                    "cwd": cwd.to_string_lossy(),
                 }),
             )
         }
@@ -96,16 +112,30 @@ pub async fn handle_run_python_code(
             "exec_failed",
             format!("failed to launch python: {err}"),
         ),
-        Err(_) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
+        Err(_) => {
+            let msg = format!("command timed out after {timeout_s}s");
+            let inner = json!({
                 "exit_code": -1,
                 "stdout": "",
-                "stderr": format!("command timed out after {timeout_s}s"),
+                "stderr": msg,
                 "truncated": false,
                 "timed_out": true,
-                "cwd": cwd.to_string_lossy(),
-            }),
-        ),
+            });
+            ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "mode": "command",
+                    "command": cmd_str,
+                    "cwd": cwd_str,
+                    "script_path": script_str,
+                    "result": inner,
+                    "exit_code": -1,
+                    "stdout": "",
+                    "stderr": msg,
+                    "truncated": false,
+                    "timed_out": true,
+                }),
+            )
+        }
     }
 }

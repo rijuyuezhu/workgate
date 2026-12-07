@@ -61,12 +61,16 @@ class RustPairedControlHarness:
     control: ControlRuntime
     executor_id: str
     default_workdir: Path
+    shell: str | None = None
     _proc: subprocess.Popen[bytes] | None = field(default=None, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def _ensure_proc_sync(self) -> subprocess.Popen[bytes]:
         if self._proc is None or self._proc.poll() is not None:
             binary = find_rust_executor_binary()
+            env = dict(os.environ)
+            if self.shell:
+                env["WORKGATE_SHELL"] = self.shell
             self._proc = subprocess.Popen(
                 [
                     str(binary),
@@ -79,6 +83,7 @@ class RustPairedControlHarness:
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
+                env=env,
             )
             atexit.register(self.close)
         return self._proc
@@ -167,7 +172,12 @@ def build_rust_paired_control_harness(
         )
     )
     default_workdir = Path(settings.default_workdir or Path.cwd())
-    harness = RustPairedControlHarness(control, executor_id, default_workdir)
+    harness = RustPairedControlHarness(
+        control,
+        executor_id,
+        default_workdir,
+        shell=getattr(settings, "shell_executable", None),
+    )
     transport = cast(Any, control.executor_transport)
     transport.is_online = harness.is_online
     transport.inventory = harness.inventory
