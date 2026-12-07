@@ -11,6 +11,9 @@ from pathlib import Path
 import pytest
 import uvicorn
 from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import HTMLResponse
+from starlette.routing import Route
 
 from workgate_control.control.executor_transport import ExecutorTransport
 from workgate_control.control.http.executor_routes import executor_routes
@@ -92,7 +95,20 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
     port = _free_port()
     control_url = f"http://127.0.0.1:{port}"
-    app = Starlette(routes=executor_routes(transport))
+    async def _interop_page(_request: Request) -> HTMLResponse:
+        return HTMLResponse(
+            "<html><body>"
+            "<button id='go' onclick=\"document.getElementById('out').textContent='cdp-clicked-ok'\">Go</button>"
+            "<div id='out'>cdp-initial</div>"
+            "</body></html>"
+        )
+
+    app = Starlette(
+        routes=[
+            *executor_routes(transport),
+            Route("/_interop_test_page", _interop_page),
+        ]
+    )
     config = uvicorn.Config(
         app, host="127.0.0.1", port=port, log_level="warning"
     )
@@ -530,6 +546,155 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert (workdir / "leak_copy.env").read_bytes() == (
             workdir / "leak.env"
         ).read_bytes()
+
+        # Verify ui.executor_diagnostics + ui.config.inspect / ui.config.save
+        diag_res = await transport.call(
+            executor_id,
+            op="ui.executor_diagnostics",
+            session_id=session_id,
+            args={},
+            timeout_s=10.0,
+        )
+        assert diag_res.ok and isinstance(diag_res.result, dict)
+        assert diag_res.result["runtime"] == "rust-native"
+
+        cfg_path = str(tmp_path / "exec_cfg.json")
+        cfg_insp = await transport.call(
+            executor_id,
+            op="ui.config.inspect",
+            session_id=session_id,
+            args={"config_path": cfg_path},
+            timeout_s=10.0,
+        )
+        assert cfg_insp.ok and isinstance(cfg_insp.result, dict)
+        cfg_rev = str(cfg_insp.result["revision"])
+        cfg_save = await transport.call(
+            executor_id,
+            op="ui.config.save",
+            session_id=session_id,
+            args={
+                "config_path": cfg_path,
+                "revision": cfg_rev,
+                "changes": {"interop_check": True},
+            },
+            timeout_s=10.0,
+        )
+        assert cfg_save.ok, cfg_save
+
+        # Verify list_agent_skills over live Control <-> Rust Executor RPC
+        skills_res = await transport.call(
+            executor_id,
+            op="list_agent_skills",
+            session_id=session_id,
+            args={},
+            timeout_s=10.0,
+        )
+        assert skills_res.ok and isinstance(skills_res.result, dict)
+
+        # Verify edit_lines snapshot_id grounding (valid & stale rejection)
+        (workdir / "snap_edit.txt").write_text("alpha\nbeta\n", encoding="utf-8")
+        snap_read = await transport.call(
+            executor_id,
+            op="read",
+            session_id=session_id,
+            args={"path": "snap_edit.txt"},
+            timeout_s=10.0,
+        )
+        assert snap_read.ok and isinstance(snap_read.result, dict)
+        good_snap = str(snap_read.result["snapshot_id"])
+        good_edit = await transport.call(
+            executor_id,
+            op="edit_lines",
+            session_id=session_id,
+            args={
+                "path": "snap_edit.txt",
+                "start_line": 1,
+                "end_line": 1,
+                "replacement": "ALPHA",
+                "snapshot_id": good_snap,
+            },
+            timeout_s=10.0,
+        )
+        assert good_edit.ok, good_edit
+        stale_edit = await transport.call(
+            executor_id,
+            op="edit_lines",
+            session_id=session_id,
+            args={
+                "path": "snap_edit.txt",
+                "start_line": 1,
+                "end_line": 1,
+                "replacement": "STALE",
+                "snapshot_id": good_snap,
+            },
+            timeout_s=10.0,
+        )
+        assert not stale_edit.ok
+
+        # Real headless Chromium CDP E2E when browser.v1 is available on host
+        if "browser.v1" in live.capabilities:
+            b_start = await transport.call(
+                executor_id,
+                op="browser_session",
+                session_id=session_id,
+                args={
+                    "action": "start",
+                    "headless": True,
+                    "url": f"{control_url}/_interop_test_page",
+                },
+                timeout_s=20.0,
+            )
+            assert b_start.ok and isinstance(b_start.result, dict), b_start
+            bsid = str(b_start.result["browser_session_id"])
+            try:
+                b_snap1 = await transport.call(
+                    executor_id,
+                    op="browser_snapshot",
+                    session_id=session_id,
+                    args={
+                        "browser_session_id": bsid,
+                        "screenshot": True,
+                        "screenshot_path": "cdp_shot.png",
+                    },
+                    timeout_s=15.0,
+                )
+                assert b_snap1.ok and isinstance(b_snap1.result, dict), b_snap1
+                assert "cdp-initial" in str(b_snap1.result.get("text", ""))
+                assert (workdir / "cdp_shot.png").is_file()
+                assert (workdir / "cdp_shot.png").stat().st_size > 100
+
+                b_act = await transport.call(
+                    executor_id,
+                    op="browser_act",
+                    session_id=session_id,
+                    args={
+                        "browser_session_id": bsid,
+                        "actions": [{"type": "click", "selector": "#go"}],
+                    },
+                    timeout_s=15.0,
+                )
+                assert b_act.ok, b_act
+
+                b_snap2 = await transport.call(
+                    executor_id,
+                    op="browser_snapshot",
+                    session_id=session_id,
+                    args={
+                        "browser_session_id": bsid,
+                        "screenshot": False,
+                    },
+                    timeout_s=15.0,
+                )
+                assert b_snap2.ok and isinstance(b_snap2.result, dict), b_snap2
+                assert "cdp-clicked-ok" in str(b_snap2.result.get("text", ""))
+            finally:
+                await transport.call(
+                    executor_id,
+                    op="browser_session",
+                    session_id=session_id,
+                    args={"action": "close", "browser_session_id": bsid},
+                    timeout_s=10.0,
+                )
 
         term_res = await transport.call(
             executor_id,

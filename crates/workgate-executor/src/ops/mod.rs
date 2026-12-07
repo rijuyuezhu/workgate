@@ -1,10 +1,18 @@
-//! L1 service lifecycle, single-binary self-update, and endpoint-migration services.
+//! L1 service lifecycle, single-binary self-update, config, and endpoint-migration services.
 
+pub mod config;
 pub mod migration;
 pub mod service;
 pub mod update;
 
-pub use migration::{handle_endpoint_migrate, migrate_profile_file};
+pub use config::{
+    handle_ui_config_inspect, handle_ui_config_save, handle_ui_executor_diagnostics,
+};
+pub use migration::{
+    constant_time_eq, endpoint_identity_proof, executor_credential_verifier,
+    handle_endpoint_migrate, hmac_sha256_hex, migrate_profile_file,
+    normalize_https_origin, verify_endpoint_proof_http, EXECUTOR_ENDPOINT_PROOF_PATH,
+};
 pub use service::{
     render_launchd_plist, render_systemd_unit, service_install,
     service_restart, service_status, service_uninstall,

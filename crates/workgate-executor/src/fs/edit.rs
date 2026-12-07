@@ -5,10 +5,15 @@ use std::path::Path;
 use serde_json::{json, Value};
 use tokio::fs;
 
+use crate::fs::snapshot::SnapshotStore;
 use crate::path::resolve_path;
 use crate::protocol::{ExecutorCommand, ExecutorResult};
 
-pub async fn handle_edit_lines(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
+pub async fn handle_edit_lines(
+    cmd: &ExecutorCommand,
+    snapshots: &SnapshotStore,
+    workdir: &Path,
+) -> ExecutorResult {
     let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
     else {
         return ExecutorResult::err(
@@ -63,6 +68,12 @@ pub async fn handle_edit_lines(cmd: &ExecutorCommand, workdir: &Path) -> Executo
             );
         }
     };
+    if let Some(snap_id) = cmd.args.get("snapshot_id").and_then(Value::as_str) {
+        let current_sha = SnapshotStore::sha256_hex(content.as_bytes());
+        if let Err(msg) = snapshots.verify(snap_id, &path, &current_sha) {
+            return ExecutorResult::err(&cmd.id, "stale_snapshot", msg);
+        }
+    }
     let had_trailing_nl = content.ends_with('\n');
     let mut lines: Vec<&str> = content.lines().collect();
     let start_idx = (start_line - 1) as usize;

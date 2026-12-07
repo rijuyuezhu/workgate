@@ -75,19 +75,19 @@ pub async fn build_hello_request(
         shells: dispatcher.shell_inventory(),
         jobs: dispatcher.job_inventory().await,
         connected_control_url: Some(profile.control_url.clone()),
-        endpoint_migration_ready: false,
+        endpoint_migration_ready: std::env::var_os("WORKGATE_EXECUTOR_PROFILE").is_some(),
     }
 }
 
 /// Run the authenticated hello -> heartbeat + long-poll -> dispatch loop until
 /// `shutdown_rx` signals `true` or a non-retryable auth error occurs.
 pub async fn run_executor(
-    profile: ExecutorProfile,
+    mut profile: ExecutorProfile,
     default_workdir: PathBuf,
     workgate_version: String,
     mut shutdown_rx: watch::Receiver<bool>,
 ) -> Result<(), ControlError> {
-    let client = ControlClient::new(&profile)?;
+    let mut client = ControlClient::new(&profile)?;
     let dispatcher = Dispatcher::new(default_workdir);
     let mut backoff_s = 1u64;
 
@@ -124,6 +124,42 @@ pub async fn run_executor(
                 return Err(err);
             }
         };
+
+        if let Some(offer) = hello_resp.endpoint_migration.as_ref() {
+            let offer_eid = offer.get("executor_id").and_then(|v| v.as_str());
+            let target = offer.get("target").and_then(|v| v.as_str());
+            if let (Some(eid), Some(target_url)) = (offer_eid, target) {
+                if eid == profile.executor_id {
+                    match crate::ops::verify_endpoint_proof_http(
+                        target_url,
+                        &profile.executor_id,
+                        &profile.credential,
+                        false,
+                    )
+                    .await
+                    {
+                        Ok(origin) => {
+                            if let Ok(profile_path) = std::env::var("WORKGATE_EXECUTOR_PROFILE") {
+                                if let Err(err) = crate::ops::migrate_profile_file(
+                                    std::path::Path::new(&profile_path),
+                                    &origin,
+                                    None,
+                                ) {
+                                    warn!(error = %err, "failed to persist migrated profile");
+                                }
+                            }
+                            profile.control_url = origin.clone();
+                            client = ControlClient::new(&profile)?;
+                            info!(new_control_url = %origin, "endpoint-migration.v1 verified and applied");
+                            continue;
+                        }
+                        Err(err) => {
+                            warn!(error = %err, target = %target_url, "endpoint-migration.v1 proof failed; staying on current control");
+                        }
+                    }
+                }
+            }
+        }
 
         let (rehello_tx, mut rehello_rx) = watch::channel(false);
 
