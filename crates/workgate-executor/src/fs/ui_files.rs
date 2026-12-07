@@ -121,11 +121,13 @@ fn build_list_payload(dir: &Path, workdir: &Path) -> Result<Value, String> {
             Err(_) => continue,
         };
         let is_dir = meta.is_dir();
+        let name = item.file_name().to_string_lossy().to_string();
         entries.push(json!({
-            "name": item.file_name().to_string_lossy(),
+            "name": name,
             "path": rel_display(&p, workdir),
             "type": if is_dir { "directory" } else { "file" },
             "kind": if is_dir { "dir" } else { "file" },
+            "hidden": name.starts_with('.'),
             "size": meta.len(),
             "mtime": mtime_secs(&meta),
         }));
