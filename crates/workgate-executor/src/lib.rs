@@ -12,6 +12,7 @@ pub mod fs;
 pub mod gui;
 pub mod ops;
 pub mod search;
+pub mod session_orientation;
 pub mod shell;
 pub mod transfer;
 

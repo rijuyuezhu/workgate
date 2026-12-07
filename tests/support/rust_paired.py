@@ -4,9 +4,12 @@ Zero dependency on the legacy Python `workgate_executor` package.
 """
 
 import asyncio
+import atexit
+import contextlib
 import json
 import os
 import subprocess
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
@@ -53,38 +56,41 @@ def find_rust_executor_binary() -> Path:
 
 @dataclass
 class RustPairedControlHarness:
-    """ControlRuntime wired directly to a real Rust `workgate-executor stdio-rpc` process."""
+    """ControlRuntime wired to a real Rust `workgate-executor stdio-rpc` process."""
 
     control: ControlRuntime
     executor_id: str
     default_workdir: Path
-    _proc: asyncio.subprocess.Process | None = field(default=None, repr=False)
-    _lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    _proc: subprocess.Popen[bytes] | None = field(default=None, repr=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
-    async def _ensure_proc(self) -> asyncio.subprocess.Process:
-        if self._proc is None or self._proc.returncode is not None:
+    def _ensure_proc_sync(self) -> subprocess.Popen[bytes]:
+        if self._proc is None or self._proc.poll() is not None:
             binary = find_rust_executor_binary()
-            self._proc = await asyncio.create_subprocess_exec(
-                str(binary),
-                "stdio-rpc",
-                "--default-workdir",
-                str(self.default_workdir),
-                "--workgate-version",
-                __version__,
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
+            self._proc = subprocess.Popen(
+                [
+                    str(binary),
+                    "stdio-rpc",
+                    "--default-workdir",
+                    str(self.default_workdir),
+                    "--workgate-version",
+                    __version__,
+                ],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
             )
+            atexit.register(self.close)
         return self._proc
 
-    async def _rpc(self, command: ExecutorCommand) -> ExecutorResult:
-        async with self._lock:
-            proc = await self._ensure_proc()
+    def _rpc_sync(self, command: ExecutorCommand) -> ExecutorResult:
+        with self._lock:
+            proc = self._ensure_proc_sync()
             assert proc.stdin is not None and proc.stdout is not None
             payload = (command.model_dump_json() + "\n").encode("utf-8")
             proc.stdin.write(payload)
-            await proc.stdin.drain()
-            raw = await proc.stdout.readline()
+            proc.stdin.flush()
+            raw = proc.stdout.readline()
             if not raw:
                 raise RuntimeError(
                     "Rust stdio-rpc executor closed unexpectedly"
@@ -99,8 +105,9 @@ class RustPairedControlHarness:
     async def inventory(self, executor_id: str) -> ExecutorHelloRequest | None:
         if executor_id != self.executor_id:
             return None
-        res = await self._rpc(
-            ExecutorCommand(id=new_command_id(), op="rpc.hello", args={})
+        res = await asyncio.to_thread(
+            self._rpc_sync,
+            ExecutorCommand(id=new_command_id(), op="rpc.hello", args={}),
         )
         if not res.ok or not isinstance(res.result, dict):
             return None
@@ -125,18 +132,23 @@ class RustPairedControlHarness:
             session_id=session_id,
             args=args or {},
         )
-        return await self._rpc(cmd)
+        return await asyncio.to_thread(self._rpc_sync, cmd)
+
+    def close(self) -> None:
+        proc = self._proc
+        self._proc = None
+        if proc is not None and proc.poll() is None:
+            if proc.stdin is not None:
+                with contextlib.suppress(OSError):
+                    proc.stdin.close()
+            try:
+                proc.wait(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
 
     async def aclose(self) -> None:
-        if self._proc is not None and self._proc.returncode is None:
-            if self._proc.stdin is not None:
-                self._proc.stdin.close()
-            try:
-                await asyncio.wait_for(self._proc.wait(), timeout=2.0)
-            except TimeoutError:
-                self._proc.kill()
-                await self._proc.wait()
-        self._proc = None
+        await asyncio.to_thread(self.close)
 
 
 def build_rust_paired_control_harness(
