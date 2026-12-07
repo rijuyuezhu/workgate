@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::path::resolve_path;
 use crate::protocol::{ExecutorCommand, ExecutorResult};
@@ -192,5 +192,53 @@ pub async fn handle_job_retry(cmd: &ExecutorCommand, jobs: &JobManager) -> Execu
         Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
         Err(msg) => ExecutorResult::err(&cmd.id, "job_error", msg),
     }
+}
+
+/// Unified `job` companion handler (`poll`, `cancel`, `retry`, or `list_jobs`).
+pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> ExecutorResult {
+    let sid = cmd.session_id.as_deref().unwrap_or("");
+    if let Some(ids) = cmd.args.get("poll").and_then(Value::as_array) {
+        let lines = cmd.args.get("lines").and_then(Value::as_u64).unwrap_or(200) as usize;
+        let mut results = Vec::new();
+        for id_val in ids {
+            if let Some(jid) = id_val.as_str() {
+                match jobs.lookup_attempt(sid, jid, 1, lines).await {
+                    Ok(v) => results.push(v),
+                    Err(e) => results.push(json!({"job_id": jid, "present": false, "error": e})),
+                }
+            }
+        }
+        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results }));
+    }
+    if let Some(ids) = cmd.args.get("cancel").and_then(Value::as_array) {
+        let mut results = Vec::new();
+        for id_val in ids {
+            if let Some(jid) = id_val.as_str() {
+                match jobs.cancel_attempt(sid, jid, 1).await {
+                    Ok(v) => results.push(v),
+                    Err(e) => results.push(json!({"job_id": jid, "cancelled": false, "error": e})),
+                }
+            }
+        }
+        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results }));
+    }
+    if let Some(ids) = cmd.args.get("retry").and_then(Value::as_array) {
+        let mut results = Vec::new();
+        for id_val in ids {
+            if let Some(jid) = id_val.as_str() {
+                match jobs.retry_attempt(sid, jid, 1).await {
+                    Ok(v) => results.push(v),
+                    Err(e) => results.push(json!({"job_id": jid, "retried": false, "error": e})),
+                }
+            }
+        }
+        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results }));
+    }
+    let list = jobs.inventory().await;
+    let filtered: Vec<_> = list
+        .into_iter()
+        .filter(|j| sid.is_empty() || j.session_id == sid)
+        .collect();
+    ExecutorResult::ok(&cmd.id, json!({ "jobs": filtered }))
 }
 

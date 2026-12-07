@@ -132,6 +132,7 @@ impl Dispatcher {
                 handle_job_list_attempts(cmd, &self.jobs).await
             }
             JOB_CANCEL_ATTEMPT_OP => handle_job_cancel(cmd, &self.jobs).await,
+            "job" => crate::shell::handle_job_unified(cmd, &self.jobs).await,
             // Persistent PTY shells & WebUI terminal bridges (L1 shell)
             SHELL_START_RESERVED_OP | "start_persistent_shell" => {
                 handle_shell_start(cmd, &self.shells, &workdir).await

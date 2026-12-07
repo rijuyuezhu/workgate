@@ -17,7 +17,7 @@ pub use bridge::{
 };
 pub use job_handlers::{
     handle_job_cancel, handle_job_list_attempts, handle_job_lookup,
-    handle_job_retry, handle_job_start,
+    handle_job_retry, handle_job_start, handle_job_unified,
 };
 pub use jobs::JobManager;
 pub use pty::ShellManager;
