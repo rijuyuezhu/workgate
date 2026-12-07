@@ -30,7 +30,19 @@ fn sha256_short(bytes: &[u8]) -> String {
 
 fn managed_skills_root() -> PathBuf {
     if let Ok(custom) = std::env::var("WORKGATE_MANAGED_SKILLS_DIR") {
-        return PathBuf::from(custom);
+        if !custom.trim().is_empty() {
+            return PathBuf::from(custom);
+        }
+    }
+    if let Ok(agent_dir) = std::env::var("WORKGATE_AGENT_CONFIG_DIR") {
+        if !agent_dir.trim().is_empty() {
+            return PathBuf::from(agent_dir).join("skills");
+        }
+    }
+    if let Ok(state_dir) = std::env::var("WORKGATE_STATE_DIR") {
+        if !state_dir.trim().is_empty() {
+            return PathBuf::from(state_dir).join("skills");
+        }
     }
     dirs_home()
         .join(".local")
@@ -173,7 +185,15 @@ pub async fn handle_list_agent_skills(
             })
         })
         .collect();
-    ExecutorResult::ok(&cmd.id, json!({ "skills": skills }))
+    let sources = vec![
+        json!({ "source": "project", "path": workdir.join(".agents").join("skills").to_string_lossy() }),
+        json!({ "source": "managed", "path": managed_skills_root().to_string_lossy() }),
+        json!({ "source": "global", "path": global_skills_root().to_string_lossy() }),
+    ];
+    ExecutorResult::ok(
+        &cmd.id,
+        json!({ "sources": sources, "skills": skills, "warnings": [] }),
+    )
 }
 
 pub async fn handle_activate_agent_skill(
@@ -203,14 +223,23 @@ pub async fn handle_activate_agent_skill(
         );
     }
     let related = collect_related_files(&skill.dir);
+    let source_path = skill
+        .dir
+        .parent()
+        .unwrap_or(&skill.dir)
+        .to_string_lossy()
+        .to_string();
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "name": skill.name,
             "description": skill.description,
             "source": skill.source,
+            "source_path": source_path,
+            "entry_path": format!("{}/SKILL.md", skill.name),
             "revision": skill.revision,
             "content": skill.content,
+            "bytes": skill.content.len(),
             "related_files": related,
         }),
     )
@@ -254,10 +283,18 @@ pub async fn handle_read_agent_skill_file(
         Ok(bytes) => {
             let truncated = bytes.len() > MAX_RELATED_FILE_BYTES;
             let slice = &bytes[..bytes.len().min(MAX_RELATED_FILE_BYTES)];
+            let source_path = skill
+                .dir
+                .parent()
+                .unwrap_or(&skill.dir)
+                .to_string_lossy()
+                .to_string();
             ExecutorResult::ok(
                 &cmd.id,
                 json!({
                     "name": skill.name,
+                    "source": skill.source,
+                    "source_path": source_path,
                     "path": rel,
                     "content": String::from_utf8_lossy(slice),
                     "bytes": bytes.len(),
