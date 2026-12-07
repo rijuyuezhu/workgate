@@ -373,7 +373,8 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         )
         assert job_start.ok, job_start
         assert isinstance(job_start.result, dict)
-        assert job_start.result["result"]["attempt"] == 1
+        job_res = job_start.result["result"]
+        assert isinstance(job_res, dict) and job_res["attempt"] == 1
 
         job_output = ""
         job_status = "running"
@@ -387,7 +388,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             )
             assert lookup.ok, lookup
             assert isinstance(lookup.result, dict)
-            job_status = str(lookup.result["job"]["status"])
+            job_info = lookup.result["job"]
+            assert isinstance(job_info, dict)
+            job_status = str(job_info["status"])
             job_output = str(lookup.result["output"])
             if job_status != "running":
                 break

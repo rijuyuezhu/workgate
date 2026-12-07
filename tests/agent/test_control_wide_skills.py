@@ -201,9 +201,9 @@ async def test_control_skills_visible_to_multiple_session_executors(
     settings2 = Settings(
         default_workdir=project2,
         state_dir=tmp_path / "executor2-state",
-        agent_config_dir=tmp_path / "executor2-agent",
     )
     harness2 = build_paired_control_harness(settings2)
+    harness2.agent_config_dir = tmp_path / "executor2-agent"
     bridge2 = ControlAgentBridgeService(
         bridge._settings,
         cast(ControlSessionCoordinator, LocalSessions(harness2, project2)),

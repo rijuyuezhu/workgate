@@ -381,13 +381,16 @@ def test_source_remove_conflict_rolls_back_target(
                     )
                     from workgate_protocol.protocol.ids import new_command_id
 
-                    row = harness._rpc_sync(
+                    raw_res = harness._rpc_sync(
                         ExecutorCommand(
                             id=new_command_id(),
                             op="ui.mcp.manage",
                             args={"action": "get", "name": name},
                         )
-                    ).result["server"]
+                    ).result
+                    assert isinstance(raw_res, dict)
+                    row = raw_res["server"]
+                    assert isinstance(row, dict)
                     harness._rpc_sync(
                         ExecutorCommand(
                             id=new_command_id(),

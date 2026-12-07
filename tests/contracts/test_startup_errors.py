@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from mcp.server.mcpserver.exceptions import ToolError
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
+
 from workgate_core.config.settings import clear_settings_cache, get_settings
 from workgate_protocol.errors import (
     PathNotFoundError,
@@ -31,7 +32,9 @@ def _resolve_ambient_path(
     settings = get_settings()
     raw = Path(path)
     resolved = (
-        raw if raw.is_absolute() else (Path(settings.default_workdir or Path.cwd()) / raw)
+        raw
+        if raw.is_absolute()
+        else (Path(settings.default_workdir or Path.cwd()) / raw)
     ).resolve()
     if must_exist and not resolved.exists():
         raise PathNotFoundError(str(resolved))

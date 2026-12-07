@@ -139,7 +139,10 @@ def _patch_dashboard_snapshot(monkeypatch, harness, snapshot_fn) -> None:
     original_call = harness.control.executor_transport.call
 
     async def _call(
-        executor_id: str, op: str, args: dict[str, Any] | None = None, **kwargs: Any
+        executor_id: str,
+        op: str,
+        args: dict[str, Any] | None = None,
+        **kwargs: Any,
     ):
         if op == "dashboard_snapshot":
             return ExecutorResult(
@@ -148,6 +151,7 @@ def _patch_dashboard_snapshot(monkeypatch, harness, snapshot_fn) -> None:
         return await original_call(executor_id, op, args, **kwargs)
 
     monkeypatch.setattr(harness.control.executor_transport, "call", _call)
+
 
 def test_dashboard_routes_to_explicit_executor_and_normalizes_snapshot(
     monkeypatch, tmp_path
@@ -294,8 +298,10 @@ async def test_executor_dashboard_dispatch_is_native_and_sessionless(
     )
 
     assert result.ok and isinstance(result.result, dict)
-    assert isinstance(result.result["system"], dict)
-    assert result.result["system"]["cpu_count"] >= 1
+    system = result.result["system"]
+    assert isinstance(system, dict)
+    cpu_count = system["cpu_count"]
+    assert isinstance(cpu_count, int) and cpu_count >= 1
 
 
 def test_fleet_resources_draining_does_not_require_session_admission(

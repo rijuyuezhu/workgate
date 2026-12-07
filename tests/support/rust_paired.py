@@ -33,6 +33,7 @@ from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorHelloRequest,
     ExecutorResult,
+    SessionInventorySummary,
 )
 from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
@@ -73,7 +74,7 @@ class _RustSessionsProxy:
         )
         if not res.ok or res.result is None:
             return None
-        return res.result
+        return SessionInventorySummary.model_validate(res.result)
 
     def inventory(self) -> list[Any]:
         res = self._harness._rpc_sync(
@@ -81,7 +82,12 @@ class _RustSessionsProxy:
         )
         if not res.ok or not isinstance(res.result, dict):
             return []
-        return list(res.result.get("sessions") or [])
+        rows = res.result.get("sessions")
+        return (
+            [SessionInventorySummary.model_validate(r) for r in rows]
+            if isinstance(rows, list)
+            else []
+        )
 
 
 class _RustExecutorFacade:
