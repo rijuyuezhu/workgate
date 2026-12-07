@@ -163,6 +163,27 @@ impl ExecutorResult {
             }),
         }
     }
+
+    pub fn err_typed(
+        id: impl Into<String>,
+        error_type: impl Into<String>,
+        message: impl Into<String>,
+    ) -> Self {
+        let et = error_type.into();
+        let msg = message.into();
+        Self {
+            id: id.into(),
+            ok: false,
+            result: None,
+            error: Some(OperationError {
+                code: "operation_failed".to_string(),
+                message: msg.clone(),
+                data: serde_json::json!({ "error_type": et, "message": msg })
+                    .as_object()
+                    .cloned(),
+            }),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -388,16 +388,13 @@ fn op_upload(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let bytes = match BASE64.decode(b64) {
         Ok(b) => b,
-        Err(e) => return ExecutorResult::err(&cmd.id, "invalid_args", format!("invalid base64: {e}")),
+        Err(e) => return ExecutorResult::err_typed(&cmd.id, "ValueError", format!("Invalid base64: {e}")),
     };
+    if bytes.len() > 2_000_000 { return ExecutorResult::err_typed(&cmd.id, "ValueError", "Upload exceeds maximum size"); }
     let path = resolve_path(workdir, raw);
     let overwrite = cmd.args.get("overwrite").and_then(Value::as_bool).unwrap_or(false);
-    if path.exists() && !overwrite {
-        return ExecutorResult::err(&cmd.id, "FileExistsError", "destination already exists");
-    }
-    if let Some(parent) = path.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
+    if path.exists() && !overwrite { return ExecutorResult::err_typed(&cmd.id, "FileExistsError", "destination already exists"); }
+    if !path.parent().is_some_and(Path::is_dir) { return ExecutorResult::err_typed(&cmd.id, "FileNotFoundError", "parent directory does not exist"); }
     if let Err(e) = fs::write(&path, &bytes) {
         return ExecutorResult::err(&cmd.id, "io_error", format!("upload write failed: {e}"));
     }
