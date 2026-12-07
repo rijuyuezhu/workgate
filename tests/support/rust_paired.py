@@ -3,8 +3,6 @@
 Zero dependency on the legacy Python `workgate_executor` package.
 """
 
-from __future__ import annotations
-
 import asyncio
 import json
 import os
