@@ -98,8 +98,21 @@ fn req_path<'a>(cmd: &'a ExecutorCommand, key: &str) -> Result<&'a str, Executor
     })
 }
 
-fn build_list_payload(dir: &Path) -> Result<Value, String> {
-    let rd = fs::read_dir(dir).map_err(|e| format!("list failed: {e}"))?;
+fn rel_display(path: &Path, workdir: &Path) -> String {
+    let p = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let w = fs::canonicalize(workdir).unwrap_or_else(|_| workdir.to_path_buf());
+    if p == w {
+        return ".".to_string();
+    }
+    match p.strip_prefix(&w) {
+        Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+        Err(_) => p.to_string_lossy().to_string(),
+    }
+}
+
+fn build_list_payload(dir: &Path, workdir: &Path) -> Result<Value, String> {
+    let dir = fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let rd = fs::read_dir(&dir).map_err(|e| format!("list failed: {e}"))?;
     let mut entries = Vec::new();
     for item in rd.flatten() {
         let p = item.path();
@@ -110,7 +123,7 @@ fn build_list_payload(dir: &Path) -> Result<Value, String> {
         let is_dir = meta.is_dir();
         entries.push(json!({
             "name": item.file_name().to_string_lossy(),
-            "path": p.to_string_lossy(),
+            "path": rel_display(&p, workdir),
             "type": if is_dir { "directory" } else { "file" },
             "kind": if is_dir { "dir" } else { "file" },
             "size": meta.len(),
@@ -125,10 +138,10 @@ fn build_list_payload(dir: &Path) -> Result<Value, String> {
     let total = entries.len();
     let is_truncated = total > UI_FILE_DIRECTORY_MAX_ENTRIES;
     entries.truncate(UI_FILE_DIRECTORY_MAX_ENTRIES);
-    let parent = dir.parent().unwrap_or(dir);
+    let parent = dir.parent().unwrap_or(&dir);
     Ok(json!({
-        "path": dir.to_string_lossy(),
-        "parent": parent.to_string_lossy(),
+        "path": rel_display(&dir, workdir),
+        "parent": rel_display(parent, workdir),
         "count": entries.len(),
         "limit_count": UI_FILE_DIRECTORY_MAX_ENTRIES,
         "is_truncated": is_truncated,
@@ -140,7 +153,6 @@ fn build_list_payload(dir: &Path) -> Result<Value, String> {
             "move": true,
             "rename": true,
             "mkdir": true,
-            "upload": true,
         },
     }))
 }
@@ -148,7 +160,7 @@ fn build_list_payload(dir: &Path) -> Result<Value, String> {
 fn op_list(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     let raw = cmd.args.get("path").and_then(Value::as_str).unwrap_or(".");
     let dir = resolve_path(workdir, raw);
-    match build_list_payload(&dir) {
+    match build_list_payload(&dir, workdir) {
         Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
         Err(msg) => ExecutorResult::err(&cmd.id, "io_error", msg),
     }
@@ -161,7 +173,7 @@ fn op_preview(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     };
     let path = resolve_path(workdir, raw);
     if path.is_dir() {
-        return match build_list_payload(&path) {
+        return match build_list_payload(&path, workdir) {
             Ok(mut obj) => {
                 if let Some(m) = obj.as_object_mut() {
                     m.insert("kind".into(), json!("directory"));
