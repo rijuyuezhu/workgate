@@ -456,20 +456,9 @@ pub async fn handle_browser_act(
                 } else {
                     return ExecutorResult::err(&cmd.id, "invalid_args", "upload_file requires path or paths");
                 };
-                let doc = match cdp_send(&ws_url, "DOM.getDocument", json!({ "depth": 0 }), timeout_ms).await {
-                    Ok(v) => v,
-                    Err(msg) => return ExecutorResult::err(&cmd.id, "cdp_error", msg),
-                };
-                let root_id = doc.pointer("/root/nodeId").and_then(Value::as_i64).unwrap_or(0);
-                let node = match cdp_send(&ws_url, "DOM.querySelector", json!({ "nodeId": root_id, "selector": sel }), timeout_ms).await {
-                    Ok(v) => v,
-                    Err(msg) => return ExecutorResult::err(&cmd.id, "cdp_error", msg),
-                };
-                let node_id = node.get("nodeId").and_then(Value::as_i64).unwrap_or(0);
-                if node_id == 0 {
-                    return ExecutorResult::err(&cmd.id, "not_found", format!("upload target not found: {sel}"));
-                }
-                if let Err(msg) = cdp_send(&ws_url, "DOM.setFileInputFiles", json!({ "nodeId": node_id, "files": paths }), timeout_ms).await {
+                if let Err(msg) =
+                    crate::browser::cdp::cdp_upload_files(&ws_url, &sel, &paths, timeout_ms).await
+                {
                     return ExecutorResult::err(&cmd.id, "cdp_error", msg);
                 }
             }
