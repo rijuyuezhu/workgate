@@ -118,11 +118,14 @@ impl SessionStore {
         items
     }
 
-    pub async fn workdir_for(&self, session_id: Option<&str>) -> PathBuf {
+    pub async fn workdir_for(&self, session_id: Option<&str>, op: &str) -> PathBuf {
         if let Some(sid) = session_id {
+            let readonly = matches!(op, "session.lookup" | "session.terminate" | "dashboard_snapshot");
             let mut guard = self.sessions.write().await;
             if let Some(entry) = guard.get_mut(sid) {
-                entry.last_active_at = now_unix_s();
+                if !readonly {
+                    entry.last_active_at = now_unix_s();
+                }
                 return entry.workdir.clone();
             }
         }
@@ -320,7 +323,7 @@ impl SessionStore {
         cmd: &ExecutorCommand,
     ) -> ExecutorResult {
         let raw = cmd.args.get("workdir").and_then(Value::as_str);
-        let base = self.workdir_for(cmd.session_id.as_deref()).await;
+        let base = self.workdir_for(cmd.session_id.as_deref(), &cmd.op).await;
         let resolved = match raw {
             Some(w) if !w.trim().is_empty() => crate::path::resolve_path(&base, w),
             _ => base,
@@ -340,7 +343,7 @@ impl SessionStore {
         cmd: &ExecutorCommand,
     ) -> ExecutorResult {
         let sid = cmd.session_id.as_deref().unwrap_or("");
-        let workdir = self.workdir_for(cmd.session_id.as_deref()).await;
+        let workdir = self.workdir_for(cmd.session_id.as_deref(), &cmd.op).await;
         let (label, ts) = {
             let g = self.sessions.read().await;
             g.get(sid)

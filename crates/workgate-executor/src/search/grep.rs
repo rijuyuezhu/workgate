@@ -126,12 +126,25 @@ pub async fn handle_search(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorRes
             break;
         }
     }
+    let numbered_content: String = matches
+        .iter()
+        .map(|m| {
+            format!(
+                "{}:{}:{}",
+                m["path"].as_str().unwrap_or(""),
+                m["line"].as_u64().unwrap_or(0),
+                m["text"].as_str().unwrap_or(""),
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "ok": true,
             "matches": matches,
             "count": matches.len(),
+            "numbered_content": numbered_content,
             "truncated": truncated,
             "skipped": skip,
             "stderr": "",

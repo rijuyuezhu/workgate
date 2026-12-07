@@ -107,6 +107,9 @@ pub async fn handle_bash(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResul
             let code = output.status.code().unwrap_or(-1);
             let truncated = stdout_truncated || stderr_truncated;
             let inner = json!({
+                "ok": code == 0,
+                "command": command_str,
+                "cwd": cwd_str,
                 "exit_code": code,
                 "stdout": stdout,
                 "stderr": stderr,

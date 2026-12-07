@@ -136,7 +136,7 @@ pub async fn handle_edit_lines(
                     "snapshot_id": null,
                     "start_line": if lines.is_empty() { Value::Null } else { json!(ctx_start) },
                     "end_line": if lines.is_empty() { Value::Null } else { json!(ctx_end.min(lines.len())) },
-                    "total_lines": lines.len(),
+                    "truncated": false,
                     "numbered_content": numbered,
                 },
             }),

@@ -106,7 +106,7 @@ impl Dispatcher {
     }
 
     pub async fn execute(&self, cmd: &ExecutorCommand) -> ExecutorResult {
-        let workdir = self.sessions.workdir_for(cmd.session_id.as_deref()).await;
+        let workdir = self.sessions.workdir_for(cmd.session_id.as_deref(), &cmd.op).await;
         match cmd.op.as_str() {
             // Session lifecycle & telemetry (L2)
             SESSION_CREATE_OP => self.sessions.handle_session_create(cmd).await,

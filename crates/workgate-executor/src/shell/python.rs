@@ -85,6 +85,7 @@ pub async fn handle_run_python_code(
             let code = out.status.code().unwrap_or(-1);
             let truncated = stdout_trunc || stderr_trunc;
             let inner = json!({
+                "ok": code == 0,
                 "exit_code": code,
                 "stdout": stdout,
                 "stderr": stderr,
