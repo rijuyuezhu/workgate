@@ -270,7 +270,7 @@ impl Dispatcher {
             "ui.mcp.test" => crate::agent_bridge::handle_ui_mcp_test(cmd, &self.mcp, &workdir).await,
             "ui.mcp.auth" => crate::agent_bridge::handle_ui_mcp_auth(cmd).await,
             op if op.starts_with("ui.files.") => crate::fs::handle_ui_files_op(cmd, &workdir).await,
-            op if op.starts_with("ui.terminals.") => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
+            op if op.starts_with("ui.terminals.") || op == "terminal.attach" => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
             op if op.starts_with("transfer.") => crate::transfer::handle_transfer_dot_op(cmd, &self.peers, &workdir).await,
             op if op.starts_with("peer.") => crate::transfer::handle_peer_probe_op(cmd, &self.peers).await,
             "gui.stream.attach" => crate::gui::handle_gui_stream_attach(cmd).await,

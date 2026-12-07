@@ -63,6 +63,7 @@ pub struct ControlClient {
 
 impl ControlClient {
     pub fn new(profile: &ExecutorProfile) -> Result<Self, ControlError> {
+        crate::profile::set_active_profile(profile);
         let mut headers = HeaderMap::new();
         let auth_val = HeaderValue::from_str(&format!(
             "Bearer {}",

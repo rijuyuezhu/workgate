@@ -112,6 +112,18 @@ impl ExecutorProfile {
     }
 }
 
+static ACTIVE_PROFILE: std::sync::RwLock<Option<ExecutorProfile>> = std::sync::RwLock::new(None);
+
+pub fn set_active_profile(profile: &ExecutorProfile) {
+    if let Ok(mut g) = ACTIVE_PROFILE.write() {
+        *g = Some(profile.clone());
+    }
+}
+
+pub fn active_profile() -> Option<ExecutorProfile> {
+    ACTIVE_PROFILE.read().ok().and_then(|g| g.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
