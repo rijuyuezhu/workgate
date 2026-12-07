@@ -173,3 +173,57 @@ async fn resize_persistent_shell_rejects_out_of_bounds_dimensions() {
     assert!(!res.ok);
     assert_eq!(res.error.unwrap().code, "invalid_args");
 }
+
+#[tokio::test]
+async fn detached_job_recovers_disk_log_across_dispatcher_restart() {
+    let dir = tempdir().expect("dir");
+    let job_id = format!("job_persist_{}", std::process::id());
+    {
+        let d1 = Dispatcher::new(dir.path().to_path_buf());
+        let start = d1
+            .execute(&ExecutorCommand {
+                id: "cmd_j1".to_string(),
+                op: "job.start_reserved".to_string(),
+                session_id: Some("sess_persist".to_string()),
+                args: json!({
+                    "job_id": job_id,
+                    "command": "echo disk-log-survived-restart"
+                })
+                .as_object()
+                .cloned()
+                .unwrap(),
+            })
+            .await;
+        assert!(start.ok, "{start:?}");
+        tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+    }
+    let d2 = Dispatcher::new(dir.path().to_path_buf());
+    let recovered = d2
+        .execute(&ExecutorCommand {
+            id: "cmd_j2".to_string(),
+            op: "job.lookup_attempt".to_string(),
+            session_id: Some("sess_persist".to_string()),
+            args: json!({"job_id": job_id, "attempt": 1, "lines": 20})
+                .as_object()
+                .cloned()
+                .unwrap(),
+        })
+        .await;
+    assert!(recovered.ok, "{recovered:?}");
+    let val = recovered.result.unwrap();
+    assert!(
+        val["output"]
+            .as_str()
+            .unwrap_or("")
+            .contains("disk-log-survived-restart"),
+        "expected recovered disk log, got: {val:?}"
+    );
+}
+
+#[test]
+fn windows_service_task_name_matches_production_name() {
+    assert_eq!(
+        workgate_executor::ops::service::WINDOWS_TASK_NAME,
+        "Workgate Executor"
+    );
+}

@@ -3,6 +3,7 @@
 pub mod bash;
 pub mod bridge;
 pub mod job_handlers;
+pub mod job_store;
 pub mod jobs;
 pub mod pty;
 pub mod pty_handlers;
