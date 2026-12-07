@@ -5,6 +5,12 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::agent_bridge::{
+    handle_activate_agent_skill, handle_list_agent_skills,
+    handle_manage_agent_skill, handle_mcp_call_tool, handle_mcp_list_servers,
+    handle_mcp_list_tools, handle_mcp_manage, handle_read_agent_skill_file,
+    StdioMcpRegistry,
+};
 use crate::fs::{
     handle_apply_patch, handle_delete_file_or_dir, handle_edit_lines,
     handle_hashline_edit, handle_list_files, handle_read, handle_view_image,
@@ -52,6 +58,7 @@ pub struct Dispatcher {
     shells: ShellManager,
     bridges: TerminalBridgeManager,
     transfers: TransferManager,
+    mcp: StdioMcpRegistry,
 }
 
 impl Dispatcher {
@@ -63,6 +70,7 @@ impl Dispatcher {
             shells: ShellManager::new(),
             bridges: TerminalBridgeManager::new(),
             transfers: TransferManager::new(),
+            mcp: StdioMcpRegistry::new(),
         }
     }
 
@@ -211,6 +219,27 @@ impl Dispatcher {
             }
             "transfer_release_receipts" => {
                 handle_transfer_release_receipts(cmd).await
+            }
+            // Agent Bridge: Skills & stdio MCP (L1 agent_bridge)
+            "list_agent_skills" => handle_list_agent_skills(cmd, &workdir).await,
+            "activate_agent_skill" => {
+                handle_activate_agent_skill(cmd, &workdir).await
+            }
+            "read_agent_skill_file" => {
+                handle_read_agent_skill_file(cmd, &workdir).await
+            }
+            "agent_skill.manage" => {
+                handle_manage_agent_skill(cmd, &workdir).await
+            }
+            "agent_mcp.list_servers" => {
+                handle_mcp_list_servers(cmd, &self.mcp).await
+            }
+            "agent_mcp.list_tools" => {
+                handle_mcp_list_tools(cmd, &self.mcp, &workdir).await
+            }
+            "agent_mcp.manage" => handle_mcp_manage(cmd, &self.mcp).await,
+            "agent_mcp.call_tool" => {
+                handle_mcp_call_tool(cmd, &self.mcp, &workdir).await
             }
             other => ExecutorResult::err(
                 &cmd.id,

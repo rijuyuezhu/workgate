@@ -6,6 +6,7 @@ pub mod profile;
 pub mod protocol;
 
 // L1 — Domain services
+pub mod agent_bridge;
 pub mod fs;
 pub mod search;
 pub mod shell;
