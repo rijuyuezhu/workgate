@@ -243,7 +243,43 @@ impl SessionStore {
         )
     }
 
+    pub async fn handle_session_resolve_workdir(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let raw = cmd.args.get("workdir").and_then(Value::as_str);
+        let base = self.workdir_for(cmd.session_id.as_deref()).await;
+        let resolved = match raw {
+            Some(w) if !w.trim().is_empty() => crate::path::resolve_path(&base, w),
+            _ => base,
+        };
+        let canonical = resolved.canonicalize().unwrap_or(resolved);
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "workdir": canonical.to_string_lossy(),
+                "exists": canonical.is_dir(),
+            }),
+        )
+    }
 
+    pub async fn handle_session_orientation(
+        &self,
+        cmd: &ExecutorCommand,
+    ) -> ExecutorResult {
+        let workdir = self.workdir_for(cmd.session_id.as_deref()).await;
+        let is_git = workdir.join(".git").exists();
+        ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "session_id": cmd.session_id,
+                "workdir": workdir.to_string_lossy(),
+                "os": std::env::consts::OS,
+                "arch": std::env::consts::ARCH,
+                "is_git_repo": is_git,
+            }),
+        )
+    }
 
     pub async fn handle_dashboard_snapshot(
         &self,
@@ -265,6 +301,7 @@ impl SessionStore {
                 "sessions": sessions,
                 "jobs": job_list,
                 "shells": shell_list,
+                "telemetry": crate::ops::collect_host_telemetry(),
             }),
         )
     }

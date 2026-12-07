@@ -7,6 +7,7 @@ pub mod jobs;
 pub mod pty;
 pub mod pty_handlers;
 pub mod python;
+pub mod ui_terminals;
 
 pub use bash::handle_bash;
 pub use bridge::{
@@ -26,3 +27,4 @@ pub use pty_handlers::{
     handle_shell_start,
 };
 pub use python::handle_run_python_code;
+pub use ui_terminals::handle_ui_terminals_op;

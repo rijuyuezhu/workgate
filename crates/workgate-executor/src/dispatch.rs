@@ -255,11 +255,19 @@ impl Dispatcher {
                 handle_mcp_call_tool(cmd, &self.mcp, &workdir).await
             }
             // Ops: endpoint-migration.v1 & binary self-update (L1 ops)
+            "session.orientation" => self.sessions.handle_session_orientation(cmd).await,
+            "session.resolve_workdir" => self.sessions.handle_session_resolve_workdir(cmd).await,
             "endpoint.migrate" => handle_endpoint_migrate(cmd).await,
             "executor.self_update" => handle_self_update(cmd).await,
             "ui.config.inspect" => handle_ui_config_inspect(cmd).await,
             "ui.config.save" => handle_ui_config_save(cmd).await,
+            "ui.config.apply" => crate::ops::handle_ui_config_apply(cmd).await,
             "ui.executor_diagnostics" => handle_ui_executor_diagnostics(cmd).await,
+            "ui.skill.files" => crate::agent_bridge::handle_ui_skill_files(cmd, &workdir).await,
+            "ui.mcp.test" => crate::agent_bridge::handle_ui_mcp_test(cmd, &self.mcp, &workdir).await,
+            "ui.mcp.auth" => crate::agent_bridge::handle_ui_mcp_auth(cmd).await,
+            op if op.starts_with("ui.files.") => crate::fs::handle_ui_files_op(cmd, &workdir).await,
+            op if op.starts_with("ui.terminals.") => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
             // Browser CDP automation (L1 browser)
             "browser_session" => handle_browser_session(cmd, &self.browsers).await,
             "browser_snapshot" => {
