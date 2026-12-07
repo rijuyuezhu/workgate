@@ -19,6 +19,7 @@ from workgate_control.control.runtime import (
     build_control_runtime,
 )
 from workgate_control.control.state import ExecutorTrustRecord
+from workgate_core.app_paths import app_paths
 from workgate_core.config.settings import Settings
 from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
@@ -62,6 +63,8 @@ class RustPairedControlHarness:
     executor_id: str
     default_workdir: Path
     shell: str | None = None
+    state_dir: Path | None = None
+    agent_config_dir: Path | None = None
     _proc: subprocess.Popen[bytes] | None = field(default=None, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -70,7 +73,11 @@ class RustPairedControlHarness:
             binary = find_rust_executor_binary()
             env = dict(os.environ)
             if self.shell:
-                env["WORKGATE_SHELL"] = self.shell
+                env["WORKGATE_SHELL_EXECUTABLE"] = self.shell
+            if self.state_dir is not None:
+                env["WORKGATE_STATE_DIR"] = str(self.state_dir)
+            if self.agent_config_dir is not None:
+                env["WORKGATE_AGENT_CONFIG_DIR"] = str(self.agent_config_dir)
             self._proc = subprocess.Popen(
                 [
                     str(binary),
@@ -172,11 +179,17 @@ def build_rust_paired_control_harness(
         )
     )
     default_workdir = Path(settings.default_workdir or Path.cwd())
+    exec_state = (
+        settings.state_dir.parent / f"{settings.state_dir.name}-executor"
+    )
     harness = RustPairedControlHarness(
         control,
         executor_id,
         default_workdir,
         shell=getattr(settings, "shell_executable", None),
+        state_dir=exec_state,
+        agent_config_dir=getattr(settings, "agent_config_dir", None)
+        or app_paths().executor_agent_config_dir,
     )
     transport = cast(Any, control.executor_transport)
     transport.is_online = harness.is_online
