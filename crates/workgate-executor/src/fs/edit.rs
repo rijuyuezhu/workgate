@@ -99,17 +99,46 @@ pub async fn handle_edit_lines(
     } else {
         replacement.lines().collect()
     };
+    let rep_count = rep_lines.len();
     lines.splice(start_idx..end_idx, rep_lines);
     let mut updated = lines.join("\n");
     if had_trailing_nl && !updated.is_empty() {
         updated.push('\n');
     }
+    let rel_display = path
+        .strip_prefix(workdir)
+        .unwrap_or(&path)
+        .to_string_lossy()
+        .replace('\\', "/");
+    let sl = start_line as usize;
+    let ctx_start = sl.saturating_sub(2).max(1);
+    let ctx_end = (sl + rep_count + 1).min(lines.len()).max(ctx_start);
+    let numbered: String = if lines.is_empty() {
+        String::new()
+    } else {
+        (ctx_start..=ctx_end.min(lines.len()))
+            .map(|ln| format!("{ln}:{}", lines[ln - 1]))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
     match fs::write(&path, updated.as_bytes()).await {
         Ok(()) => ExecutorResult::ok(
             &cmd.id,
             json!({
-                "path": path.to_string_lossy(),
+                "path": rel_display,
                 "lines": lines.len(),
+                "start_line": start_line,
+                "end_line": end_line,
+                "replacement_line_count": rep_count,
+                "diff": "",
+                "context": {
+                    "path": rel_display,
+                    "snapshot_id": null,
+                    "start_line": if lines.is_empty() { Value::Null } else { json!(ctx_start) },
+                    "end_line": if lines.is_empty() { Value::Null } else { json!(ctx_end.min(lines.len())) },
+                    "total_lines": lines.len(),
+                    "numbered_content": numbered,
+                },
             }),
         ),
         Err(err) => ExecutorResult::err(

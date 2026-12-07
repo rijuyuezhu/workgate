@@ -231,17 +231,32 @@ pub async fn handle_list_files(cmd: &ExecutorCommand, workdir: &Path) -> Executo
             .unwrap_or(entry.path())
             .to_string_lossy()
             .into_owned();
+        let meta = entry.metadata().ok();
+        let size = if kind == "file" { meta.as_ref().map(|m| m.len()) } else { None };
+        let modified = meta
+            .as_ref()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
         entries.push(json!({
             "name": rel,
+            "path": rel,
             "kind": kind,
+            "type": kind,
+            "size": size,
+            "modified": modified,
         }));
     }
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "path": path.to_string_lossy(),
-            "entries": entries,
+            "limit_count": max_entries,
+            "count": entries.len(),
+            "is_truncated": truncated,
             "truncated": truncated,
+            "entries": entries,
         }),
     )
 }

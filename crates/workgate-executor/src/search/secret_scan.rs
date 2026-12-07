@@ -110,6 +110,8 @@ pub async fn handle_secret_scan(cmd: &ExecutorCommand, workdir: &Path) -> Execut
         json!({
             "findings": findings,
             "truncated": truncated,
+            "truncated_files": 0,
+            "skipped_files": 0,
         }),
     )
 }

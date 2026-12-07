@@ -372,6 +372,13 @@ impl SessionStore {
         ExecutorResult::ok(
             &cmd.id,
             json!({
+                "health": "healthy",
+                "system": {
+                    "cpu_count": std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+                    "cpu_percent": 0.0,
+                    "memory_percent": 0.0,
+                    "disk_percent": 0.0,
+                },
                 "platform": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
                 "default_workdir": self.default_workdir.to_string_lossy(),
                 "session_count": sessions.len(),
