@@ -111,6 +111,11 @@ pub async fn handle_read(
                 }),
             )
         }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => ExecutorResult::err_typed(
+            &cmd.id,
+            "FileNotFoundError",
+            format!("File not found: {}", path.display()),
+        ),
         Err(err) => ExecutorResult::err(
             &cmd.id,
             "io_error",

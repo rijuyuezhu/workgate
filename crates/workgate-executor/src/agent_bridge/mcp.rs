@@ -220,8 +220,11 @@ pub async fn handle_mcp_manage(
                 return ExecutorResult::err(&cmd.id, "invalid_args", format!("{action} requires config"));
             };
             let Some(command) = cfg_val.get("command").and_then(Value::as_str) else {
-                return ExecutorResult::err(&cmd.id, "invalid_args", "stdio config requires command");
+                return ExecutorResult::err_typed(&cmd.id, "ValueError", "stdio config requires command");
             };
+            if command.trim().is_empty() {
+                return ExecutorResult::err_typed(&cmd.id, "ValueError", "stdio config requires non-empty command");
+            }
             let args: Vec<String> = cfg_val
                 .get("args")
                 .and_then(Value::as_array)

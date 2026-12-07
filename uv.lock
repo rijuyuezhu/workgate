@@ -2490,6 +2490,7 @@ s3 = [
 dev = [
     { name = "coverage" },
     { name = "packaging" },
+    { name = "pillow" },
     { name = "playwright", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
     { name = "pre-commit" },
     { name = "pyright" },
@@ -2518,6 +2519,7 @@ provides-extras = ["hosted-chat", "s3"]
 dev = [
     { name = "coverage", extras = ["toml"], specifier = ">=7.15.2" },
     { name = "packaging", specifier = ">=26.0" },
+    { name = "pillow", specifier = ">=11.0,<13" },
     { name = "playwright", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'", specifier = ">=1.50,<2" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pyright", specifier = ">=1.1.411" },

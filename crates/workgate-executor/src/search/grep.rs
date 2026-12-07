@@ -100,7 +100,7 @@ pub async fn handle_search(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorRes
                 .to_string_lossy()
                 .into_owned();
             for (idx, line) in text.lines().enumerate() {
-                if re.is_match(line) {
+                if let Some(m) = re.find(line) {
                     if seen_matches < skip {
                         seen_matches += 1;
                         continue;
@@ -113,6 +113,7 @@ pub async fn handle_search(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorRes
                     matches.push(json!({
                         "path": rel,
                         "line": idx + 1,
+                        "column": m.start() + 1,
                         "text": line,
                     }));
                 }
@@ -128,9 +129,12 @@ pub async fn handle_search(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorRes
     ExecutorResult::ok(
         &cmd.id,
         json!({
+            "ok": true,
             "matches": matches,
+            "count": matches.len(),
             "truncated": truncated,
             "skipped": skip,
+            "stderr": "",
         }),
     )
 }

@@ -85,7 +85,7 @@ impl TransferManager {
         } else {
             None
         };
-        let entry_type = if kind == "dir" { "directory" } else { kind };
+        let entry_type = kind;
         let modified = meta
             .modified()
             .ok()

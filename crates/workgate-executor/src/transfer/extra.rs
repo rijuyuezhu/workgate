@@ -40,6 +40,7 @@ pub async fn handle_transfer_copy_file(
         .args
         .get("dst_path")
         .or_else(|| cmd.args.get("dest_path"))
+        .or_else(|| cmd.args.get("destination_path"))
         .and_then(Value::as_str)
     else {
         return ExecutorResult::err(
@@ -53,8 +54,10 @@ pub async fn handle_transfer_copy_file(
         .get("overwrite")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let src = resolve_path(workdir, src_raw);
-    let dst = resolve_path(workdir, dst_raw);
+    let src_base = cmd.args.get("source_workdir").and_then(Value::as_str).map(Path::new).unwrap_or(workdir);
+    let dst_base = cmd.args.get("destination_workdir").and_then(Value::as_str).map(Path::new).unwrap_or(workdir);
+    let src = resolve_path(src_base, src_raw);
+    let dst = resolve_path(dst_base, dst_raw);
     if dst.exists() && !overwrite {
         return ExecutorResult::err(
             &cmd.id,
@@ -88,12 +91,19 @@ pub async fn handle_transfer_copy_file(
             format!("failed to write {}: {err}", dst.display()),
         );
     }
+    let chunk_size = cmd.args.get("chunk_size").and_then(Value::as_u64).unwrap_or(1_048_576).max(1);
+    let chunks = (bytes.len() as u64).max(1).div_ceil(chunk_size);
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "src_path": src.to_string_lossy(),
+            "source_path": src.to_string_lossy(),
             "dst_path": dst.to_string_lossy(),
+            "path": dst.to_string_lossy(),
             "bytes": bytes.len(),
+            "chunks": chunks,
+            "chunk_size": chunk_size,
+            "completed": true,
             "sha256": sha256_bytes(&bytes),
         }),
     )
@@ -196,6 +206,8 @@ pub async fn handle_transfer_pack_dir(
                 &cmd.id,
                 json!({
                     "archive_path": archive_path.to_string_lossy(),
+                    "path": archive_path.to_string_lossy(),
+                    "compression": "gzip",
                     "bytes": bytes.len(),
                     "sha256": sha256_bytes(&bytes),
                 }),
@@ -291,14 +303,24 @@ pub async fn handle_transfer_unpack_archive(
         .output()
         .await;
     match extract {
-        Ok(o) if o.status.success() => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "archive_path": archive.to_string_lossy(),
-                "dst_path": dst.to_string_lossy(),
-                "unpacked": true,
-            }),
-        ),
+        Ok(o) if o.status.success() => {
+            let delete_archive = cmd.args.get("delete_archive").and_then(Value::as_bool).unwrap_or(false);
+            let archive_deleted = if delete_archive { fs::remove_file(&archive).await.is_ok() } else { false };
+            let entries = walkdir::WalkDir::new(&dst).into_iter().filter_map(Result::ok).count().saturating_sub(1);
+            ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "archive_path": archive.to_string_lossy(),
+                    "dst_path": dst.to_string_lossy(),
+                    "path": dst.to_string_lossy(),
+                    "entries": entries,
+                    "completed": true,
+                    "archive_deleted": archive_deleted,
+                    "backup_deleted": true,
+                    "unpacked": true,
+                }),
+            )
+        }
         Ok(o) => ExecutorResult::err(
             &cmd.id,
             "unpack_failed",

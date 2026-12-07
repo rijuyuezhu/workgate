@@ -76,7 +76,7 @@ pub struct Dispatcher {
 impl Dispatcher {
     pub fn new(default_workdir: PathBuf) -> Self {
         Self {
-            sessions: SessionStore::new(default_workdir),
+            sessions: SessionStore::from_env(default_workdir),
             snapshots: SnapshotStore::new(),
             jobs: JobManager::new(),
             shells: ShellManager::new(),

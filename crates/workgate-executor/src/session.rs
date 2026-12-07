@@ -32,6 +32,19 @@ pub struct SessionStore {
 }
 
 impl SessionStore {
+    pub fn from_env(default_workdir: PathBuf) -> Self {
+        if let Ok(state_dir) = std::env::var("WORKGATE_STATE_DIR") {
+            let trimmed = state_dir.trim();
+            if !trimmed.is_empty() {
+                return Self::with_state_file(
+                    default_workdir,
+                    PathBuf::from(trimmed).join("sessions.json"),
+                );
+            }
+        }
+        Self::new(default_workdir)
+    }
+
     pub fn new(default_workdir: PathBuf) -> Self {
         let state_file = std::env::var("WORKGATE_RUST_STATE_DIR")
             .ok()
