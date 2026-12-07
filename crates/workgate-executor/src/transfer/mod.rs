@@ -2,6 +2,7 @@
 
 pub mod extra;
 pub mod handlers;
+pub mod http_stream;
 pub mod manager;
 
 pub use extra::{
@@ -15,4 +16,5 @@ pub use handlers::{
     handle_transfer_finish_write, handle_transfer_read_chunk,
     handle_transfer_stat, handle_transfer_write_chunk,
 };
+pub use http_stream::handle_transfer_http_op;
 pub use manager::TransferManager;

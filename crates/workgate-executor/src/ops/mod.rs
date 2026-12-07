@@ -1,7 +1,9 @@
-//! L1 service lifecycle, single-binary self-update, config, telemetry, and endpoint-migration services.
+//! L1 service lifecycle, single-binary self-update, config, outbox, overlay, telemetry, and endpoint-migration services.
 
 pub mod config;
 pub mod migration;
+pub mod outbox;
+pub mod overlay;
 pub mod service;
 pub mod telemetry;
 pub mod update;
@@ -15,6 +17,8 @@ pub use migration::{
     handle_endpoint_migrate, hmac_sha256_hex, migrate_profile_file,
     normalize_https_origin, verify_endpoint_proof_http, EXECUTOR_ENDPOINT_PROOF_PATH,
 };
+pub use outbox::ResultOutbox;
+pub use overlay::{discover_trusted_overlay, parse_tailscale_status_json};
 pub use service::{
     render_launchd_plist, render_systemd_unit, service_install,
     service_restart, service_status, service_uninstall,
