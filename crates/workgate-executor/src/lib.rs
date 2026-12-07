@@ -65,7 +65,7 @@ pub async fn build_hello_request(
             }
             caps
         },
-        overlay: None,
+        overlay: crate::ops::discover_trusted_overlay(),
         boot_id: None,
         default_workdir: dispatcher
             .default_workdir()
@@ -89,6 +89,7 @@ pub async fn run_executor(
 ) -> Result<(), ControlError> {
     let mut client = ControlClient::new(&profile)?;
     let dispatcher = Dispatcher::new(default_workdir);
+    let outbox = crate::ops::ResultOutbox::new(crate::ops::ResultOutbox::default_dir());
     let mut backoff_s = 1u64;
 
     loop {
@@ -196,6 +197,13 @@ pub async fn run_executor(
             }
         });
 
+        // Drain any unacknowledged results persisted in the disk outbox.
+        for pending in outbox.pending() {
+            if client.submit_result(&pending).await.is_ok() {
+                outbox.ack(&pending.id);
+            }
+        }
+
         // Main long-poll & dispatch loop for this connection epoch.
         let poll_timeout_s = hello_resp.poll_timeout_s;
         let mut fatal_err: Option<ControlError> = None;
@@ -216,15 +224,18 @@ pub async fn run_executor(
                 Ok(Some(cmd)) => {
                     let disp = dispatcher.clone();
                     let res_client = client.clone();
+                    let res_outbox = outbox.clone();
                     tokio::spawn(async move {
                         let result = disp.execute(&cmd).await;
-                        if let Err(err) = res_client.submit_result(&result).await {
-                            warn!(
+                        let _ = res_outbox.enqueue(&result);
+                        match res_client.submit_result(&result).await {
+                            Ok(()) => res_outbox.ack(&result.id),
+                            Err(err) => warn!(
                                 command_id = %cmd.id,
                                 op = %cmd.op,
                                 error = %err,
-                                "failed to submit command result"
-                            );
+                                "failed to submit command result; retained in durable outbox"
+                            ),
                         }
                     });
                 }

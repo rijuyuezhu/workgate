@@ -268,6 +268,7 @@ impl Dispatcher {
             "ui.mcp.auth" => crate::agent_bridge::handle_ui_mcp_auth(cmd).await,
             op if op.starts_with("ui.files.") => crate::fs::handle_ui_files_op(cmd, &workdir).await,
             op if op.starts_with("ui.terminals.") => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
+            op if op.starts_with("transfer.") => crate::transfer::handle_transfer_http_op(cmd, &workdir).await,
             // Browser CDP automation (L1 browser)
             "browser_session" => handle_browser_session(cmd, &self.browsers).await,
             "browser_snapshot" => {
