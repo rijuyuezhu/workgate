@@ -175,7 +175,7 @@ impl Dispatcher {
                 handle_close_terminal_bridge(cmd, &self.bridges).await
             }
             // Bounded shell & Python runner (L1 shell)
-            "bash" => handle_bash(cmd, &workdir).await,
+            "bash" => handle_bash(cmd, &self.jobs, &self.shells, &workdir).await,
             "run_python_code" => handle_run_python_code(cmd, &workdir).await,
             // Filesystem, grounding, image & patch (L1 fs)
             "read" => handle_read(cmd, &self.snapshots, &workdir).await,

@@ -35,13 +35,17 @@ pub async fn handle_secret_scan(cmd: &ExecutorCommand, workdir: &Path) -> Execut
         _ => base,
     };
 
-    let rules: [(&str, &str); 6] = [
+    let rules: [(&str, &str); 7] = [
         ("aws_access_key", r"AKIA[0-9A-Z]{16}"),
         ("github_token", r"(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}"),
         ("github_pat", r"github_pat_[A-Za-z0-9_]{20,}"),
         ("private_key_header", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
         ("slack_token", r"xox[baprs]-[A-Za-z0-9-]{10,}"),
         ("openai_key", r"sk-[A-Za-z0-9]{20,}"),
+        (
+            "generic_secret_assignment",
+            r#"(?i)\b(?:password|passwd|secret|api_key|apikey|access_token|auth_token)\b\s*[:=]\s*['"][^'"\s]{8,}['"]"#,
+        ),
     ];
     let compiled: Vec<(&str, regex::Regex)> = rules
         .iter()
@@ -89,9 +93,16 @@ pub async fn handle_secret_scan(cmd: &ExecutorCommand, workdir: &Path) -> Execut
                     }
                     let matched = m.as_str();
                     let prefix: String = matched.chars().take(4).collect();
+                    let finding_path = entry
+                        .path()
+                        .strip_prefix(workdir)
+                        .unwrap_or(entry.path())
+                        .to_string_lossy()
+                        .replace('\\', "/");
                     findings.push(json!({
+                        "type": rule_name,
                         "rule": rule_name,
-                        "path": rel,
+                        "path": finding_path,
                         "line": idx + 1,
                         "redacted_preview": format!("{prefix}****"),
                     }));

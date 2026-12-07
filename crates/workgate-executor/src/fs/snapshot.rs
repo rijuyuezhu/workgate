@@ -184,11 +184,12 @@ pub fn format_numbered_content(
     snapshot_id: &str,
     lines: &[(usize, &str)],
 ) -> String {
-    let mut out = format!("[{display_path}#{snapshot_id}]\n");
+    let mut parts = Vec::with_capacity(lines.len() + 1);
+    parts.push(format!("[{display_path}#{snapshot_id}]"));
     for (num, text) in lines {
-        out.push_str(&format!("{num}:{text}\n"));
+        parts.push(format!("{num}:{text}"));
     }
-    out
+    parts.join("\n")
 }
 
 pub fn display_rel_path(workdir: &Path, full: &Path) -> String {

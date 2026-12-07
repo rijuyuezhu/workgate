@@ -100,6 +100,17 @@ pub async fn handle_edit_lines(
         replacement.lines().collect()
     };
     let rep_count = rep_lines.len();
+    let old_lines: Vec<String> = lines[start_idx..end_idx].iter().map(|s| (*s).to_string()).collect();
+    let mut diff_text = format!(
+        "@@ -{start_line},{} +{start_line},{rep_count} @@\n",
+        old_lines.len()
+    );
+    for old_l in &old_lines {
+        diff_text.push_str(&format!("-{old_l}\n"));
+    }
+    for new_l in &rep_lines {
+        diff_text.push_str(&format!("+{new_l}\n"));
+    }
     lines.splice(start_idx..end_idx, rep_lines);
     let mut updated = lines.join("\n");
     if had_trailing_nl && !updated.is_empty() {
@@ -130,7 +141,7 @@ pub async fn handle_edit_lines(
                 "start_line": start_line,
                 "end_line": end_line,
                 "replacement_line_count": rep_count,
-                "diff": "",
+                "diff": diff_text,
                 "context": {
                     "path": rel_display,
                     "snapshot_id": null,

@@ -99,6 +99,12 @@ pub async fn handle_search(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorRes
                 .unwrap_or(entry.path())
                 .to_string_lossy()
                 .into_owned();
+            let file_sha256 = {
+                use sha2::{Digest, Sha256};
+                let d = Sha256::digest(text.as_bytes());
+                d.iter().map(|b| format!("{b:02x}")).collect::<String>()
+            };
+            let snap_id = &file_sha256[..12.min(file_sha256.len())];
             for (idx, line) in text.lines().enumerate() {
                 if let Some(m) = re.find(line) {
                     if seen_matches < skip {
@@ -110,11 +116,17 @@ pub async fn handle_search(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorRes
                         break;
                     }
                     seen_matches += 1;
+                    let line_num = idx + 1;
+                    let numbered_line = format!("[{rel}#{snap_id}]\n{line_num}:{line}");
                     matches.push(json!({
                         "path": rel,
-                        "line": idx + 1,
+                        "line": line_num,
                         "column": m.start() + 1,
                         "text": line,
+                        "session_id": cmd.session_id,
+                        "snapshot_id": snap_id,
+                        "file_sha256": file_sha256,
+                        "numbered_line": numbered_line,
                     }));
                 }
             }

@@ -72,7 +72,7 @@ pub async fn handle_job_start(cmd: &ExecutorCommand, jobs: &JobManager, workdir:
         Ok(payload) => ExecutorResult::ok(
             &cmd.id,
             json!({
-                "mode": "async",
+                "mode": "job",
                 "command": cmd_for_out,
                 "cwd": cwd_display,
                 "result": payload,
@@ -277,51 +277,73 @@ pub async fn handle_job_unified(cmd: &ExecutorCommand, jobs: &JobManager) -> Exe
     if let Some(ids) = cmd.args.get("poll").and_then(Value::as_array) {
         let lines = cmd.args.get("lines").and_then(Value::as_u64).unwrap_or(200) as usize;
         let mut results = Vec::new();
+        let mut outputs = Vec::new();
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
                 match jobs.lookup_attempt(sid, jid, 1, lines).await {
-                    Ok(v) => results.push(v),
+                    Ok(v) => {
+                        let out_text = v.get("output").and_then(Value::as_str).unwrap_or("").to_string();
+                        outputs.push(json!({
+                            "job": v,
+                            "output": out_text,
+                            "message": null,
+                        }));
+                        results.push(v);
+                    }
                     Err(e) => results.push(json!({"job_id": jid, "present": false, "error": e})),
                 }
             }
         }
-        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results }));
+        return ExecutorResult::ok(&cmd.id, json!({ "operation": "poll", "outputs": outputs, "jobs": results }));
     }
     if let Some(ids) = cmd.args.get("cancel").and_then(Value::as_array) {
-        let mut results = Vec::new();
+        let mut cancelled_items = Vec::new();
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
-                match jobs.cancel_attempt(sid, jid, 1).await {
-                    Ok(mut v) => {
-                        if let Some(obj) = v.as_object_mut() {
-                            let cancelled = obj.get("cancelled").and_then(Value::as_bool).unwrap_or(true);
-                            obj.entry("killed").or_insert(json!(cancelled));
-                        }
-                        results.push(v);
-                    }
-                    Err(e) => results.push(json!({"job_id": jid, "cancelled": false, "killed": false, "error": e})),
+                let killed = match jobs.cancel_attempt(sid, jid, 1).await {
+                    Ok(v) => v.get("cancelled").and_then(Value::as_bool).unwrap_or(true),
+                    Err(_) => false,
+                };
+                if let Ok(job_info) = jobs.lookup_attempt(sid, jid, 1, 0).await {
+                    cancelled_items.push(json!({
+                        "job": job_info,
+                        "killed": killed,
+                        "stderr": "",
+                    }));
                 }
             }
         }
-        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results, "cancelled": results }));
+        return ExecutorResult::ok(&cmd.id, json!({ "operation": "cancel", "cancelled": cancelled_items }));
     }
     if let Some(ids) = cmd.args.get("retry").and_then(Value::as_array) {
-        let mut results = Vec::new();
+        let mut retried_items = Vec::new();
         for id_val in ids {
             if let Some(jid) = id_val.as_str() {
-                match jobs.retry_attempt(sid, jid, 1).await {
-                    Ok(v) => results.push(v),
-                    Err(e) => results.push(json!({"job_id": jid, "retried": false, "error": e})),
+                if jobs.retry_attempt(sid, jid, 2).await.is_ok() {
+                    if let Ok(job_info) = jobs.lookup_attempt(sid, jid, 2, 0).await {
+                        retried_items.push(job_info);
+                    }
                 }
             }
         }
-        return ExecutorResult::ok(&cmd.id, json!({ "jobs": results }));
+        return ExecutorResult::ok(&cmd.id, json!({ "operation": "retry", "retried": retried_items }));
     }
     let list = jobs.inventory().await;
-    let filtered: Vec<_> = list
-        .into_iter()
-        .filter(|j| sid.is_empty() || j.session_id == sid)
-        .collect();
-    ExecutorResult::ok(&cmd.id, json!({ "jobs": filtered }))
+    let mut detailed = Vec::new();
+    for j in list {
+        if !sid.is_empty() && j.session_id != sid {
+            continue;
+        }
+        if let Ok(mut v) = jobs.lookup_attempt(&j.session_id, &j.job_id, 1, 0).await {
+            if let Some(obj) = v.as_object_mut() {
+                obj.entry("name").or_insert(json!(""));
+                obj.entry("attempts").or_insert(json!(1));
+                let created = obj.get("created_at").cloned().unwrap_or(json!(0.0));
+                obj.entry("updated_at").or_insert(created);
+            }
+            detailed.push(v);
+        }
+    }
+    ExecutorResult::ok(&cmd.id, json!({ "operation": "list", "jobs": detailed }))
 }
 

@@ -308,10 +308,13 @@ impl ShellManager {
             .writer
             .flush()
             .map_err(|err| format!("failed to flush PTY input: {err}"))?;
+        let written = input_text.len() + usize::from(enter);
         Ok(json!({
             "shell_id": shell.shell_id,
             "session_id": shell.session_id,
-            "bytes_written": input_text.len() + usize::from(enter),
+            "sent_bytes": written,
+            "bytes_written": written,
+            "enter": enter,
         }))
     }
 
@@ -364,6 +367,8 @@ impl ShellManager {
             "session_id": shell.session_id,
             "rows": rows,
             "cols": cols,
+            "resized": true,
+            "backend": "pty",
         }))
     }
 

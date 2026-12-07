@@ -213,7 +213,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert isinstance(read_res.result, dict)
         snap_id = read_res.result["snapshot_id"]
         assert read_res.result["content"] == (
-            f"[greeting.txt#{snap_id}]\n1:hello-rust-sqlite\n"
+            f"[greeting.txt#{snap_id}]\n1:hello-rust-sqlite"
         )
 
         # Raw read selector returns unnumbered text
@@ -347,8 +347,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         entries = tree_res.result["entries"]
         assert isinstance(entries, list) and len(entries) >= 1
         first_entry = entries[0]
-        assert isinstance(first_entry, dict)
-        assert first_entry["path"] == "greeting.txt"
+        assert first_entry == "greeting.txt"
 
         del_res = await transport.call(
             executor_id,

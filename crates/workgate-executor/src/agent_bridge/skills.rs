@@ -173,6 +173,19 @@ fn validate_skill_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn skill_entry_path(s: &DiscoveredSkill) -> String {
+    let dir_name = s
+        .dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(&s.name);
+    if s.source == "project" {
+        format!(".agents/skills/{dir_name}/SKILL.md")
+    } else {
+        format!("skills/{dir_name}/SKILL.md")
+    }
+}
+
 pub async fn handle_list_agent_skills(
     cmd: &ExecutorCommand,
     workdir: &Path,
@@ -181,10 +194,14 @@ pub async fn handle_list_agent_skills(
         .into_values()
         .filter(|s| s.enabled)
         .map(|s| {
+            let entry_path = skill_entry_path(&s);
+            let related_files = collect_related_files(&s.dir);
             json!({
                 "name": s.name,
                 "description": s.description,
                 "source": s.source,
+                "entry_path": entry_path,
+                "related_files": related_files,
                 "enabled": s.enabled,
                 "revision": s.revision,
             })
@@ -241,7 +258,7 @@ pub async fn handle_activate_agent_skill(
             "description": skill.description,
             "source": skill.source,
             "source_path": source_path,
-            "entry_path": format!("{}/SKILL.md", skill.name),
+            "entry_path": skill_entry_path(skill),
             "revision": skill.revision,
             "content": skill.content,
             "bytes": skill.content.len(),

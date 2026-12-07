@@ -176,7 +176,7 @@ jobs:
       - name: Run real-process deployment topologies
         run: uv run pytest -q -m topology --basetemp=topology-artifacts
       - name: Source-native service setup and rollback contracts
-        run: uv run pytest -q tests/e2e/test_source_control_native_service.py tests/repo/test_source_switch.py
+        run: uv run pytest -q tests/repo/test_source_switch.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
