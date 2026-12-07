@@ -194,6 +194,13 @@ pub async fn handle_shell_resize(cmd: &ExecutorCommand, shells: &ShellManager) -
             "resize_persistent_shell requires integer 'cols'",
         );
     };
+    if !(3..=500).contains(&rows) || !(20..=1600).contains(&cols) {
+        return ExecutorResult::err(
+            &cmd.id,
+            "invalid_args",
+            "resize_persistent_shell requires rows in 3..=500 and cols in 20..=1600",
+        );
+    }
     match shells
         .resize_shell(session_id, shell_id, rows as u16, cols as u16)
     {

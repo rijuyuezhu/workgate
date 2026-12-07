@@ -192,11 +192,11 @@ pub async fn handle_hashline_edit(
         let mut ranges: Vec<(usize, usize, usize)> = Vec::new();
         for &idx in &indices {
             let h = &hunks[idx];
-            if let Err(err) = snapshots.verify(&h.snapshot_id, &full, &original_sha) {
-                return ExecutorResult::err(&cmd.id, "stale_snapshot", err);
-            }
             let start = h.anchors.first().map(|(n, _)| *n).unwrap_or(1);
             let end = h.anchors.last().map(|(n, _)| *n).unwrap_or(start);
+            if let Err(err) = snapshots.verify_range(&h.snapshot_id, &full, &original_sha, start, end) {
+                return ExecutorResult::err(&cmd.id, "stale_snapshot", err);
+            }
             if end > lines.len() || start > end {
                 return ExecutorResult::err(
                     &cmd.id,

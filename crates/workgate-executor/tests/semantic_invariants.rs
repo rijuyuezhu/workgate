@@ -118,3 +118,58 @@ async fn browser_session_rejects_combining_profile_id_and_storage_state() {
     let code = res.error.unwrap().code;
     assert!(code == "invalid_args" || code == "browser_unavailable");
 }
+
+#[tokio::test]
+async fn hashline_edit_rejects_unseen_line_range() {
+    let dir = tempdir().expect("dir");
+    std::fs::write(dir.path().join("hl.txt"), "A\nB\nC\nD\n").unwrap();
+    let dispatcher = Dispatcher::new(dir.path().to_path_buf());
+
+    let rd = dispatcher.execute(&cmd("read", json!({"path": "hl.txt:1-2"}))).await;
+    let snap = rd.result.unwrap()["snapshot_id"].as_str().unwrap().to_string();
+
+    let res = dispatcher
+        .execute(&cmd(
+            "hashline_edit",
+            json!({"input": format!("[hl.txt#{snap}]\n4:D\n+D2\n")}),
+        ))
+        .await;
+    assert!(!res.ok);
+    assert_eq!(res.error.unwrap().code, "stale_snapshot");
+}
+
+#[tokio::test]
+async fn list_files_honors_recursive_and_max_entries_truncation() {
+    let dir = tempdir().expect("dir");
+    std::fs::create_dir_all(dir.path().join("sub")).unwrap();
+    std::fs::write(dir.path().join("a.txt"), "1").unwrap();
+    std::fs::write(dir.path().join("sub/b.txt"), "2").unwrap();
+    let dispatcher = Dispatcher::new(dir.path().to_path_buf());
+
+    let rec = dispatcher
+        .execute(&cmd("list_files", json!({"path": ".", "recursive": true, "max_entries": 2})))
+        .await;
+    assert!(rec.ok);
+    let val = rec.result.unwrap();
+    assert_eq!(val["entries"].as_array().unwrap().len(), 2);
+    assert_eq!(val["truncated"], true);
+}
+
+#[tokio::test]
+async fn resize_persistent_shell_rejects_out_of_bounds_dimensions() {
+    let dir = tempdir().expect("dir");
+    let dispatcher = Dispatcher::new(dir.path().to_path_buf());
+    let res = dispatcher
+        .execute(&ExecutorCommand {
+            id: "cmd_r".to_string(),
+            op: "resize_persistent_shell".to_string(),
+            session_id: Some("sess_test".to_string()),
+            args: json!({"shell_id": "sh_1", "rows": 2, "cols": 10})
+                .as_object()
+                .cloned()
+                .unwrap(),
+        })
+        .await;
+    assert!(!res.ok);
+    assert_eq!(res.error.unwrap().code, "invalid_args");
+}

@@ -179,37 +179,64 @@ pub async fn handle_write_file(cmd: &ExecutorCommand, workdir: &Path) -> Executo
 
 pub async fn handle_list_files(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
     let raw_path = cmd.args.get("path").and_then(Value::as_str).unwrap_or(".");
+    let recursive = cmd
+        .args
+        .get("recursive")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let max_entries = cmd
+        .args
+        .get("max_entries")
+        .and_then(Value::as_u64)
+        .unwrap_or(500) as usize;
     let base = workdir.to_path_buf();
     let path = resolve_path(&base, raw_path);
-    let mut reader = match fs::read_dir(&path).await {
-        Ok(r) => r,
-        Err(err) => {
-            return ExecutorResult::err(
-                &cmd.id,
-                "io_error",
-                format!("failed to list {}: {err}", path.display()),
-            );
-        }
-    };
+    if !path.is_dir() {
+        return ExecutorResult::err(
+            &cmd.id,
+            "io_error",
+            format!("failed to list {}: not a directory", path.display()),
+        );
+    }
+    let mut walker = walkdir::WalkDir::new(&path).sort_by_file_name();
+    if !recursive {
+        walker = walker.max_depth(1);
+    }
     let mut entries: Vec<Value> = Vec::new();
-    while let Ok(Some(entry)) = reader.next_entry().await {
-        let file_type = entry.file_type().await.ok();
-        let kind = match file_type {
-            Some(ft) if ft.is_dir() => "dir",
-            Some(ft) if ft.is_symlink() => "symlink",
-            _ => "file",
+    let mut truncated = false;
+    for entry in walker.into_iter().filter_map(Result::ok) {
+        if entry.depth() == 0 {
+            continue;
+        }
+        if entries.len() >= max_entries {
+            truncated = true;
+            break;
+        }
+        let ft = entry.file_type();
+        let kind = if ft.is_dir() {
+            "dir"
+        } else if ft.is_symlink() {
+            "symlink"
+        } else {
+            "file"
         };
+        let rel = entry
+            .path()
+            .strip_prefix(&path)
+            .unwrap_or(entry.path())
+            .to_string_lossy()
+            .into_owned();
         entries.push(json!({
-            "name": entry.file_name().to_string_lossy(),
+            "name": rel,
             "kind": kind,
         }));
     }
-    entries.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "path": path.to_string_lossy(),
             "entries": entries,
+            "truncated": truncated,
         }),
     )
 }
