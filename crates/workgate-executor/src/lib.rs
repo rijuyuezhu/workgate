@@ -9,6 +9,7 @@ pub mod protocol;
 pub mod agent_bridge;
 pub mod browser;
 pub mod fs;
+pub mod gui;
 pub mod ops;
 pub mod search;
 pub mod shell;
@@ -58,6 +59,9 @@ pub async fn build_hello_request(
             ];
             if crate::browser::find_chromium_binary().is_some() {
                 caps.push("browser.v1".to_string());
+            }
+            if crate::gui::gui_available() {
+                caps.push("gui.v1".to_string());
             }
             caps
         },
