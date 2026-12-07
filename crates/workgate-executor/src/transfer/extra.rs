@@ -170,7 +170,7 @@ pub async fn handle_transfer_pack_dir(
         );
     }
     let archive_path = match cmd.args.get("archive_path").and_then(Value::as_str) {
-        Some(p) => PathBuf::from(p),
+        Some(p) => resolve_path(workdir, p),
         None => {
             let dir = std::env::temp_dir().join("workgate-transfers");
             let _ = fs::create_dir_all(&dir).await;

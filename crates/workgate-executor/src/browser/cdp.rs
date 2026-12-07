@@ -262,3 +262,67 @@ pub async fn cdp_send(
         .await
         .map_err(|_| format!("CDP call {method} timed out after {timeout_ms}ms"))?
 }
+
+/// Runs DOM.getDocument -> DOM.querySelector -> DOM.setFileInputFiles on ONE CDP WebSocket
+/// so Chromium keeps DOM nodeIds valid across the 3-step upload sequence.
+pub async fn cdp_upload_files(
+    ws_url: &str,
+    selector: &str,
+    files: &[String],
+    timeout_ms: u64,
+) -> Result<(), String> {
+    async fn rpc(
+        ws: &mut tokio_tungstenite::WebSocketStream<
+            tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+        >,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, String> {
+        let id = CDP_MSG_ID.fetch_add(1, Ordering::Relaxed);
+        let payload = json!({ "id": id, "method": method, "params": params });
+        ws.send(Message::Text(payload.to_string().into()))
+            .await
+            .map_err(|e| format!("CDP send failed: {e}"))?;
+        while let Some(msg) = ws.next().await {
+            let msg = msg.map_err(|e| format!("CDP recv failed: {e}"))?;
+            if let Message::Text(txt) = msg {
+                if let Ok(val) = serde_json::from_str::<Value>(&txt) {
+                    if val.get("id").and_then(Value::as_u64) == Some(id) {
+                        if let Some(err) = val.get("error") {
+                            return Err(format!("CDP error for {method}: {err}"));
+                        }
+                        return Ok(val.get("result").cloned().unwrap_or(Value::Null));
+                    }
+                }
+            }
+        }
+        Err(format!("CDP WebSocket closed before response for {method}"))
+    }
+    let fut = async {
+        let (mut ws, _) = tokio_tungstenite::connect_async(ws_url)
+            .await
+            .map_err(|e| format!("CDP WebSocket connect failed: {e}"))?;
+        let doc = rpc(&mut ws, "DOM.getDocument", json!({ "depth": 0 })).await?;
+        let root_id = doc.pointer("/root/nodeId").and_then(Value::as_i64).unwrap_or(0);
+        let node = rpc(
+            &mut ws,
+            "DOM.querySelector",
+            json!({ "nodeId": root_id, "selector": selector }),
+        )
+        .await?;
+        let node_id = node.get("nodeId").and_then(Value::as_i64).unwrap_or(0);
+        if node_id == 0 {
+            return Err(format!("upload target not found: {selector}"));
+        }
+        rpc(
+            &mut ws,
+            "DOM.setFileInputFiles",
+            json!({ "nodeId": node_id, "files": files }),
+        )
+        .await?;
+        Ok(())
+    };
+    timeout(Duration::from_millis(timeout_ms.clamp(1000, 120_000)), fut)
+        .await
+        .map_err(|_| format!("CDP upload_file timed out after {timeout_ms}ms"))?
+}

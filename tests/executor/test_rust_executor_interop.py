@@ -98,9 +98,18 @@ async def test_rust_executor_connects_and_executes_against_python_control(
 
     async def _interop_page(_request: Request) -> HTMLResponse:
         return HTMLResponse(
-            "<html><body>"
-            "<button id='go' onclick=\"document.getElementById('out').textContent='cdp-clicked-ok'\">Go</button>"
+            "<html><body style='height:1500px'>"
+            "<button id='go' onmouseover=\"document.getElementById('hov').textContent='hovered-ok'\" "
+            "onclick=\"document.getElementById('out').textContent='cdp-clicked-ok'\">Go</button>"
+            "<select id='sel' onchange=\"document.getElementById('sel_out').textContent=this.value\">"
+            "<option value='opt1'>One</option><option value='opt2'>Two</option></select>"
+            "<input id='inp' onkeydown=\"if(event.key==='Enter')document.getElementById('key_out').textContent='enter-ok'\">"
+            "<input id='up' type='file' onchange=\"document.getElementById('up_out').textContent=this.files[0].name\">"
             "<div id='out'>cdp-initial</div>"
+            "<div id='hov'>no-hover</div>"
+            "<div id='sel_out'>opt1</div>"
+            "<div id='key_out'>no-key</div>"
+            "<div id='up_out'>no-file</div>"
             "</body></html>"
         )
 
@@ -758,13 +767,49 @@ async def test_rust_executor_connects_and_executes_against_python_control(
                 assert (workdir / "cdp_shot.png").is_file()
                 assert (workdir / "cdp_shot.png").stat().st_size > 100
 
+                # Existing screenshot_path must never be overwritten
+                dup_shot = await transport.call(
+                    executor_id,
+                    op="browser_snapshot",
+                    session_id=session_id,
+                    args={
+                        "browser_session_id": bsid,
+                        "screenshot": True,
+                        "screenshot_path": "cdp_shot.png",
+                    },
+                    timeout_s=15.0,
+                )
+                assert not dup_shot.ok
+
+                (workdir / "upload_sample.txt").write_text(
+                    "up", encoding="utf-8"
+                )
                 b_act = await transport.call(
                     executor_id,
                     op="browser_act",
                     session_id=session_id,
                     args={
                         "browser_session_id": bsid,
-                        "actions": [{"type": "click", "selector": "#go"}],
+                        "actions": [
+                            {"type": "hover", "selector": "#go"},
+                            {"type": "click", "selector": "#go"},
+                            {
+                                "type": "select_option",
+                                "selector": "#sel",
+                                "value": "opt2",
+                            },
+                            {
+                                "type": "press",
+                                "selector": "#inp",
+                                "key": "Enter",
+                            },
+                            {"type": "scroll", "dy": 120},
+                            {
+                                "type": "upload_file",
+                                "selector": "#up",
+                                "path": "upload_sample.txt",
+                            },
+                        ],
                     },
                     timeout_s=15.0,
                 )
@@ -781,15 +826,239 @@ async def test_rust_executor_connects_and_executes_against_python_control(
                     timeout_s=15.0,
                 )
                 assert b_snap2.ok and isinstance(b_snap2.result, dict), b_snap2
-                assert "cdp-clicked-ok" in str(b_snap2.result.get("text", ""))
+                body_txt = str(b_snap2.result.get("text", ""))
+                assert "cdp-clicked-ok" in body_txt
+                assert "hovered-ok" in body_txt
+                assert "opt2" in body_txt
+                assert "enter-ok" in body_txt
+                assert "upload_sample.txt" in body_txt
             finally:
                 await transport.call(
                     executor_id,
                     op="browser_session",
                     session_id=session_id,
-                    args={"action": "close", "browser_session_id": bsid},
+                    args={
+                        "action": "close",
+                        "browser_session_id": bsid,
+                        "save_storage_state_path": "saved_state.json",
+                    },
                     timeout_s=10.0,
                 )
+            saved_st = json.loads(
+                (workdir / "saved_state.json").read_text(encoding="utf-8")
+            )
+            assert isinstance(saved_st.get("cookies"), list)
+
+        # Live WebUI Terminal Bridge + ui.terminals.* E2E
+        tb_start = await transport.call(
+            executor_id,
+            op="ui.terminals.start",
+            session_id=session_id,
+            args={
+                "shell_id": "sh_bridge_e2e",
+                "command": pty_cmd,
+                "rows": 24,
+                "cols": 80,
+            },
+            timeout_s=10.0,
+        )
+        assert tb_start.ok, tb_start
+        tb_open = await transport.call(
+            executor_id,
+            op="open_terminal_bridge",
+            session_id=session_id,
+            args={"shell_id": "sh_bridge_e2e", "cols": 80, "rows": 24},
+            timeout_s=10.0,
+        )
+        assert tb_open.ok and isinstance(tb_open.result, dict), tb_open
+        bridge_id = str(tb_open.result["bridge_id"])
+        tb_wr = await transport.call(
+            executor_id,
+            op="write_terminal_bridge",
+            session_id=session_id,
+            args={"bridge_id": bridge_id, "data_b64": "YnJpZGdlLW9rCg=="},
+            timeout_s=10.0,
+        )
+        assert tb_wr.ok, tb_wr
+        tb_rsz = await transport.call(
+            executor_id,
+            op="resize_terminal_bridge",
+            session_id=session_id,
+            args={"bridge_id": bridge_id, "cols": 100, "rows": 30},
+            timeout_s=10.0,
+        )
+        assert tb_rsz.ok, tb_rsz
+        tb_close = await transport.call(
+            executor_id,
+            op="close_terminal_bridge",
+            session_id=session_id,
+            args={"bridge_id": bridge_id},
+            timeout_s=10.0,
+        )
+        assert tb_close.ok, tb_close
+        tb_kill = await transport.call(
+            executor_id,
+            op="ui.terminals.kill",
+            session_id=session_id,
+            args={"shell_id": "sh_bridge_e2e"},
+            timeout_s=10.0,
+        )
+        assert tb_kill.ok, tb_kill
+
+        # Live transfer/extra (pack_dir + unpack_archive), transfer.http_download & peer P2P E2E
+        (workdir / "pack_src").mkdir()
+        (workdir / "pack_src" / "item.txt").write_text(
+            "packed-ok", encoding="utf-8"
+        )
+        packed = await transport.call(
+            executor_id,
+            op="transfer_pack_dir",
+            session_id=session_id,
+            args={"path": "pack_src", "archive_path": "pack.tar"},
+            timeout_s=10.0,
+        )
+        assert packed.ok, packed
+        unpacked = await transport.call(
+            executor_id,
+            op="transfer_unpack_archive",
+            session_id=session_id,
+            args={"archive_path": "pack.tar", "dst_path": "pack_dst"},
+            timeout_s=10.0,
+        )
+        assert unpacked.ok, unpacked
+        assert (workdir / "pack_dst" / "item.txt").read_text(
+            encoding="utf-8"
+        ) == "packed-ok"
+
+        http_dl = await transport.call(
+            executor_id,
+            op="transfer.http_download",
+            session_id=session_id,
+            args={
+                "url": f"{control_url}/_interop_test_page",
+                "path": "dl_page.html",
+            },
+            timeout_s=10.0,
+        )
+        assert http_dl.ok and "cdp-initial" in (
+            workdir / "dl_page.html"
+        ).read_text(encoding="utf-8")
+
+        p_prep = await transport.call(
+            executor_id,
+            op="peer.probe_prepare",
+            session_id=session_id,
+            args={"bind_host": "127.0.0.1"},
+            timeout_s=10.0,
+        )
+        assert p_prep.ok and isinstance(p_prep.result, dict), p_prep
+        p_conn = await transport.call(
+            executor_id,
+            op="peer.probe_connect",
+            session_id=session_id,
+            args={
+                "host": "127.0.0.1",
+                "port": p_prep.result["port"],
+                "token": p_prep.result["token"],
+            },
+            timeout_s=10.0,
+        )
+        assert (
+            p_conn.ok
+            and isinstance(p_conn.result, dict)
+            and p_conn.result["connected"] is True
+        )
+
+        # Live P2P transfer (peer_prepare -> peer_send -> peer_status) over loopback TCP
+        (workdir / "p2p_src.bin").write_bytes(b"p2p-live-payload-12345")
+        tp_prep = await transport.call(
+            executor_id,
+            op="transfer.peer_prepare",
+            session_id=session_id,
+            args={"path": "p2p_dst.bin", "bind_host": "127.0.0.1"},
+            timeout_s=10.0,
+        )
+        assert tp_prep.ok and isinstance(tp_prep.result, dict), tp_prep
+        tp_send = await transport.call(
+            executor_id,
+            op="transfer.peer_send",
+            session_id=session_id,
+            args={
+                "host": "127.0.0.1",
+                "port": tp_prep.result["port"],
+                "token": tp_prep.result["token"],
+                "path": "p2p_src.bin",
+            },
+            timeout_s=10.0,
+        )
+        assert tp_send.ok, tp_send
+        tp_stat = await transport.call(
+            executor_id,
+            op="transfer.peer_status",
+            session_id=session_id,
+            args={"transfer_id": tp_prep.result["transfer_id"]},
+            timeout_s=10.0,
+        )
+        assert tp_stat.ok and isinstance(tp_stat.result, dict), tp_stat
+        assert (
+            workdir / "p2p_dst.bin"
+        ).read_bytes() == b"p2p-live-payload-12345"
+
+        # Live agent_bridge ui.skill.files + ui.mcp.auth + YAML ui.config.* E2E
+        skill_dir = workdir / ".agents" / "skills" / "demo-skill"
+        skill_dir.mkdir(parents=True)
+        (skill_dir / "SKILL.md").write_text(
+            "---\nname: demo-skill\ndescription: demo\n---\nbody\n",
+            encoding="utf-8",
+        )
+        (skill_dir / "helper.txt").write_text("hi", encoding="utf-8")
+        sk_files = await transport.call(
+            executor_id,
+            op="ui.skill.files",
+            session_id=session_id,
+            args={"name": "demo-skill"},
+            timeout_s=10.0,
+        )
+        assert sk_files.ok and isinstance(sk_files.result, dict)
+        assert "helper.txt" in str(sk_files.result.get("files", []))
+
+        yaml_cfg = tmp_path / "exec.yaml"
+        yaml_cfg.write_text(
+            "mcp_session_idle_timeout_s: 1800\n", encoding="utf-8"
+        )
+        y_insp = await transport.call(
+            executor_id,
+            op="ui.config.inspect",
+            session_id=session_id,
+            args={"config_path": str(yaml_cfg)},
+            timeout_s=10.0,
+        )
+        assert y_insp.ok and isinstance(y_insp.result, dict)
+        assert y_insp.result["config_format"] == "yaml"
+        y_save = await transport.call(
+            executor_id,
+            op="ui.config.save",
+            session_id=session_id,
+            args={
+                "config_path": str(yaml_cfg),
+                "revision": y_insp.result["revision"],
+                "changes": {"mcp_session_idle_timeout_s": 2400},
+            },
+            timeout_s=10.0,
+        )
+        assert y_save.ok, y_save
+        y_apply = await transport.call(
+            executor_id,
+            op="ui.config.apply",
+            session_id=session_id,
+            args={"config_path": str(yaml_cfg)},
+            timeout_s=10.0,
+        )
+        assert (
+            y_apply.ok
+            and isinstance(y_apply.result, dict)
+            and y_apply.result["applied"] is True
+        )
 
         term_res = await transport.call(
             executor_id,
