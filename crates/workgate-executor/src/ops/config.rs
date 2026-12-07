@@ -17,7 +17,82 @@ fn default_config_path() -> PathBuf {
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
+    let yaml_path = home.join(".config/workgate/config.yaml");
+    if yaml_path.is_file() {
+        return yaml_path;
+    }
     home.join(".config/workgate/executor.json")
+}
+
+fn is_yaml_path(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|e| e.to_str()).map(|s| s.to_ascii_lowercase()).as_deref(),
+        Some("yaml" | "yml")
+    )
+}
+
+fn parse_yaml_scalar(raw: &str) -> Value {
+    let s = raw.trim();
+    if s.is_empty() || s == "null" || s == "~" {
+        return Value::Null;
+    }
+    if s == "true" {
+        return Value::Bool(true);
+    }
+    if s == "false" {
+        return Value::Bool(false);
+    }
+    if let Ok(i) = s.parse::<i64>() {
+        return Value::Number(i.into());
+    }
+    if let Ok(f) = s.parse::<f64>() {
+        if let Some(n) = serde_json::Number::from_f64(f) {
+            return Value::Number(n);
+        }
+    }
+    if (s.starts_with('[') && s.ends_with(']')) || (s.starts_with('{') && s.ends_with('}')) {
+        if let Ok(v) = serde_json::from_str::<Value>(s) {
+            return v;
+        }
+    }
+    if (s.starts_with('"') && s.ends_with('"') && s.len() >= 2)
+        || (s.starts_with('\'') && s.ends_with('\'') && s.len() >= 2)
+    {
+        return Value::String(s[1..s.len() - 1].to_string());
+    }
+    Value::String(s.to_string())
+}
+
+fn parse_yaml_map(raw: &str) -> Map<String, Value> {
+    let mut map = Map::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if let Some((k, v)) = trimmed.split_once(':') {
+            let key = k.trim();
+            if !key.is_empty() && !key.starts_with('-') {
+                map.insert(key.to_string(), parse_yaml_scalar(v));
+            }
+        }
+    }
+    map
+}
+
+fn render_yaml_map(map: &Map<String, Value>) -> Vec<u8> {
+    let mut out = String::new();
+    for (k, v) in map {
+        let val = match v {
+            Value::Null => "null".to_string(),
+            Value::Bool(b) => b.to_string(),
+            Value::Number(n) => n.to_string(),
+            Value::String(s) => serde_json::to_string(s).unwrap_or_else(|_| format!("\"{s}\"")),
+            other => serde_json::to_string(other).unwrap_or_else(|_| "null".to_string()),
+        };
+        out.push_str(&format!("{k}: {val}\n"));
+    }
+    out.into_bytes()
 }
 
 fn revision_for_bytes(bytes: &[u8]) -> String {
@@ -36,12 +111,18 @@ fn load_config_map(path: &Path) -> Result<(Map<String, Value>, String), String> 
     }
     let raw = std::fs::read(path).map_err(|e| format!("failed to read config: {e}"))?;
     let rev = revision_for_bytes(&raw);
-    let parsed: Value = serde_json::from_slice(&raw)
-        .map_err(|e| format!("invalid JSON in executor config: {e}"))?;
-    let map = parsed
-        .as_object()
-        .cloned()
-        .ok_or_else(|| "executor config root must be a JSON object".to_string())?;
+    let map = if is_yaml_path(path) {
+        let txt = String::from_utf8(raw)
+            .map_err(|e| format!("invalid UTF-8 in YAML config: {e}"))?;
+        parse_yaml_map(&txt)
+    } else {
+        let parsed: Value = serde_json::from_slice(&raw)
+            .map_err(|e| format!("invalid JSON in executor config: {e}"))?;
+        parsed
+            .as_object()
+            .cloned()
+            .ok_or_else(|| "executor config root must be a JSON object".to_string())?
+    };
     Ok((map, rev))
 }
 
@@ -53,16 +134,60 @@ pub async fn handle_ui_config_inspect(cmd: &ExecutorCommand) -> ExecutorResult {
         .map(PathBuf::from)
         .unwrap_or_else(default_config_path);
     match load_config_map(&path) {
-        Ok((values, revision)) => ExecutorResult::ok(
-            &cmd.id,
-            json!({
-                "role": "executor",
-                "path": path.to_string_lossy(),
-                "revision": revision,
-                "values": values,
-                "runtime": "rust-native",
-            }),
-        ),
+        Ok((values, revision)) => {
+            let fields: Vec<Value> = values
+                .iter()
+                .map(|(k, v)| {
+                    let ty = if v.is_boolean() {
+                        "bool"
+                    } else if v.is_i64() || v.is_u64() {
+                        "int"
+                    } else if v.is_f64() {
+                        "float"
+                    } else if v.is_array() || v.is_object() {
+                        "json"
+                    } else {
+                        "str"
+                    };
+                    json!({
+                        "name": k,
+                        "section": "executor",
+                        "description": "",
+                        "choices": null,
+                        "type": ty,
+                        "nullable": true,
+                        "default_value": null,
+                        "effective_value": v,
+                        "source": "file",
+                        "file_present": true,
+                        "file_value": v,
+                        "file_overridden": false,
+                    })
+                })
+                .collect();
+            let cfg_fmt = if path.extension().and_then(|e| e.to_str()) == Some("yaml") {
+                "yaml"
+            } else {
+                "json"
+            };
+            ExecutorResult::ok(
+                &cmd.id,
+                json!({
+                    "revision": revision,
+                    "editable": true,
+                    "edit_reason": null,
+                    "role": "executor",
+                    "status": "running",
+                    "startup_version": env!("CARGO_PKG_VERSION"),
+                    "config_path": path.to_string_lossy(),
+                    "config_format": cfg_fmt,
+                    "fields": fields,
+                    "path": path.to_string_lossy(),
+                    "values": values,
+                    "runtime": "rust-native",
+                }),
+            )
+        }
         Err(msg) => ExecutorResult::err(&cmd.id, "config_error", msg),
     }
 }
@@ -106,14 +231,18 @@ pub async fn handle_ui_config_save(cmd: &ExecutorCommand) -> ExecutorResult {
             current.insert(k.clone(), v.clone());
         }
     }
-    let serialized = match serde_json::to_vec_pretty(&Value::Object(current)) {
-        Ok(b) => b,
-        Err(e) => return ExecutorResult::err(&cmd.id, "config_error", e.to_string()),
+    let serialized = if is_yaml_path(&path) {
+        render_yaml_map(&current)
+    } else {
+        match serde_json::to_vec_pretty(&Value::Object(current)) {
+            Ok(b) => b,
+            Err(e) => return ExecutorResult::err(&cmd.id, "config_error", e.to_string()),
+        }
     };
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let tmp = path.with_extension("json.tmp");
+    let tmp = path.with_extension("cfg.tmp");
     if let Err(e) = std::fs::write(&tmp, &serialized).and_then(|_| std::fs::rename(&tmp, &path)) {
         let _ = std::fs::remove_file(&tmp);
         return ExecutorResult::err(&cmd.id, "io_error", format!("failed to save config: {e}"));

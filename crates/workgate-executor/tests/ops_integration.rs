@@ -180,3 +180,35 @@ async fn ui_config_inspect_save_and_diagnostics_roundtrip() {
     assert!(!conflict.ok);
     assert_eq!(conflict.error.unwrap().code, "revision_conflict");
 }
+
+#[tokio::test]
+async fn ui_config_yaml_inspect_and_save_roundtrip() {
+    let dir = tempdir().expect("tempdir");
+    let yaml_cfg = dir.path().join("config.yaml");
+    std::fs::write(&yaml_cfg, "mcp_session_idle_timeout_s: 1800\nhosted_chat_enabled: true\n").unwrap();
+    let dispatcher = Dispatcher::new(dir.path().to_path_buf());
+
+    let insp = dispatcher
+        .execute(&cmd("ui.config.inspect", json!({"config_path": yaml_cfg.to_string_lossy()})))
+        .await;
+    assert!(insp.ok, "yaml inspect failed: {:?}", insp.error);
+    let iv = insp.result.unwrap();
+    assert_eq!(iv["config_format"], "yaml");
+    assert_eq!(iv["values"]["mcp_session_idle_timeout_s"], 1800);
+    assert_eq!(iv["values"]["hosted_chat_enabled"], true);
+    let rev = iv["revision"].as_str().unwrap().to_string();
+
+    let saved = dispatcher
+        .execute(&cmd(
+            "ui.config.save",
+            json!({
+                "config_path": yaml_cfg.to_string_lossy(),
+                "revision": rev,
+                "changes": {"mcp_session_idle_timeout_s": 3600},
+            }),
+        ))
+        .await;
+    assert!(saved.ok, "yaml save failed: {:?}", saved.error);
+    let updated = std::fs::read_to_string(&yaml_cfg).unwrap();
+    assert!(updated.contains("mcp_session_idle_timeout_s: 3600"));
+}

@@ -78,6 +78,41 @@ impl SnapshotStore {
         }
         Ok(())
     }
+
+    /// Verifies both snapshot freshness and that every 1-based line in `[start_line, end_line]`
+    /// was covered by at least one `seen_ranges` entry from a prior `read`.
+    pub fn verify_range(
+        &self,
+        snapshot_id: &str,
+        expected_path: &Path,
+        current_sha256: &str,
+        start_line: usize,
+        end_line: usize,
+    ) -> Result<(), String> {
+        self.verify(snapshot_id, expected_path, current_sha256)?;
+        let guard = self
+            .inner
+            .lock()
+            .map_err(|_| "snapshot store lock poisoned".to_string())?;
+        let Some(snap) = guard.get(snapshot_id) else {
+            return Err(format!("unknown snapshot_id '{snapshot_id}'"));
+        };
+        if snap.seen_ranges.is_empty() {
+            return Ok(());
+        }
+        for line in start_line..=end_line {
+            let covered = snap
+                .seen_ranges
+                .iter()
+                .any(|&(lo, hi)| line >= lo && line <= hi);
+            if !covered {
+                return Err(format!(
+                    "line {line} was not shown in snapshot '{snapshot_id}'; read that range before editing"
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Parsed `read` selector such as `file.py:10-20,30+5:raw`.

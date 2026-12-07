@@ -279,7 +279,7 @@ impl Dispatcher {
             "browser_snapshot" => {
                 handle_browser_snapshot(cmd, &self.browsers, &workdir).await
             }
-            "browser_act" => handle_browser_act(cmd, &self.browsers).await,
+            "browser_act" => handle_browser_act(cmd, &self.browsers, &workdir).await,
             "browser_run_script" => {
                 handle_browser_run_script(cmd, &workdir).await
             }

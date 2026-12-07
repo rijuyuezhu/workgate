@@ -109,6 +109,25 @@ pub async fn handle_browser_session(
                 std::process::id(),
                 BROWSER_SEQ.fetch_add(1, Ordering::Relaxed)
             );
+            let has_profile = cmd
+                .args
+                .get("profile_id")
+                .and_then(Value::as_str)
+                .map(|s| !s.is_empty())
+                .unwrap_or(false);
+            let has_storage_state = cmd
+                .args
+                .get("storage_state_path")
+                .and_then(Value::as_str)
+                .map(|s| !s.is_empty())
+                .unwrap_or(false);
+            if has_profile && has_storage_state {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "invalid_args",
+                    "profile_id and storage_state_path cannot be combined",
+                );
+            }
             let (profile_dir, ephemeral) =
                 match cmd.args.get("profile_id").and_then(Value::as_str) {
                     Some(pid) if !pid.is_empty() => (browser_profiles_root().join(pid), false),
@@ -274,6 +293,16 @@ pub async fn handle_browser_snapshot(
         .and_then(Value::as_bool)
         .unwrap_or(true);
     if take_screenshot {
+        if let Some(rel) = cmd.args.get("screenshot_path").and_then(Value::as_str) {
+            let target = resolve_path(workdir, rel);
+            if target.exists() {
+                return ExecutorResult::err(
+                    &cmd.id,
+                    "already_exists",
+                    format!("screenshot_path already exists and will not be overwritten: {}", target.display()),
+                );
+            }
+        }
         if let Ok(shot) = cdp_send(&ws_url, "Page.captureScreenshot", json!({ "format": "png" }), 30_000).await {
             if let Some(b64) = shot.get("data").and_then(Value::as_str) {
                 if let Some(rel) = cmd.args.get("screenshot_path").and_then(Value::as_str) {
@@ -299,6 +328,7 @@ pub async fn handle_browser_snapshot(
 pub async fn handle_browser_act(
     cmd: &ExecutorCommand,
     manager: &BrowserManager,
+    workdir: &Path,
 ) -> ExecutorResult {
     let Some(bsid) = cmd.args.get("browser_session_id").and_then(Value::as_str) else {
         return ExecutorResult::err(
@@ -368,6 +398,78 @@ pub async fn handle_browser_act(
                     val = serde_json::to_string(val).unwrap_or_default(),
                 );
                 if let Err(msg) = cdp_send(&ws_url, "Runtime.evaluate", json!({ "expression": js, "returnByValue": true }), timeout_ms).await {
+                    return ExecutorResult::err(&cmd.id, "cdp_error", msg);
+                }
+            }
+            "press" => {
+                let key = action.get("key").and_then(Value::as_str).unwrap_or("Enter");
+                if action.get("selector").is_some() || action.get("ref").is_some() {
+                    let sel = action_selector(action);
+                    let js = format!(
+                        "(() => {{ const el = document.querySelector({sel}); if (el) el.focus(); }})()",
+                        sel = serde_json::to_string(&sel).unwrap_or_default()
+                    );
+                    let _ = cdp_send(&ws_url, "Runtime.evaluate", json!({ "expression": js }), timeout_ms).await;
+                }
+                for etype in ["keyDown", "keyUp"] {
+                    if let Err(msg) = cdp_send(&ws_url, "Input.dispatchKeyEvent", json!({ "type": etype, "key": key }), timeout_ms).await {
+                        return ExecutorResult::err(&cmd.id, "cdp_error", msg);
+                    }
+                }
+            }
+            "select" | "select_option" => {
+                let sel = action_selector(action);
+                let val = action.get("value").or_else(|| action.get("label")).and_then(Value::as_str).unwrap_or("");
+                let js = format!(
+                    "(() => {{ const el = document.querySelector({sel}); if (!el) throw new Error('element not found'); el.value = {val}; el.dispatchEvent(new Event('input', {{bubbles:true}})); el.dispatchEvent(new Event('change', {{bubbles:true}})); return el.value; }})()",
+                    sel = serde_json::to_string(&sel).unwrap_or_default(),
+                    val = serde_json::to_string(val).unwrap_or_default(),
+                );
+                if let Err(msg) = cdp_send(&ws_url, "Runtime.evaluate", json!({ "expression": js, "returnByValue": true }), timeout_ms).await {
+                    return ExecutorResult::err(&cmd.id, "cdp_error", msg);
+                }
+            }
+            "hover" => {
+                let sel = action_selector(action);
+                let js = format!(
+                    "(() => {{ const el = document.querySelector({sel}); if (!el) throw new Error('element not found'); el.scrollIntoView({{block:'center'}}); el.dispatchEvent(new MouseEvent('mouseover', {{bubbles:true}})); el.dispatchEvent(new MouseEvent('mouseenter', {{bubbles:true}})); return true; }})()",
+                    sel = serde_json::to_string(&sel).unwrap_or_default(),
+                );
+                if let Err(msg) = cdp_send(&ws_url, "Runtime.evaluate", json!({ "expression": js, "returnByValue": true }), timeout_ms).await {
+                    return ExecutorResult::err(&cmd.id, "cdp_error", msg);
+                }
+            }
+            "scroll" => {
+                let dx = action.get("dx").or_else(|| action.get("x")).and_then(Value::as_i64).unwrap_or(0);
+                let dy = action.get("dy").or_else(|| action.get("y")).and_then(Value::as_i64).unwrap_or(400);
+                let js = format!("window.scrollBy({dx}, {dy}); true");
+                if let Err(msg) = cdp_send(&ws_url, "Runtime.evaluate", json!({ "expression": js, "returnByValue": true }), timeout_ms).await {
+                    return ExecutorResult::err(&cmd.id, "cdp_error", msg);
+                }
+            }
+            "upload" | "upload_file" => {
+                let sel = action_selector(action);
+                let paths: Vec<String> = if let Some(arr) = action.get("paths").and_then(Value::as_array) {
+                    arr.iter().filter_map(Value::as_str).map(|p| resolve_path(workdir, p).to_string_lossy().into_owned()).collect()
+                } else if let Some(p) = action.get("path").and_then(Value::as_str) {
+                    vec![resolve_path(workdir, p).to_string_lossy().into_owned()]
+                } else {
+                    return ExecutorResult::err(&cmd.id, "invalid_args", "upload_file requires path or paths");
+                };
+                let doc = match cdp_send(&ws_url, "DOM.getDocument", json!({ "depth": 0 }), timeout_ms).await {
+                    Ok(v) => v,
+                    Err(msg) => return ExecutorResult::err(&cmd.id, "cdp_error", msg),
+                };
+                let root_id = doc.pointer("/root/nodeId").and_then(Value::as_i64).unwrap_or(0);
+                let node = match cdp_send(&ws_url, "DOM.querySelector", json!({ "nodeId": root_id, "selector": sel }), timeout_ms).await {
+                    Ok(v) => v,
+                    Err(msg) => return ExecutorResult::err(&cmd.id, "cdp_error", msg),
+                };
+                let node_id = node.get("nodeId").and_then(Value::as_i64).unwrap_or(0);
+                if node_id == 0 {
+                    return ExecutorResult::err(&cmd.id, "not_found", format!("upload target not found: {sel}"));
+                }
+                if let Err(msg) = cdp_send(&ws_url, "DOM.setFileInputFiles", json!({ "nodeId": node_id, "files": paths }), timeout_ms).await {
                     return ExecutorResult::err(&cmd.id, "cdp_error", msg);
                 }
             }
