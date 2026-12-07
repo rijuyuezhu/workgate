@@ -880,6 +880,7 @@ _RUST_MALH_LAYERS: dict[str, int] = {
     "agent_bridge": 1,
     "browser": 1,
     "fs": 1,
+    "gui": 1,
     "ops": 1,
     "search": 1,
     "shell": 1,

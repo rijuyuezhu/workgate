@@ -20,6 +20,7 @@ use crate::fs::{
     handle_hashline_edit, handle_list_files, handle_read, handle_view_image,
     handle_write_file, SnapshotStore,
 };
+use crate::gui::{handle_gui_action, handle_gui_list, handle_gui_state, GuiStateStore};
 use crate::ops::{handle_endpoint_migrate, handle_self_update};
 use crate::protocol::{
     ExecutorCommand, ExecutorResult, JobInventorySummary,
@@ -65,6 +66,7 @@ pub struct Dispatcher {
     transfers: TransferManager,
     mcp: StdioMcpRegistry,
     browsers: BrowserManager,
+    gui: GuiStateStore,
 }
 
 impl Dispatcher {
@@ -78,6 +80,7 @@ impl Dispatcher {
             transfers: TransferManager::new(),
             mcp: StdioMcpRegistry::new(),
             browsers: BrowserManager::new(),
+            gui: GuiStateStore::new(),
         }
     }
 
@@ -260,6 +263,10 @@ impl Dispatcher {
             "browser_run_script" => {
                 handle_browser_run_script(cmd, &workdir).await
             }
+            // Native desktop GUI (L1 gui)
+            "gui_list" => handle_gui_list(cmd).await,
+            "gui_state" => handle_gui_state(cmd, &self.gui).await,
+            "gui_action" => handle_gui_action(cmd, &self.gui).await,
             other => ExecutorResult::err(
                 &cmd.id,
                 "unsupported_operation",
