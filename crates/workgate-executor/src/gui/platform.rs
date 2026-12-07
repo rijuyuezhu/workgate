@@ -156,9 +156,64 @@ pub fn collect_elements(
         collect_elements_windows(window_id, cap)
     } else if cfg!(target_os = "macos") {
         collect_elements_macos(app, cap)
+    } else if cfg!(target_os = "linux") {
+        collect_elements_linux(app, cap)
     } else {
         Vec::new()
     }
+}
+
+fn collect_elements_linux(app: &str, cap: usize) -> Vec<GuiElement> {
+    let script = r#"
+import sys
+try:
+    import gi
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi
+except Exception:
+    sys.exit(0)
+target = sys.argv[1].lower()
+cap = int(sys.argv[2])
+desk = Atspi.get_desktop(0)
+count = 0
+def walk(node, depth=0):
+    global count
+    if count >= cap or depth > 12 or node is None:
+        return
+    try:
+        role = node.get_role_name() or ""
+        name = (node.get_name() or "").replace("\t", " ").replace("\n", " ")
+        comp = node.get_component_iface()
+        if comp is not None:
+            ext = comp.get_extents(Atspi.CoordType.SCREEN)
+            if ext.width > 0 and ext.height > 0:
+                print(f"{role}\t{name}\t{ext.x}\t{ext.y}\t{ext.width}\t{ext.height}")
+                count += 1
+        n = node.get_child_count()
+        for i in range(min(n, 64)):
+            walk(node.get_child_at_index(i), depth + 1)
+    except Exception:
+        pass
+for i in range(desk.get_child_count()):
+    child = desk.get_child_at_index(i)
+    if child is None:
+        continue
+    aname = (child.get_name() or "").lower()
+    if not target or target in aname:
+        walk(child, 0)
+        if count >= cap:
+            break
+"#;
+    let Ok(out) = Command::new("python3")
+        .args(["-c", script, app, &cap.to_string()])
+        .output()
+    else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    parse_tab_elements(&String::from_utf8_lossy(&out.stdout), cap)
 }
 
 fn collect_elements_windows(window_id: &str, cap: usize) -> Vec<GuiElement> {
