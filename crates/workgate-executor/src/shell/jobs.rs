@@ -169,7 +169,11 @@ impl JobManager {
         proc.current_dir(&cwd)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true);
+            .kill_on_drop(false);
+        #[cfg(unix)]
+        {
+            proc.process_group(0);
+        }
         for (k, v) in &env {
             proc.env(k, v);
         }
