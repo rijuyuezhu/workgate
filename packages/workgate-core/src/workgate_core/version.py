@@ -6,7 +6,7 @@ import platform
 import sys
 from typing import Any
 
-__version__ = "6.0.0a2"
+__version__ = "6.0.0a3"
 
 
 def package_version() -> str:
