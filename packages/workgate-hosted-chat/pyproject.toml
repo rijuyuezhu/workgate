@@ -1,12 +1,12 @@
 [project]
 name = "workgate-hosted-chat"
-version = "6.0.0a1"
+version = "6.0.0a2"
 description = "Optional Hosted Chat agent runtime for Workgate Control."
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
-    "workgate-core==6.0.0a1",
-    "workgate-control==6.0.0a1",
+    "workgate-core==6.0.0a2",
+    "workgate-control==6.0.0a2",
     "httpcore>=1.0,<2",
     "zstandard>=0.23.0,<1",
     "xlrd>=2.0.2,<3",

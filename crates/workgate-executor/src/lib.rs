@@ -35,7 +35,7 @@ use crate::protocol::{
     EXECUTOR_CAPABILITY_SESSIONS,
 };
 
-pub const DEFAULT_WORKGATE_VERSION: &str = "6.0.0a1";
+pub const DEFAULT_WORKGATE_VERSION: &str = "6.0.0a2";
 
 pub fn runtime_platform() -> String {
     format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH)

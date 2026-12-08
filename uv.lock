@@ -2471,7 +2471,7 @@ wheels = [
 
 [[package]]
 name = "workgate"
-version = "6.0.0a1"
+version = "6.0.0a2"
 source = { editable = "." }
 dependencies = [
     { name = "workgate-control" },
@@ -2535,7 +2535,7 @@ docs = [{ name = "mkdocs-material", specifier = ">=9.7.7" }]
 
 [[package]]
 name = "workgate-control"
-version = "6.0.0a1"
+version = "6.0.0a2"
 source = { editable = "packages/workgate-control" }
 dependencies = [
     { name = "authlib" },
@@ -2567,7 +2567,7 @@ provides-extras = ["s3"]
 
 [[package]]
 name = "workgate-core"
-version = "6.0.0a1"
+version = "6.0.0a2"
 source = { editable = "packages/workgate-core" }
 dependencies = [
     { name = "aiofiles" },
@@ -2604,7 +2604,7 @@ requires-dist = [
 
 [[package]]
 name = "workgate-hosted-chat"
-version = "6.0.0a1"
+version = "6.0.0a2"
 source = { editable = "packages/workgate-hosted-chat" }
 dependencies = [
     { name = "ddgs" },
@@ -2643,7 +2643,7 @@ requires-dist = [
 
 [[package]]
 name = "workgate-protocol"
-version = "6.0.0a1"
+version = "6.0.0a2"
 source = { editable = "packages/workgate-protocol" }
 dependencies = [
     { name = "pydantic" },
