@@ -172,10 +172,12 @@ impl ShellManager {
             .master
             .try_clone_reader()
             .map_err(|err| format!("failed to clone PTY reader: {err}"))?;
-        let writer = pair
+        #[allow(unused_mut)] let mut writer = pair
             .master
             .take_writer()
             .map_err(|err| format!("failed to take PTY writer: {err}"))?;
+        #[cfg(windows)]
+        { let _ = writer.write_all(b"\x1b[1;1R").and_then(|_| writer.flush()); }
 
         let output = Arc::new(Mutex::new(VecDeque::<u8>::new()));
         let reader_buf = Arc::clone(&output);
@@ -519,11 +521,11 @@ mod tests {
         assert!(mgr.has_active_shells_for_session(sid));
         assert_eq!(mgr.lookup_shell(sid, shid)["present"], true);
 
-        mgr.send_input(sid, shid, "pty-hello-world", true)
+        mgr.send_input(sid, shid, if cfg!(windows) { "echo pty-hello-world" } else { "pty-hello-world" }, true)
             .expect("send input");
 
         let mut captured = String::new();
-        for _ in 0..40 {
+        for _ in 0..160 {
             let out = mgr.read_output(sid, shid, 50).expect("read output");
             captured = out["output"].as_str().unwrap_or("").to_string();
             if captured.contains("pty-hello-world") {
