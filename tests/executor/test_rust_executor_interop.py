@@ -411,7 +411,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         first_receipt = receipts[0]
         assert isinstance(first_receipt, dict)
         assert first_receipt["state"] == "matching"
-        assert first_receipt["job"]["status"] == "succeeded"
+        receipt_job = first_receipt["job"]
+        assert isinstance(receipt_job, dict)
+        assert receipt_job["status"] == "succeeded"
 
         pty_cmd = "cmd" if os.name == "nt" else "cat"
         pty_start = await transport.call(

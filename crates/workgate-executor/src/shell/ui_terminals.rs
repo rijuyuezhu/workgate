@@ -191,7 +191,15 @@ pub async fn handle_ui_terminals_op(
     match cmd.op.as_str() {
         "ui.terminals.list" => {
             if session_scoped {
-                handle_shell_list(cmd, shells).await
+                let mut patched = cmd.clone();
+                if patched.session_id.is_none() {
+                    patched.session_id = patched
+                        .args
+                        .get("session_id")
+                        .and_then(Value::as_str)
+                        .map(str::to_string);
+                }
+                handle_shell_list(&patched, shells).await
             } else {
                 ExecutorResult::ok(&cmd.id, json!({ "shells": shells.inventory() }))
             }

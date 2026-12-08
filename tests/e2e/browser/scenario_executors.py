@@ -137,7 +137,7 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
                     "--name",
                     name,
                     "--profile",
-                    str(state_dir / "executor_profile.json"),
+                    str(state_dir / "executor" / "profile.json"),
                 ],
                 cwd=PROJECT_ROOT,
                 env=env,

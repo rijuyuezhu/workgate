@@ -294,7 +294,7 @@ fn op_write(cmd: &ExecutorCommand, workdir: &Path) -> ExecutorResult {
         if let Some(exp) = expected_sha {
             let cur = fs::read(&path).unwrap_or_default();
             if SnapshotStore::sha256_hex(&cur) != exp {
-                return ExecutorResult::err(&cmd.id, "conflict", "File changed on disk; reload before saving");
+                return ExecutorResult::err(&cmd.id, "conflict", "File changed; reload before saving");
             }
         }
     }

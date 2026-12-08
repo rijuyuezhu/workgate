@@ -25,6 +25,7 @@ def test_browser_applies_control_and_executor_saved_files(tmp_path: Path):
         try:
             h.login()
             h.wait_executor_online()
+            assert h.executor is not None
             control_pid, executor_pid = h.server.pid, h.executor.pid
             page = h.page
             page.set_default_timeout(45000)
@@ -70,6 +71,7 @@ def test_browser_applies_control_and_executor_saved_files(tmp_path: Path):
             expect(executor).to_contain_text(
                 "Configuration applied", timeout=40000
             )
+            assert h.executor is not None
             assert h.executor.pid == executor_pid
             assert '"max_jobs": 32' in (tmp_path / "executor.json").read_text()
             # A Control Child restart briefly refuses requests; those specific

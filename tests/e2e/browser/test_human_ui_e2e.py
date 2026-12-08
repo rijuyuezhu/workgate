@@ -40,6 +40,10 @@ from tests.e2e.browser.scenario_terminals import run_terminals
 pytestmark = [pytest.mark.browser, pytest.mark.timeout(240)]
 
 
+@pytest.mark.skipif(
+    os.environ.get("WORKGATE_BROWSER_E2E") != "1",
+    reason="Real Chromium E2E requires the dedicated browser launcher",
+)
 def test_human_ui_real_chromium(tmp_path) -> None:
     artifacts = tmp_path / "browser-artifacts"
     with sync_playwright() as playwright:
