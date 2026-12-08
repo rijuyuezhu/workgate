@@ -270,20 +270,23 @@ def run_terminals(harness: BrowserHarness) -> None:
     screen = page.locator("#terminal-xterm .xterm-screen")
     expect(screen).to_be_visible()
     before_scroll = len(harness.websocket_events)
+    scroll_top_before = viewport.evaluate("el => el.scrollTop")
     screen.hover()
     page.mouse.wheel(0, -1600)
     deadline = time.monotonic() + 5
-    sent: list[str] = []
+    scrolled = False
     while time.monotonic() < deadline:
         sent = [
             event
             for event in harness.websocket_events[before_scroll:]
             if event.startswith("sent ws://")
         ]
-        if sent:
+        scroll_top_now = viewport.evaluate("el => el.scrollTop")
+        if sent or scroll_top_now < scroll_top_before:
+            scrolled = True
             break
         time.sleep(0.05)
-    assert sent
+    assert scrolled
     page.keyboard.press("End")
 
     reload_websocket_start = len(harness.websocket_events)

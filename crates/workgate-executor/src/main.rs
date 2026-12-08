@@ -299,7 +299,7 @@ async fn main() -> ExitCode {
                         return ExitCode::SUCCESS;
                     }
                     Ok(PairPollOutcome::Denied) => {
-                        error!("pairing was denied by owner");
+                        error!("pairing_denied: pairing was denied by owner");
                         return ExitCode::FAILURE;
                     }
                     Ok(PairPollOutcome::Expired) => {
