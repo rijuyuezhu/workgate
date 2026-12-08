@@ -68,14 +68,44 @@ def run_colocate(args: argparse.Namespace) -> None:
     if args.control_config:
         control.extend(("--config", args.control_config))
 
-    executor_bin = getattr(args, "executor_bin", None)
-    if executor_bin:
-        executor_cmd: tuple[str, ...] = (str(executor_bin), "run")
-    else:
-        executor = ["executor", "run"]
-        if args.executor_config:
-            executor.extend(("--config", args.executor_config))
-        executor_cmd = tuple(_child_command(*executor))
+    import os
+    import shutil
+    from pathlib import Path
+
+    executor_bin = getattr(args, "executor_bin", None) or os.environ.get(
+        "WORKGATE_EXECUTOR_BIN"
+    )
+    if not executor_bin:
+        found = shutil.which("workgate-executor")
+        if found:
+            executor_bin = found
+        else:
+            exe_name = (
+                "workgate-executor.exe"
+                if os.name == "nt"
+                else "workgate-executor"
+            )
+            repo_root = Path(__file__).resolve().parents[3]
+            for profile in ("debug", "release"):
+                candidate = (
+                    repo_root
+                    / "crates"
+                    / "workgate-executor"
+                    / "target"
+                    / profile
+                    / exe_name
+                )
+                if candidate.is_file():
+                    executor_bin = str(candidate)
+                    break
+    if not executor_bin:
+        raise FileNotFoundError(
+            "Native workgate-executor binary not found; set --executor-bin or WORKGATE_EXECUTOR_BIN"
+        )
+    executor_parts: list[str] = [str(executor_bin), "run"]
+    if args.executor_config:
+        executor_parts.extend(("--config", args.executor_config))
+    executor_cmd: tuple[str, ...] = tuple(executor_parts)
 
     run_parent(
         [

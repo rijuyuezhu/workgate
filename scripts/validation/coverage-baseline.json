@@ -2,7 +2,7 @@
   "files": {
     "src/workgate/__init__.py": {
       "num_branches": 0,
-      "num_statements": 1,
+      "num_statements": 0,
       "percent_covered": 100.0
     },
     "src/workgate/agent_bridge/__init__.py": {
@@ -11,84 +11,159 @@
       "percent_covered": 100.0
     },
     "src/workgate/agent_bridge/auth.py": {
-      "num_branches": 32,
-      "num_statements": 101,
-      "percent_covered": 96.992481
+      "num_branches": 28,
+      "num_statements": 106,
+      "percent_covered": 97.014925
+    },
+    "src/workgate/agent_bridge/auth_management.py": {
+      "num_branches": 26,
+      "num_statements": 41,
+      "percent_covered": 100.0
     },
     "src/workgate/agent_bridge/auth_store.py": {
-      "num_branches": 60,
-      "num_statements": 261,
-      "percent_covered": 98.130841
+      "num_branches": 120,
+      "num_statements": 422,
+      "percent_covered": 99.261993
     },
     "src/workgate/agent_bridge/cli.py": {
-      "num_branches": 76,
-      "num_statements": 250,
-      "percent_covered": 92.638037
+      "num_branches": 104,
+      "num_statements": 292,
+      "percent_covered": 92.929293
+    },
+    "src/workgate/agent_bridge/diagnostics.py": {
+      "num_branches": 4,
+      "num_statements": 16,
+      "percent_covered": 90.0
+    },
+    "src/workgate/agent_bridge/discovery.py": {
+      "num_branches": 50,
+      "num_statements": 104,
+      "percent_covered": 98.701299
+    },
+    "src/workgate/agent_bridge/management.py": {
+      "num_branches": 74,
+      "num_statements": 147,
+      "percent_covered": 85.067873
     },
     "src/workgate/agent_bridge/mcp.py": {
-      "num_branches": 98,
-      "num_statements": 331,
-      "percent_covered": 76.223776
+      "num_branches": 56,
+      "num_statements": 164,
+      "percent_covered": 90.0
     },
     "src/workgate/agent_bridge/models.py": {
-      "num_branches": 18,
-      "num_statements": 165,
+      "num_branches": 42,
+      "num_statements": 202,
       "percent_covered": 96.721311
     },
     "src/workgate/agent_bridge/redaction.py": {
       "num_branches": 28,
-      "num_statements": 72,
-      "percent_covered": 99.0
+      "num_statements": 71,
+      "percent_covered": 98.989899
     },
     "src/workgate/agent_bridge/registry.py": {
-      "num_branches": 36,
-      "num_statements": 103,
-      "percent_covered": 89.928058
+      "num_branches": 24,
+      "num_statements": 99,
+      "percent_covered": 98.373984
     },
     "src/workgate/agent_bridge/service.py": {
-      "num_branches": 46,
-      "num_statements": 141,
-      "percent_covered": 81.283422
+      "num_branches": 36,
+      "num_statements": 122,
+      "percent_covered": 65.822785
+    },
+    "src/workgate/agent_bridge/skill_files.py": {
+      "num_branches": 74,
+      "num_statements": 176,
+      "percent_covered": 87.6
+    },
+    "src/workgate/agent_bridge/skill_management.py": {
+      "num_branches": 106,
+      "num_statements": 211,
+      "percent_covered": 91.167192
     },
     "src/workgate/agent_bridge/skills.py": {
-      "num_branches": 152,
-      "num_statements": 356,
-      "percent_covered": 78.543307
+      "num_branches": 120,
+      "num_statements": 324,
+      "percent_covered": 83.558559
     },
     "src/workgate/agent_bridge/sources.py": {
-      "num_branches": 28,
-      "num_statements": 62,
-      "percent_covered": 98.888889
+      "num_branches": 34,
+      "num_statements": 71,
+      "percent_covered": 71.428571
     },
     "src/workgate/agent_bridge/state.py": {
-      "num_branches": 30,
-      "num_statements": 106,
-      "percent_covered": 86.029412
+      "num_branches": 34,
+      "num_statements": 109,
+      "percent_covered": 64.335664
     },
     "src/workgate/agent_bridge/status.py": {
-      "num_branches": 0,
-      "num_statements": 6,
+      "num_branches": 2,
+      "num_statements": 15,
       "percent_covered": 100.0
     },
     "src/workgate/app_paths.py": {
-      "num_branches": 26,
-      "num_statements": 108,
-      "percent_covered": 88.80597
+      "num_branches": 36,
+      "num_statements": 125,
+      "percent_covered": 86.956522
     },
     "src/workgate/audit/__init__.py": {
       "num_branches": 0,
       "num_statements": 2,
       "percent_covered": 100.0
     },
+    "src/workgate/audit/archive.py": {
+      "num_branches": 26,
+      "num_statements": 81,
+      "percent_covered": 95.327103
+    },
     "src/workgate/audit/core.py": {
-      "num_branches": 258,
-      "num_statements": 606,
-      "percent_covered": 85.416667
+      "num_branches": 356,
+      "num_statements": 833,
+      "percent_covered": 88.982338
     },
     "src/workgate/audit/payloads.py": {
-      "num_branches": 102,
+      "num_branches": 100,
       "num_statements": 216,
-      "percent_covered": 98.113208
+      "percent_covered": 98.417722
+    },
+    "src/workgate/build_info.py": {
+      "num_branches": 20,
+      "num_statements": 57,
+      "percent_covered": 97.402597
+    },
+    "src/workgate/cli/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 2,
+      "percent_covered": 100.0
+    },
+    "src/workgate/cli/call.py": {
+      "num_branches": 38,
+      "num_statements": 114,
+      "percent_covered": 92.105263
+    },
+    "src/workgate/colocate/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/colocate/cli.py": {
+      "num_branches": 16,
+      "num_statements": 54,
+      "percent_covered": 42.857143
+    },
+    "src/workgate/colocate/first_run.py": {
+      "num_branches": 40,
+      "num_statements": 121,
+      "percent_covered": 14.285714
+    },
+    "src/workgate/colocate/service.py": {
+      "num_branches": 76,
+      "num_statements": 170,
+      "percent_covered": 11.382114
+    },
+    "src/workgate/colocate/temporary_control.py": {
+      "num_branches": 2,
+      "num_statements": 13,
+      "percent_covered": 0.0
     },
     "src/workgate/config/__init__.py": {
       "num_branches": 0,
@@ -96,29 +171,49 @@
       "percent_covered": 100.0
     },
     "src/workgate/config/cli.py": {
-      "num_branches": 2,
-      "num_statements": 12,
+      "num_branches": 0,
+      "num_statements": 18,
       "percent_covered": 100.0
     },
     "src/workgate/config/control.py": {
-      "num_branches": 0,
-      "num_statements": 8,
+      "num_branches": 4,
+      "num_statements": 17,
       "percent_covered": 100.0
+    },
+    "src/workgate/config/editing.py": {
+      "num_branches": 52,
+      "num_statements": 133,
+      "percent_covered": 88.648649
     },
     "src/workgate/config/executor.py": {
-      "num_branches": 0,
-      "num_statements": 7,
+      "num_branches": 4,
+      "num_statements": 17,
       "percent_covered": 100.0
     },
+    "src/workgate/config/inspection.py": {
+      "num_branches": 24,
+      "num_statements": 82,
+      "percent_covered": 83.018868
+    },
+    "src/workgate/config/role_config.py": {
+      "num_branches": 2,
+      "num_statements": 24,
+      "percent_covered": 100.0
+    },
+    "src/workgate/config/roles.py": {
+      "num_branches": 4,
+      "num_statements": 20,
+      "percent_covered": 83.333333
+    },
     "src/workgate/config/settings.py": {
-      "num_branches": 64,
-      "num_statements": 369,
-      "percent_covered": 98.845266
+      "num_branches": 84,
+      "num_statements": 420,
+      "percent_covered": 98.611111
     },
     "src/workgate/config/surface.py": {
-      "num_branches": 54,
-      "num_statements": 148,
-      "percent_covered": 94.554455
+      "num_branches": 60,
+      "num_statements": 157,
+      "percent_covered": 94.009217
     },
     "src/workgate/control/__init__.py": {
       "num_branches": 0,
@@ -126,39 +221,44 @@
       "percent_covered": 100.0
     },
     "src/workgate/control/agent_bridge.py": {
-      "num_branches": 16,
-      "num_statements": 60,
-      "percent_covered": 84.210526
+      "num_branches": 84,
+      "num_statements": 196,
+      "percent_covered": 88.571429
     },
     "src/workgate/control/audit.py": {
-      "num_branches": 6,
-      "num_statements": 24,
-      "percent_covered": 93.333333
+      "num_branches": 24,
+      "num_statements": 45,
+      "percent_covered": 98.550725
     },
     "src/workgate/control/cli.py": {
-      "num_branches": 6,
-      "num_statements": 23,
+      "num_branches": 8,
+      "num_statements": 72,
+      "percent_covered": 97.5
+    },
+    "src/workgate/control/execution_context.py": {
+      "num_branches": 4,
+      "num_statements": 28,
       "percent_covered": 100.0
     },
-    "src/workgate/control/transfers/download_snapshot.py": {
-      "num_branches": 4,
-      "num_statements": 37,
-      "percent_covered": 90.243902
-    },
-    "src/workgate/control/transfers/download_store.py": {
-      "num_branches": 50,
-      "num_statements": 167,
-      "percent_covered": 86.175115
-    },
-    "src/workgate/control/transfers/downloads.py": {
-      "num_branches": 56,
-      "num_statements": 218,
-      "percent_covered": 82.481752
+    "src/workgate/control/executor_bootstrap.py": {
+      "num_branches": 0,
+      "num_statements": 10,
+      "percent_covered": 100.0
     },
     "src/workgate/control/executor_transport.py": {
-      "num_branches": 76,
-      "num_statements": 281,
-      "percent_covered": 92.436975
+      "num_branches": 130,
+      "num_statements": 433,
+      "percent_covered": 80.639432
+    },
+    "src/workgate/control/executors.py": {
+      "num_branches": 32,
+      "num_statements": 105,
+      "percent_covered": 89.781022
+    },
+    "src/workgate/control/first_run.py": {
+      "num_branches": 40,
+      "num_statements": 97,
+      "percent_covered": 90.510949
     },
     "src/workgate/control/http/__init__.py": {
       "num_branches": 0,
@@ -166,404 +266,44 @@
       "percent_covered": 100.0
     },
     "src/workgate/control/http/app.py": {
+      "num_branches": 6,
+      "num_statements": 73,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/http/config_inspection.py": {
+      "num_branches": 72,
+      "num_statements": 153,
+      "percent_covered": 72.444444
+    },
+    "src/workgate/control/http/downloads.py": {
       "num_branches": 8,
-      "num_statements": 63,
+      "num_statements": 48,
       "percent_covered": 100.0
     },
     "src/workgate/control/http/errors.py": {
       "num_branches": 0,
-      "num_statements": 25,
+      "num_statements": 20,
       "percent_covered": 100.0
     },
     "src/workgate/control/http/executor_admin.py": {
-      "num_branches": 8,
-      "num_statements": 86,
-      "percent_covered": 81.914894
+      "num_branches": 250,
+      "num_statements": 638,
+      "percent_covered": 80.292793
     },
     "src/workgate/control/http/executor_routes.py": {
-      "num_branches": 32,
-      "num_statements": 105,
-      "percent_covered": 78.832117
-    },
-    "src/workgate/control/jobs.py": {
-      "num_branches": 26,
-      "num_statements": 72,
-      "percent_covered": 91.836735
-    },
-    "src/workgate/control/mcp/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/control/mcp/app.py": {
-      "num_branches": 26,
-      "num_statements": 111,
-      "percent_covered": 96.350365
-    },
-    "src/workgate/control/mcp/instructions.py": {
-      "num_branches": 0,
-      "num_statements": 1,
-      "percent_covered": 100.0
-    },
-    "src/workgate/control/mcp/session_limits.py": {
-      "num_branches": 34,
-      "num_statements": 87,
-      "percent_covered": 96.694215
-    },
-    "src/workgate/control/mcp/transport_security.py": {
-      "num_branches": 12,
-      "num_statements": 38,
-      "percent_covered": 90.0
-    },
-    "src/workgate/control/mcp/watchdogs.py": {
-      "num_branches": 16,
-      "num_statements": 61,
-      "percent_covered": 92.207792
-    },
-    "src/workgate/control/pairing.py": {
-      "num_branches": 62,
-      "num_statements": 208,
-      "percent_covered": 91.481481
-    },
-    "src/workgate/control/runtime.py": {
-      "num_branches": 28,
-      "num_statements": 178,
-      "percent_covered": 91.747573
-    },
-    "src/workgate/control/transfers/session_copy.py": {
-      "num_branches": 42,
-      "num_statements": 180,
-      "percent_covered": 86.486486
-    },
-    "src/workgate/control/sessions.py": {
-      "num_branches": 160,
-      "num_statements": 415,
-      "percent_covered": 83.130435
-    },
-    "src/workgate/control/state.py": {
-      "num_branches": 34,
-      "num_statements": 171,
-      "percent_covered": 88.292683
-    },
-    "src/workgate/control/tool_composition.py": {
-      "num_branches": 0,
-      "num_statements": 14,
-      "percent_covered": 100.0
-    },
-    "src/workgate/control/tool_routing.py": {
-      "num_branches": 44,
-      "num_statements": 104,
-      "percent_covered": 93.918919
-    },
-    "src/workgate/control/tool_timeouts.py": {
-      "num_branches": 2,
-      "num_statements": 8,
-      "percent_covered": 100.0
-    },
-    "src/workgate/ui/http/executor_client.py": {
-      "num_branches": 4,
-      "num_statements": 15,
-      "percent_covered": 89.473684
-    },
-    "src/workgate/errors.py": {
-      "num_branches": 30,
-      "num_statements": 73,
-      "percent_covered": 96.116505
-    },
-    "src/workgate/executor/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/agent.py": {
-      "num_branches": 10,
-      "num_statements": 62,
-      "percent_covered": 90.277778
-    },
-    "src/workgate/executor/shell/bash.py": {
-      "num_branches": 6,
-      "num_statements": 50,
-      "percent_covered": 96.428571
-    },
-    "src/workgate/executor/shell/bounded_runner.py": {
-      "num_branches": 276,
-      "num_statements": 847,
-      "percent_covered": 83.882458
-    },
-    "src/workgate/executor/cli.py": {
-      "num_branches": 10,
-      "num_statements": 79,
-      "percent_covered": 92.134831
-    },
-    "src/workgate/executor/connection.py": {
-      "num_branches": 68,
-      "num_statements": 202,
-      "percent_covered": 85.185185
-    },
-    "src/workgate/executor/control_client.py": {
-      "num_branches": 10,
-      "num_statements": 70,
-      "percent_covered": 91.25
-    },
-    "src/workgate/executor/dispatch.py": {
-      "num_branches": 6,
-      "num_statements": 63,
-      "percent_covered": 82.608696
-    },
-    "src/workgate/executor/shell/environment.py": {
-      "num_branches": 20,
-      "num_statements": 111,
-      "percent_covered": 96.946565
-    },
-    "src/workgate/executor/errors.py": {
-      "num_branches": 0,
-      "num_statements": 4,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/fs/files.py": {
-      "num_branches": 174,
-      "num_statements": 450,
-      "percent_covered": 86.378205
-    },
-    "src/workgate/executor/fs/files_service.py": {
-      "num_branches": 6,
-      "num_statements": 48,
-      "percent_covered": 96.296296
-    },
-    "src/workgate/executor/hello.py": {
-      "num_branches": 0,
-      "num_statements": 7,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/image.py": {
-      "num_branches": 8,
-      "num_statements": 38,
-      "percent_covered": 91.304348
-    },
-    "src/workgate/executor/jobs/__init__.py": {
-      "num_branches": 14,
-      "num_statements": 64,
-      "percent_covered": 93.589744
-    },
-    "src/workgate/executor/jobs/cli.py": {
-      "num_branches": 0,
-      "num_statements": 10,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/jobs/lifecycle.py": {
-      "num_branches": 6,
-      "num_statements": 46,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/jobs/runner.py": {
-      "num_branches": 16,
-      "num_statements": 87,
-      "percent_covered": 82.524272
-    },
-    "src/workgate/executor/jobs/runner_bootstrap.py": {
-      "num_branches": 0,
-      "num_statements": 7,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/jobs/shell.py": {
-      "num_branches": 104,
-      "num_statements": 346,
-      "percent_covered": 81.555556
-    },
-    "src/workgate/executor/pairing.py": {
-      "num_branches": 6,
-      "num_statements": 62,
-      "percent_covered": 88.235294
-    },
-    "src/workgate/executor/patch/__init__.py": {
-      "num_branches": 8,
-      "num_statements": 59,
-      "percent_covered": 85.074627
-    },
-    "src/workgate/executor/patch/envelope.py": {
-      "num_branches": 110,
-      "num_statements": 202,
-      "percent_covered": 97.435897
-    },
-    "src/workgate/executor/path.py": {
-      "num_branches": 10,
-      "num_statements": 38,
-      "percent_covered": 83.333333
-    },
-    "src/workgate/executor/profile.py": {
-      "num_branches": 16,
-      "num_statements": 69,
-      "percent_covered": 97.647059
-    },
-    "src/workgate/executor/runtime.py": {
-      "num_branches": 48,
-      "num_statements": 159,
-      "percent_covered": 88.888889
-    },
-    "src/workgate/executor/search/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/search/composition.py": {
-      "num_branches": 0,
-      "num_statements": 11,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/search/core.py": {
-      "num_branches": 80,
-      "num_statements": 179,
-      "percent_covered": 87.258687
-    },
-    "src/workgate/executor/search/service.py": {
-      "num_branches": 78,
-      "num_statements": 269,
-      "percent_covered": 86.167147
-    },
-    "src/workgate/executor/secret_scan.py": {
-      "num_branches": 46,
-      "num_statements": 112,
-      "percent_covered": 83.544304
-    },
-    "src/workgate/executor/session_orientation.py": {
-      "num_branches": 14,
-      "num_statements": 56,
-      "percent_covered": 92.857143
-    },
-    "src/workgate/executor/sessions.py": {
-      "num_branches": 10,
-      "num_statements": 83,
-      "percent_covered": 86.021505
-    },
-    "src/workgate/executor/shell/shell.py": {
-      "num_branches": 196,
-      "num_statements": 599,
-      "percent_covered": 83.773585
-    },
-    "src/workgate/executor/shell_service.py": {
-      "num_branches": 20,
-      "num_statements": 93,
-      "percent_covered": 92.920354
-    },
-    "src/workgate/executor/fs/temp_file.py": {
-      "num_branches": 0,
-      "num_statements": 11,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/terminal/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 0,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/terminal/bridge.py": {
-      "num_branches": 114,
-      "num_statements": 398,
-      "percent_covered": 78.90625
-    },
-    "src/workgate/executor/terminal/runtime.py": {
-      "num_branches": 16,
-      "num_statements": 81,
-      "percent_covered": 96.907216
-    },
-    "src/workgate/executor/terminal/tmux.py": {
-      "num_branches": 8,
-      "num_statements": 31,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/tool_composition.py": {
-      "num_branches": 4,
-      "num_statements": 93,
-      "percent_covered": 97.938144
-    },
-    "src/workgate/executor/tool_session/__init__.py": {
-      "num_branches": 0,
-      "num_statements": 4,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/tool_session/bindings.py": {
-      "num_branches": 4,
-      "num_statements": 12,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/tool_session/lifecycle.py": {
-      "num_branches": 30,
-      "num_statements": 144,
-      "percent_covered": 89.08046
-    },
-    "src/workgate/executor/tool_session/records.py": {
-      "num_branches": 28,
-      "num_statements": 89,
-      "percent_covered": 79.487179
-    },
-    "src/workgate/executor/tool_session/repository.py": {
-      "num_branches": 10,
-      "num_statements": 52,
-      "percent_covered": 88.709677
-    },
-    "src/workgate/executor/tool_session/resolver.py": {
-      "num_branches": 0,
-      "num_statements": 9,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/tool_session/resources.py": {
-      "num_branches": 14,
-      "num_statements": 40,
-      "percent_covered": 88.888889
-    },
-    "src/workgate/executor/tool_session/retention.py": {
-      "num_branches": 34,
-      "num_statements": 71,
-      "percent_covered": 57.142857
-    },
-    "src/workgate/executor/tool_session/selectors.py": {
-      "num_branches": 40,
-      "num_statements": 84,
-      "percent_covered": 85.483871
-    },
-    "src/workgate/executor/tool_session/snapshots.py": {
-      "num_branches": 16,
-      "num_statements": 65,
-      "percent_covered": 88.888889
-    },
-    "src/workgate/executor/tool_session/store.py": {
-      "num_branches": 68,
-      "num_statements": 347,
-      "percent_covered": 93.73494
-    },
-    "src/workgate/executor/transfers/transfer.py": {
-      "num_branches": 212,
-      "num_statements": 632,
-      "percent_covered": 83.293839
-    },
-    "src/workgate/executor/transfers/transfer_composition.py": {
-      "num_branches": 22,
-      "num_statements": 70,
-      "percent_covered": 90.217391
-    },
-    "src/workgate/executor/fs/ui_files.py": {
-      "num_branches": 90,
-      "num_statements": 282,
-      "percent_covered": 84.677419
-    },
-    "src/workgate/executor/ui_terminals.py": {
-      "num_branches": 20,
-      "num_statements": 30,
-      "percent_covered": 100.0
-    },
-    "src/workgate/executor/workspace_connector.py": {
-      "num_branches": 4,
-      "num_statements": 21,
-      "percent_covered": 100.0
-    },
-    "src/workgate/control/http/downloads.py": {
-      "num_branches": 8,
-      "num_statements": 45,
-      "percent_covered": 100.0
+      "num_branches": 36,
+      "num_statements": 121,
+      "percent_covered": 63.057325
     },
     "src/workgate/control/http/health.py": {
-      "num_branches": 2,
-      "num_statements": 18,
-      "percent_covered": 90.0
+      "num_branches": 0,
+      "num_statements": 12,
+      "percent_covered": 91.666667
+    },
+    "src/workgate/control/http/integration_oauth.py": {
+      "num_branches": 90,
+      "num_statements": 248,
+      "percent_covered": 76.627219
     },
     "src/workgate/control/http/public_routes.py": {
       "num_branches": 0,
@@ -571,48 +311,1148 @@
       "percent_covered": 100.0
     },
     "src/workgate/control/http/request_limits.py": {
+      "num_branches": 30,
+      "num_statements": 94,
+      "percent_covered": 87.903226
+    },
+    "src/workgate/control/http/shared_routes.py": {
+      "num_branches": 8,
+      "num_statements": 32,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/http/stream_routes.py": {
+      "num_branches": 20,
+      "num_statements": 74,
+      "percent_covered": 76.595745
+    },
+    "src/workgate/control/jobs.py": {
+      "num_branches": 38,
+      "num_statements": 104,
+      "percent_covered": 92.957746
+    },
+    "src/workgate/control/mcp/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/mcp/app.py": {
+      "num_branches": 14,
+      "num_statements": 73,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/mcp/composition.py": {
+      "num_branches": 8,
+      "num_statements": 43,
+      "percent_covered": 90.196078
+    },
+    "src/workgate/control/mcp/config_management.py": {
+      "num_branches": 18,
+      "num_statements": 58,
+      "percent_covered": 80.263158
+    },
+    "src/workgate/control/mcp/image_preview.py": {
+      "num_branches": 12,
+      "num_statements": 60,
+      "percent_covered": 95.833333
+    },
+    "src/workgate/control/mcp/instructions.py": {
+      "num_branches": 0,
+      "num_statements": 1,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/mcp/live_workspace.py": {
+      "num_branches": 64,
+      "num_statements": 229,
+      "percent_covered": 85.324232
+    },
+    "src/workgate/control/mcp/transport_security.py": {
+      "num_branches": 12,
+      "num_statements": 38,
+      "percent_covered": 90.0
+    },
+    "src/workgate/control/mcp/watchdogs.py": {
+      "num_branches": 24,
+      "num_statements": 97,
+      "percent_covered": 93.38843
+    },
+    "src/workgate/control/pairing.py": {
+      "num_branches": 62,
+      "num_statements": 198,
+      "percent_covered": 77.692308
+    },
+    "src/workgate/control/plugins.py": {
+      "num_branches": 2,
+      "num_statements": 26,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/registry_recovery.py": {
+      "num_branches": 22,
+      "num_statements": 70,
+      "percent_covered": 93.478261
+    },
+    "src/workgate/control/runtime.py": {
+      "num_branches": 36,
+      "num_statements": 250,
+      "percent_covered": 84.965035
+    },
+    "src/workgate/control/server.py": {
+      "num_branches": 4,
+      "num_statements": 18,
+      "percent_covered": 95.454545
+    },
+    "src/workgate/control/service.py": {
+      "num_branches": 54,
+      "num_statements": 133,
+      "percent_covered": 79.144385
+    },
+    "src/workgate/control/sessions.py": {
+      "num_branches": 262,
+      "num_statements": 602,
+      "percent_covered": 91.666667
+    },
+    "src/workgate/control/state.py": {
+      "num_branches": 62,
+      "num_statements": 242,
+      "percent_covered": 86.184211
+    },
+    "src/workgate/control/streams.py": {
+      "num_branches": 64,
+      "num_statements": 217,
+      "percent_covered": 91.814947
+    },
+    "src/workgate/control/task_state.py": {
+      "num_branches": 210,
+      "num_statements": 613,
+      "percent_covered": 90.643985
+    },
+    "src/workgate/control/tool_composition.py": {
+      "num_branches": 0,
+      "num_statements": 15,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/tool_routing.py": {
+      "num_branches": 92,
+      "num_statements": 170,
+      "percent_covered": 95.801527
+    },
+    "src/workgate/control/tool_timeouts.py": {
+      "num_branches": 8,
+      "num_statements": 19,
+      "percent_covered": 85.185185
+    },
+    "src/workgate/control/transfers/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/transfers/download_snapshot.py": {
+      "num_branches": 4,
+      "num_statements": 21,
+      "percent_covered": 100.0
+    },
+    "src/workgate/control/transfers/download_store.py": {
       "num_branches": 28,
-      "num_statements": 93,
-      "percent_covered": 87.603306
+      "num_statements": 176,
+      "percent_covered": 89.705882
+    },
+    "src/workgate/control/transfers/downloads.py": {
+      "num_branches": 78,
+      "num_statements": 285,
+      "percent_covered": 84.573003
+    },
+    "src/workgate/control/transfers/object_store_transfer.py": {
+      "num_branches": 32,
+      "num_statements": 132,
+      "percent_covered": 90.243902
+    },
+    "src/workgate/control/transfers/payload_store.py": {
+      "num_branches": 32,
+      "num_statements": 119,
+      "percent_covered": 88.741722
+    },
+    "src/workgate/control/transfers/peer_links.py": {
+      "num_branches": 30,
+      "num_statements": 114,
+      "percent_covered": 27.777778
+    },
+    "src/workgate/control/transfers/session_copy.py": {
+      "num_branches": 204,
+      "num_statements": 645,
+      "percent_covered": 86.219081
+    },
+    "src/workgate/control/transfers/session_copy_store.py": {
+      "num_branches": 96,
+      "num_statements": 254,
+      "percent_covered": 81.142857
+    },
+    "src/workgate/control/transfers/transfer_gateway.py": {
+      "num_branches": 90,
+      "num_statements": 282,
+      "percent_covered": 88.172043
+    },
+    "src/workgate/errors.py": {
+      "num_branches": 36,
+      "num_statements": 87,
+      "percent_covered": 92.682927
+    },
+    "src/workgate/hosted_chat/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/actions/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/actions/action_effects.py": {
+      "num_branches": 62,
+      "num_statements": 189,
+      "percent_covered": 88.047809
+    },
+    "src/workgate/hosted_chat/actions/action_oauth_flow.py": {
+      "num_branches": 34,
+      "num_statements": 170,
+      "percent_covered": 89.215686
+    },
+    "src/workgate/hosted_chat/actions/action_oauth_tokens.py": {
+      "num_branches": 64,
+      "num_statements": 168,
+      "percent_covered": 94.827586
+    },
+    "src/workgate/hosted_chat/actions/action_runtime.py": {
+      "num_branches": 128,
+      "num_statements": 218,
+      "percent_covered": 89.884393
+    },
+    "src/workgate/hosted_chat/actions/action_spec.py": {
+      "num_branches": 114,
+      "num_statements": 199,
+      "percent_covered": 94.249201
+    },
+    "src/workgate/hosted_chat/actions/actions.py": {
+      "num_branches": 102,
+      "num_statements": 226,
+      "percent_covered": 92.682927
+    },
+    "src/workgate/hosted_chat/agents/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/agents/agent_execution.py": {
+      "num_branches": 26,
+      "num_statements": 67,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/agents/agent_resources.py": {
+      "num_branches": 18,
+      "num_statements": 55,
+      "percent_covered": 91.780822
+    },
+    "src/workgate/hosted_chat/agents/agent_runtime.py": {
+      "num_branches": 122,
+      "num_statements": 239,
+      "percent_covered": 93.351801
+    },
+    "src/workgate/hosted_chat/agents/agent_validation.py": {
+      "num_branches": 192,
+      "num_statements": 271,
+      "percent_covered": 92.87257
+    },
+    "src/workgate/hosted_chat/agents/agents.py": {
+      "num_branches": 82,
+      "num_statements": 227,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/approvals/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/approvals/approval_claims.py": {
+      "num_branches": 152,
+      "num_statements": 399,
+      "percent_covered": 90.018149
+    },
+    "src/workgate/hosted_chat/approvals/approval_runtime.py": {
+      "num_branches": 56,
+      "num_statements": 123,
+      "percent_covered": 95.530726
+    },
+    "src/workgate/hosted_chat/approvals/approval_settings.py": {
+      "num_branches": 26,
+      "num_statements": 56,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/approvals/tool_approval.py": {
+      "num_branches": 40,
+      "num_statements": 61,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/artifact_edits.py": {
+      "num_branches": 50,
+      "num_statements": 112,
+      "percent_covered": 83.950617
+    },
+    "src/workgate/hosted_chat/artifact_prompts.py": {
+      "num_branches": 12,
+      "num_statements": 44,
+      "percent_covered": 98.214286
+    },
+    "src/workgate/hosted_chat/artifacts.py": {
+      "num_branches": 60,
+      "num_statements": 151,
+      "percent_covered": 97.630332
+    },
+    "src/workgate/hosted_chat/attachments/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/attachments/attachment_deletion.py": {
+      "num_branches": 56,
+      "num_statements": 148,
+      "percent_covered": 85.784314
+    },
+    "src/workgate/hosted_chat/attachments/attachment_history.py": {
+      "num_branches": 38,
+      "num_statements": 76,
+      "percent_covered": 96.491228
+    },
+    "src/workgate/hosted_chat/attachments/attachment_recovery.py": {
+      "num_branches": 4,
+      "num_statements": 15,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/attachments/attachment_uploads.py": {
+      "num_branches": 48,
+      "num_statements": 149,
+      "percent_covered": 91.370558
+    },
+    "src/workgate/hosted_chat/attachments/message_media.py": {
+      "num_branches": 38,
+      "num_statements": 86,
+      "percent_covered": 96.774194
+    },
+    "src/workgate/hosted_chat/attachments/office_preview.py": {
+      "num_branches": 238,
+      "num_statements": 467,
+      "percent_covered": 95.319149
+    },
+    "src/workgate/hosted_chat/chat_goal.py": {
+      "num_branches": 22,
+      "num_statements": 50,
+      "percent_covered": 93.055556
+    },
+    "src/workgate/hosted_chat/content_filters.py": {
+      "num_branches": 176,
+      "num_statements": 321,
+      "percent_covered": 90.744467
+    },
+    "src/workgate/hosted_chat/content_patterns.py": {
+      "num_branches": 24,
+      "num_statements": 41,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/context/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/context/compaction.py": {
+      "num_branches": 76,
+      "num_statements": 165,
+      "percent_covered": 91.701245
+    },
+    "src/workgate/hosted_chat/context/compaction_store.py": {
+      "num_branches": 50,
+      "num_statements": 142,
+      "percent_covered": 93.229167
+    },
+    "src/workgate/hosted_chat/context/context_budget.py": {
+      "num_branches": 68,
+      "num_statements": 151,
+      "percent_covered": 99.543379
+    },
+    "src/workgate/hosted_chat/context/context_calibration.py": {
+      "num_branches": 12,
+      "num_statements": 37,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/context/context_extraction.py": {
+      "num_branches": 22,
+      "num_statements": 64,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/context/context_usage.py": {
+      "num_branches": 18,
+      "num_statements": 60,
+      "percent_covered": 97.435897
+    },
+    "src/workgate/hosted_chat/control_host/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/control_host/cancellation.py": {
+      "num_branches": 82,
+      "num_statements": 209,
+      "percent_covered": 82.474227
+    },
+    "src/workgate/hosted_chat/control_host/child_host.py": {
+      "num_branches": 32,
+      "num_statements": 109,
+      "percent_covered": 88.652482
+    },
+    "src/workgate/hosted_chat/control_host/compaction.py": {
+      "num_branches": 120,
+      "num_statements": 341,
+      "percent_covered": 80.694143
+    },
+    "src/workgate/hosted_chat/control_host/detached_worker.py": {
+      "num_branches": 24,
+      "num_statements": 134,
+      "percent_covered": 89.873418
+    },
+    "src/workgate/hosted_chat/control_host/event_host.py": {
+      "num_branches": 10,
+      "num_statements": 32,
+      "percent_covered": 90.47619
+    },
+    "src/workgate/hosted_chat/control_host/external_mcp.py": {
+      "num_branches": 60,
+      "num_statements": 167,
+      "percent_covered": 93.832599
+    },
+    "src/workgate/hosted_chat/control_host/foreground_loop.py": {
+      "num_branches": 34,
+      "num_statements": 134,
+      "percent_covered": 91.071429
+    },
+    "src/workgate/hosted_chat/control_host/generation_host.py": {
+      "num_branches": 24,
+      "num_statements": 130,
+      "percent_covered": 90.909091
+    },
+    "src/workgate/hosted_chat/control_host/graph_loop.py": {
+      "num_branches": 54,
+      "num_statements": 147,
+      "percent_covered": 86.069652
+    },
+    "src/workgate/hosted_chat/control_host/installed_skills.py": {
+      "num_branches": 12,
+      "num_statements": 40,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/control_host/job_dispatch.py": {
+      "num_branches": 12,
+      "num_statements": 49,
+      "percent_covered": 96.721311
+    },
+    "src/workgate/hosted_chat/control_host/job_inspection.py": {
+      "num_branches": 38,
+      "num_statements": 133,
+      "percent_covered": 88.304094
+    },
+    "src/workgate/hosted_chat/control_host/native_creation.py": {
+      "num_branches": 96,
+      "num_statements": 239,
+      "percent_covered": 84.477612
+    },
+    "src/workgate/hosted_chat/control_host/native_dispatch.py": {
+      "num_branches": 88,
+      "num_statements": 195,
+      "percent_covered": 95.759717
+    },
+    "src/workgate/hosted_chat/control_host/native_tool_node.py": {
+      "num_branches": 334,
+      "num_statements": 724,
+      "percent_covered": 87.996219
+    },
+    "src/workgate/hosted_chat/control_host/root_delegation.py": {
+      "num_branches": 32,
+      "num_statements": 92,
+      "percent_covered": 83.064516
+    },
+    "src/workgate/hosted_chat/control_host/schedule_host.py": {
+      "num_branches": 42,
+      "num_statements": 133,
+      "percent_covered": 89.142857
+    },
+    "src/workgate/hosted_chat/control_host/session_tools.py": {
+      "num_branches": 54,
+      "num_statements": 171,
+      "percent_covered": 88.888889
+    },
+    "src/workgate/hosted_chat/control_host/subagent_loop.py": {
+      "num_branches": 16,
+      "num_statements": 88,
+      "percent_covered": 94.230769
+    },
+    "src/workgate/hosted_chat/control_host/task_tools.py": {
+      "num_branches": 34,
+      "num_statements": 103,
+      "percent_covered": 88.321168
+    },
+    "src/workgate/hosted_chat/control_host/tool_attachments.py": {
+      "num_branches": 10,
+      "num_statements": 47,
+      "percent_covered": 89.473684
+    },
+    "src/workgate/hosted_chat/control_host/wakeup_worker.py": {
+      "num_branches": 10,
+      "num_statements": 79,
+      "percent_covered": 92.134831
+    },
+    "src/workgate/hosted_chat/control_plugin.py": {
+      "num_branches": 8,
+      "num_statements": 90,
+      "percent_covered": 97.959184
+    },
+    "src/workgate/hosted_chat/conversation_titles.py": {
+      "num_branches": 14,
+      "num_statements": 57,
+      "percent_covered": 94.366197
+    },
+    "src/workgate/hosted_chat/error_diagnostics.py": {
+      "num_branches": 22,
+      "num_statements": 42,
+      "percent_covered": 96.875
+    },
+    "src/workgate/hosted_chat/events/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/events/event_actor_identity.py": {
+      "num_branches": 18,
+      "num_statements": 27,
+      "percent_covered": 86.666667
+    },
+    "src/workgate/hosted_chat/events/event_bindings.py": {
+      "num_branches": 32,
+      "num_statements": 77,
+      "percent_covered": 90.825688
+    },
+    "src/workgate/hosted_chat/events/event_delivery_queue.py": {
+      "num_branches": 106,
+      "num_statements": 212,
+      "percent_covered": 87.106918
+    },
+    "src/workgate/hosted_chat/events/event_envelope.py": {
+      "num_branches": 2,
+      "num_statements": 9,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/events/event_generation_queue.py": {
+      "num_branches": 22,
+      "num_statements": 71,
+      "percent_covered": 94.623656
+    },
+    "src/workgate/hosted_chat/events/event_source_keys.py": {
+      "num_branches": 14,
+      "num_statements": 56,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/generations/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/generations/generation_actor_lease.py": {
+      "num_branches": 38,
+      "num_statements": 86,
+      "percent_covered": 97.580645
+    },
+    "src/workgate/hosted_chat/generations/generation_context.py": {
+      "num_branches": 22,
+      "num_statements": 71,
+      "percent_covered": 93.548387
+    },
+    "src/workgate/hosted_chat/generations/generation_event_retention.py": {
+      "num_branches": 22,
+      "num_statements": 70,
+      "percent_covered": 90.217391
+    },
+    "src/workgate/hosted_chat/generations/generation_protocol.py": {
+      "num_branches": 40,
+      "num_statements": 76,
+      "percent_covered": 90.517241
+    },
+    "src/workgate/hosted_chat/generations/generation_supervisor.py": {
+      "num_branches": 28,
+      "num_statements": 90,
+      "percent_covered": 94.915254
+    },
+    "src/workgate/hosted_chat/generations/generations.py": {
+      "num_branches": 270,
+      "num_statements": 527,
+      "percent_covered": 93.350063
+    },
+    "src/workgate/hosted_chat/graph/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/graph/checkpoint_types.py": {
+      "num_branches": 4,
+      "num_statements": 16,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/graph/checkpoints.py": {
+      "num_branches": 170,
+      "num_statements": 421,
+      "percent_covered": 92.385787
+    },
+    "src/workgate/hosted_chat/graph/graph_checkpoint.py": {
+      "num_branches": 32,
+      "num_statements": 91,
+      "percent_covered": 96.747967
+    },
+    "src/workgate/hosted_chat/graph/graph_human_request.py": {
+      "num_branches": 10,
+      "num_statements": 31,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/graph/graph_member_scope.py": {
+      "num_branches": 14,
+      "num_statements": 43,
+      "percent_covered": 89.473684
+    },
+    "src/workgate/hosted_chat/graph/graph_runtime.py": {
+      "num_branches": 196,
+      "num_statements": 398,
+      "percent_covered": 89.057239
+    },
+    "src/workgate/hosted_chat/graph/graph_topology.py": {
+      "num_branches": 116,
+      "num_statements": 178,
+      "percent_covered": 98.29932
+    },
+    "src/workgate/hosted_chat/graph/loop_checkpoint.py": {
+      "num_branches": 42,
+      "num_statements": 112,
+      "percent_covered": 94.155844
+    },
+    "src/workgate/hosted_chat/graph/loop_receipts.py": {
+      "num_branches": 30,
+      "num_statements": 61,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/graph/message_reducers.py": {
+      "num_branches": 28,
+      "num_statements": 52,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/graph/steer_media.py": {
+      "num_branches": 62,
+      "num_statements": 135,
+      "percent_covered": 93.908629
+    },
+    "src/workgate/hosted_chat/graph/steering.py": {
+      "num_branches": 136,
+      "num_statements": 308,
+      "percent_covered": 91.666667
+    },
+    "src/workgate/hosted_chat/http/__init__.py": {
+      "num_branches": 114,
+      "num_statements": 411,
+      "percent_covered": 83.428571
+    },
+    "src/workgate/hosted_chat/http/action_oauth.py": {
+      "num_branches": 14,
+      "num_statements": 82,
+      "percent_covered": 87.5
+    },
+    "src/workgate/hosted_chat/http/actions.py": {
+      "num_branches": 14,
+      "num_statements": 63,
+      "percent_covered": 94.805195
+    },
+    "src/workgate/hosted_chat/http/agents.py": {
+      "num_branches": 28,
+      "num_statements": 68,
+      "percent_covered": 92.708333
+    },
+    "src/workgate/hosted_chat/http/artifacts.py": {
+      "num_branches": 2,
+      "num_statements": 37,
+      "percent_covered": 84.615385
+    },
+    "src/workgate/hosted_chat/http/attachments.py": {
+      "num_branches": 56,
+      "num_statements": 204,
+      "percent_covered": 93.846154
+    },
+    "src/workgate/hosted_chat/http/events.py": {
+      "num_branches": 38,
+      "num_statements": 121,
+      "percent_covered": 94.339623
+    },
+    "src/workgate/hosted_chat/http/memory.py": {
+      "num_branches": 34,
+      "num_statements": 95,
+      "percent_covered": 82.945736
+    },
+    "src/workgate/hosted_chat/http/policy.py": {
+      "num_branches": 32,
+      "num_statements": 91,
+      "percent_covered": 93.495935
+    },
+    "src/workgate/hosted_chat/http/providers.py": {
+      "num_branches": 20,
+      "num_statements": 77,
+      "percent_covered": 84.536082
+    },
+    "src/workgate/hosted_chat/http/schedules.py": {
+      "num_branches": 14,
+      "num_statements": 61,
+      "percent_covered": 97.333333
+    },
+    "src/workgate/hosted_chat/http/skills.py": {
+      "num_branches": 82,
+      "num_statements": 227,
+      "percent_covered": 88.996764
+    },
+    "src/workgate/hosted_chat/http/workspace.py": {
+      "num_branches": 86,
+      "num_statements": 289,
+      "percent_covered": 84.266667
+    },
+    "src/workgate/hosted_chat/http/workspace_assets.py": {
+      "num_branches": 18,
+      "num_statements": 62,
+      "percent_covered": 87.5
+    },
+    "src/workgate/hosted_chat/memory/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/memory/memory.py": {
+      "num_branches": 104,
+      "num_statements": 228,
+      "percent_covered": 93.072289
+    },
+    "src/workgate/hosted_chat/memory/memory_application.py": {
+      "num_branches": 28,
+      "num_statements": 74,
+      "percent_covered": 95.098039
+    },
+    "src/workgate/hosted_chat/memory/memory_extraction.py": {
+      "num_branches": 80,
+      "num_statements": 184,
+      "percent_covered": 94.318182
+    },
+    "src/workgate/hosted_chat/memory/memory_preferences.py": {
+      "num_branches": 22,
+      "num_statements": 49,
+      "percent_covered": 91.549296
+    },
+    "src/workgate/hosted_chat/memory/memory_protection.py": {
+      "num_branches": 44,
+      "num_statements": 90,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/memory/memory_retrieval.py": {
+      "num_branches": 38,
+      "num_statements": 125,
+      "percent_covered": 93.251534
+    },
+    "src/workgate/hosted_chat/memory/memory_tools.py": {
+      "num_branches": 44,
+      "num_statements": 107,
+      "percent_covered": 90.728477
+    },
+    "src/workgate/hosted_chat/plugin_state.py": {
+      "num_branches": 6,
+      "num_statements": 31,
+      "percent_covered": 94.594595
+    },
+    "src/workgate/hosted_chat/prompt_snapshots.py": {
+      "num_branches": 16,
+      "num_statements": 52,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/provider_plugins/__init__.py": {
+      "num_branches": 14,
+      "num_statements": 26,
+      "percent_covered": 97.5
+    },
+    "src/workgate/hosted_chat/provider_plugins/accounts.py": {
+      "num_branches": 48,
+      "num_statements": 150,
+      "percent_covered": 84.343434
+    },
+    "src/workgate/hosted_chat/provider_plugins/flows.py": {
+      "num_branches": 26,
+      "num_statements": 92,
+      "percent_covered": 97.457627
+    },
+    "src/workgate/hosted_chat/provider_plugins/packages.py": {
+      "num_branches": 48,
+      "num_statements": 117,
+      "percent_covered": 93.333333
+    },
+    "src/workgate/hosted_chat/provider_plugins/routes.py": {
+      "num_branches": 64,
+      "num_statements": 157,
+      "percent_covered": 84.162896
+    },
+    "src/workgate/hosted_chat/provider_plugins/runtime.py": {
+      "num_branches": 38,
+      "num_statements": 130,
+      "percent_covered": 98.809524
+    },
+    "src/workgate/hosted_chat/providers/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/providers/model_discovery.py": {
+      "num_branches": 172,
+      "num_statements": 291,
+      "percent_covered": 88.336933
+    },
+    "src/workgate/hosted_chat/providers/model_history.py": {
+      "num_branches": 38,
+      "num_statements": 72,
+      "percent_covered": 90.909091
+    },
+    "src/workgate/hosted_chat/providers/model_metadata.py": {
+      "num_branches": 40,
+      "num_statements": 94,
+      "percent_covered": 86.567164
+    },
+    "src/workgate/hosted_chat/providers/provider_common.py": {
+      "num_branches": 102,
+      "num_statements": 236,
+      "percent_covered": 94.674556
+    },
+    "src/workgate/hosted_chat/providers/provider_errors.py": {
+      "num_branches": 40,
+      "num_statements": 83,
+      "percent_covered": 95.121951
+    },
+    "src/workgate/hosted_chat/providers/provider_multimodal.py": {
+      "num_branches": 26,
+      "num_statements": 41,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/providers/provider_profiles.py": {
+      "num_branches": 168,
+      "num_statements": 363,
+      "percent_covered": 89.642185
+    },
+    "src/workgate/hosted_chat/providers/provider_responses.py": {
+      "num_branches": 160,
+      "num_statements": 243,
+      "percent_covered": 97.022333
+    },
+    "src/workgate/hosted_chat/providers/provider_tool_protocols.py": {
+      "num_branches": 168,
+      "num_statements": 233,
+      "percent_covered": 93.266833
+    },
+    "src/workgate/hosted_chat/providers/providers.py": {
+      "num_branches": 206,
+      "num_statements": 280,
+      "percent_covered": 80.452675
+    },
+    "src/workgate/hosted_chat/providers/sampling.py": {
+      "num_branches": 20,
+      "num_statements": 35,
+      "percent_covered": 98.181818
+    },
+    "src/workgate/hosted_chat/schedules/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/schedules/schedule_cadence.py": {
+      "num_branches": 104,
+      "num_statements": 177,
+      "percent_covered": 90.391459
+    },
+    "src/workgate/hosted_chat/schedules/schedule_occurrences.py": {
+      "num_branches": 40,
+      "num_statements": 117,
+      "percent_covered": 89.171975
+    },
+    "src/workgate/hosted_chat/schedules/schedules.py": {
+      "num_branches": 54,
+      "num_statements": 127,
+      "percent_covered": 91.712707
+    },
+    "src/workgate/hosted_chat/skills/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/skills/managed_skill_files.py": {
+      "num_branches": 46,
+      "num_statements": 149,
+      "percent_covered": 97.948718
+    },
+    "src/workgate/hosted_chat/skills/managed_skill_import.py": {
+      "num_branches": 64,
+      "num_statements": 135,
+      "percent_covered": 92.964824
+    },
+    "src/workgate/hosted_chat/skills/managed_skill_runtime.py": {
+      "num_branches": 36,
+      "num_statements": 94,
+      "percent_covered": 96.923077
+    },
+    "src/workgate/hosted_chat/skills/managed_skills.py": {
+      "num_branches": 44,
+      "num_statements": 146,
+      "percent_covered": 99.473684
+    },
+    "src/workgate/hosted_chat/skills/manual_skills.py": {
+      "num_branches": 18,
+      "num_statements": 35,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/skills/skill_selection.py": {
+      "num_branches": 20,
+      "num_statements": 39,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/storage/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/storage/bookmarks.py": {
+      "num_branches": 32,
+      "num_statements": 88,
+      "percent_covered": 96.666667
+    },
+    "src/workgate/hosted_chat/storage/credential_cipher.py": {
+      "num_branches": 12,
+      "num_statements": 65,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/storage/database.py": {
+      "num_branches": 34,
+      "num_statements": 114,
+      "percent_covered": 93.243243
+    },
+    "src/workgate/hosted_chat/storage/semantic_index.py": {
+      "num_branches": 98,
+      "num_statements": 218,
+      "percent_covered": 98.101266
+    },
+    "src/workgate/hosted_chat/storage/semantic_index_source.py": {
+      "num_branches": 118,
+      "num_statements": 210,
+      "percent_covered": 89.939024
+    },
+    "src/workgate/hosted_chat/storage/storage.py": {
+      "num_branches": 194,
+      "num_statements": 525,
+      "percent_covered": 93.463143
+    },
+    "src/workgate/hosted_chat/subagents/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/subagents/detached_subagents.py": {
+      "num_branches": 22,
+      "num_statements": 63,
+      "percent_covered": 89.411765
+    },
+    "src/workgate/hosted_chat/subagents/detached_task_controls.py": {
+      "num_branches": 72,
+      "num_statements": 139,
+      "percent_covered": 86.255924
+    },
+    "src/workgate/hosted_chat/subagents/detached_task_lease.py": {
+      "num_branches": 84,
+      "num_statements": 255,
+      "percent_covered": 92.035398
+    },
+    "src/workgate/hosted_chat/subagents/durable_tasks.py": {
+      "num_branches": 282,
+      "num_statements": 635,
+      "percent_covered": 91.057797
+    },
+    "src/workgate/hosted_chat/subagents/handoff.py": {
+      "num_branches": 194,
+      "num_statements": 342,
+      "percent_covered": 98.134328
+    },
+    "src/workgate/hosted_chat/subagents/subagent_scope.py": {
+      "num_branches": 120,
+      "num_statements": 313,
+      "percent_covered": 89.838337
+    },
+    "src/workgate/hosted_chat/subagents/subagent_wakeup.py": {
+      "num_branches": 94,
+      "num_statements": 254,
+      "percent_covered": 94.54023
+    },
+    "src/workgate/hosted_chat/subagents/subagents.py": {
+      "num_branches": 128,
+      "num_statements": 270,
+      "percent_covered": 97.236181
+    },
+    "src/workgate/hosted_chat/subagents/virtual_channel_graph.py": {
+      "num_branches": 22,
+      "num_statements": 43,
+      "percent_covered": 92.307692
+    },
+    "src/workgate/hosted_chat/subagents/virtual_channels.py": {
+      "num_branches": 92,
+      "num_statements": 206,
+      "percent_covered": 93.959732
+    },
+    "src/workgate/hosted_chat/tokenizer.py": {
+      "num_branches": 14,
+      "num_statements": 53,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/tools/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/tools/ask_user_tools.py": {
+      "num_branches": 58,
+      "num_statements": 99,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/tools/external_mcp_policy.py": {
+      "num_branches": 56,
+      "num_statements": 91,
+      "percent_covered": 91.836735
+    },
+    "src/workgate/hosted_chat/tools/machine_permissions.py": {
+      "num_branches": 72,
+      "num_statements": 161,
+      "percent_covered": 97.424893
+    },
+    "src/workgate/hosted_chat/tools/mcp_content.py": {
+      "num_branches": 58,
+      "num_statements": 94,
+      "percent_covered": 94.078947
+    },
+    "src/workgate/hosted_chat/tools/mcp_projection.py": {
+      "num_branches": 130,
+      "num_statements": 280,
+      "percent_covered": 84.634146
+    },
+    "src/workgate/hosted_chat/tools/native_tool_kinds.py": {
+      "num_branches": 0,
+      "num_statements": 7,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/tools/public_tool_lifecycle.py": {
+      "num_branches": 16,
+      "num_statements": 28,
+      "percent_covered": 93.181818
+    },
+    "src/workgate/hosted_chat/tools/result_projection.py": {
+      "num_branches": 48,
+      "num_statements": 77,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/tools/sleep_tool.py": {
+      "num_branches": 4,
+      "num_statements": 21,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/tools/tool_attachment_publication.py": {
+      "num_branches": 28,
+      "num_statements": 90,
+      "percent_covered": 89.830508
+    },
+    "src/workgate/hosted_chat/truncation_source.py": {
+      "num_branches": 18,
+      "num_statements": 52,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/web/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/hosted_chat/web/network.py": {
+      "num_branches": 30,
+      "num_statements": 104,
+      "percent_covered": 98.507463
+    },
+    "src/workgate/hosted_chat/web/web_document_cache.py": {
+      "num_branches": 66,
+      "num_statements": 151,
+      "percent_covered": 90.322581
+    },
+    "src/workgate/hosted_chat/web/web_documents.py": {
+      "num_branches": 74,
+      "num_statements": 167,
+      "percent_covered": 97.095436
+    },
+    "src/workgate/hosted_chat/web/web_render.py": {
+      "num_branches": 30,
+      "num_statements": 119,
+      "percent_covered": 94.630872
+    },
+    "src/workgate/hosted_chat/web/web_research.py": {
+      "num_branches": 60,
+      "num_statements": 172,
+      "percent_covered": 94.396552
     },
     "src/workgate/jobs/__init__.py": {
       "num_branches": 0,
       "num_statements": 0,
       "percent_covered": 100.0
     },
+    "src/workgate/jobs/logs.py": {
+      "num_branches": 2,
+      "num_statements": 13,
+      "percent_covered": 46.666667
+    },
     "src/workgate/jobs/managed.py": {
-      "num_branches": 138,
-      "num_statements": 464,
-      "percent_covered": 83.222591
+      "num_branches": 172,
+      "num_statements": 541,
+      "percent_covered": 69.565217
     },
     "src/workgate/jobs/persistence.py": {
-      "num_branches": 26,
-      "num_statements": 103,
-      "percent_covered": 93.79845
+      "num_branches": 30,
+      "num_statements": 110,
+      "percent_covered": 69.285714
+    },
+    "src/workgate/jobs/projection.py": {
+      "num_branches": 2,
+      "num_statements": 8,
+      "percent_covered": 100.0
     },
     "src/workgate/jobs/reconciliation.py": {
       "num_branches": 58,
-      "num_statements": 106,
-      "percent_covered": 95.731707
+      "num_statements": 107,
+      "percent_covered": 28.484848
     },
     "src/workgate/jobs/recovery.py": {
       "num_branches": 70,
       "num_statements": 195,
-      "percent_covered": 87.169811
+      "percent_covered": 41.132075
     },
     "src/workgate/jobs/state.py": {
-      "num_branches": 12,
-      "num_statements": 112,
-      "percent_covered": 97.580645
+      "num_branches": 16,
+      "num_statements": 124,
+      "percent_covered": 90.714286
     },
     "src/workgate/jobs/status.py": {
-      "num_branches": 42,
-      "num_statements": 102,
-      "percent_covered": 93.055556
+      "num_branches": 46,
+      "num_statements": 123,
+      "percent_covered": 55.029586
     },
     "src/workgate/main.py": {
       "num_branches": 0,
-      "num_statements": 21,
+      "num_statements": 22,
       "percent_covered": 100.0
     },
     "src/workgate/oauth/__init__.py": {
@@ -631,8 +1471,8 @@
       "percent_covered": 84.210526
     },
     "src/workgate/oauth/core/context.py": {
-      "num_branches": 6,
-      "num_statements": 26,
+      "num_branches": 0,
+      "num_statements": 1,
       "percent_covered": 100.0
     },
     "src/workgate/oauth/core/models.py": {
@@ -640,35 +1480,40 @@
       "num_statements": 26,
       "percent_covered": 100.0
     },
+    "src/workgate/oauth/core/refresh_store.py": {
+      "num_branches": 38,
+      "num_statements": 132,
+      "percent_covered": 87.647059
+    },
     "src/workgate/oauth/core/requests.py": {
       "num_branches": 0,
-      "num_statements": 49,
-      "percent_covered": 95.918367
+      "num_statements": 59,
+      "percent_covered": 96.610169
     },
     "src/workgate/oauth/core/scopes.py": {
-      "num_branches": 4,
-      "num_statements": 26,
+      "num_branches": 0,
+      "num_statements": 1,
       "percent_covered": 100.0
     },
     "src/workgate/oauth/core/security.py": {
       "num_branches": 8,
-      "num_statements": 38,
+      "num_statements": 40,
       "percent_covered": 100.0
     },
     "src/workgate/oauth/core/service.py": {
-      "num_branches": 94,
-      "num_statements": 308,
-      "percent_covered": 91.044776
+      "num_branches": 104,
+      "num_statements": 345,
+      "percent_covered": 91.314031
     },
     "src/workgate/oauth/core/state.py": {
       "num_branches": 10,
-      "num_statements": 58,
-      "percent_covered": 94.117647
+      "num_statements": 64,
+      "percent_covered": 97.297297
     },
     "src/workgate/oauth/core/urls.py": {
-      "num_branches": 2,
-      "num_statements": 19,
-      "percent_covered": 90.47619
+      "num_branches": 4,
+      "num_statements": 28,
+      "percent_covered": 96.875
     },
     "src/workgate/oauth/http/__init__.py": {
       "num_branches": 0,
@@ -676,9 +1521,9 @@
       "percent_covered": 100.0
     },
     "src/workgate/oauth/http/auth.py": {
-      "num_branches": 6,
-      "num_statements": 39,
-      "percent_covered": 82.222222
+      "num_branches": 24,
+      "num_statements": 74,
+      "percent_covered": 96.938776
     },
     "src/workgate/oauth/http/authorization.py": {
       "num_branches": 10,
@@ -686,12 +1531,12 @@
       "percent_covered": 90.0
     },
     "src/workgate/oauth/http/metadata.py": {
-      "num_branches": 2,
-      "num_statements": 19,
+      "num_branches": 4,
+      "num_statements": 23,
       "percent_covered": 100.0
     },
     "src/workgate/oauth/http/middleware.py": {
-      "num_branches": 12,
+      "num_branches": 10,
       "num_statements": 54,
       "percent_covered": 100.0
     },
@@ -702,13 +1547,13 @@
     },
     "src/workgate/oauth/http/requests.py": {
       "num_branches": 20,
-      "num_statements": 66,
-      "percent_covered": 86.046512
+      "num_statements": 70,
+      "percent_covered": 86.666667
     },
     "src/workgate/oauth/http/responses.py": {
       "num_branches": 2,
-      "num_statements": 14,
-      "percent_covered": 93.75
+      "num_statements": 15,
+      "percent_covered": 94.117647
     },
     "src/workgate/oauth/http/routes.py": {
       "num_branches": 0,
@@ -716,9 +1561,9 @@
       "percent_covered": 100.0
     },
     "src/workgate/oauth/http/tokens.py": {
-      "num_branches": 2,
-      "num_statements": 16,
-      "percent_covered": 94.444444
+      "num_branches": 4,
+      "num_statements": 22,
+      "percent_covered": 100.0
     },
     "src/workgate/oauth/protocol/__init__.py": {
       "num_branches": 0,
@@ -733,61 +1578,161 @@
     "src/workgate/oauth/protocol/bearer.py": {
       "num_branches": 0,
       "num_statements": 25,
-      "percent_covered": 92.0
+      "percent_covered": 100.0
     },
     "src/workgate/oauth/protocol/token_codec.py": {
       "num_branches": 2,
-      "num_statements": 17,
+      "num_statements": 18,
       "percent_covered": 100.0
     },
     "src/workgate/persistence/__init__.py": {
+      "num_branches": 4,
+      "num_statements": 13,
+      "percent_covered": 100.0
+    },
+    "src/workgate/persistence/path_locks.py": {
+      "num_branches": 12,
+      "num_statements": 56,
+      "percent_covered": 97.058824
+    },
+    "src/workgate/persistence/runtime_identity.py": {
+      "num_branches": 18,
+      "num_statements": 71,
+      "percent_covered": 84.269663
+    },
+    "src/workgate/persistence/sqlite_store.py": {
+      "num_branches": 90,
+      "num_statements": 329,
+      "percent_covered": 97.374702
+    },
+    "src/workgate/persistence/store.py": {
+      "num_branches": 36,
+      "num_statements": 254,
+      "percent_covered": 93.448276
+    },
+    "src/workgate/platform/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/platform/contracts.py": {
       "num_branches": 0,
       "num_statements": 2,
       "percent_covered": 100.0
     },
-    "src/workgate/persistence/store.py": {
-      "num_branches": 34,
-      "num_statements": 243,
-      "percent_covered": 93.140794
+    "src/workgate/platform/host.py": {
+      "num_branches": 0,
+      "num_statements": 12,
+      "percent_covered": 100.0
+    },
+    "src/workgate/platform/path.py": {
+      "num_branches": 8,
+      "num_statements": 19,
+      "percent_covered": 55.555556
+    },
+    "src/workgate/platform/posix/__init__.py": {
+      "num_branches": 0,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/platform/posix/process.py": {
+      "num_branches": 4,
+      "num_statements": 23,
+      "percent_covered": 100.0
+    },
+    "src/workgate/platform/posix/terminal.py": {
+      "num_branches": 28,
+      "num_statements": 115,
+      "percent_covered": 11.888112
+    },
+    "src/workgate/platform/posix/tmux.py": {
+      "num_branches": 8,
+      "num_statements": 31,
+      "percent_covered": 30.769231
+    },
+    "src/workgate/platform/process.py": {
+      "num_branches": 6,
+      "num_statements": 27,
+      "percent_covered": 78.787879
+    },
+    "src/workgate/platform/shell.py": {
+      "num_branches": 28,
+      "num_statements": 58,
+      "percent_covered": 80.232558
+    },
+    "src/workgate/platform/terminal.py": {
+      "num_branches": 6,
+      "num_statements": 19,
+      "percent_covered": 100.0
+    },
+    "src/workgate/platform/windows_conpty.py": {
+      "num_branches": 64,
+      "num_statements": 234,
+      "percent_covered": 89.597315
+    },
+    "src/workgate/platform/windows_task.py": {
+      "num_branches": 24,
+      "num_statements": 74,
+      "percent_covered": 21.428571
     },
     "src/workgate/protocol/__init__.py": {
       "num_branches": 0,
-      "num_statements": 2,
+      "num_statements": 0,
+      "percent_covered": 100.0
+    },
+    "src/workgate/protocol/auth_context.py": {
+      "num_branches": 6,
+      "num_statements": 26,
       "percent_covered": 100.0
     },
     "src/workgate/protocol/credentials.py": {
       "num_branches": 2,
-      "num_statements": 22,
-      "percent_covered": 91.666667
+      "num_statements": 21,
+      "percent_covered": 100.0
+    },
+    "src/workgate/protocol/desktop.py": {
+      "num_branches": 0,
+      "num_statements": 10,
+      "percent_covered": 100.0
+    },
+    "src/workgate/protocol/endpoint_migration.py": {
+      "num_branches": 14,
+      "num_statements": 65,
+      "percent_covered": 49.367089
     },
     "src/workgate/protocol/errors.py": {
       "num_branches": 0,
-      "num_statements": 24,
+      "num_statements": 22,
       "percent_covered": 100.0
     },
     "src/workgate/protocol/executor.py": {
-      "num_branches": 8,
-      "num_statements": 88,
-      "percent_covered": 97.916667
+      "num_branches": 22,
+      "num_statements": 171,
+      "percent_covered": 94.300518
     },
     "src/workgate/protocol/ids.py": {
       "num_branches": 0,
-      "num_statements": 25,
-      "percent_covered": 100.0
+      "num_statements": 45,
+      "percent_covered": 97.777778
     },
     "src/workgate/protocol/pairing.py": {
       "num_branches": 0,
-      "num_statements": 38,
+      "num_statements": 30,
+      "percent_covered": 100.0
+    },
+    "src/workgate/protocol/scopes.py": {
+      "num_branches": 4,
+      "num_statements": 28,
       "percent_covered": 100.0
     },
     "src/workgate/protocol/terminal.py": {
       "num_branches": 0,
-      "num_statements": 11,
+      "num_statements": 16,
       "percent_covered": 100.0
     },
     "src/workgate/protocol/transfer.py": {
       "num_branches": 2,
-      "num_statements": 7,
+      "num_statements": 9,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/__init__.py": {
@@ -802,7 +1747,12 @@
     },
     "src/workgate/schemas/input_models/agent.py": {
       "num_branches": 0,
-      "num_statements": 10,
+      "num_statements": 14,
+      "percent_covered": 100.0
+    },
+    "src/workgate/schemas/input_models/browser.py": {
+      "num_branches": 0,
+      "num_statements": 37,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/input_models/downloads.py": {
@@ -810,9 +1760,19 @@
       "num_statements": 9,
       "percent_covered": 100.0
     },
+    "src/workgate/schemas/input_models/executor.py": {
+      "num_branches": 0,
+      "num_statements": 5,
+      "percent_covered": 100.0
+    },
     "src/workgate/schemas/input_models/files.py": {
       "num_branches": 0,
       "num_statements": 14,
+      "percent_covered": 100.0
+    },
+    "src/workgate/schemas/input_models/gui.py": {
+      "num_branches": 0,
+      "num_statements": 24,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/input_models/image.py": {
@@ -842,17 +1802,22 @@
     },
     "src/workgate/schemas/input_models/session.py": {
       "num_branches": 0,
-      "num_statements": 13,
+      "num_statements": 18,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/input_models/shell.py": {
       "num_branches": 0,
-      "num_statements": 18,
+      "num_statements": 19,
+      "percent_covered": 100.0
+    },
+    "src/workgate/schemas/input_models/task.py": {
+      "num_branches": 0,
+      "num_statements": 12,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/input_models/todo.py": {
       "num_branches": 0,
-      "num_statements": 4,
+      "num_statements": 3,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/__init__.py": {
@@ -862,17 +1827,32 @@
     },
     "src/workgate/schemas/result_models/agent.py": {
       "num_branches": 0,
-      "num_statements": 38,
+      "num_statements": 39,
+      "percent_covered": 100.0
+    },
+    "src/workgate/schemas/result_models/browser.py": {
+      "num_branches": 0,
+      "num_statements": 36,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/downloads.py": {
       "num_branches": 0,
-      "num_statements": 20,
+      "num_statements": 19,
+      "percent_covered": 100.0
+    },
+    "src/workgate/schemas/result_models/executor.py": {
+      "num_branches": 0,
+      "num_statements": 28,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/files.py": {
       "num_branches": 0,
-      "num_statements": 75,
+      "num_statements": 90,
+      "percent_covered": 97.777778
+    },
+    "src/workgate/schemas/result_models/gui.py": {
+      "num_branches": 0,
+      "num_statements": 19,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/image.py": {
@@ -881,8 +1861,13 @@
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/jobs.py": {
+      "num_branches": 8,
+      "num_statements": 71,
+      "percent_covered": 100.0
+    },
+    "src/workgate/schemas/result_models/live_workspace.py": {
       "num_branches": 0,
-      "num_statements": 43,
+      "num_statements": 44,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/patch.py": {
@@ -902,12 +1887,12 @@
     },
     "src/workgate/schemas/result_models/secret_scan.py": {
       "num_branches": 0,
-      "num_statements": 9,
+      "num_statements": 10,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/session.py": {
       "num_branches": 0,
-      "num_statements": 103,
+      "num_statements": 110,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/shell.py": {
@@ -915,20 +1900,25 @@
       "num_statements": 69,
       "percent_covered": 100.0
     },
+    "src/workgate/schemas/result_models/task.py": {
+      "num_branches": 0,
+      "num_statements": 29,
+      "percent_covered": 100.0
+    },
     "src/workgate/schemas/result_models/todo.py": {
       "num_branches": 0,
-      "num_statements": 11,
+      "num_statements": 10,
       "percent_covered": 100.0
     },
     "src/workgate/schemas/result_models/transfer.py": {
       "num_branches": 0,
-      "num_statements": 65,
+      "num_statements": 68,
       "percent_covered": 100.0
     },
-    "src/workgate/executor/system_telemetry.py": {
-      "num_branches": 30,
-      "num_statements": 104,
-      "percent_covered": 97.014925
+    "src/workgate/supervisor.py": {
+      "num_branches": 174,
+      "num_statements": 410,
+      "percent_covered": 50.513699
     },
     "src/workgate/tools/__init__.py": {
       "num_branches": 0,
@@ -936,28 +1926,33 @@
       "percent_covered": 100.0
     },
     "src/workgate/tools/catalog.py": {
-      "num_branches": 10,
-      "num_statements": 49,
+      "num_branches": 4,
+      "num_statements": 41,
       "percent_covered": 100.0
     },
     "src/workgate/tools/contracts.py": {
       "num_branches": 0,
-      "num_statements": 28,
-      "percent_covered": 92.857143
+      "num_statements": 11,
+      "percent_covered": 100.0
     },
     "src/workgate/tools/declarative.py": {
-      "num_branches": 42,
-      "num_statements": 198,
-      "percent_covered": 97.916667
+      "num_branches": 26,
+      "num_statements": 139,
+      "percent_covered": 97.575758
     },
     "src/workgate/tools/machine.py": {
       "num_branches": 0,
       "num_statements": 2,
       "percent_covered": 100.0
     },
+    "src/workgate/tools/mcp_text.py": {
+      "num_branches": 78,
+      "num_statements": 172,
+      "percent_covered": 88.4
+    },
     "src/workgate/tools/metadata.py": {
-      "num_branches": 4,
-      "num_statements": 23,
+      "num_branches": 2,
+      "num_statements": 16,
       "percent_covered": 100.0
     },
     "src/workgate/tools/ops/__init__.py": {
@@ -973,7 +1968,7 @@
     "src/workgate/tools/ops/workspace_connector.py": {
       "num_branches": 4,
       "num_statements": 15,
-      "percent_covered": 68.421053
+      "percent_covered": 31.578947
     },
     "src/workgate/tools/registry/__init__.py": {
       "num_branches": 0,
@@ -982,23 +1977,38 @@
     },
     "src/workgate/tools/registry/agent.py": {
       "num_branches": 8,
-      "num_statements": 56,
-      "percent_covered": 71.875
+      "num_statements": 60,
+      "percent_covered": 95.588235
     },
     "src/workgate/tools/registry/audit.py": {
       "num_branches": 0,
       "num_statements": 13,
       "percent_covered": 84.615385
     },
+    "src/workgate/tools/registry/browser.py": {
+      "num_branches": 0,
+      "num_statements": 25,
+      "percent_covered": 68.0
+    },
     "src/workgate/tools/registry/downloads.py": {
       "num_branches": 0,
       "num_statements": 27,
       "percent_covered": 77.777778
     },
+    "src/workgate/tools/registry/executor.py": {
+      "num_branches": 0,
+      "num_statements": 13,
+      "percent_covered": 84.615385
+    },
     "src/workgate/tools/registry/files.py": {
       "num_branches": 0,
-      "num_statements": 41,
-      "percent_covered": 100.0
+      "num_statements": 40,
+      "percent_covered": 75.0
+    },
+    "src/workgate/tools/registry/gui.py": {
+      "num_branches": 0,
+      "num_statements": 19,
+      "percent_covered": 68.421053
     },
     "src/workgate/tools/registry/image.py": {
       "num_branches": 0,
@@ -1017,13 +2027,13 @@
     },
     "src/workgate/tools/registry/read.py": {
       "num_branches": 0,
-      "num_statements": 16,
-      "percent_covered": 100.0
+      "num_statements": 15,
+      "percent_covered": 86.666667
     },
     "src/workgate/tools/registry/search.py": {
       "num_branches": 0,
-      "num_statements": 31,
-      "percent_covered": 100.0
+      "num_statements": 30,
+      "percent_covered": 80.0
     },
     "src/workgate/tools/registry/secret_scan.py": {
       "num_branches": 0,
@@ -1032,18 +2042,23 @@
     },
     "src/workgate/tools/registry/session.py": {
       "num_branches": 0,
-      "num_statements": 31,
-      "percent_covered": 83.870968
+      "num_statements": 39,
+      "percent_covered": 89.74359
     },
     "src/workgate/tools/registry/shell.py": {
       "num_branches": 0,
       "num_statements": 43,
       "percent_covered": 67.44186
     },
+    "src/workgate/tools/registry/task.py": {
+      "num_branches": 0,
+      "num_statements": 14,
+      "percent_covered": 71.428571
+    },
     "src/workgate/tools/registry/todo.py": {
       "num_branches": 0,
-      "num_statements": 16,
-      "percent_covered": 75.0
+      "num_statements": 15,
+      "percent_covered": 100.0
     },
     "src/workgate/tools/registry/version.py": {
       "num_branches": 0,
@@ -1052,6 +2067,11 @@
     },
     "src/workgate/tools/registry/workspace_connector.py": {
       "num_branches": 0,
+      "num_statements": 17,
+      "percent_covered": 76.470588
+    },
+    "src/workgate/tools/result_compaction.py": {
+      "num_branches": 10,
       "num_statements": 17,
       "percent_covered": 100.0
     },
@@ -1067,12 +2087,12 @@
     },
     "src/workgate/tools/schemas/input_models/audit.py": {
       "num_branches": 0,
-      "num_statements": 11,
+      "num_statements": 10,
       "percent_covered": 100.0
     },
     "src/workgate/tools/schemas/input_models/jobs.py": {
       "num_branches": 0,
-      "num_statements": 12,
+      "num_statements": 14,
       "percent_covered": 100.0
     },
     "src/workgate/tools/schemas/input_models/workspace_connector.py": {
@@ -1087,7 +2107,7 @@
     },
     "src/workgate/tools/schemas/result_models/audit.py": {
       "num_branches": 0,
-      "num_statements": 13,
+      "num_statements": 16,
       "percent_covered": 100.0
     },
     "src/workgate/tools/schemas/result_models/version.py": {
@@ -1100,15 +2120,20 @@
       "num_statements": 14,
       "percent_covered": 100.0
     },
+    "src/workgate/tools/session_args.py": {
+      "num_branches": 10,
+      "num_statements": 22,
+      "percent_covered": 93.75
+    },
     "src/workgate/ui/__init__.py": {
       "num_branches": 0,
       "num_statements": 0,
       "percent_covered": 100.0
     },
     "src/workgate/ui/dashboard.py": {
-      "num_branches": 14,
-      "num_statements": 60,
-      "percent_covered": 91.891892
+      "num_branches": 10,
+      "num_statements": 55,
+      "percent_covered": 81.538462
     },
     "src/workgate/ui/http/__init__.py": {
       "num_branches": 0,
@@ -1117,68 +2142,98 @@
     },
     "src/workgate/ui/http/audit.py": {
       "num_branches": 92,
-      "num_statements": 250,
-      "percent_covered": 78.362573
+      "num_statements": 242,
+      "percent_covered": 77.844311
     },
     "src/workgate/ui/http/common.py": {
       "num_branches": 10,
-      "num_statements": 28,
+      "num_statements": 37,
       "percent_covered": 100.0
     },
     "src/workgate/ui/http/dashboard.py": {
-      "num_branches": 54,
-      "num_statements": 132,
-      "percent_covered": 76.88172
+      "num_branches": 72,
+      "num_statements": 179,
+      "percent_covered": 83.665339
+    },
+    "src/workgate/ui/http/executor_client.py": {
+      "num_branches": 4,
+      "num_statements": 19,
+      "percent_covered": 100.0
+    },
+    "src/workgate/ui/http/file_download.py": {
+      "num_branches": 40,
+      "num_statements": 144,
+      "percent_covered": 22.282609
+    },
+    "src/workgate/ui/http/file_upload.py": {
+      "num_branches": 44,
+      "num_statements": 177,
+      "percent_covered": 85.520362
     },
     "src/workgate/ui/http/files.py": {
-      "num_branches": 36,
-      "num_statements": 120,
-      "percent_covered": 90.384615
+      "num_branches": 40,
+      "num_statements": 116,
+      "percent_covered": 89.74359
+    },
+    "src/workgate/ui/http/gui.py": {
+      "num_branches": 26,
+      "num_statements": 126,
+      "percent_covered": 16.447368
     },
     "src/workgate/ui/http/live_state.py": {
-      "num_branches": 24,
-      "num_statements": 109,
-      "percent_covered": 85.714286
+      "num_branches": 16,
+      "num_statements": 84,
+      "percent_covered": 88.0
     },
     "src/workgate/ui/http/routes.py": {
       "num_branches": 16,
-      "num_statements": 99,
-      "percent_covered": 89.565217
+      "num_statements": 118,
+      "percent_covered": 92.537313
     },
     "src/workgate/ui/http/session.py": {
-      "num_branches": 36,
-      "num_statements": 141,
-      "percent_covered": 85.310734
+      "num_branches": 46,
+      "num_statements": 176,
+      "percent_covered": 85.585586
     },
     "src/workgate/ui/http/sessions.py": {
       "num_branches": 26,
-      "num_statements": 110,
-      "percent_covered": 16.176471
+      "num_statements": 107,
+      "percent_covered": 81.203008
+    },
+    "src/workgate/ui/http/tasks.py": {
+      "num_branches": 48,
+      "num_statements": 184,
+      "percent_covered": 90.517241
     },
     "src/workgate/ui/http/terminal_protocol.py": {
-      "num_branches": 70,
-      "num_statements": 269,
-      "percent_covered": 82.300885
+      "num_branches": 22,
+      "num_statements": 88,
+      "percent_covered": 87.272727
     },
     "src/workgate/ui/http/terminals.py": {
-      "num_branches": 40,
-      "num_statements": 189,
-      "percent_covered": 89.519651
+      "num_branches": 48,
+      "num_statements": 149,
+      "percent_covered": 88.832487
     },
     "src/workgate/ui/http/todos.py": {
-      "num_branches": 26,
-      "num_statements": 106,
-      "percent_covered": 90.151515
+      "num_branches": 10,
+      "num_statements": 66,
+      "percent_covered": 89.473684
     },
     "src/workgate/ui/security.py": {
-      "num_branches": 14,
-      "num_statements": 74,
-      "percent_covered": 65.909091
+      "num_branches": 0,
+      "num_statements": 3,
+      "percent_covered": 100.0
     },
     "src/workgate/ui/session.py": {
-      "num_branches": 44,
-      "num_statements": 153,
-      "percent_covered": 91.878173
+      "num_branches": 62,
+      "num_statements": 201,
+      "percent_covered": 93.91635
+    },
+    "src/workgate/ui/session_registry.py": {
+      "num_branches": 12,
+      "num_statements": 51,
+      "percent_covered": 100.0
     },
     "src/workgate/utils/__init__.py": {
       "num_branches": 0,
@@ -1188,37 +2243,42 @@
     "src/workgate/utils/image_types.py": {
       "num_branches": 8,
       "num_statements": 10,
-      "percent_covered": 100.0
-    },
-    "src/workgate/persistence/path_locks.py": {
-      "num_branches": 12,
-      "num_statements": 57,
-      "percent_covered": 100.0
+      "percent_covered": 22.222222
     },
     "src/workgate/utils/private_files.py": {
       "num_branches": 18,
-      "num_statements": 126,
-      "percent_covered": 97.916667
+      "num_statements": 127,
+      "percent_covered": 96.551724
     },
     "src/workgate/utils/processes.py": {
-      "num_branches": 8,
-      "num_statements": 27,
-      "percent_covered": 100.0
+      "num_branches": 20,
+      "num_statements": 39,
+      "percent_covered": 55.932203
     },
-    "src/workgate/persistence/runtime_identity.py": {
-      "num_branches": 18,
-      "num_statements": 71,
-      "percent_covered": 84.269663
+    "src/workgate/utils/runtime_logging.py": {
+      "num_branches": 6,
+      "num_statements": 19,
+      "percent_covered": 100.0
     },
     "src/workgate/utils/serialization.py": {
       "num_branches": 18,
       "num_statements": 26,
       "percent_covered": 72.727273
     },
-    "src/workgate/version.py": {
-      "num_branches": 2,
+    "src/workgate/utils/service_logging.py": {
+      "num_branches": 4,
       "num_statements": 25,
-      "percent_covered": 85.185185
+      "percent_covered": 100.0
+    },
+    "src/workgate/utils/systemd.py": {
+      "num_branches": 6,
+      "num_statements": 17,
+      "percent_covered": 73.913043
+    },
+    "src/workgate/version.py": {
+      "num_branches": 4,
+      "num_statements": 30,
+      "percent_covered": 94.117647
     }
   },
   "policy": {
@@ -1254,7 +2314,7 @@
     "new_core_min_percent": 80.0,
     "total_drift_percent": 0.05
   },
-  "report_count": 2,
+  "report_count": 1,
   "schema_version": 2,
-  "total_percent_covered": 87.087098
+  "total_percent_covered": 88.118149
 }

@@ -13,7 +13,6 @@ from workgate_core.config.executor import (
 )
 from workgate_core.config.role_config import use_role_config
 from workgate_core.config.settings import Settings
-from workgate_executor.executor.runtime import build_executor_runtime
 
 
 def test_role_configs_expose_only_their_authority(tmp_path: Path) -> None:
@@ -66,9 +65,7 @@ def test_runtime_roots_carry_explicit_role_config(tmp_path: Path) -> None:
     )
 
     control = build_control_runtime(control_settings)
-    executor = build_executor_runtime(
-        resolve_executor_config(executor_settings)
-    )
+    executor_cfg = resolve_executor_config(executor_settings)
 
     assert control.config.mode == "http"
     assert control.config.state_dir == control_settings.state_dir.resolve(
@@ -78,7 +75,7 @@ def test_runtime_roots_carry_explicit_role_config(tmp_path: Path) -> None:
         strict=False
     )
     assert (
-        executor.config.default_workdir
+        executor_cfg.default_workdir
         == executor_settings.default_workdir.resolve(strict=False)
     )
 

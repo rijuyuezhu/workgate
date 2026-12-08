@@ -32,6 +32,19 @@ pub struct SessionStore {
 }
 
 impl SessionStore {
+    pub fn from_env(default_workdir: PathBuf) -> Self {
+        if let Ok(state_dir) = std::env::var("WORKGATE_STATE_DIR") {
+            let trimmed = state_dir.trim();
+            if !trimmed.is_empty() {
+                return Self::with_state_file(
+                    default_workdir,
+                    PathBuf::from(trimmed).join("sessions.json"),
+                );
+            }
+        }
+        Self::new(default_workdir)
+    }
+
     pub fn new(default_workdir: PathBuf) -> Self {
         let state_file = std::env::var("WORKGATE_RUST_STATE_DIR")
             .ok()
@@ -105,11 +118,14 @@ impl SessionStore {
         items
     }
 
-    pub async fn workdir_for(&self, session_id: Option<&str>) -> PathBuf {
+    pub async fn workdir_for(&self, session_id: Option<&str>, op: &str) -> PathBuf {
         if let Some(sid) = session_id {
+            let readonly = matches!(op, "session.lookup" | "session.terminate" | "dashboard_snapshot");
             let mut guard = self.sessions.write().await;
             if let Some(entry) = guard.get_mut(sid) {
-                entry.last_active_at = now_unix_s();
+                if !readonly {
+                    entry.last_active_at = now_unix_s();
+                }
                 return entry.workdir.clone();
             }
         }
@@ -198,19 +214,14 @@ impl SessionStore {
             Some(entry) => ExecutorResult::ok(
                 &cmd.id,
                 json!({
-                    "present": true,
                     "session_id": entry.session_id,
                     "workdir": entry.workdir.to_string_lossy(),
                     "last_active_at": entry.last_active_at,
+                    "has_persistent_shells": false,
+                    "has_active_jobs": false,
                 }),
             ),
-            None => ExecutorResult::ok(
-                &cmd.id,
-                json!({
-                    "present": false,
-                    "session_id": session_id,
-                }),
-            ),
+            None => ExecutorResult::ok(&cmd.id, Value::Null),
         }
     }
 
@@ -279,6 +290,7 @@ impl SessionStore {
     pub async fn handle_session_terminate(
         &self,
         cmd: &ExecutorCommand,
+        shells: &ShellManager,
     ) -> ExecutorResult {
         let Some(session_id) = cmd
             .session_id
@@ -291,6 +303,12 @@ impl SessionStore {
                 "session.terminate requires session_id",
             );
         };
+        let stopped_shells: Vec<String> = shells
+            .inventory()
+            .into_iter()
+            .filter(|row| row.session_id == session_id)
+            .filter_map(|row| shells.kill_shell(session_id, &row.shell_id).ok().map(|_| row.shell_id))
+            .collect();
         let removed = self.sessions.write().await.remove(session_id).is_some();
         if removed {
             self.persist().await;
@@ -302,7 +320,7 @@ impl SessionStore {
                 "absent": true,
                 "terminated": removed,
                 "stopped_jobs": [],
-                "stopped_shells": [],
+                "stopped_shells": stopped_shells,
             }),
         )
     }
@@ -312,7 +330,7 @@ impl SessionStore {
         cmd: &ExecutorCommand,
     ) -> ExecutorResult {
         let raw = cmd.args.get("workdir").and_then(Value::as_str);
-        let base = self.workdir_for(cmd.session_id.as_deref()).await;
+        let base = self.workdir_for(cmd.session_id.as_deref(), &cmd.op).await;
         let resolved = match raw {
             Some(w) if !w.trim().is_empty() => crate::path::resolve_path(&base, w),
             _ => base,
@@ -332,7 +350,7 @@ impl SessionStore {
         cmd: &ExecutorCommand,
     ) -> ExecutorResult {
         let sid = cmd.session_id.as_deref().unwrap_or("");
-        let workdir = self.workdir_for(cmd.session_id.as_deref()).await;
+        let workdir = self.workdir_for(cmd.session_id.as_deref(), &cmd.op).await;
         let (label, ts) = {
             let g = self.sessions.read().await;
             g.get(sid)
@@ -361,9 +379,31 @@ impl SessionStore {
         let sessions = self.inventory(jobs, shells).await;
         let job_list = jobs.inventory().await;
         let shell_list = shells.inventory();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
+        let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
         ExecutorResult::ok(
             &cmd.id,
             json!({
+                "generated_at": now,
+                "health": "healthy",
+                "version": {
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "package_version": env!("CARGO_PKG_VERSION"),
+                    "python": "rust-native",
+                    "platform": platform,
+                },
+                "system": crate::ops::collect_dashboard_system(&self.default_workdir),
+                "alerts": [],
+                "activity": [],
+                "audit_total_24h": 0,
+                "audit_failed_24h": 0,
+                "sources": {
+                    "system": "ok",
+                    "audit": "ok",
+                },
                 "platform": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
                 "default_workdir": self.default_workdir.to_string_lossy(),
                 "session_count": sessions.len(),

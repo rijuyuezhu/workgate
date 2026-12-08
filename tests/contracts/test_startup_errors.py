@@ -5,12 +5,8 @@ from fastapi.testclient import TestClient
 from mcp.server.mcpserver.exceptions import ToolError
 from tests.support.paired import build_paired_http_app, build_paired_mcp
 from tests.support.responses import mcp_structured
-from tests.support.sessions import (
-    get_test_tool_session_store as get_tool_session_store,
-)
 
 from workgate_core.config.settings import clear_settings_cache, get_settings
-from workgate_executor.executor.path import resolve_path
 from workgate_protocol.errors import (
     PathNotFoundError,
     SessionTerminationRequestedError,
@@ -28,18 +24,21 @@ def _configure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")
     monkeypatch.setenv("WORKGATE_AGENT_BRIDGE_ENABLED", "false")
     clear_settings_cache()
-    get_tool_session_store().clear()
 
 
 def _resolve_ambient_path(
     path: str | Path, *, must_exist: bool = False
 ) -> Path:
     settings = get_settings()
-    return resolve_path(
-        path,
-        base=settings.default_workdir,
-        must_exist=must_exist,
-    )
+    raw = Path(path)
+    resolved = (
+        raw
+        if raw.is_absolute()
+        else (Path(settings.default_workdir or Path.cwd()) / raw)
+    ).resolve()
+    if must_exist and not resolved.exists():
+        raise PathNotFoundError(str(resolved))
+    return resolved
 
 
 def test_process_start_classifies_missing_cwd_before_executable(

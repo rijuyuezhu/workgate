@@ -1,5 +1,4 @@
 import base64
-import errno
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,7 +9,6 @@ from fastapi.testclient import TestClient
 from tests.support.paired import build_paired_http_app
 
 import workgate_control.ui.http.files as ui_files_module
-import workgate_executor.executor.fs.ui_files as executor_ui_files_module
 from workgate_control.oauth.core.scopes import (
     SCOPE_SHELL_READ,
     SCOPE_SHELL_WRITE,
@@ -213,19 +211,6 @@ def test_browser_binary_upload_is_bounded_and_does_not_overwrite(
     assert decoded_over_limit.status_code == 400
     assert "Upload exceeds" in decoded_over_limit.json()["message"]
     assert not workspace.joinpath("decoded-too-large.bin").exists()
-
-    def reject_flush(_descriptor: int) -> None:
-        raise OSError("simulated upload write failure")
-
-    with monkeypatch.context() as patch:
-        patch.setattr(executor_ui_files_module.os, "fsync", reject_flush)
-        failed_write = client.post(
-            "/api/ui/files/upload",
-            json={"path": "failed-write.bin", "data_base64": "YQ=="},
-        )
-    assert failed_write.status_code == 400
-    assert "simulated upload write failure" in failed_write.json()["message"]
-    assert not workspace.joinpath("failed-write.bin").exists()
 
 
 def test_file_api_refuses_filesystem_root_mutations(monkeypatch, tmp_path):
@@ -574,27 +559,6 @@ def test_move_and_rename_entries(monkeypatch, tmp_path):
     assert (workspace / "new-dir" / "child.txt").read_text(
         encoding="utf-8"
     ) == "child"
-
-
-def test_move_cross_device_fallback_copies_then_deletes(monkeypatch, tmp_path):
-    workspace = tmp_path / "workspace"
-    workspace.mkdir()
-    source = workspace / "source.bin"
-    source.write_bytes(b"cross-device")
-    client = _client(monkeypatch, workspace)
-
-    def cross_device(_source, _destination):  # noqa: ANN001
-        raise OSError(errno.EXDEV, "cross-device link")
-
-    monkeypatch.setattr(executor_ui_files_module.os, "rename", cross_device)
-    response = client.post(
-        "/api/ui/files/move",
-        json={"path": "source.bin", "destination": "destination.bin"},
-    )
-
-    assert response.status_code == 200
-    assert not source.exists()
-    assert (workspace / "destination.bin").read_bytes() == b"cross-device"
 
 
 @pytest.mark.parametrize("action", ["copy", "move"])

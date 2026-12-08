@@ -19,7 +19,10 @@ from workgate_control.control.runtime import (
     build_control_runtime,
 )
 from workgate_control.control.state import ExecutorTrustRecord
-from workgate_core.app_paths import app_paths
+from workgate_core.config.executor import (
+    ExecutorConfig,
+    resolve_executor_config,
+)
 from workgate_core.config.settings import Settings
 from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
@@ -30,6 +33,7 @@ from workgate_protocol.protocol.executor import (
     ExecutorCommand,
     ExecutorHelloRequest,
     ExecutorResult,
+    SessionInventorySummary,
 )
 from workgate_protocol.protocol.ids import new_command_id, new_executor_id
 
@@ -55,6 +59,67 @@ def find_rust_executor_binary() -> Path:
     return candidate
 
 
+class _RustSessionsProxy:
+    def __init__(self, harness: RustPairedControlHarness) -> None:
+        self._harness = harness
+
+    def lookup(self, session_id: str) -> Any:
+        res = self._harness._rpc_sync(
+            ExecutorCommand(
+                id=new_command_id(),
+                op="session.lookup",
+                session_id=session_id,
+                args={},
+            )
+        )
+        if not res.ok or res.result is None:
+            return None
+        return SessionInventorySummary.model_validate(res.result)
+
+    def inventory(self) -> list[Any]:
+        res = self._harness._rpc_sync(
+            ExecutorCommand(id=new_command_id(), op="rpc.hello", args={})
+        )
+        if not res.ok or not isinstance(res.result, dict):
+            return []
+        rows = res.result.get("sessions")
+        return (
+            [SessionInventorySummary.model_validate(r) for r in rows]
+            if isinstance(rows, list)
+            else []
+        )
+
+
+class _RustExecutorFacade:
+    def __init__(
+        self,
+        harness: RustPairedControlHarness,
+        config: ExecutorConfig,
+    ) -> None:
+        self._harness = harness
+        self._config = config
+        self.sessions = _RustSessionsProxy(harness)
+
+    @property
+    def config(self) -> ExecutorConfig:
+        return self._config
+
+    @config.setter
+    def config(self, value: ExecutorConfig) -> None:
+        changed = (
+            self._harness.agent_config_dir != value.agent_config_dir
+            or self._harness.agent_auth_dir != value.agent_auth_dir
+        )
+        self._config = value
+        self._harness.agent_config_dir = value.agent_config_dir
+        self._harness.agent_auth_dir = value.agent_auth_dir
+        if changed and self._harness._proc is not None:
+            self._harness.close()
+
+    async def aclose(self) -> None:
+        await self._harness.aclose()
+
+
 @dataclass
 class RustPairedControlHarness:
     """ControlRuntime wired to a real Rust `workgate-executor stdio-rpc` process."""
@@ -65,8 +130,22 @@ class RustPairedControlHarness:
     shell: str | None = None
     state_dir: Path | None = None
     agent_config_dir: Path | None = None
+    agent_auth_dir: Path | None = None
+    _executor_config: ExecutorConfig | None = field(default=None, repr=False)
+    _executor_facade: _RustExecutorFacade | None = field(
+        default=None, repr=False
+    )
     _proc: subprocess.Popen[bytes] | None = field(default=None, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    @property
+    def executor(self) -> _RustExecutorFacade:
+        if self._executor_facade is None:
+            cfg = self._executor_config or resolve_executor_config(
+                Settings(default_workdir=self.default_workdir)
+            )
+            self._executor_facade = _RustExecutorFacade(self, cfg)
+        return self._executor_facade
 
     def _ensure_proc_sync(self) -> subprocess.Popen[bytes]:
         if self._proc is None or self._proc.poll() is not None:
@@ -78,6 +157,8 @@ class RustPairedControlHarness:
                 env["WORKGATE_STATE_DIR"] = str(self.state_dir)
             if self.agent_config_dir is not None:
                 env["WORKGATE_AGENT_CONFIG_DIR"] = str(self.agent_config_dir)
+            if self.agent_auth_dir is not None:
+                env["WORKGATE_AGENT_AUTH_DIR"] = str(self.agent_auth_dir)
             self._proc = subprocess.Popen(
                 [
                     str(binary),
@@ -182,14 +263,17 @@ def build_rust_paired_control_harness(
     exec_state = (
         settings.state_dir.parent / f"{settings.state_dir.name}-executor"
     )
+    exec_cfg = resolve_executor_config(
+        settings.model_copy(update={"state_dir": exec_state})
+    )
     harness = RustPairedControlHarness(
         control,
         executor_id,
         default_workdir,
         shell=getattr(settings, "shell_executable", None),
         state_dir=exec_state,
-        agent_config_dir=getattr(settings, "agent_config_dir", None)
-        or app_paths().executor_agent_config_dir,
+        agent_config_dir=exec_cfg.agent_config_dir,
+        _executor_config=exec_cfg,
     )
     transport = cast(Any, control.executor_transport)
     transport.is_online = harness.is_online

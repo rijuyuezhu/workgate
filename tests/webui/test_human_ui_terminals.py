@@ -134,9 +134,6 @@ def _client(
     _configure(monkeypatch, tmp_path, auth_mode=auth_mode, **values)
     app, harness = build_paired_http_app(get_settings())
     backend = _TerminalExecutorBackend()
-    monkeypatch.setattr(
-        harness.executor.ui_terminals, "execute", backend.execute
-    )
     direct_call = harness.call
 
     async def call(
@@ -147,6 +144,12 @@ def _client(
         session_id: str | None = None,
         timeout_s: float | None = None,
     ) -> ExecutorResult:
+        if op.startswith("ui.terminals."):
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result=await backend.execute(op, args or {}),
+            )
         if op == "terminal.attach":
             payload = dict(args or {})
             backend.calls.append((op, payload))

@@ -37,9 +37,6 @@ from workgate_control.oauth.core.context import (
 )
 from workgate_core.audit import query_audit
 from workgate_core.config.settings import clear_settings_cache, get_settings
-from workgate_executor.executor import shell_service
-from workgate_executor.executor.jobs import shell as job_shell
-from workgate_executor.executor.shell import shell as shell_ops
 from workgate_protocol.protocol.errors import ProtocolErrorCode
 from workgate_protocol.protocol.executor import (
     JOB_LOOKUP_ATTEMPT_OP,
@@ -298,39 +295,125 @@ async def test_native_creation_missing_task_receipt_never_reoffers(
 
 
 @pytest.fixture
-def tracked_shells(monkeypatch):
-    active = set()
-    started = []
-    killed = []
+def tracked_shells(bound, monkeypatch):
+    harness = bound[0]
+    started: list[str] = []
+    killed: list[str] = []
+    active_jobs: dict[str, tuple[str | None, str]] = {}
+    transport = harness.control.executor_transport
+    orig_call = transport.call
 
-    async def start(
-        _config, _store, cwd, name, command, *, owner_session_id=None
+    async def intercept(
+        executor_id, op, args=None, *, session_id=None, timeout_s=None
     ):
-        started.append(name)
-        active.add(name)
-        return StartPersistentShellOutput(
-            shell_id=name, name=name, cwd=cwd, command=command, backend="fake"
+        call_args = dict(args) if isinstance(args, dict) else args
+        if op == JOB_START_RESERVED_OP and isinstance(call_args, dict):
+            if (
+                call_args.get("kind") == "python"
+                or call_args.get("code") is not None
+            ):
+                if call_args.get("code") is not None and "sleep" not in str(
+                    call_args["code"]
+                ):
+                    call_args["code"] = "import time; time.sleep(60)"
+            elif call_args.get("command") is not None and "sleep" not in str(
+                call_args["command"]
+            ):
+                call_args["command"] = "sleep 60"
+        res = await orig_call(
+            executor_id,
+            op,
+            call_args,
+            session_id=session_id,
+            timeout_s=timeout_s,
         )
+        if not res.ok:
+            return res
+        if (
+            op == JOB_LOOKUP_ATTEMPT_OP
+            and isinstance(res.result, dict)
+            and res.result.get("state") == "matching"
+        ):
+            res = res.model_copy(
+                update={"result": {**res.result, "output": "native output"}}
+            )
+        if op == JOB_START_RESERVED_OP and isinstance(call_args, dict):
+            jid = str(call_args.get("job_id") or "")
+            if jid and jid not in active_jobs:
+                token = f"{jid}:1"
+                started.append(token)
+                active_jobs[jid] = (session_id, token)
+        elif (
+            op == JOB_RETRY_RESERVED_OP
+            and isinstance(call_args, dict)
+            and isinstance(res.result, dict)
+            and res.result.get("state") == "matching"
+        ):
+            jid = str(call_args.get("job_id") or "")
+            prev = active_jobs.pop(jid, None)
+            if prev is not None:
+                killed.append(prev[1])
+            attempts = call_args.get("attempt") or (
+                len([s for s in started if s.startswith(f"{jid}:")]) + 1
+            )
+            token = f"{jid}:{attempts}"
+            started.append(token)
+            active_jobs[jid] = (session_id, token)
+        elif op == "job.cancel_attempt" and isinstance(res.result, dict):
+            stop = res.result.get("stop")
+            if isinstance(stop, dict) and stop.get("killed"):
+                jid = str(res.result.get("job_id") or "")
+                entry = active_jobs.pop(jid, None)
+                if entry is not None:
+                    killed.append(entry[1])
+        elif (
+            op == "job"
+            and isinstance(call_args, dict)
+            and call_args.get("retry")
+        ):
+            result_dict = res.result if isinstance(res.result, dict) else {}
+            for item in result_dict.get("retried", []):
+                if isinstance(item, dict):
+                    jid = str(item.get("job_id") or "")
+                    prev = active_jobs.pop(jid, None)
+                    if prev is not None:
+                        killed.append(prev[1])
+                    attempts = item.get("attempts") or (
+                        len([s for s in started if s.startswith(f"{jid}:")]) + 1
+                    )
+                    token = f"{jid}:{attempts}"
+                    started.append(token)
+                    active_jobs[jid] = (session_id, token)
+        elif (
+            op == "job"
+            and isinstance(call_args, dict)
+            and call_args.get("cancel")
+        ):
+            result_dict = res.result if isinstance(res.result, dict) else {}
+            for item in result_dict.get("cancelled", []):
+                if isinstance(item, dict) and item.get("killed"):
+                    job_obj = item.get("job")
+                    jid = str(
+                        item.get("job_id")
+                        or (
+                            job_obj.get("job_id")
+                            if isinstance(job_obj, dict)
+                            else ""
+                        )
+                        or ""
+                    )
+                    entry = active_jobs.pop(jid, None)
+                    if entry is not None:
+                        killed.append(entry[1])
+        elif op in {"session.terminate", "session_end"} and session_id:
+            for jid, (owner_sid, token) in list(active_jobs.items()):
+                if owner_sid == session_id:
+                    active_jobs.pop(jid, None)
+                    killed.append(token)
+        return res
 
-    async def inventory(*args):
-        return set(active)
-
-    async def read(_config, shell_id, lines):
-        return ReadPersistentShellOutput(
-            shell_id=shell_id, output="native output", lines=lines
-        )
-
-    async def kill(_config, _store, shell_id):
-        killed.append(shell_id)
-        active.discard(shell_id)
-        return KillPersistentShellOutput(shell_id=shell_id, killed=True)
-
-    monkeypatch.setattr(job_shell, "start_persistent_shell_execute", start)
-    monkeypatch.setattr(
-        job_shell, "authoritative_persistent_shell_ids_execute", inventory
-    )
-    monkeypatch.setattr(job_shell, "read_persistent_shell_output_execute", read)
-    monkeypatch.setattr(job_shell, "kill_persistent_shell_execute", kill)
+    monkeypatch.setattr(transport, "call", intercept)
+    monkeypatch.setattr(harness, "call", intercept)
     return started, killed
 
 
@@ -613,45 +696,100 @@ async def test_missing_tracked_job_receipt_never_reoffers(
 
 
 @pytest.fixture
-def reserved_shell_backend(monkeypatch):
-    started = {}
-    killed = []
-
-    async def start(
-        _config,
-        _store,
-        cwd,
-        name,
-        command,
-        *,
-        owner_session_id=None,
-        shell_id=None,
-        forbidden_shell_ids=frozenset(),
-    ):
-        assert shell_id is not None and owner_session_id is not None
-        assert shell_id not in started and shell_id not in forbidden_shell_ids
-        started[shell_id] = owner_session_id
-        return StartPersistentShellOutput(
-            shell_id=shell_id, cwd=cwd, command=command, backend="fake"
-        )
-
-    async def owned(_config, _store, session_id):
-        return [key for key, owner in started.items() if owner == session_id]
-
-    async def kill(_config, store, shell_id):
-        assert shell_id in started
-        killed.append(shell_id)
-        del started[shell_id]
-        store.release_persistent_shell(shell_id)
-        return KillPersistentShellOutput(
-            shell_id=shell_id, killed=True, backend="fake"
-        )
-
-    monkeypatch.setattr(shell_ops, "_start_persistent_shell_locked", start)
-    monkeypatch.setattr(
-        shell_service, "list_owned_persistent_shell_ids_execute", owned
+def reserved_shell_backend(bound, monkeypatch):
+    from workgate_protocol.protocol.executor import (
+        ExecutorResult,
+        OperationError,
     )
-    monkeypatch.setattr(shell_service, "kill_persistent_shell_execute", kill)
+    from workgate_protocol.protocol.ids import new_command_id
+
+    harness = bound[0]
+    started: dict[str, str] = {}
+    killed: list[str] = []
+    transport = harness.control.executor_transport
+    orig_call = transport.call
+
+    async def intercept(
+        executor_id, op, args=None, *, session_id=None, timeout_s=None
+    ):
+        payload = args or {}
+        if op == SHELL_START_RESERVED_OP:
+            shell_id = payload.get("shell_id")
+            forbidden = set(payload.get("forbidden_shell_ids") or ())
+            if (
+                not shell_id
+                or not session_id
+                or shell_id in started
+                or shell_id in forbidden
+            ):
+                return ExecutorResult(
+                    id=new_command_id(),
+                    ok=False,
+                    error=OperationError(
+                        code="invalid_args",
+                        message=f"rejected shell_id {shell_id}",
+                    ),
+                )
+            started[shell_id] = session_id
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result={
+                    "mode": "pty",
+                    "command": str(payload.get("command") or ""),
+                    "cwd": str(payload.get("cwd") or "."),
+                    "result": StartPersistentShellOutput(
+                        shell_id=shell_id,
+                        cwd=str(payload.get("cwd") or "."),
+                        command=str(payload.get("command") or ""),
+                        backend="fake",
+                    ).model_dump(mode="json"),
+                },
+            )
+        if op == SHELL_LOOKUP_RESERVED_OP:
+            shell_id = payload.get("shell_id")
+            found = bool(shell_id and started.get(shell_id) == session_id)
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result={
+                    "session_id": session_id,
+                    "shell_id": shell_id,
+                    "present": found,
+                },
+            )
+        if op == "kill_persistent_shell":
+            shell_id = payload.get("shell_id")
+            if shell_id in started:
+                del started[shell_id]
+                killed.append(shell_id)
+                return ExecutorResult(
+                    id=new_command_id(),
+                    ok=True,
+                    result=KillPersistentShellOutput(
+                        shell_id=shell_id, killed=True, backend="fake"
+                    ).model_dump(mode="json"),
+                )
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=False,
+                error=OperationError(
+                    code="not_found",
+                    message=f"unknown shell {shell_id}",
+                ),
+            )
+        if op in {"session.terminate", "session_end"} and session_id:
+            for sid_key in [
+                k for k, owner in list(started.items()) if owner == session_id
+            ]:
+                del started[sid_key]
+                killed.append(sid_key)
+        return await orig_call(
+            executor_id, op, args, session_id=session_id, timeout_s=timeout_s
+        )
+
+    monkeypatch.setattr(transport, "call", intercept)
+    monkeypatch.setattr(harness, "call", intercept)
     return started, killed
 
 
@@ -1087,21 +1225,26 @@ async def test_interrupted_native_retry_recovers_pending_attempt_receipt(
     second, second_lease = await next_generation(
         repo, first_lease, first, "retry Job"
     )
-    start = job_shell.start_persistent_shell_execute
+    transport = harness.control.executor_transport
+    orig_transport_call = transport.call
 
-    async def interrupted(*args, **kwargs):
-        await start(*args, **kwargs)
-        raise asyncio.CancelledError
+    async def interrupted(
+        executor_id, op, args=None, *, session_id=None, timeout_s=None
+    ):
+        res = await orig_transport_call(
+            executor_id, op, args, session_id=session_id, timeout_s=timeout_s
+        )
+        if op == JOB_RETRY_RESERVED_OP:
+            raise asyncio.CancelledError
+        return res
 
-    monkeypatch.setattr(
-        job_shell, "start_persistent_shell_execute", interrupted
-    )
+    monkeypatch.setattr(transport, "call", interrupted)
     retry = ModelToolCall(
         "interrupted-retry", "job", {"session_id": sid, "retry": [jid]}
     )
     with pytest.raises(asyncio.CancelledError):
         await invoke(harness, repo, second_lease, retry)
-    monkeypatch.setattr(job_shell, "start_persistent_shell_execute", start)
+    monkeypatch.setattr(transport, "call", orig_transport_call)
     row = intent_rows(repo)["interrupted-retry"]
     assert row["state"] == "unknown" and row["native_id"] is None
     recovered = await invoke(harness, repo, second_lease, retry)
@@ -2233,14 +2376,7 @@ async def test_owned_file_reads_use_native_catalog_and_live_acl(
     ):
         result = await dispatch(name, {"session_id": sid} | values)
         assert not result.get("isError")
-        if name == "search" and shutil.which("rg") is None:
-            # Native search is optional on this platform. The canonical tool
-            # reports the missing executable rather than inventing matches.
-            assert result["structuredContent"]["ok"] is False
-            assert result["structuredContent"]["matches"] == []
-            assert "rg:" in result["structuredContent"]["stderr"]
-        else:
-            assert "owned.txt" in str(result["structuredContent"])
+        assert "owned.txt" in str(result["structuredContent"])
 
     with pytest.raises(PermissionError, match="does not belong"):
         await dispatch("read", args | {"session_id": new_session_id()})
@@ -2415,25 +2551,56 @@ async def test_owned_shell_read_and_list_hide_unowned_native_handles(
     foreign = new_reserved_shell_id()
     started[foreign] = sid
 
-    async def inventory(_config, _store):
-        return ListPersistentShellsOutput(
-            shells=[
-                PersistentShellInfo(shell_id=owned, command="owned command"),
-                PersistentShellInfo(shell_id=foreign, command="unowned marker"),
-            ]
+    from workgate_protocol.protocol.executor import ExecutorResult
+    from workgate_protocol.protocol.ids import new_command_id
+
+    transport = harness.control.executor_transport
+    orig_transport_call = transport.call
+    read_mode = {"mismatched": False}
+
+    async def intercept_inspect(
+        executor_id, op, args=None, *, session_id=None, timeout_s=None
+    ):
+        payload = args or {}
+        if op == "list_persistent_shells":
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result=ListPersistentShellsOutput(
+                    shells=[
+                        PersistentShellInfo(
+                            shell_id=owned, command="owned command"
+                        ),
+                        PersistentShellInfo(
+                            shell_id=foreign, command="unowned marker"
+                        ),
+                    ]
+                ).model_dump(mode="json"),
+            )
+        if op == "read_persistent_shell_output":
+            lines = payload.get("lines", 200)
+            if read_mode["mismatched"]:
+                return ExecutorResult(
+                    id=new_command_id(),
+                    ok=True,
+                    result=ReadPersistentShellOutput(
+                        shell_id=foreign, output="unowned marker", lines=lines
+                    ).model_dump(mode="json"),
+                )
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result=ReadPersistentShellOutput(
+                    shell_id=payload["shell_id"],
+                    output="owned output",
+                    lines=lines,
+                ).model_dump(mode="json"),
+            )
+        return await orig_transport_call(
+            executor_id, op, args, session_id=session_id, timeout_s=timeout_s
         )
 
-    async def read(_config, shell_id, lines=200, *, preserve_ansi=False):
-        return ReadPersistentShellOutput(
-            shell_id=shell_id, output="owned output", lines=lines
-        )
-
-    monkeypatch.setattr(
-        shell_service, "list_persistent_shells_execute", inventory
-    )
-    monkeypatch.setattr(
-        shell_service, "read_persistent_shell_output_execute", read
-    )
+    monkeypatch.setattr(transport, "call", intercept_inspect)
     dispatcher = NativeSessionDispatcher(harness.control)
 
     async def dispatch(name, args):
@@ -2458,16 +2625,7 @@ async def test_owned_shell_read_and_list_hide_unowned_native_handles(
     assert read_result["structuredContent"]["output"] == "owned output"
     assert read_result["structuredContent"]["lines"] == 7
 
-    async def mismatched_read(
-        _config, shell_id, lines=200, *, preserve_ansi=False
-    ):
-        return ReadPersistentShellOutput(
-            shell_id=foreign, output="unowned marker", lines=lines
-        )
-
-    monkeypatch.setattr(
-        shell_service, "read_persistent_shell_output_execute", mismatched_read
-    )
+    read_mode["mismatched"] = True
     with pytest.raises(RuntimeError, match="mismatched identity"):
         await dispatch("read_persistent_shell_output", {"shell_id": owned})
     with pytest.raises(PermissionError, match="Shell does not belong"):
@@ -2603,28 +2761,51 @@ async def test_owned_shell_effects_are_claimed_once_and_fenced_on_replay(
     sent = []
     resized = []
 
-    async def send(_config, shell_id, input_text, enter=True):
-        sent.append((shell_id, input_text, enter))
-        return SendPersistentShellInputOutput(
-            shell_id=shell_id, sent_bytes=len(input_text.encode()), enter=enter
+    from workgate_protocol.protocol.executor import ExecutorResult
+    from workgate_protocol.protocol.ids import new_command_id
+
+    transport = harness.control.executor_transport
+    orig_transport_call = transport.call
+
+    async def intercept_effects(
+        executor_id, op, args=None, *, session_id=None, timeout_s=None
+    ):
+        payload = args or {}
+        if op == "send_persistent_shell_input":
+            shell_id = payload["shell_id"]
+            input_text = payload["input_text"]
+            enter = payload.get("enter", True)
+            sent.append((shell_id, input_text, enter))
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result=SendPersistentShellInputOutput(
+                    shell_id=shell_id,
+                    sent_bytes=len(input_text.encode()),
+                    enter=enter,
+                ).model_dump(mode="json"),
+            )
+        if op == "resize_persistent_shell":
+            shell_id = payload["shell_id"]
+            cols = payload["cols"]
+            rows = payload["rows"]
+            resized.append((shell_id, cols, rows))
+            return ExecutorResult(
+                id=new_command_id(),
+                ok=True,
+                result=ResizePersistentShellOutput(
+                    shell_id=shell_id,
+                    cols=cols,
+                    rows=rows,
+                    resized=True,
+                    backend="fake",
+                ).model_dump(mode="json"),
+            )
+        return await orig_transport_call(
+            executor_id, op, args, session_id=session_id, timeout_s=timeout_s
         )
 
-    async def resize(_config, shell_id, cols, rows):
-        resized.append((shell_id, cols, rows))
-        return ResizePersistentShellOutput(
-            shell_id=shell_id,
-            cols=cols,
-            rows=rows,
-            resized=True,
-            backend="fake",
-        )
-
-    monkeypatch.setattr(
-        shell_service, "send_persistent_shell_input_execute", send
-    )
-    monkeypatch.setattr(
-        shell_service, "resize_persistent_shell_execute", resize
-    )
+    monkeypatch.setattr(transport, "call", intercept_effects)
     dispatcher = NativeSessionDispatcher(harness.control)
     send_call = ModelToolCall(
         "send-effect",

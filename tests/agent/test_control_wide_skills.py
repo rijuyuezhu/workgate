@@ -5,13 +5,12 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from tests.support.paired import build_paired_control_harness
 
 from workgate_control.control.agent_bridge import ControlAgentBridgeService
 from workgate_control.control.sessions import ControlSessionCoordinator
 from workgate_core.config.control import resolve_control_config
-from workgate_core.config.executor import resolve_executor_config
 from workgate_core.config.settings import Settings
-from workgate_executor.executor.runtime import build_executor_runtime
 
 SESSION = "sess_0000000000000000000001"
 
@@ -28,15 +27,33 @@ def install(root: Path, name: str, source: str) -> None:
 class LocalSessions:
     """Run actual Executor handlers using a frozen session-bound workdir."""
 
-    def __init__(self, runtime: Any) -> None:
-        self.runtime = runtime
+    def __init__(self, harness: Any, workdir: Path) -> None:
+        self.harness = harness
+        self.workdir = workdir
         self.offline = False
+        self._started = False
 
     async def call_session_tool(self, name: str, args: dict[str, Any]) -> Any:
         if self.offline:
             raise RuntimeError("Executor offline")
-        result = await self.runtime.dispatcher.execute(name, args)
-        return result.model_dump(mode="json")
+        if not self._started:
+            await self.harness.call(
+                self.harness.executor_id,
+                "session.start",
+                {"session_id": SESSION, "workdir": str(self.workdir)},
+            )
+            self._started = True
+        res = await self.harness.call(
+            self.harness.executor_id,
+            name,
+            args,
+            session_id=str(args.get("session_id") or SESSION),
+        )
+        if not res.ok:
+            raise RuntimeError(
+                res.error.message if res.error else "executor error"
+            )
+        return res.result
 
 
 def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -56,16 +73,9 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             "agent_config_dir": executor_dir,
         }
     )
-    runtime = build_executor_runtime(
-        replace(
-            resolve_executor_config(executor), agent_config_dir=executor_dir
-        ),
-        enable_control_connection=False,
-    )
-    runtime.services.tool_session_store.create_session(
-        session_id=SESSION, workdir=project
-    )
-    sessions = LocalSessions(runtime)
+    harness = build_paired_control_harness(executor)
+    harness.agent_config_dir = executor_dir
+    sessions = LocalSessions(harness, project)
     bridge = ControlAgentBridgeService(
         replace(resolve_control_config(control), agent_config_dir=control_dir),
         cast(ControlSessionCoordinator, sessions),
@@ -186,24 +196,17 @@ async def test_control_skills_visible_to_multiple_session_executors(
         tmp_path, monkeypatch
     )
     install(control / "skills", "control-only", "control")
+    project2 = tmp_path / "project2"
+    project2.mkdir()
     settings2 = Settings(
-        default_workdir=tmp_path / "project2",
+        default_workdir=project2,
         state_dir=tmp_path / "executor2-state",
     )
-    (tmp_path / "project2").mkdir()
-    runtime2 = build_executor_runtime(
-        replace(
-            resolve_executor_config(settings2),
-            agent_config_dir=tmp_path / "executor2-agent",
-        ),
-        enable_control_connection=False,
-    )
-    runtime2.services.tool_session_store.create_session(
-        session_id=SESSION, workdir=tmp_path / "project2"
-    )
+    harness2 = build_paired_control_harness(settings2)
+    harness2.agent_config_dir = tmp_path / "executor2-agent"
     bridge2 = ControlAgentBridgeService(
         bridge._settings,
-        cast(ControlSessionCoordinator, LocalSessions(runtime2)),
+        cast(ControlSessionCoordinator, LocalSessions(harness2, project2)),
     )
     assert (await bridge.list_skills(SESSION)).skills[-1][
         "name"
@@ -236,8 +239,10 @@ def test_public_control_skill_tools_across_real_paired_session(
     app, harness = build_paired_http_app(settings)
     install(settings.agent_config_dir / "skills", "tiered", "control")
     install(settings.agent_config_dir / "skills", "control-fallback", "control")
+    executor_agent_dir = tmp_path / "executor-agent"
+    harness.agent_config_dir = executor_agent_dir
     install(
-        harness.executor.config.agent_config_dir / "skills",
+        executor_agent_dir / "skills",
         "tiered",
         "executor",
     )

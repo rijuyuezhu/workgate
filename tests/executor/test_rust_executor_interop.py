@@ -213,7 +213,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         assert isinstance(read_res.result, dict)
         snap_id = read_res.result["snapshot_id"]
         assert read_res.result["content"] == (
-            f"[greeting.txt#{snap_id}]\n1:hello-rust-sqlite\n"
+            f"[greeting.txt#{snap_id}]\n1:hello-rust-sqlite"
         )
 
         # Raw read selector returns unnumbered text
@@ -347,8 +347,7 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         entries = tree_res.result["entries"]
         assert isinstance(entries, list) and len(entries) >= 1
         first_entry = entries[0]
-        assert isinstance(first_entry, dict)
-        assert first_entry["path"] == "greeting.txt"
+        assert first_entry == "greeting.txt"
 
         del_res = await transport.call(
             executor_id,
@@ -373,7 +372,8 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         )
         assert job_start.ok, job_start
         assert isinstance(job_start.result, dict)
-        assert job_start.result["attempt"] == 1
+        job_res = job_start.result["result"]
+        assert isinstance(job_res, dict) and job_res["attempt"] == 1
 
         job_output = ""
         job_status = "running"
@@ -387,7 +387,9 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             )
             assert lookup.ok, lookup
             assert isinstance(lookup.result, dict)
-            job_status = str(lookup.result["status"])
+            job_info = lookup.result["job"]
+            assert isinstance(job_info, dict)
+            job_status = str(job_info["status"])
             job_output = str(lookup.result["output"])
             if job_status != "running":
                 break
@@ -404,12 +406,14 @@ async def test_rust_executor_connects_and_executes_against_python_control(
         )
         assert batch.ok, batch
         assert isinstance(batch.result, dict)
-        attempts_list = batch.result["attempts"]
-        assert isinstance(attempts_list, list) and len(attempts_list) == 1
-        first_attempt = attempts_list[0]
-        assert isinstance(first_attempt, dict)
-        assert first_attempt["present"] is True
-        assert first_attempt["status"] == "succeeded"
+        receipts = batch.result["receipts"]
+        assert isinstance(receipts, list) and len(receipts) == 1
+        first_receipt = receipts[0]
+        assert isinstance(first_receipt, dict)
+        assert first_receipt["state"] == "matching"
+        receipt_job = first_receipt["job"]
+        assert isinstance(receipt_job, dict)
+        assert receipt_job["status"] == "succeeded"
 
         pty_cmd = "cmd" if os.name == "nt" else "cat"
         pty_start = await transport.call(
@@ -1012,15 +1016,15 @@ async def test_rust_executor_connects_and_executes_against_python_control(
             encoding="utf-8",
         )
         (skill_dir / "helper.txt").write_text("hi", encoding="utf-8")
-        sk_files = await transport.call(
+        sk_act = await transport.call(
             executor_id,
-            op="ui.skill.files",
+            op="activate_agent_skill",
             session_id=session_id,
             args={"name": "demo-skill"},
             timeout_s=10.0,
         )
-        assert sk_files.ok and isinstance(sk_files.result, dict)
-        assert "helper.txt" in str(sk_files.result.get("files", []))
+        assert sk_act.ok and isinstance(sk_act.result, dict)
+        assert "helper.txt" in str(sk_act.result.get("related_files", []))
 
         yaml_cfg = tmp_path / "exec.yaml"
         yaml_cfg.write_text(

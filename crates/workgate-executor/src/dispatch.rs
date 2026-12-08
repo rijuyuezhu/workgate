@@ -76,7 +76,7 @@ pub struct Dispatcher {
 impl Dispatcher {
     pub fn new(default_workdir: PathBuf) -> Self {
         Self {
-            sessions: SessionStore::new(default_workdir),
+            sessions: SessionStore::from_env(default_workdir),
             snapshots: SnapshotStore::new(),
             jobs: JobManager::new(),
             shells: ShellManager::new(),
@@ -106,7 +106,7 @@ impl Dispatcher {
     }
 
     pub async fn execute(&self, cmd: &ExecutorCommand) -> ExecutorResult {
-        let workdir = self.sessions.workdir_for(cmd.session_id.as_deref()).await;
+        let workdir = self.sessions.workdir_for(cmd.session_id.as_deref(), &cmd.op).await;
         match cmd.op.as_str() {
             // Session lifecycle & telemetry (L2)
             SESSION_CREATE_OP => self.sessions.handle_session_create(cmd).await,
@@ -115,7 +115,7 @@ impl Dispatcher {
                 self.sessions.handle_session_change_workdir(cmd).await
             }
             SESSION_TERMINATE_OP => {
-                self.sessions.handle_session_terminate(cmd).await
+                self.sessions.handle_session_terminate(cmd, &self.shells).await
             }
             "dashboard_snapshot" => {
                 self.sessions
@@ -175,7 +175,7 @@ impl Dispatcher {
                 handle_close_terminal_bridge(cmd, &self.bridges).await
             }
             // Bounded shell & Python runner (L1 shell)
-            "bash" => handle_bash(cmd, &workdir).await,
+            "bash" => handle_bash(cmd, &self.jobs, &self.shells, &workdir).await,
             "run_python_code" => handle_run_python_code(cmd, &workdir).await,
             // Filesystem, grounding, image & patch (L1 fs)
             "read" => handle_read(cmd, &self.snapshots, &workdir).await,
@@ -248,7 +248,7 @@ impl Dispatcher {
                 handle_manage_agent_skill(cmd, &workdir).await
             }
             "agent_mcp.list_servers" => {
-                handle_mcp_list_servers(cmd, &self.mcp).await
+                handle_mcp_list_servers(cmd, &self.mcp, &workdir).await
             }
             "agent_mcp.list_tools" => {
                 handle_mcp_list_tools(cmd, &self.mcp, &workdir).await
@@ -270,7 +270,7 @@ impl Dispatcher {
             "ui.mcp.test" => crate::agent_bridge::handle_ui_mcp_test(cmd, &self.mcp, &workdir).await,
             "ui.mcp.auth" => crate::agent_bridge::handle_ui_mcp_auth(cmd).await,
             op if op.starts_with("ui.files.") => crate::fs::handle_ui_files_op(cmd, &workdir).await,
-            op if op.starts_with("ui.terminals.") => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
+            op if op.starts_with("ui.terminals.") || op == "terminal.attach" => crate::shell::handle_ui_terminals_op(cmd, &self.shells, &workdir).await,
             op if op.starts_with("transfer.") => crate::transfer::handle_transfer_dot_op(cmd, &self.peers, &workdir).await,
             op if op.starts_with("peer.") => crate::transfer::handle_peer_probe_op(cmd, &self.peers).await,
             "gui.stream.attach" => crate::gui::handle_gui_stream_attach(cmd).await,

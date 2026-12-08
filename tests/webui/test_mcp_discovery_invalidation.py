@@ -34,7 +34,6 @@ def test_public_discovery_refreshes_after_webui_mcp_management(tmp_path):
     )
     bridge = harness.control.agent_bridge
     bridge._settings = harness.control.config
-    harness.executor.agent_bridge._config = harness.executor.config
     calls = []
 
     async def discovery_rows(session_id, server):

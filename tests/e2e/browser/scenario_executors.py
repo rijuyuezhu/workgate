@@ -1,6 +1,6 @@
+import json
 import re
 import subprocess
-import sys
 import time
 
 import httpx
@@ -12,9 +12,7 @@ from tests.e2e.helpers import (
     isolated_xdg_env,
     write_yaml_config,
 )
-
-from workgate_core.persistence import FileStateStore
-from workgate_executor.executor.profile import ExecutorProfileStore
+from tests.support.rust_paired import find_rust_executor_binary
 
 
 def run_executor_admin(harness: BrowserHarness) -> None:
@@ -122,9 +120,7 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
         root = harness.root / name
         root.mkdir()
         state_dir = root / "state"
-        config = write_yaml_config(
-            root / "executor.yaml", {"state_dir": str(state_dir)}
-        )
+        write_yaml_config(root / "executor.yaml", {"state_dir": str(state_dir)})
         stdout_path = harness.artifacts / f"{name}.stdout.log"
         stderr_path = harness.artifacts / f"{name}.stderr.log"
         env = isolated_process_env(isolated_xdg_env(root / "xdg"))
@@ -134,16 +130,14 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
         ):
             process = subprocess.Popen(
                 [
-                    sys.executable,
-                    "-m",
-                    "workgate.main",
-                    "executor",
-                    "connect",
+                    str(find_rust_executor_binary()),
+                    "pair",
+                    "--control-url",
                     harness.base_url,
                     "--name",
                     name,
-                    "--config",
-                    str(config),
+                    "--profile",
+                    str(state_dir / "executor" / "profile.json"),
                 ],
                 cwd=PROJECT_ROOT,
                 env=env,
@@ -159,7 +153,7 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
                     f"real Executor CLI exited before browser approval: {process.returncode}"
                 )
                 match = re.search(
-                    r"(?m)^Code: (\S+)$",
+                    r"(?m)^(?:Code:|Approve this executor at \S+ using code:) (\S+)$",
                     stdout_path.read_text(encoding="utf-8"),
                 )
                 if match:
@@ -189,20 +183,23 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
             assert process.wait(timeout=35) == (0 if approve else 1), (
                 f"real Executor CLI pairing exit: {process.returncode}"
             )
-            profile = ExecutorProfileStore(
-                FileStateStore(lambda state_dir=state_dir: state_dir)
-            ).load()
+            profile_path = state_dir / "executor" / "profile.json"
+            profile = (
+                json.loads(profile_path.read_text(encoding="utf-8"))
+                if profile_path.exists()
+                else None
+            )
             if approve:
                 assert (
                     profile is not None
-                    and profile.control_url == harness.base_url
+                    and profile.get("control_url") == harness.base_url
                 )
                 expect(page.locator("#executor-list")).to_contain_text(name)
                 page.locator("#executor-list").get_by_text(
                     name, exact=True
                 ).click()
                 expect(page.locator("#executor-detail-id")).to_have_text(
-                    profile.executor_id
+                    profile["executor_id"]
                 )
             else:
                 assert profile is None, (

@@ -31,6 +31,7 @@ def test_config_save_is_file_only_with_role_ownership(tmp_path: Path):
         try:
             h.login()
             h.wait_executor_online()
+            assert h.executor is not None
             control_pid, executor_pid = h.server.pid, h.executor.pid
             page = h.page
             h.navigate("executors")
@@ -186,6 +187,7 @@ def test_config_save_is_file_only_with_role_ownership(tmp_path: Path):
             executor.get_by_role("button", name="Save changes").click()
             expect(executor).to_contain_text("Saved. Restart to apply.")
             assert '"max_jobs": 32' in (tmp_path / "executor.json").read_text()
+            assert h.executor is not None
             assert h.executor.pid == executor_pid
             expect(
                 row.locator(".executor-config-transition code").first

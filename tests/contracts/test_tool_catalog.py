@@ -100,9 +100,6 @@ async def test_executor_transfer_operations_are_not_public_tools(
 
     from workgate_control.control.http.app import build_http_app
     from workgate_core.config.settings import clear_settings_cache
-    from workgate_executor.executor.dispatch import (
-        EXECUTOR_INTERNAL_OPERATION_NAMES,
-    )
 
     monkeypatch.setenv("WORKGATE_DEFAULT_WORKDIR", str(tmp_path))
     monkeypatch.setenv("WORKGATE_AUTH_MODE", "none")
@@ -110,9 +107,19 @@ async def test_executor_transfer_operations_are_not_public_tools(
     clear_settings_cache()
 
     internal_ops = {
-        name
-        for name in EXECUTOR_INTERNAL_OPERATION_NAMES
-        if name.startswith("transfer_")
+        "transfer_stat",
+        "transfer_read_chunk",
+        "transfer_begin_write",
+        "transfer_write_chunk",
+        "transfer_finish_write",
+        "transfer_abort_write",
+        "transfer_copy_file",
+        "transfer_pack_dir",
+        "transfer_unpack_archive",
+        "transfer_alloc_temp_path",
+        "transfer_delete_temp_path",
+        "transfer_abandon_import",
+        "transfer_release_receipts",
     }
     assert {"transfer_stat", "transfer_begin_write"} <= internal_ops
 

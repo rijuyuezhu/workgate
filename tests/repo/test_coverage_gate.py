@@ -28,10 +28,6 @@ def test_coverage_omits_only_native_platform_adapters() -> None:
     omit = config["tool"]["coverage"]["report"]["omit"]
 
     assert omit == [
-        "*/workgate_executor/executor/gui/linux.py",
-        "*/workgate_executor/executor/gui/linux_atspi_helper.py",
-        "*/workgate_executor/executor/gui/linux_portal.py",
-        "*/workgate_executor/executor/gui/macos.py",
         "*/workgate_core/platform/windows_job.py",
     ]
 

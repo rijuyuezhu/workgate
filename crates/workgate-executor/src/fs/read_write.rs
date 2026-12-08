@@ -111,6 +111,11 @@ pub async fn handle_read(
                 }),
             )
         }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => ExecutorResult::err_typed(
+            &cmd.id,
+            "FileNotFoundError",
+            format!("File not found: {}", path.display()),
+        ),
         Err(err) => ExecutorResult::err(
             &cmd.id,
             "io_error",
@@ -144,7 +149,8 @@ pub async fn handle_write_file(cmd: &ExecutorCommand, workdir: &Path) -> Executo
         .unwrap_or(true);
     let base = workdir.to_path_buf();
     let path = resolve_path(&base, raw_path);
-    if !overwrite && path.exists() {
+    let existed = path.exists();
+    if !overwrite && existed {
         return ExecutorResult::err(
             &cmd.id,
             "already_exists",
@@ -164,8 +170,9 @@ pub async fn handle_write_file(cmd: &ExecutorCommand, workdir: &Path) -> Executo
         Ok(()) => ExecutorResult::ok(
             &cmd.id,
             json!({
-                "path": path.to_string_lossy(),
+                "path": display_rel_path(workdir, &path),
                 "bytes": content.len(),
+                "created": !existed,
             }),
         ),
         Err(err) => ExecutorResult::err(
@@ -220,23 +227,39 @@ pub async fn handle_list_files(cmd: &ExecutorCommand, workdir: &Path) -> Executo
         } else {
             "file"
         };
-        let rel = entry
+        let rel_name = entry
             .path()
             .strip_prefix(&path)
             .unwrap_or(entry.path())
             .to_string_lossy()
-            .into_owned();
+            .replace('\\', "/");
+        let rel_path = display_rel_path(workdir, entry.path());
+        let meta = entry.metadata().ok();
+        let size = if kind == "file" { meta.as_ref().map(|m| m.len()) } else { None };
+        let modified = meta
+            .as_ref()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
         entries.push(json!({
-            "name": rel,
+            "name": rel_name,
+            "path": rel_path,
             "kind": kind,
+            "type": kind,
+            "size": size,
+            "modified": modified,
         }));
     }
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "path": path.to_string_lossy(),
-            "entries": entries,
+            "limit_count": max_entries,
+            "count": entries.len(),
+            "is_truncated": truncated,
             "truncated": truncated,
+            "entries": entries,
         }),
     )
 }
@@ -268,6 +291,13 @@ pub async fn handle_delete_file_or_dir(cmd: &ExecutorCommand, workdir: &Path) ->
             );
         }
     };
+    let kind = if meta.file_type().is_symlink() {
+        "link"
+    } else if meta.is_dir() {
+        "directory"
+    } else {
+        "file"
+    };
     let res = if meta.is_dir() && !meta.file_type().is_symlink() {
         if recursive {
             fs::remove_dir_all(&path).await
@@ -281,8 +311,8 @@ pub async fn handle_delete_file_or_dir(cmd: &ExecutorCommand, workdir: &Path) ->
         Ok(()) => ExecutorResult::ok(
             &cmd.id,
             json!({
-                "path": path.to_string_lossy(),
-                "deleted": true,
+                "path": display_rel_path(workdir, &path),
+                "deleted": kind,
             }),
         ),
         Err(err) => ExecutorResult::err(

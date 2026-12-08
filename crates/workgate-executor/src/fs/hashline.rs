@@ -231,6 +231,7 @@ pub async fn handle_hashline_edit(
             }
         }
         for &(start, end, idx) in ranges.iter().rev() {
+            let old_lines: Vec<String> = lines[(start - 1)..end].to_vec();
             let rep = &hunks[idx].replacement;
             lines.splice((start - 1)..end, rep.iter().cloned());
             total_replacement_lines += rep.len();
@@ -239,6 +240,12 @@ pub async fn handle_hashline_edit(
                 end - start + 1,
                 rep.len()
             ));
+            for old in &old_lines {
+                combined_diff.push_str(&format!("-{old}\n"));
+            }
+            for new_l in rep {
+                combined_diff.push_str(&format!("+{new_l}\n"));
+            }
         }
 
         let mut new_text = lines.join("\n");

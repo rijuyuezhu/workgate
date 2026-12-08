@@ -11,7 +11,6 @@ from tests.support.paired import (
 
 import workgate_control.ui.dashboard as dashboard_module
 import workgate_control.ui.http.dashboard as ui_dashboard_module
-import workgate_executor.executor.tool_composition as executor_composition
 from workgate_control.oauth.core.scopes import SCOPE_SHELL_READ
 from workgate_control.oauth.protocol.token_codec import issue_access_token
 from workgate_core.config.settings import clear_settings_cache, get_settings
@@ -133,11 +132,32 @@ def _full_snapshot() -> dict[str, Any]:
     return value
 
 
+def _patch_dashboard_snapshot(monkeypatch, harness, snapshot_fn) -> None:
+    from workgate_protocol.protocol.executor import ExecutorResult
+    from workgate_protocol.protocol.ids import new_command_id
+
+    original_call = harness.control.executor_transport.call
+
+    async def _call(
+        executor_id: str,
+        op: str,
+        args: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ):
+        if op == "dashboard_snapshot":
+            return ExecutorResult(
+                id=new_command_id(), ok=True, result=snapshot_fn()
+            )
+        return await original_call(executor_id, op, args, **kwargs)
+
+    monkeypatch.setattr(harness.control.executor_transport, "call", _call)
+
+
 def test_dashboard_routes_to_explicit_executor_and_normalizes_snapshot(
     monkeypatch, tmp_path
 ):
     client, harness = _client(monkeypatch, tmp_path)
-    monkeypatch.setattr(executor_composition, "dashboard_snapshot", _snapshot)
+    _patch_dashboard_snapshot(monkeypatch, harness, _snapshot)
     monkeypatch.setattr(
         dashboard_module, "query_audit", lambda **kwargs: _audit_payload()
     )
@@ -165,7 +185,7 @@ def test_dashboard_routes_to_explicit_executor_and_normalizes_snapshot(
 
 def test_dashboard_enforces_shell_read_scope(monkeypatch, tmp_path):
     client, harness = _client(monkeypatch, tmp_path, auth_mode="oauth")
-    monkeypatch.setattr(executor_composition, "dashboard_snapshot", _snapshot)
+    _patch_dashboard_snapshot(monkeypatch, harness, _snapshot)
     monkeypatch.setattr(
         dashboard_module, "query_audit", lambda **kwargs: _audit_payload()
     )
@@ -193,9 +213,7 @@ def test_dashboard_handles_executor_unavailable_and_malformed_snapshot(
 
     malformed = _snapshot()
     malformed["system"] = "bad"
-    monkeypatch.setattr(
-        executor_composition, "dashboard_snapshot", lambda config: malformed
-    )
+    _patch_dashboard_snapshot(monkeypatch, harness, lambda: malformed)
     bad = client.get(
         "/api/ui/dashboard", params={"executor_id": harness.executor_id}
     )
@@ -275,19 +293,22 @@ async def test_executor_dashboard_dispatch_is_native_and_sessionless(
 ):
     _configure(monkeypatch, tmp_path / "workspace")
     harness = build_paired_control_harness(get_settings())
-    monkeypatch.setattr(executor_composition, "dashboard_snapshot", _snapshot)
+    result = await harness.control.executor_transport.call(
+        harness.executor_id, "dashboard_snapshot", {}
+    )
 
-    result = await harness.executor.dispatcher.execute("dashboard_snapshot", {})
-
-    assert result["health"] == "healthy"
-    assert result["system"]["cpu_count"] == 8
+    assert result.ok and isinstance(result.result, dict)
+    system = result.result["system"]
+    assert isinstance(system, dict)
+    cpu_count = system["cpu_count"]
+    assert isinstance(cpu_count, int) and cpu_count >= 1
 
 
 def test_fleet_resources_draining_does_not_require_session_admission(
     monkeypatch, tmp_path
 ):
     client, harness = _client(monkeypatch, tmp_path)
-    monkeypatch.setattr(executor_composition, "dashboard_snapshot", _snapshot)
+    _patch_dashboard_snapshot(monkeypatch, harness, _snapshot)
     harness.control.control_state.set_executor_draining(
         harness.executor_id, draining=True
     )

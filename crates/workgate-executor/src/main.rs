@@ -126,6 +126,10 @@ struct RunArgs {
     #[command(flatten)]
     auth: AuthArgs,
 
+    /// Optional YAML/JSON executor config file.
+    #[arg(long, env = "WORKGATE_CONFIG")]
+    config: Option<PathBuf>,
+
     /// Default working directory for new execution sessions.
     #[arg(long, env = "WORKGATE_DEFAULT_WORKDIR")]
     default_workdir: Option<PathBuf>,
@@ -295,7 +299,7 @@ async fn main() -> ExitCode {
                         return ExitCode::SUCCESS;
                     }
                     Ok(PairPollOutcome::Denied) => {
-                        error!("pairing was denied by owner");
+                        error!("pairing_denied: pairing was denied by owner");
                         return ExitCode::FAILURE;
                     }
                     Ok(PairPollOutcome::Expired) => {
@@ -336,7 +340,46 @@ async fn main() -> ExitCode {
                 }
             }
         }
-        Commands::Run(args) => {
+        Commands::Run(mut args) => {
+            if let Some(cfg_path) = &args.config {
+                if let Ok(raw) = std::fs::read_to_string(cfg_path) {
+                    let mut cfg_map: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+                    if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&raw) {
+                        for (k, v) in map {
+                            if let Some(s) = v.as_str() { cfg_map.insert(k, s.to_string()); }
+                        }
+                    } else {
+                        for line in raw.lines() {
+                            let trimmed = line.trim();
+                            if trimmed.is_empty() || trimmed.starts_with('#') { continue; }
+                            if let Some((k, v)) = trimmed.split_once(':') {
+                                let val = v.trim().trim_matches('"').trim_matches('\'').to_string();
+                                if !val.is_empty() { cfg_map.insert(k.trim().to_string(), val); }
+                            }
+                        }
+                    }
+                    if let Some(sd) = cfg_map.get("state_dir") {
+                        let state_dir = PathBuf::from(sd);
+                        if args.auth.profile.is_none() {
+                            args.auth.profile = Some(state_dir.join("executor").join("profile.json"));
+                        }
+                        if std::env::var_os("WORKGATE_STATE_DIR").is_none() {
+                            unsafe { std::env::set_var("WORKGATE_STATE_DIR", sd) };
+                        }
+                    }
+                    if args.default_workdir.is_none() {
+                        if let Some(wd) = cfg_map.get("default_workdir") {
+                            args.default_workdir = Some(PathBuf::from(wd));
+                        }
+                    }
+                }
+            } else if args.auth.profile.is_none() {
+                if let Ok(sd) = std::env::var("WORKGATE_STATE_DIR") {
+                    if !sd.trim().is_empty() {
+                        args.auth.profile = Some(PathBuf::from(sd).join("executor").join("profile.json"));
+                    }
+                }
+            }
             let profile = match load_profile(&args.auth) {
                 Ok(p) => p,
                 Err(msg) => {

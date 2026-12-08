@@ -46,12 +46,12 @@ async fn session_store_persists_and_recovers_across_restarts() {
         .await;
     assert!(looked.ok);
     let val = looked.result.unwrap();
-    assert_eq!(val["present"], true);
+    assert_eq!(val["session_id"], "sess_persist_1");
     assert!(val["workdir"].as_str().unwrap().ends_with("project_a"));
 
     // Terminate removes it from disk
     let term = store2
-        .handle_session_terminate(&cmd("session.terminate", Some("sess_persist_1"), json!({})))
+        .handle_session_terminate(&cmd("session.terminate", Some("sess_persist_1"), json!({})), &workgate_executor::shell::ShellManager::new())
         .await;
     assert!(term.ok);
 
@@ -59,7 +59,7 @@ async fn session_store_persists_and_recovers_across_restarts() {
     let after = store3
         .handle_session_lookup(&cmd("session.lookup", Some("sess_persist_1"), json!({})))
         .await;
-    assert_eq!(after.result.unwrap()["present"], false);
+    assert!(after.result.unwrap().is_null());
 }
 
 #[tokio::test]

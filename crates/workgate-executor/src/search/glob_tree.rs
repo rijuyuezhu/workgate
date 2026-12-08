@@ -109,24 +109,24 @@ pub async fn handle_tree_view(cmd: &ExecutorCommand, workdir: &Path) -> Executor
             .unwrap_or(entry.path())
             .to_string_lossy()
             .into_owned();
-        let kind = if entry.file_type().is_dir() {
-            "dir"
-        } else if entry.file_type().is_symlink() {
-            "symlink"
+        let label = if entry.file_type().is_dir() {
+            format!("{rel}/")
         } else {
-            "file"
+            rel
         };
-        entries.push(json!({
-            "path": rel,
-            "kind": kind,
-            "depth": entry.depth(),
-        }));
+        entries.push(label);
     }
+    let exists = root.exists();
+    let is_directory = root.is_dir();
+    let count = entries.len();
     ExecutorResult::ok(
         &cmd.id,
         json!({
             "root": root.to_string_lossy(),
+            "exists": exists,
+            "is_directory": is_directory,
             "entries": entries,
+            "count": count,
             "truncated": truncated,
         }),
     )

@@ -60,14 +60,22 @@ pub async fn handle_view_image(
         );
     };
     let display = display_rel_path(workdir, &full);
+    let b64 = BASE64.encode(&bytes);
     ExecutorResult::ok(
         &cmd.id,
         json!({
-            "session_id": cmd.session_id.clone().unwrap_or_default(),
-            "path": display,
-            "mime_type": mime_type,
-            "bytes": bytes.len(),
-            "data_b64": BASE64.encode(&bytes),
+            "content": [{
+                "type": "image",
+                "data": b64,
+                "mimeType": mime_type,
+            }],
+            "structuredContent": {
+                "session_id": cmd.session_id.clone().unwrap_or_default(),
+                "path": display,
+                "mime_type": mime_type,
+                "bytes": bytes.len(),
+            },
+            "isError": false,
         }),
     )
 }

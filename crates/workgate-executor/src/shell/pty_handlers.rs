@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::path::resolve_path;
 use crate::protocol::{ExecutorCommand, ExecutorResult};
@@ -48,6 +48,7 @@ pub async fn handle_shell_start(cmd: &ExecutorCommand, shells: &ShellManager, wo
             }
         }
     }
+    let cwd_display = cwd.to_string_lossy().to_string();
     match shells.start_shell(StartShellSpec {
         shell_id: shell_id.to_string(),
         session_id: session_id.to_string(),
@@ -57,7 +58,17 @@ pub async fn handle_shell_start(cmd: &ExecutorCommand, shells: &ShellManager, wo
         cols,
         env,
     }) {
-        Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
+        Ok(payload) => ExecutorResult::ok(
+            &cmd.id,
+            json!({
+                "mode": "pty",
+                "command": command_str,
+                "cwd": cwd_display,
+                "result": payload,
+                "shell_id": shell_id,
+                "session_id": session_id,
+            }),
+        ),
         Err(msg) => ExecutorResult::err(&cmd.id, "shell_error", msg),
     }
 }

@@ -22,7 +22,6 @@ _EXPLICIT_TOP_LEVEL_PACKAGES = (
     "workgate_protocol",
     "workgate_core",
     "workgate_control",
-    "workgate_executor",
     "workgate_chat",
 )
 
@@ -691,7 +690,6 @@ _MALH_LAYERS: dict[str, int] = {
     "oauth": 2,
     "control": 2,
     "ui": 2,
-    "executor": 2,
     "hosted_chat": 2,
     # L3: Entrypoints & composition root
     "cli": 3,
@@ -774,7 +772,6 @@ _WORKSPACE_PACKAGE_MAP: dict[str, str] = {
     "agent_bridge": "workgate-core",
     "tools": "workgate-core",
     # L2 distribution packages
-    "executor": "workgate-executor",
     "hosted_chat": "workgate-hosted-chat",
     "oauth": "workgate-control",
     "control": "workgate-control",
@@ -788,14 +785,11 @@ _WORKSPACE_PACKAGE_MAP: dict[str, str] = {
 _ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
     {
         ("workgate-cli", "workgate-control"),
-        ("workgate-cli", "workgate-executor"),
         ("workgate-cli", "workgate-hosted-chat"),
         ("workgate-cli", "workgate-core"),
         ("workgate-cli", "workgate-protocol"),
         ("workgate-control", "workgate-core"),
         ("workgate-control", "workgate-protocol"),
-        ("workgate-executor", "workgate-core"),
-        ("workgate-executor", "workgate-protocol"),
         ("workgate-hosted-chat", "workgate-control"),
         ("workgate-hosted-chat", "workgate-core"),
         ("workgate-hosted-chat", "workgate-protocol"),
@@ -805,7 +799,6 @@ _ALLOWED_WORKSPACE_EDGES: frozenset[tuple[str, str]] = frozenset(
 
 _KNOWN_SUBPACKAGE_2CYCLES: dict[str, frozenset[tuple[str, str]]] = {
     "control": frozenset({("http", "mcp")}),
-    "executor": frozenset(),
     "hosted_chat": frozenset(
         {
             ("actions", "approvals"),
@@ -961,9 +954,68 @@ def test_rust_executor_no_monolithic_files() -> None:
 
 
 def test_rust_executor_covers_all_python_executor_operations() -> None:
-    """Enforce 100% operation parity between Python Executor/Control and Rust dispatch.rs."""
-    from workgate_executor.executor.dispatch import EXECUTOR_OPERATION_NAMES
+    """Enforce 100% operation parity between Control protocol and Rust dispatch.rs."""
     from workgate_protocol.protocol import executor as proto_exec
+
+    canonical_tool_ops = (
+        "activate_agent_skill",
+        "agent_mcp.call_tool",
+        "agent_mcp.list_servers",
+        "agent_mcp.list_tools",
+        "agent_mcp.manage",
+        "agent_skill.manage",
+        "apply_patch",
+        "bash",
+        "browser_act",
+        "browser_run_script",
+        "browser_session",
+        "browser_snapshot",
+        "close_terminal_bridge",
+        "dashboard_snapshot",
+        "delete_file_or_dir",
+        "edit_lines",
+        "fetch",
+        "glob_search",
+        "gui_action",
+        "gui_list",
+        "gui_state",
+        "hashline_edit",
+        "job",
+        "kill_persistent_shell",
+        "list_agent_skills",
+        "list_files",
+        "list_persistent_shells",
+        "open_terminal_bridge",
+        "read",
+        "read_agent_skill_file",
+        "read_persistent_shell_output",
+        "read_terminal_bridge",
+        "resize_persistent_shell",
+        "resize_terminal_bridge",
+        "run_python_code",
+        "search",
+        "secret_scan",
+        "send_persistent_shell_input",
+        "start_persistent_shell",
+        "transfer_abandon_import",
+        "transfer_abort_write",
+        "transfer_alloc_temp_path",
+        "transfer_begin_write",
+        "transfer_copy_file",
+        "transfer_delete_temp_path",
+        "transfer_finish_write",
+        "transfer_pack_dir",
+        "transfer_read_chunk",
+        "transfer_release_receipts",
+        "transfer_stat",
+        "transfer_unpack_archive",
+        "transfer_write_chunk",
+        "tree_view",
+        "view_image",
+        "workspace_search",
+        "write_file",
+        "write_terminal_bridge",
+    )
 
     dispatch_src = (_RUST_EXECUTOR_SRC / "dispatch.rs").read_text(
         encoding="utf-8"
@@ -978,7 +1030,7 @@ def test_rust_executor_covers_all_python_executor_operations() -> None:
         op for name, op in const_ops.items() if name in dispatch_src
     }
 
-    expected_ops = set(EXECUTOR_OPERATION_NAMES) | set(const_ops.values())
+    expected_ops = set(canonical_tool_ops) | set(const_ops.values())
     prefixes = ("ui.files.", "ui.terminals.", "transfer.", "peer.")
     missing = sorted(
         op

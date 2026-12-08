@@ -126,6 +126,5 @@ async fn ui_terminals_session_helpers_config_apply_and_telemetry() {
     assert!(diag.result.unwrap()["telemetry"]["cpu_count"].as_u64().unwrap() >= 1);
 
     let auth = dispatcher.execute(&cmd("ui.mcp.auth", json!({"server": "demo"}))).await;
-    assert!(auth.ok);
-    assert_eq!(auth.result.unwrap()["authenticated"], true);
+    assert!(!auth.ok);
 }

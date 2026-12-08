@@ -47,7 +47,6 @@ def test_executor_remote_write_outcome_invalidates_only_when_necessary(
     )
     bridge = harness.control.agent_bridge
     bridge._settings = harness.control.config
-    harness.executor.agent_bridge._config = harness.executor.config
     fetches = []
 
     def current_tool():

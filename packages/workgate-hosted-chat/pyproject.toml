@@ -17,6 +17,8 @@ dependencies = [
     "tiktoken>=0.9,<1; sys_platform != 'win32' or platform_machine != 'ARM64'",
     "regex>=2024.5,<2027",
     "ddgs>=9,<10",
+    "pillow>=11.0,<13",
+    "playwright>=1.50,<2; sys_platform != 'win32' or platform_machine != 'ARM64'",
 ]
 
 [project.entry-points."workgate.control_plugins"]

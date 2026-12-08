@@ -16,9 +16,7 @@ def isolate_agent_configs(harness, root):
     harness.control.config = replace(
         harness.control.config, agent_config_dir=root / "control-agent"
     )
-    harness.executor.config = replace(
-        harness.executor.config, agent_config_dir=root / "executor-agent"
-    )
+    harness.agent_config_dir = root / "executor-agent"
 
 
 def test_mcp_location_apply_control_executor_roundtrip(tmp_path):
@@ -207,25 +205,14 @@ def test_move_between_two_executor_hosts(tmp_path):
     """Both sides execute their own manifest RPC, not a Control-side copy."""
     from typing import Any, cast
 
-    from pydantic import JsonValue, TypeAdapter
+    from tests.support.paired import build_paired_control_harness
 
     from workgate_control.control.state import ExecutorTrustRecord
-    from workgate_core.config.executor import resolve_executor_config
-    from workgate_core.persistence import use_state_store
-    from workgate_core.utils.serialization import to_jsonable
-    from workgate_executor.executor.connection import (
-        operation_error_from_exception,
-    )
-    from workgate_executor.executor.runtime import build_executor_runtime
     from workgate_protocol.protocol.credentials import (
         executor_credential_verifier,
         new_executor_credential,
     )
-    from workgate_protocol.protocol.executor import (
-        ExecutorCommand,
-        ExecutorResult,
-    )
-    from workgate_protocol.protocol.ids import new_command_id, new_executor_id
+    from workgate_protocol.protocol.ids import new_executor_id
 
     project = tmp_path / "project"
     project.mkdir()
@@ -240,13 +227,8 @@ def test_move_between_two_executor_hosts(tmp_path):
     second_settings = settings.model_copy(
         update={"state_dir": tmp_path / "second-executor"}
     )
-    second = build_executor_runtime(
-        replace(
-            resolve_executor_config(second_settings),
-            agent_config_dir=tmp_path / "second-agent",
-        ),
-        enable_control_connection=False,
-    )
+    second = build_paired_control_harness(second_settings)
+    isolate_agent_configs(second, tmp_path / "second-agent-root")
     second_id = str(new_executor_id())
     harness.control.control_state.put_executor(
         ExecutorTrustRecord(
@@ -274,25 +256,13 @@ def test_move_between_two_executor_hosts(tmp_path):
                 session_id=session_id,
                 timeout_s=timeout_s,
             )
-        command = ExecutorCommand(
-            id=new_command_id(), op=op, session_id=session_id, args=args or {}
+        return await second.call(
+            second.executor_id,
+            op,
+            args,
+            session_id=session_id,
+            timeout_s=timeout_s,
         )
-        with use_state_store(second.services.state_store):
-            try:
-                result = await second._execute_protocol_command(command)
-            except Exception as exc:
-                return ExecutorResult(
-                    id=command.id,
-                    ok=False,
-                    error=operation_error_from_exception(exc),
-                )
-            return ExecutorResult(
-                id=command.id,
-                ok=True,
-                result=TypeAdapter(JsonValue).validate_python(
-                    to_jsonable(result)
-                ),
-            )
 
     transport = cast(Any, harness.control.executor_transport)
     transport.is_online = online
@@ -406,26 +376,37 @@ def test_source_remove_conflict_rolls_back_target(
         def race(config_dir, action, *, name=None, **kwargs):
             if action == "remove" and name == "cas-failure":
                 if destination_edited:
-                    from workgate_core.agent_bridge.management import (
-                        ManagedMcpConfig,
+                    from workgate_protocol.protocol.executor import (
+                        ExecutorCommand,
                     )
+                    from workgate_protocol.protocol.ids import new_command_id
 
-                    destination = harness.executor.config.agent_config_dir
-                    row = original(
-                        destination, "get", name=name, owner_type="stdio"
-                    )["server"]
-                    original(
-                        destination,
-                        "update",
-                        name=name,
-                        owner_type="stdio",
-                        expected_revision=row["revision"],
-                        config=ManagedMcpConfig(
-                            type="stdio",
-                            command="printf",
-                            enabled=False,
-                            integrationId=row["integrationId"],
-                        ),
+                    raw_res = harness._rpc_sync(
+                        ExecutorCommand(
+                            id=new_command_id(),
+                            op="ui.mcp.manage",
+                            args={"action": "get", "name": name},
+                        )
+                    ).result
+                    assert isinstance(raw_res, dict)
+                    row = raw_res["server"]
+                    assert isinstance(row, dict)
+                    harness._rpc_sync(
+                        ExecutorCommand(
+                            id=new_command_id(),
+                            op="ui.mcp.manage",
+                            args={
+                                "action": "update",
+                                "name": name,
+                                "expected_revision": row["revision"],
+                                "config": {
+                                    "type": "stdio",
+                                    "command": "printf",
+                                    "enabled": False,
+                                    "integrationId": row["integrationId"],
+                                },
+                            },
+                        )
                     )
                 raise ValueError("source revision changed")
             return original(config_dir, action, name=name, **kwargs)

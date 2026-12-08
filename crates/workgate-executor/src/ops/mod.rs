@@ -23,7 +23,7 @@ pub use service::{
     render_launchd_plist, render_systemd_unit, service_install,
     service_restart, service_status, service_uninstall,
 };
-pub use telemetry::collect_host_telemetry;
+pub use telemetry::{collect_dashboard_system, collect_host_telemetry};
 pub use update::{
     apply_binary_update, compute_sha256_hex, fetch_candidate_bytes,
     handle_self_update,

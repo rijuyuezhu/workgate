@@ -18,14 +18,12 @@ import yaml
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
+from tests.support.rust_paired import find_rust_executor_binary
 
 from workgate_control.control.state import ControlState, ExecutorTrustRecord
 from workgate_core.persistence import FileStateStore
 from workgate_core.tools.mcp_text import has_explicit_tool_text
-from workgate_executor.executor.profile import (
-    ExecutorProfile,
-    ExecutorProfileStore,
-)
+from workgate_core.version import __version__
 from workgate_protocol.protocol.credentials import (
     executor_credential_verifier,
     new_executor_credential,
@@ -184,13 +182,18 @@ def provision_executor_pair(
     finally:
         state.close()
 
-    executor_store = FileStateStore(lambda: executor_state_dir)
-    ExecutorProfileStore(executor_store).save(
-        ExecutorProfile(
-            control_url=control_url,
-            executor_id=executor_id,
-            credential=credential,
-        )
+    profile_path = executor_state_dir / "executor" / "profile.json"
+    profile_path.parent.mkdir(parents=True, exist_ok=True)
+    profile_path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "control_url": control_url,
+                "executor_id": executor_id,
+                "credential": credential,
+            }
+        ),
+        encoding="utf-8",
     )
     return executor_id
 
@@ -260,18 +263,25 @@ def start_executor_process(
     stdout_path: Path | None = None,
     stderr_path: Path | None = None,
 ) -> subprocess.Popen[str]:
-    """Start one final executor process from a pre-provisioned profile."""
+    """Start one native Rust executor process from a pre-provisioned profile."""
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    state_dir = Path(cfg["state_dir"])
+    default_workdir = Path(cfg.get("default_workdir") or state_dir)
+    profile_path = state_dir / "executor" / "profile.json"
+    proc_env = isolated_process_env(env)
+    proc_env["WORKGATE_STATE_DIR"] = str(state_dir)
     return _start_logged_process(
         [
-            sys.executable,
-            "-m",
-            "workgate.main",
-            "executor",
+            str(find_rust_executor_binary()),
             "run",
-            "--config",
-            str(config_path),
+            "--profile",
+            str(profile_path),
+            "--default-workdir",
+            str(default_workdir),
+            "--workgate-version",
+            __version__,
         ],
-        env=isolated_process_env(env),
+        env=proc_env,
         stdout_path=stdout_path,
         stderr_path=stderr_path,
     )

@@ -38,7 +38,8 @@ pub async fn handle_transfer_read_chunk(cmd: &ExecutorCommand, transfers: &Trans
     let offset = cmd.args.get("offset").and_then(Value::as_u64).unwrap_or(0);
     let length = cmd
         .args
-        .get("length")
+        .get("chunk_size")
+        .or_else(|| cmd.args.get("length"))
         .and_then(Value::as_u64)
         .map(|n| n as usize);
     let base = workdir.to_path_buf();
@@ -51,15 +52,22 @@ pub async fn handle_transfer_read_chunk(cmd: &ExecutorCommand, transfers: &Trans
 
 
 pub async fn handle_transfer_begin_write(cmd: &ExecutorCommand, transfers: &TransferManager, workdir: &Path) -> ExecutorResult {
-    let Some(transfer_id) =
-        cmd.args.get("transfer_id").and_then(Value::as_str)
-    else {
-        return ExecutorResult::err(
-            &cmd.id,
-            "invalid_args",
-            "transfer.begin_write requires string 'transfer_id'",
-        );
-    };
+    let transfer_id = cmd
+        .args
+        .get("transfer_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static TX_SEQ: AtomicU64 = AtomicU64::new(1);
+            let seq = TX_SEQ.fetch_add(1, Ordering::Relaxed);
+            let ts = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            format!("tx_{ts:x}_{seq}")
+        });
     let Some(raw_path) = cmd.args.get("path").and_then(Value::as_str)
     else {
         return ExecutorResult::err(
@@ -76,7 +84,7 @@ pub async fn handle_transfer_begin_write(cmd: &ExecutorCommand, transfers: &Tran
     let base = workdir.to_path_buf();
     let dest = resolve_path(&base, raw_path);
     match transfers
-        .begin_write(transfer_id.to_string(), dest, overwrite)
+        .begin_write(transfer_id, dest, overwrite)
     {
         Ok(payload) => ExecutorResult::ok(&cmd.id, payload),
         Err(msg) => ExecutorResult::err(&cmd.id, "transfer_error", msg),
