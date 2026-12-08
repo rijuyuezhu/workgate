@@ -211,13 +211,27 @@ pub async fn handle_ui_terminals_op(
             {
                 let obj = &mut patched.args;
                 if obj.get("shell_id").and_then(Value::as_str).is_none() {
-                    let seq = UI_TERM_SEQ.fetch_add(1, Ordering::Relaxed);
-                    let id = obj
+                    let existing: std::collections::HashSet<String> = shells
+                        .inventory()
+                        .into_iter()
+                        .map(|row| row.shell_id)
+                        .collect();
+                    let id = match obj
                         .get("name")
                         .and_then(Value::as_str)
-                        .filter(|s| !s.trim().is_empty())
-                        .map(|s| format!("{s}-{seq}"))
-                        .unwrap_or_else(|| format!("ui-term-{seq}"));
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                    {
+                        Some(name) if !existing.contains(name) => name.to_string(),
+                        Some(name) => {
+                            let seq = UI_TERM_SEQ.fetch_add(1, Ordering::Relaxed);
+                            format!("{name}-{seq}")
+                        }
+                        None => {
+                            let seq = UI_TERM_SEQ.fetch_add(1, Ordering::Relaxed);
+                            format!("ui-term-{seq}")
+                        }
+                    };
                     obj.insert("shell_id".to_string(), json!(id));
                 }
                 if obj.get("command").and_then(Value::as_str).is_none() {

@@ -372,15 +372,30 @@ impl SessionStore {
         let sessions = self.inventory(jobs, shells).await;
         let job_list = jobs.inventory().await;
         let shell_list = shells.inventory();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
+        let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
         ExecutorResult::ok(
             &cmd.id,
             json!({
+                "generated_at": now,
                 "health": "healthy",
-                "system": {
-                    "cpu_count": std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
-                    "cpu_percent": 0.0,
-                    "memory_percent": 0.0,
-                    "disk_percent": 0.0,
+                "version": {
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "package_version": env!("CARGO_PKG_VERSION"),
+                    "python": "rust-native",
+                    "platform": platform,
+                },
+                "system": crate::ops::collect_dashboard_system(&self.default_workdir),
+                "alerts": [],
+                "activity": [],
+                "audit_total_24h": 0,
+                "audit_failed_24h": 0,
+                "sources": {
+                    "system": "ok",
+                    "audit": "ok",
                 },
                 "platform": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
                 "default_workdir": self.default_workdir.to_string_lossy(),

@@ -193,6 +193,7 @@ impl TransferManager {
 
         Ok(json!({
             "transfer_id": transfer_id,
+            "path": destination.to_string_lossy(),
             "destination": destination.to_string_lossy(),
             "temp_path": temp_path.to_string_lossy(),
         }))
@@ -227,10 +228,15 @@ impl TransferManager {
             .map_err(|err| format!("failed to seek staging file: {err}"))?;
         file.write_all(&bytes)
             .map_err(|err| format!("failed to write chunk: {err}"))?;
+        let mut hasher = Sha256::new();
+        hasher.update(&bytes);
+        let chunk_sha = format!("{:x}", hasher.finalize());
         Ok(json!({
             "transfer_id": transfer_id,
             "offset": offset,
+            "bytes": bytes.len(),
             "bytes_written": bytes.len(),
+            "sha256": chunk_sha,
         }))
     }
 
@@ -275,7 +281,9 @@ impl TransferManager {
 
         Ok(json!({
             "transfer_id": transfer_id,
+            "completed": true,
             "path": pending.destination.to_string_lossy(),
+            "bytes": size,
             "size": size,
             "sha256": actual_sha256,
         }))

@@ -144,7 +144,7 @@ fn build_list_payload(dir: &Path, workdir: &Path) -> Result<Value, String> {
         entries.push(json!({
             "name": name,
             "path": rel_display(&p, workdir),
-            "type": if is_dir { "directory" } else { "file" },
+            "type": if is_dir { "dir" } else { "file" },
             "kind": if is_dir { "dir" } else { "file" },
             "hidden": name.starts_with('.'),
             "size": meta.len(),

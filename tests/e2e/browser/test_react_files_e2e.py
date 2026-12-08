@@ -22,15 +22,15 @@ def test_react_files_default_reuses_authenticated_files_api(
     browser_harness: BrowserHarness,
 ) -> None:
     harness = browser_harness
-    harness.login()
-    harness.wait_executor_online()
-    page = harness.page
     workspace = harness.executor_workspace
     directory = workspace / "react-subdir"
     directory.mkdir()
     (directory / "inside.txt").write_text(
         "from React directory", encoding="utf-8"
     )
+    harness.login()
+    harness.wait_executor_online()
+    page = harness.page
 
     # The authenticated default Files view now uses React/SVAR.
     harness.navigate("files")
@@ -379,12 +379,12 @@ def test_react_files_preview_real_and_synthetic(
     browser_harness: BrowserHarness,
 ) -> None:
     h = browser_harness
-    h.login()
-    h.wait_executor_online()
     (h.executor_workspace / "preview-test.png").write_bytes(_PNG)
     (h.executor_workspace / "preview-test.bin").write_bytes(
         bytes.fromhex("00ff1020")
     )
+    h.login()
+    h.wait_executor_online()
     h.navigate("files")
     page = h.page
     assert page.evaluate(

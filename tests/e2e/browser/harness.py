@@ -110,7 +110,7 @@ class BrowserHarness:
     context: BrowserContext
     page: Page
     server: subprocess.Popen[Any]
-    executor: subprocess.Popen[Any]
+    executor: subprocess.Popen[Any] | None
     remote_executor_id: str | None = None
     remote_executor: subprocess.Popen[Any] | None = None
     remote_tmux_tmpdir: Path | None = None
@@ -131,6 +131,7 @@ class BrowserHarness:
         *,
         with_remote_executor: bool = False,
         editable_configs: bool = False,
+        start_executor: bool = True,
     ) -> BrowserHarness:
         artifacts.mkdir(parents=True, exist_ok=True)
         executor_workspace = root / "workspace-executor"
@@ -229,13 +230,14 @@ class BrowserHarness:
                 executor_file = root / "executor.json"
                 executor_file.write_text('{"max_jobs": 18}\n')
                 executor_process_env["WORKGATE_CONFIG"] = str(executor_file)
-            executor = _start_logged_process(
-                [str(find_rust_executor_binary()), "run"],
-                cwd=PROJECT_ROOT,
-                env=executor_process_env,
-                stdout_path=artifacts / "executor.stdout.log",
-                stderr_path=artifacts / "executor.stderr.log",
-            )
+            if start_executor:
+                executor = _start_logged_process(
+                    [str(find_rust_executor_binary()), "run"],
+                    cwd=PROJECT_ROOT,
+                    env=executor_process_env,
+                    stdout_path=artifacts / "executor.stdout.log",
+                    stderr_path=artifacts / "executor.stderr.log",
+                )
             if remote_executor_id is not None:
                 remote_env = executor_env(
                     remote_workspace,
@@ -408,7 +410,7 @@ class BrowserHarness:
     def wait_executor_online(self) -> None:
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
-            if self.executor.poll() is not None:
+            if self.executor is not None and self.executor.poll() is not None:
                 raise AssertionError(
                     f"executor exited early with code {self.executor.returncode}; "
                     f"see {self.artifacts / 'executor.stderr.log'}"

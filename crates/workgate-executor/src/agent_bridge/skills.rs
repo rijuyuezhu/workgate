@@ -40,15 +40,15 @@ pub fn agent_config_root() -> PathBuf {
     }
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("workgate").join("agent");
+            return PathBuf::from(xdg).join("workgate").join("executor").join("agent");
         }
     }
     if let Ok(state_dir) = std::env::var("WORKGATE_STATE_DIR") {
         if !state_dir.trim().is_empty() {
-            return PathBuf::from(state_dir);
+            return PathBuf::from(state_dir).join("agent");
         }
     }
-    dirs_home().join(".config").join("workgate").join("agent")
+    dirs_home().join(".config").join("workgate").join("executor").join("agent")
 }
 
 pub fn managed_skills_root() -> PathBuf {

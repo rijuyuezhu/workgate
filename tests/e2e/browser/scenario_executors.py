@@ -1,7 +1,6 @@
 import json
 import re
 import subprocess
-import sys
 import time
 
 import httpx
@@ -13,6 +12,7 @@ from tests.e2e.helpers import (
     isolated_xdg_env,
     write_yaml_config,
 )
+from tests.support.rust_paired import find_rust_executor_binary
 
 
 def run_executor_admin(harness: BrowserHarness) -> None:
@@ -120,9 +120,7 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
         root = harness.root / name
         root.mkdir()
         state_dir = root / "state"
-        config = write_yaml_config(
-            root / "executor.yaml", {"state_dir": str(state_dir)}
-        )
+        write_yaml_config(root / "executor.yaml", {"state_dir": str(state_dir)})
         stdout_path = harness.artifacts / f"{name}.stdout.log"
         stderr_path = harness.artifacts / f"{name}.stderr.log"
         env = isolated_process_env(isolated_xdg_env(root / "xdg"))
@@ -132,16 +130,14 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
         ):
             process = subprocess.Popen(
                 [
-                    sys.executable,
-                    "-m",
-                    "workgate.main",
-                    "executor",
-                    "connect",
+                    str(find_rust_executor_binary()),
+                    "pair",
+                    "--control-url",
                     harness.base_url,
                     "--name",
                     name,
-                    "--config",
-                    str(config),
+                    "--profile",
+                    str(state_dir / "executor_profile.json"),
                 ],
                 cwd=PROJECT_ROOT,
                 env=env,
@@ -157,7 +153,7 @@ def run_browser_approved_cli_pairing(harness: BrowserHarness) -> None:
                     f"real Executor CLI exited before browser approval: {process.returncode}"
                 )
                 match = re.search(
-                    r"(?m)^Code: (\S+)$",
+                    r"(?m)^(?:Code:|Approve this executor at \S+ using code:) (\S+)$",
                     stdout_path.read_text(encoding="utf-8"),
                 )
                 if match:

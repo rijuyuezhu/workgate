@@ -8,9 +8,11 @@ use sha2::{Digest, Sha256};
 use crate::protocol::{ExecutorCommand, ExecutorResult};
 
 fn default_config_path() -> PathBuf {
-    if let Ok(p) = std::env::var("WORKGATE_EXECUTOR_CONFIG") {
-        if !p.trim().is_empty() {
-            return PathBuf::from(p);
+    for key in ["WORKGATE_EXECUTOR_CONFIG", "WORKGATE_CONFIG"] {
+        if let Ok(p) = std::env::var(key) {
+            if !p.trim().is_empty() {
+                return PathBuf::from(p);
+            }
         }
     }
     let home = std::env::var_os("HOME")
@@ -135,36 +137,63 @@ pub async fn handle_ui_config_inspect(cmd: &ExecutorCommand) -> ExecutorResult {
         .unwrap_or_else(default_config_path);
     match load_config_map(&path) {
         Ok((values, revision)) => {
-            let fields: Vec<Value> = values
-                .iter()
-                .map(|(k, v)| {
-                    let ty = if v.is_boolean() {
-                        "bool"
-                    } else if v.is_i64() || v.is_u64() {
-                        "int"
-                    } else if v.is_f64() {
-                        "float"
-                    } else if v.is_array() || v.is_object() {
-                        "json"
-                    } else {
-                        "str"
-                    };
-                    json!({
-                        "name": k,
-                        "section": "executor",
-                        "description": "",
-                        "choices": null,
-                        "type": ty,
-                        "nullable": true,
-                        "default_value": null,
-                        "effective_value": v,
-                        "source": "file",
-                        "file_present": true,
-                        "file_value": v,
-                        "file_overridden": false,
-                    })
-                })
-                .collect();
+            let defaults: [(&str, &str, Value); 5] = [
+                ("max_jobs", "int", json!(32)),
+                ("log_level", "str", json!("info")),
+                ("run_shell_default_timeout_s", "int", json!(30)),
+                ("run_shell_max_timeout_s", "int", json!(300)),
+                ("agent_bridge_enabled", "bool", json!(true)),
+            ];
+            let mut fields: Vec<Value> = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            for (name, ty, def) in defaults {
+                seen.insert(name.to_string());
+                let file_val = values.get(name);
+                fields.push(json!({
+                    "name": name,
+                    "section": "executor",
+                    "description": "",
+                    "choices": null,
+                    "type": ty,
+                    "nullable": true,
+                    "default_value": def,
+                    "effective_value": file_val.cloned().unwrap_or(def),
+                    "source": if file_val.is_some() { "file" } else { "default" },
+                    "file_present": file_val.is_some(),
+                    "file_value": file_val.cloned().unwrap_or(Value::Null),
+                    "file_overridden": false,
+                }));
+            }
+            for (k, v) in &values {
+                if seen.contains(k) {
+                    continue;
+                }
+                let ty = if v.is_boolean() {
+                    "bool"
+                } else if v.is_i64() || v.is_u64() {
+                    "int"
+                } else if v.is_f64() {
+                    "float"
+                } else if v.is_array() || v.is_object() {
+                    "json"
+                } else {
+                    "str"
+                };
+                fields.push(json!({
+                    "name": k,
+                    "section": "executor",
+                    "description": "",
+                    "choices": null,
+                    "type": ty,
+                    "nullable": true,
+                    "default_value": null,
+                    "effective_value": v,
+                    "source": "file",
+                    "file_present": true,
+                    "file_value": v,
+                    "file_overridden": false,
+                }));
+            }
             let cfg_fmt = if path.extension().and_then(|e| e.to_str()) == Some("yaml") {
                 "yaml"
             } else {
