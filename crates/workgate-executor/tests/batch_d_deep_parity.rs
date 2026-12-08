@@ -51,7 +51,7 @@ async fn session_store_persists_and_recovers_across_restarts() {
 
     // Terminate removes it from disk
     let term = store2
-        .handle_session_terminate(&cmd("session.terminate", Some("sess_persist_1"), json!({})))
+        .handle_session_terminate(&cmd("session.terminate", Some("sess_persist_1"), json!({})), &workgate_executor::shell::ShellManager::new())
         .await;
     assert!(term.ok);
 

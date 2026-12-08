@@ -290,6 +290,7 @@ impl SessionStore {
     pub async fn handle_session_terminate(
         &self,
         cmd: &ExecutorCommand,
+        shells: &ShellManager,
     ) -> ExecutorResult {
         let Some(session_id) = cmd
             .session_id
@@ -302,6 +303,12 @@ impl SessionStore {
                 "session.terminate requires session_id",
             );
         };
+        let stopped_shells: Vec<String> = shells
+            .inventory()
+            .into_iter()
+            .filter(|row| row.session_id == session_id)
+            .filter_map(|row| shells.kill_shell(session_id, &row.shell_id).ok().map(|_| row.shell_id))
+            .collect();
         let removed = self.sessions.write().await.remove(session_id).is_some();
         if removed {
             self.persist().await;
@@ -313,7 +320,7 @@ impl SessionStore {
                 "absent": true,
                 "terminated": removed,
                 "stopped_jobs": [],
-                "stopped_shells": [],
+                "stopped_shells": stopped_shells,
             }),
         )
     }

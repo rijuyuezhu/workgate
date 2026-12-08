@@ -115,7 +115,7 @@ impl Dispatcher {
                 self.sessions.handle_session_change_workdir(cmd).await
             }
             SESSION_TERMINATE_OP => {
-                self.sessions.handle_session_terminate(cmd).await
+                self.sessions.handle_session_terminate(cmd, &self.shells).await
             }
             "dashboard_snapshot" => {
                 self.sessions
