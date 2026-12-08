@@ -155,6 +155,7 @@ pub async fn launch_chromium(
         .arg("--use-mock-keychain")
         .arg("--password-store=basic")
         .arg("--disable-background-networking")
+        .arg("--disable-extensions")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -177,7 +178,7 @@ pub async fn launch_chromium(
         .unwrap_or_else(|_| reqwest::Client::new());
     let new_url = format!("http://127.0.0.1:{port}/json/new?about:blank");
     let mut ws_url = None;
-    for attempt in 0..180 {
+    for attempt in 0..300 {
         if let Ok(Some(status)) = child.try_wait() {
             return Err(format!(
                 "Chromium ({}) exited early with {status}",

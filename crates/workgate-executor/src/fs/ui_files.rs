@@ -57,9 +57,9 @@ fn media_type_for(path: &Path) -> &'static str {
 }
 
 fn copy_symlink(src: &Path, dst: &Path) -> std::io::Result<()> {
-    let link_target = fs::read_link(src)?;
     #[cfg(unix)]
     {
+        let link_target = fs::read_link(src)?;
         std::os::unix::fs::symlink(link_target, dst)
     }
     #[cfg(not(unix))]

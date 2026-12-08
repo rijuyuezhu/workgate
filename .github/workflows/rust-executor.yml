@@ -22,12 +22,32 @@ concurrency:
 
 jobs:
   rust-executor:
-    name: Rust Executor (${{ matrix.os }})
+    name: Rust Executor (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            label: linux-x86_64
+            bin_name: workgate-executor
+            run_interop: true
+          - os: ubuntu-24.04-arm
+            label: linux-aarch64
+            bin_name: workgate-executor
+            run_interop: false
+          - os: macos-latest
+            label: darwin-aarch64
+            bin_name: workgate-executor
+            run_interop: true
+          - os: windows-latest
+            label: windows-x86_64
+            bin_name: workgate-executor.exe
+            run_interop: false
+          - os: windows-11-arm
+            label: windows-aarch64
+            bin_name: workgate-executor.exe
+            run_interop: false
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -40,14 +60,19 @@ jobs:
         run: cargo clippy --manifest-path crates/workgate-executor/Cargo.toml --all-targets -- -D warnings
       - name: Cargo test
         run: cargo test --manifest-path crates/workgate-executor/Cargo.toml
-      - name: Cargo build (debug)
-        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
       - name: Cargo build (release)
+        shell: bash
         run: |
           cargo build --release --manifest-path crates/workgate-executor/Cargo.toml
-          ls -lh crates/workgate-executor/target/release/workgate-executor
+          ls -lh "crates/workgate-executor/target/release/${{ matrix.bin_name }}"
+      - name: Cargo build (debug for interop)
+        if: matrix.run_interop
+        run: cargo build --manifest-path crates/workgate-executor/Cargo.toml
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        if: matrix.run_interop
       - name: Sync Python test environment
+        if: matrix.run_interop
         run: uv sync --locked --group dev
       - name: Python Control <-> Rust Executor interop test
+        if: matrix.run_interop
         run: uv run pytest -v tests/executor/test_rust_executor_interop.py
