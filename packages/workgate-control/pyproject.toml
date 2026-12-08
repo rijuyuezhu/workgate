@@ -1,11 +1,11 @@
 [project]
 name = "workgate-control"
-version = "6.0.0a1"
+version = "6.0.0a2"
 description = "Control plane and WebUI runtime for Workgate."
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
-    "workgate-core==6.0.0a1",
+    "workgate-core==6.0.0a2",
     "authlib>=1.7.2",
     "fastapi>=0.138.1",
     "pyjwt>=2.14.0",
