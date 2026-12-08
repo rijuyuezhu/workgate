@@ -174,11 +174,17 @@ jobs:
           - os: ubuntu-latest
             artifact_name: workgate-executor-linux-x86_64
             bin_name: workgate-executor
+          - os: ubuntu-24.04-arm
+            artifact_name: workgate-executor-linux-aarch64
+            bin_name: workgate-executor
           - os: macos-latest
             artifact_name: workgate-executor-darwin-aarch64
             bin_name: workgate-executor
           - os: windows-latest
             artifact_name: workgate-executor-windows-x86_64.exe
+            bin_name: workgate-executor.exe
+          - os: windows-11-arm
+            artifact_name: workgate-executor-windows-aarch64.exe
             bin_name: workgate-executor.exe
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -248,22 +254,17 @@ jobs:
           else
             echo "generate_notes=true" >> "$GITHUB_OUTPUT"
             cat > RELEASE_NOTES.md <<EOF
-          One universal \`py3-none-any\` Python wheel and one source distribution are attached.
+          WorkGate Python workspace wheels and source distributions (\`py3-none-any\`),
+          a native Windows ARM64 \`cryptography\` wheel (with provenance), and stripped
+          native Rust \`workgate-executor\` binaries for 5 platforms are attached:
 
-          This is a source + uv release, not a standalone executable release.
-          Use a pinned Git release and the official Linux or Windows
-          source bootstrap in the installation guide.
+          - \`workgate-executor-linux-x86_64\`
+          - \`workgate-executor-linux-aarch64\`
+          - \`workgate-executor-darwin-aarch64\`
+          - \`workgate-executor-windows-x86_64.exe\`
+          - \`workgate-executor-windows-aarch64.exe\`
 
-          Upgrade order matters: migrate paired legacy frozen Executors
-          to managed source BEFORE upgrading Control to this release.
-          The old binary download/update endpoints are retired; an
-          unmigrated frozen Executor will require explicit owner action.
-          See docs/guides/migrate-frozen.md.
-
-          A native Windows ARM64 cryptography wheel and its provenance are included.
-          Its checksum is recorded in SHA256SUMS.txt.
-
-          The universal Python wheel and source distribution are also attached.
+          All release artifacts are covered by \`SHA256SUMS.txt\`.
 
           Python package version in \`pyproject.toml\`: \`${{ needs.validate-release.outputs.version }}\`
           EOF
