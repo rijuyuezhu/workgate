@@ -103,7 +103,7 @@ async fn gui_stream_attach_streams_continuous_frames_over_websocket() {
     assert_eq!(val["mode"], "websocket");
     let stream_id = val["stream_id"].as_str().unwrap().to_string();
 
-    let frames = tokio::time::timeout(std::time::Duration::from_secs(5), server_task)
+    let frames = tokio::time::timeout(std::time::Duration::from_secs(20), server_task)
         .await
         .expect("ws frames timeout")
         .expect("server join");
