@@ -1,6 +1,6 @@
 [project]
 name = "workgate-protocol"
-version = "6.0.0a2"
+version = "6.0.0a3"
 description = "Zero-runtime Pydantic wire protocol, schemas, and error contracts for Workgate."
 requires-python = ">=3.14"
 license = "MIT"

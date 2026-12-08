@@ -1,11 +1,11 @@
 [project]
 name = "workgate-core"
-version = "6.0.0a2"
+version = "6.0.0a3"
 description = "Core primitives and shared L0/L1 services for Workgate."
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = [
-    "workgate-protocol==6.0.0a2",
+    "workgate-protocol==6.0.0a3",
     "aiofiles>=25.1.0",
     "cryptography==50.0.2; sys_platform == 'win32' and platform_machine == 'ARM64'",
     "cryptography>=50.0.2; sys_platform != 'win32' or platform_machine != 'ARM64'",

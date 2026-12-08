@@ -233,7 +233,7 @@ mod tests {
     fn hello_request_serializes_with_expected_wire_keys() {
         let req = ExecutorHelloRequest {
             runtime: ExecutorRuntimeSummary {
-                workgate_version: "6.0.0a2".to_string(),
+                workgate_version: "6.0.0a3".to_string(),
                 build: Some("rust-native-0.1.0".to_string()),
                 platform: Some("linux-x86_64".to_string()),
                 ownership: ExecutorRuntimeOwnership::SelfContained,
